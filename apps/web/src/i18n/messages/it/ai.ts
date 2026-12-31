@@ -280,6 +280,22 @@ const ai: Messages['ai'] = {
                 hint: 'Prodotti, prezzi, disponibilità e ordini del cliente stesso.',
             },
         },
+        pace: 'Ritmo di risposta naturale',
+        paceHint:
+            'L’IA invia la risposta dopo una breve attesa invece che subito. Cambia solo il momento dell’invio; l’avviso sull’IA del profilo resta com’è.',
+        paceEnabled: 'Attendi prima di inviare la risposta',
+        paceEnabledHint:
+            'Se un cliente scrive più messaggi, attende l’ultimo e risponde a tutti insieme. Se intanto qualcuno del team scrive o prende in carico la conversazione, la risposta non viene inviata.',
+        paceMin: 'Attesa minima (secondi)',
+        paceMax: 'Attesa massima (secondi)',
+        paceRange:
+            'Dopo l’ultimo messaggio del cliente, al massimo {max} secondi.',
+        paceByLength: 'Attendi di più per le risposte lunghe',
+        paceByLengthHint:
+            'Se disattivato, attende un tempo casuale tra i due valori.',
+        paceTyping: 'Mostra “sta scrivendo…” durante l’attesa',
+        paceTypingHint:
+            'L’indicatore segna come letto il messaggio del cliente. Non compare se le conferme di lettura sono disattivate nelle impostazioni generali.',
         lookupsNoStore:
             'Nessun negozio è ancora collegato; l’IA lo userà appena ne collegate uno.',
         actions: 'Azioni consentite',

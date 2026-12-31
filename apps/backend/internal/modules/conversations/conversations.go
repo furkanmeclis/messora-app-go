@@ -62,6 +62,7 @@ type Service struct {
 	ai       *ai.Service // nil: no AI reply loop
 	citer    Citer       // nil without the knowledge base
 	debounce time.Duration
+	clock    func() time.Time // of held replies; nil = time.Now
 	log      *slog.Logger
 	// readOnly reports a read-only subscription: the AI
 	// does not answer while it is.

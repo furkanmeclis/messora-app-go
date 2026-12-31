@@ -164,6 +164,7 @@ func Generate(raw []byte) ([]byte, error) {
 	if problems := Lint(full); len(problems) > 0 {
 		return nil, fmt.Errorf("mobileapi: %d problems:\n  %s", len(problems), strings.Join(problems, "\n  "))
 	}
+	dropProperties(full)
 	sub, err := Subset(full)
 	if err != nil {
 		return nil, err
@@ -271,6 +272,28 @@ func Subset(full Doc) (Doc, error) {
 		out["components"] = newComps
 	}
 	return out, nil
+}
+
+// dropProperties removes the schema properties marked x-mobile: false: what
+// the mobile app does not use (it ignores fields it does not know).
+func dropProperties(v any) {
+	switch t := v.(type) {
+	case map[string]any:
+		if props := asMap(t["properties"]); props != nil {
+			for _, k := range sortedKeys(props) {
+				if keep, ok := asMap(props[k])[Extension].(bool); ok && !keep {
+					delete(props, k)
+				}
+			}
+		}
+		for _, k := range sortedKeys(t) {
+			dropProperties(t[k])
+		}
+	case []any:
+		for _, e := range t {
+			dropProperties(e)
+		}
+	}
 }
 
 // refSet collects the components a document part references, transitively.

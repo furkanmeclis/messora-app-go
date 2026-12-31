@@ -711,6 +711,8 @@ type Querier interface {
 	DeleteExtensionConnection(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteExtensionCredential(ctx context.Context, arg DeleteExtensionCredentialParams) error
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
+	// Forgets what waits in a conversation: it was sent, or is no longer wanted.
+	DeleteHeldAIReplies(ctx context.Context, conversationID uuid.UUID) error
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	DeleteKnowledgeDocuments(ctx context.Context, sourceID uuid.UUID) error
@@ -1148,6 +1150,7 @@ type Querier interface {
 	GetGoogleIndexState(ctx context.Context, site string) (GoogleIndexState, error)
 	GetGooglePage(ctx context.Context, arg GetGooglePageParams) (GoogleUrlInspection, error)
 	GetGoogleSyncState(ctx context.Context, arg GetGoogleSyncStateParams) (GoogleSyncState, error)
+	GetHeldAIReply(ctx context.Context, messageID uuid.UUID) (AiHeldReply, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 	GetIysReportForUpdate(ctx context.Context, id uuid.UUID) (IysReport, error)
@@ -1370,6 +1373,8 @@ type Querier interface {
 	// Whether a part of the number's history was not tried yet: one that was
 	// and failed waits for its next try.
 	HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error)
+	// Keeps a reply of the AI until its time (docs/AI.md "Natural reply speed").
+	HoldAIReply(ctx context.Context, arg HoldAIReplyParams) error
 	// Waits for the batch that is being imported and keeps the next one back
 	// until the caller's transaction ends.
 	HoldCoexistenceImport(ctx context.Context, phoneNumberID string) error

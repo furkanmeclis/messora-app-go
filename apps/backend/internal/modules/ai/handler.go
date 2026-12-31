@@ -433,7 +433,14 @@ func profileToAPI(p Profile) api.AIProfile {
 			MayCreateContact: p.DataCollection.MayCreateContact, MayUpdateFields: p.DataCollection.MayUpdateFields,
 			HandoffWhenComplete: ptr(p.DataCollection.HandoffWhenComplete)},
 		AllowedActions: p.AllowedActions, DisclosureMode: api.AIDisclosureMode(p.DisclosureMode), Status: api.AIProfileStatus(p.Status),
-		Lookups: p.Lookups, Warnings: warnings, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+		Lookups: p.Lookups, ReplyPace: paceToAPI(p.ReplyPace), Warnings: warnings, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+}
+
+func paceToAPI(p *ReplyPace) *api.AIReplyPace {
+	if p == nil {
+		return nil
+	}
+	return &api.AIReplyPace{Enabled: p.Enabled, MinSeconds: p.MinSeconds, MaxSeconds: p.MaxSeconds, ByLength: p.ByLength, Typing: p.Typing}
 }
 
 func profileFromAPI(in api.AIProfileInput) (Profile, error) {
@@ -483,6 +490,9 @@ func profileFromAPI(in api.AIProfileInput) (Profile, error) {
 	}
 	if in.Lookups != nil {
 		p.Lookups = *in.Lookups
+	}
+	if r := in.ReplyPace; r != nil {
+		p.ReplyPace = &ReplyPace{Enabled: r.Enabled, MinSeconds: r.MinSeconds, MaxSeconds: r.MaxSeconds, ByLength: r.ByLength, Typing: r.Typing}
 	}
 	if in.DisclosureMode != nil {
 		p.DisclosureMode = string(*in.DisclosureMode)

@@ -27174,6 +27174,18 @@ components:
       type: string
       enum: [always_first_message, on_question, off]
 
+    AIReplyPace:
+      type: object
+      additionalProperties: false
+      required: [enabled, min_seconds, max_seconds, by_length, typing]
+      description: "How fast the AI answers. It changes when a reply is sent, never what it says: the AI's disclosure stays as `disclosure_mode` says."
+      properties:
+        enabled: { type: boolean, description: "Off (default): a reply is sent when it is ready." }
+        min_seconds: { type: integer, minimum: 0, maximum: 120, description: "The shortest wait after the customer's last message." }
+        max_seconds: { type: integer, minimum: 1, maximum: 120, description: "The longest wait; not shorter than min_seconds." }
+        by_length: { type: boolean, description: "Wait longer for a longer reply instead of at random." }
+        typing: { type: boolean, description: "Show \"typing…\" to the customer meanwhile. It marks their message read, so it follows the workspace's read receipts: with those off it is not shown." }
+
     AIProfile:
       type: object
       required: [id, name, phone_number_id, phone_display, system_prompt, provider_id, model, system_ai, auto_reply, handoff, data_collection,
@@ -27200,6 +27212,7 @@ components:
           type: array
           items: { type: string }
           description: "What the AI may look up while it answers: store (orders and products of the connected stores)."
+        reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
         warnings:
           type: array
           items: { type: string, enum: [disclosure_off, no_number] }
@@ -27227,6 +27240,7 @@ components:
           maxItems: 10
           items: { type: string, maxLength: 40 }
           description: "What the AI may look up while it answers, e.g. store. An update without it keeps the stored value."
+        reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
 
     AIProfileResponse:
       type: object

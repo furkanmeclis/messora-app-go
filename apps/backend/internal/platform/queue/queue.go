@@ -133,6 +133,9 @@ var policies = map[string]Policy{
 	// One AI turn of a conversation; it never sends twice (see
 	// conversations.HandleAIReply), so a few retries are safe.
 	"ai:reply": {AI, 3},
+	// A reply that waits for its time (docs/AI.md "Natural reply speed"): each
+	// run shows "typing…" and comes again, or sends, at most once.
+	"ai:held_reply": {Critical, 10},
 	// Automatic greeting and away messages: a customer message waits for
 	// the recheck, at most as long as its time runs; settle may only decide
 	// it earlier. The AI is asked once per message whatever the retries.

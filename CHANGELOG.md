@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **AI profiles: natural reply speed** (docs/AI.md), off by default: the AI
+  sends its reply after a wait you choose, by the reply's length or at random,
+  and can show "typing…" meanwhile. Several messages in a row get one answer; a
+  reply that waits is dropped when the customer or your team writes. API:
+  `AIProfile.reply_pace` (optional on input).
 - **EasyTrade CRM** (docs/EASYTRADE-CRM.md): an extension for the workspaces the
   platform admin names; nobody else sees it, in the Market or on the website.
   The CRM's customers, appointments, quotations and sales start automations,

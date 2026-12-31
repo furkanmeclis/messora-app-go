@@ -553,6 +553,36 @@ first AI message of each conversation (`ai_disclosed_at`); the model is
 told not to repeat it and to answer honestly when asked. *When asked*
 leaves it to the model; *off* is warned about in the panel.
 
+### Natural reply speed
+
+`reply_pace` of a profile (default off) holds an auto reply back: `enabled`,
+`min_seconds` and `max_seconds` (0/1 to 120, checked by the server),
+`by_length` (about 8 characters a second plus some chance, instead of a random
+time) and `typing`. An update without it keeps the stored value. It is not in
+the mobile subset (`x-mobile: false`).
+
+- **Quiet time.** The turn starts after `min_seconds` without a new message (3
+  to 15 seconds) instead of 3, so a customer who writes several messages gets
+  one answer.
+- **The wait** counts from the customer's last message, so composing is part of
+  it. It never lasts longer than twice `max_seconds` from the first message
+  still unanswered.
+- **No worker waits.** The reply stands in `ai_held_replies` and the task
+  `ai:held_reply` comes again through the outbox: every 21 seconds to show
+  "typing…" (`messaging.Typing`, WhatsApp takes it away after 25), and at the
+  time to send. A restart loses nothing; a task that runs twice sends once,
+  because sending claims the message.
+- **Dropped** when the customer writes again (that message's turn answers both),
+  a person writes or takes over, the conversation is closed or its AI mode
+  changes, or `CancelPendingReply` is called. Before every step and in the
+  transaction that sends, owner, mode and newest message are read again. An AI
+  switched off meanwhile, a closed service window or a refused consent hand over
+  as for any reply.
+- **Typing** marks the customer's message read, so it follows the workspace's
+  read receipts: with those off nothing is shown.
+- Escalations, drafts and suggestions never wait. The disclosure and the honest
+  answer to "are you a robot?" do not change.
+
 ### Escalation
 
 An escalation creates a handoff from `ai` to the pool (or the assignee)

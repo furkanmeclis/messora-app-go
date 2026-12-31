@@ -45,7 +45,7 @@ components:
       content: { application/json: { schema: { $ref: "#/components/schemas/ContactList" } } }
   schemas:
     ContactList: { type: array, items: { $ref: "#/components/schemas/Contact" } }
-    Contact: { type: object, properties: { tag: { $ref: "#/components/schemas/Tag" } } }
+    Contact: { type: object, properties: { tag: { $ref: "#/components/schemas/Tag" }, panel_only: { $ref: "#/components/schemas/Unused", x-mobile: false } } }
     Tag: { type: string }
     Unused: { type: object }
 `

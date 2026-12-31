@@ -176,6 +176,13 @@ func RunWorker(ctx context.Context) error {
 		}
 		return svc.inbox.HandleAIReply(ctx, p.ConversationID, p.MessageID)
 	})
+	mux.HandleFunc(conversations.TypeHeldReply, func(ctx context.Context, t *asynq.Task) error {
+		var p conversations.HeldReplyPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.inbox.HandleHeldReply(ctx, p.MessageID)
+	})
 	registerAutoReplies(mux, svc.autoReplies)
 	mux.HandleFunc(ai.TypeClassifyReply, func(ctx context.Context, t *asynq.Task) error {
 		var p struct {

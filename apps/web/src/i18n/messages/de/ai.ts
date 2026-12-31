@@ -285,6 +285,22 @@ const ai: Messages['ai'] = {
                 hint: 'Produkte, Preise, Bestand und die eigenen Bestellungen des Kunden.',
             },
         },
+        pace: 'Natürliches Antworttempo',
+        paceHint:
+            'Die KI sendet ihre Antwort nach einer kurzen Wartezeit statt sofort. Das ändert nur den Zeitpunkt; der KI-Hinweis des Profils bleibt unverändert.',
+        paceEnabled: 'Vor dem Senden warten',
+        paceEnabledHint:
+            'Schreibt ein Kunde mehrere Nachrichten, wartet sie auf die letzte und beantwortet alle zusammen. Schreibt oder übernimmt währenddessen jemand aus Ihrem Team, wird die Antwort nicht gesendet.',
+        paceMin: 'Kürzeste Wartezeit (Sekunden)',
+        paceMax: 'Längste Wartezeit (Sekunden)',
+        paceRange:
+            'Nach der letzten Nachricht des Kunden, höchstens {max} Sekunden.',
+        paceByLength: 'Bei längeren Antworten länger warten',
+        paceByLengthHint:
+            'Ausgeschaltet wartet sie zufällig zwischen beiden Zeiten.',
+        paceTyping: 'Währenddessen „schreibt …“ anzeigen',
+        paceTypingHint:
+            'Die Anzeige markiert die Nachricht des Kunden als gelesen. Sind Lesebestätigungen in den allgemeinen Einstellungen ausgeschaltet, erscheint sie nicht.',
         lookupsNoStore:
             'Noch ist kein Shop verbunden; die KI nutzt ihn, sobald Sie einen verbinden.',
         actions: 'Erlaubte Aktionen',

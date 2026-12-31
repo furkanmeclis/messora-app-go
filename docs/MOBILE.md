@@ -1094,7 +1094,8 @@ browser-only flows (the panel's workspace switch, provider linking, web push
 subscriptions, the MCP consent page).
 `make mobile-api` writes `apps/mobile/openapi.yaml` (`apps/backend/cmd/mobileapi`,
 `apps/backend/internal/platform/mobileapi`): only those operations and what they
-reference, sorted, so a change elsewhere produces no diff. CI runs
+reference, sorted, so a change elsewhere produces no diff. A property marked
+`x-mobile: false` is left out too: optional settings only the panel edits. CI runs
 `make mobile-api-check`. The lint (also enforced by the API guard at start)
 refuses a marked billing, platform, API-key-only or panel-only operation,
 and the `mobile` scheme outside `/mobile/auth/`.

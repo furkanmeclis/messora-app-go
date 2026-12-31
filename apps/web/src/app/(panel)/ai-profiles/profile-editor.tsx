@@ -91,6 +91,13 @@ function fromProfile(
         disclosure_mode: p?.disclosure_mode ?? 'always_first_message',
         status: p?.status ?? 'active',
         lookups: p?.lookups ?? [],
+        reply_pace: p?.reply_pace ?? {
+            enabled: false,
+            min_seconds: 5,
+            max_seconds: 20,
+            by_length: true,
+            typing: true,
+        },
     };
 }
 
@@ -817,6 +824,13 @@ export function ProfileEditor({
                         )}
                     </Section>
 
+                    <PaceSection
+                        value={v.reply_pace}
+                        readOnly={readOnly}
+                        error={err}
+                        onChange={(reply_pace) => setV({ ...v, reply_pace })}
+                    />
+
                     <LookupsSection
                         groups={data.settings.lookup_groups}
                         value={v.lookups ?? []}
@@ -926,6 +940,103 @@ export function ProfileEditor({
                 </div>
             </div>
         </div>
+    );
+}
+
+/** The longest wait the server accepts. */
+const MAX_REPLY_SECONDS = 120;
+
+/** How fast the AI answers (docs/AI.md "Natural reply speed"). */
+function PaceSection({
+    value,
+    readOnly,
+    error,
+    onChange,
+}: {
+    value: Schemas['AIReplyPace'];
+    readOnly: boolean;
+    error: (key: string) => React.ReactNode;
+    onChange: (v: Schemas['AIReplyPace']) => void;
+}) {
+    const t = useT();
+    const toggle = (
+        k: 'enabled' | 'by_length' | 'typing',
+        title: string,
+        hint: string,
+    ) => (
+        <label className="flex items-start justify-between gap-4">
+            <span>
+                <span className="block text-sm font-medium">{title}</span>
+                <span className="block text-xs text-muted-foreground">
+                    {hint}
+                </span>
+            </span>
+            <Switch
+                checked={value[k]}
+                disabled={readOnly}
+                onCheckedChange={(c) => onChange({ ...value, [k]: c })}
+                aria-label={title}
+                data-testid={`ai-pace-${k}`}
+            />
+        </label>
+    );
+    const seconds = (
+        k: 'min_seconds' | 'max_seconds',
+        label: string,
+        min: number,
+    ) => (
+        <Row label={label} htmlFor={`ai-pace-${k}`}>
+            <NumberField
+                id={`ai-pace-${k}`}
+                min={min}
+                max={MAX_REPLY_SECONDS}
+                disabled={readOnly}
+                value={value[k]}
+                onValueChange={(n) =>
+                    onChange({
+                        ...value,
+                        [k]: Math.min(
+                            MAX_REPLY_SECONDS,
+                            Math.max(min, Math.round(n ?? min)),
+                        ),
+                    })
+                }
+            />
+            {error(`reply_pace.${k}`)}
+        </Row>
+    );
+    return (
+        <Section
+            title={t('ai.profiles.pace')}
+            description={t('ai.profiles.paceHint')}
+        >
+            {toggle(
+                'enabled',
+                t('ai.profiles.paceEnabled'),
+                t('ai.profiles.paceEnabledHint'),
+            )}
+            {value.enabled && (
+                <>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {seconds('min_seconds', t('ai.profiles.paceMin'), 0)}
+                        {seconds('max_seconds', t('ai.profiles.paceMax'), 1)}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        {t('ai.profiles.paceRange', { max: MAX_REPLY_SECONDS })}
+                    </p>
+                    {toggle(
+                        'by_length',
+                        t('ai.profiles.paceByLength'),
+                        t('ai.profiles.paceByLengthHint'),
+                    )}
+                    {toggle(
+                        'typing',
+                        t('ai.profiles.paceTyping'),
+                        t('ai.profiles.paceTypingHint'),
+                    )}
+                </>
+            )}
+        </Section>
     );
 }
 
