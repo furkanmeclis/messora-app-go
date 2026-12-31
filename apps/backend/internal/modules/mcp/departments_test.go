@@ -20,7 +20,8 @@ func TestDepartmentPackTools(t *testing.T) {
 	slices.Sort(got)
 	want := []string{"create_department", "get_conversation_sla", "get_department", "get_department_routing", "get_department_settings",
 		"get_my_status", "get_presence_report", "get_sla_report", "list_conversation_transfers", "list_department_member_candidates",
-		"list_department_presence", "list_departments", "list_sla_policies", "set_department_members", "set_my_status", "take_conversation",
+		"list_department_presence", "list_departments", "list_sla_policies", "set_department_members", "set_my_status", "set_sla_policies",
+		"set_template_departments", "take_conversation",
 		"transfer_conversation", "update_department"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("departments pack:\n got %v\nwant %v", got, want)
@@ -77,7 +78,7 @@ func TestTicketPackTools(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	want := []string{"add_ticket_note", "create_ticket", "get_ticket", "get_ticket_sla", "list_conversation_tickets", "list_ticket_events",
+	want := []string{"add_ticket_note", "create_ticket", "get_ticket", "get_ticket_sla", "link_ticket_messages", "list_conversation_tickets", "list_ticket_events",
 		"list_ticket_notes", "list_tickets", "send_ticket_message", "update_ticket"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("tickets pack:\n got %v\nwant %v", got, want)

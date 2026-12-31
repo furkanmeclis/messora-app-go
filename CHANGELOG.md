@@ -15,6 +15,12 @@ All notable changes to this project are documented here. The format follows
   automations, the library, the Market, departments and tickets. Members' e-mail
   addresses and credentials are never in an answer. Connected apps get the new
   tools only when a member approves the app again.
+- **The assistant does what the panel does, after your approval**: 69 new
+  changing tools, among them consent, cancelling and testing campaigns, handing
+  over conversations, the knowledge base, tags, the library, AI profiles and the
+  workspace's settings. Deleting, members and roles, security, payment and
+  credentials stay with a person. Only the in-panel assistant changes settings,
+  never a connected app.
 - **The assistant reads long results to the end** (docs/ASSISTANT.md "Long
   results"): a template or a list that was cut says so, and the assistant reads
   on instead of answering from the first part.

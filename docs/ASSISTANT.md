@@ -134,6 +134,11 @@ security, exports) are not in the catalogue, so they are not tools either.
 A tool the model names that the member does not have is refused
 (`UNKNOWN_TOOL`) without running.
 
+Before a call that reaches many people waits for approval, `mcp.Service.Prepare`
+counts them as the member (`people.go`): starting, resuming or cancelling a
+campaign, a consent, changes to a list of contacts, handing over a member's
+conversations. A number that cannot be read is said to be unknown.
+
 ## Which tools a question gets
 
 The whole catalogue in every model call costs credits and makes the model
@@ -155,8 +160,8 @@ something cannot be done. A member with 40 tools or fewer always gets all of
 them. The choice is no permission: what the member may do is decided as
 before, for every call.
 
-Measured in `select_test.go` with the catalogue of 204 tools: the tool
-definitions of a call shrink from 176,861 characters to 27,959 on average (84%
+Measured in `select_test.go` with the catalogue of 273 tools: the tool
+definitions of a call shrink from 249,457 characters to 36,378 on average (85%
 less) over 95 example questions, all of which get their tool at once. Of 30
 questions written without looking at the words, 19 get it at once and 11 after
 `open_tools`. A new pack needs a topic and example questions
@@ -204,11 +209,11 @@ operation to the API means adding its row**, under its tag.
 | `getAIProfile` | has a tool | `get_ai_profile` |
 | `updateAIProfile` | has a tool | `update_ai_profile` |
 | `getAISettings` | has a tool | `get_ai_settings` |
-| `updateAISettings` | planned | `update_ai_settings` |
+| `updateAISettings` | has a tool | `update_ai_settings` |
 | `listAISettingsEditors` | has a tool | `list_ai_settings_editors` |
-| `createAIProfile` | planned | `create_ai_profile` |
+| `createAIProfile` | has a tool | `create_ai_profile` |
 | `getAIUsageSummary` | has a tool | `get_ai_usage` |
-| `testAIProfile` | planned | `test_ai_profile` |
+| `testAIProfile` | has a tool | `test_ai_profile` |
 | `updateAISettingsEditors` | outside | who may do what is changed by a person; a tool only reads it |
 | `deleteAIProfile` | outside | deleting stays with a person in the panel |
 
@@ -224,7 +229,7 @@ operation to the API means adding its row**, under its tag.
 |---|---|---|
 | `listApprovalRequests` | has a tool | `list_approval_requests` |
 | `getApprovalRequest` | has a tool | `get_approval_request` |
-| `cancelApprovalRequest` | planned | `cancel_approval_request` |
+| `cancelApprovalRequest` | has a tool | `cancel_approval_request` |
 | `listApprovalPolicies` | has a tool | `list_approval_policies` |
 | `decideApprovalRequest` | outside | the approval is a second person's own decision |
 | `createApprovalPolicy`, `deleteApprovalPolicy` | outside | who may do what is changed by a person; a tool only reads it |
@@ -257,7 +262,7 @@ operation to the API means adding its row**, under its tag.
 | `getAutomation` | has a tool | `get_automation` |
 | `updateAutomation` | has a tool | `update_automation`, `set_automation_active` |
 | `listAutomationRuns` | has a tool | `list_automation_runs` |
-| `tryAutomation` | planned | `try_automation` |
+| `tryAutomation` | has a tool | `try_automation` |
 | `getAutomationRun` | has a tool | `get_automation_run` |
 | `deleteAutomation` | outside | deleting stays with a person in the panel |
 | `listAutomationPresets`, `installAutomationPreset` | outside | the former presets: the Market's content packs replaced them (list_extensions, install_extension) |
@@ -286,25 +291,25 @@ operation to the API means adding its row**, under its tag.
 | `resumeCampaign` | has a tool | `resume_campaign` |
 | `getCampaignAnalytics` | has a tool | `get_campaign_stats` |
 | `getCampaignButtonAutomations` | has a tool | `get_campaign_button_automations` |
-| `updateCampaignLabel` | planned | `update_campaign_label` |
+| `updateCampaignLabel` | has a tool | `update_campaign_label` |
 | `getCampaignQueue` | has a tool | `get_campaign_queue` |
 | `listCampaignSignalTotals` | has a tool | `compare_campaign_signals` |
-| `forecastCampaign` | planned | `forecast_campaign` |
+| `forecastCampaign` | has a tool | `forecast_campaign` |
 | `listCampaignTests` | has a tool | `list_campaign_tests` |
-| `sendCampaignTest` | planned | `send_campaign_test` |
-| `cancelCampaign` | planned | `cancel_campaign` |
-| `unscheduleCampaign` | planned | `unschedule_campaign` |
+| `sendCampaignTest` | has a tool | `send_campaign_test` |
+| `cancelCampaign` | has a tool | `cancel_campaign` |
+| `unscheduleCampaign` | has a tool | `unschedule_campaign` |
 | `listCampaignFailures` | has a tool | `list_campaign_failures` |
-| `updateCampaignSettings` | planned | `update_campaign_settings` |
-| `setCampaignResendPlan` | planned | `set_campaign_resend_plan` |
+| `updateCampaignSettings` | has a tool | `update_campaign_settings` |
+| `setCampaignResendPlan` | has a tool | `set_campaign_resend_plan` |
 | `listCampaignPauses` | has a tool | `list_campaign_pauses` |
-| `previewCampaignResume` | planned | `preview_campaign_resume` |
+| `previewCampaignResume` | has a tool | `preview_campaign_resume` |
 | `listCampaignEvents` | has a tool | `list_campaign_events` |
 | `listCampaignRecipients` | has a tool | `list_campaign_recipients` |
 | `searchCampaignRecipients` | outside | the same recipients as `list_campaign_recipients` |
-| `bulkCampaignRecipients` | planned | `follow_up_campaign_recipients` |
-| `setCampaignRecipientReaction` | planned | `set_campaign_recipient_reaction` |
-| `setCampaignReactionMap` | planned | `set_campaign_reaction_map` |
+| `bulkCampaignRecipients` | outside | acts on everyone a filter matches; `tag_contacts` and `group_contacts` change the people that were named |
+| `setCampaignRecipientReaction` | has a tool | `set_campaign_recipient_reaction` |
+| `setCampaignReactionMap` | has a tool | `set_campaign_reaction_map` |
 | `getCampaignHealth` | has a tool | `get_campaign_health` |
 | `getCampaignBreakdown` | has a tool | `get_campaign_breakdown` |
 | `getCampaignForecast` | has a tool | `get_campaign_forecast` |
@@ -319,9 +324,9 @@ operation to the API means adding its row**, under its tag.
 |---|---|---|
 | `listPhoneNumbers` | has a tool | `list_phone_numbers` |
 | `listWhatsAppAccounts` | has a tool | `list_whatsapp_accounts` |
-| `checkWhatsAppAccount` | planned | `check_whatsapp_account` |
-| `syncWhatsAppAccount` | planned | `sync_whatsapp_account` |
-| `setDefaultPhoneNumber` | planned | `set_default_phone_number` |
+| `checkWhatsAppAccount` | has a tool | `check_whatsapp_account` |
+| `syncWhatsAppAccount` | has a tool | `sync_whatsapp_account` |
+| `setDefaultPhoneNumber` | has a tool | `set_default_phone_number` |
 | `connectWhatsAppAccount`, `updateWhatsAppAccount`, `getMetaConnection`, `rotateMetaWebhookKey`, `rotateMetaVerifyToken`, `getTechProvider`, `startTechProviderOnboarding`, `cancelTechProviderOnboarding`, `retryTechProviderOnboarding`, `reconnectManagedAccount` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
 | `disconnectWhatsAppAccount`, `disconnectTechProviderAccount` | outside | disconnects or removes a part of the workspace: a person does it in the panel |
 | `testWhatsAppAccount` | outside | changes the number's webhook subscription at Meta while it tests; check_whatsapp_account answers whether it works |
@@ -354,14 +359,14 @@ operation to the API means adding its row**, under its tag.
 | `getSegmentInsights` | has a tool | `get_segment_insights` |
 | `listContactAttributeKeys` | has a tool | `list_contact_attribute_keys` |
 | `listTrashedContacts` | has a tool | `list_deleted_contacts` |
-| `restoreContacts` | planned | `restore_contacts` |
-| `setContactAI` | planned | `set_contact_ai` |
-| `verifyContactFields` | planned | `verify_contact_fields` |
-| `recordConsent` | planned | `record_contact_consent` |
+| `restoreContacts` | has a tool | `restore_contacts` |
+| `setContactAI` | has a tool | `set_contact_ai` |
+| `verifyContactFields` | has a tool | `verify_contact_fields` |
+| `recordConsent` | has a tool | `record_contact_consent` |
 | `listConsentEvents` | has a tool | `list_contact_consent_history` |
 | `listContactImports` | has a tool | `list_contact_imports` |
 | `getContactImport` | has a tool | `get_contact_import` |
-| `updateTag` | planned | `update_tag` |
+| `updateTag` | has a tool | `update_tag` |
 | `batchUpsertContacts` | outside | made for other systems that send many rows; `create_contact` and `update_contact` do it for one person |
 | `eraseContacts`, `deleteContact`, `deleteContactNote`, `deleteTag`, `deleteGroup` | outside | deleting stays with a person in the panel |
 | `mergeContact`, `mergeContactIdentityConflict`, `dismissContactIdentityConflict`, `mergeTag` | outside | joins two records and removes one, which cannot be undone: a person decides |
@@ -390,17 +395,17 @@ operation to the API means adding its row**, under its tag.
 | `getQuickReply` | has a tool | `get_quick_reply` |
 | `countUnreadConversations` | has a tool | `count_unread_conversations` |
 | `listConversationAssignees` | has a tool | `list_conversation_assignees` |
-| `handOverConversations` | planned | `hand_over_conversations` |
-| `setNoReplyNeeded` | planned | `set_no_reply_needed` |
-| `setAutomaticReplies` | planned | `set_automatic_replies` |
-| `handOffConversation` | planned | `hand_off_conversation` |
-| `takeOverConversation` | planned | `take_over_conversation` |
+| `handOverConversations` | has a tool | `hand_over_conversations` |
+| `setNoReplyNeeded` | has a tool | `set_no_reply_needed` |
+| `setAutomaticReplies` | has a tool | `set_automatic_replies` |
+| `handOffConversation` | has a tool | `hand_off_conversation` |
+| `takeOverConversation` | has a tool | `take_over_conversation` |
 | `listConversationHandoffs` | has a tool | `list_conversation_handoffs` |
 | `listConversationActivity` | has a tool | `list_conversation_activity` |
 | `listConversationAISources` | has a tool | `list_conversation_ai_sources` |
 | `listConversationAIDrafts` | has a tool | `list_conversation_ai_drafts` |
-| `acceptConversationAIDraft` | planned | `accept_ai_draft` |
-| `rejectConversationAIDraft` | planned | `reject_ai_draft` |
+| `acceptConversationAIDraft` | has a tool | `accept_ai_draft` |
+| `rejectConversationAIDraft` | has a tool | `reject_ai_draft` |
 | `listConversationAutomationRuns` | has a tool | `list_conversation_automation_runs` |
 | `deleteQuickReply` | outside | deleting stays with a person in the panel |
 | `markConversationsRead`, `markConversationRead`, `typeInConversation` | outside | what the person has read and is typing on their own screen |
@@ -425,11 +430,11 @@ operation to the API means adding its row**, under its tag.
 | `listConversationTransfers` | has a tool | `list_conversation_transfers` |
 | `getDepartmentSettings` | has a tool | `get_department_settings` |
 | `listSLAPolicies` | has a tool | `list_sla_policies` |
-| `setSLAPolicies` | planned | `set_sla_policies` |
+| `setSLAPolicies` | has a tool | `set_sla_policies` |
 | `getSLAReport` | has a tool | `get_sla_report` |
 | `getPresenceReport` | has a tool | `get_presence_report` |
 | `listDepartmentMemberCandidates` | has a tool | `list_department_member_candidates` |
-| `setTemplateDepartments` | planned | `set_template_departments` |
+| `setTemplateDepartments` | has a tool | `set_template_departments` |
 | `getConversationSLA` | has a tool | `get_conversation_sla` |
 | `updateDepartmentSettings`, `updateDepartmentRouting`, `getDepartmentSetup`, `completeDepartmentSetup`, `archiveDepartment`, `restoreDepartment`, `setDefaultDepartment` | outside | the set-up and routing of Departments mode decide who sees which conversation: a manager changes them in the panel |
 | `getDepartmentClassifier`, `updateDepartmentClassifier`, `rotateDepartmentClassifierSecret`, `testDepartmentClassifier`, `listDepartmentClassifierCalls` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
@@ -450,10 +455,10 @@ operation to the API means adding its row**, under its tag.
 | `updateExtensionSettings` | has a tool | `update_extension_settings` |
 | `listExtensionConnections` | has a tool | `list_extension_connections` |
 | `listContactCards` | has a tool | `list_contact_cards` |
-| `runContactCardAction` | planned | `run_contact_card_action` |
+| `runContactCardAction` | has a tool | `run_contact_card_action` |
 | `listExtensionPeople` | has a tool | `list_extension_people` |
 | `listExtensionLog` | has a tool | `list_extension_log` |
-| `retryExtensionLogEntry` | planned | `retry_extension_log_entry` |
+| `retryExtensionLogEntry` | has a tool | `retry_extension_log_entry` |
 | `listExtensionAutomationPoints` | has a tool | `list_extension_automation_points` |
 | `refreshContactCards` | outside | asks the connected system again; list_contact_cards shows the newest answer |
 | `uninstallExtension`, `restoreExtensionItems` | outside | disconnects or removes a part of the workspace: a person does it in the panel |
@@ -481,18 +486,18 @@ operation to the API means adding its row**, under its tag.
 |---|---|---|
 | `getKnowledgeUsage` | has a tool | `get_knowledge_usage` |
 | `listKnowledgeProfiles` | has a tool | `list_knowledge_profiles` |
-| `updateKnowledgeProfile` | planned | `update_knowledge_profile` |
-| `askKnowledge` | planned | `ask_knowledge` |
+| `updateKnowledgeProfile` | has a tool | `update_knowledge_profile` |
+| `askKnowledge` | has a tool | `ask_knowledge` |
 | `listKnowledgeSources` | has a tool | `list_knowledge_sources` |
-| `createKnowledgeSource` | planned | `create_knowledge_source` |
-| `previewKnowledgeWebsite` | planned | `preview_knowledge_website` |
+| `createKnowledgeSource` | has a tool | `create_knowledge_source` |
+| `previewKnowledgeWebsite` | has a tool | `preview_knowledge_website` |
 | `getKnowledgeSource` | has a tool | `get_knowledge_source` |
-| `updateKnowledgeSource` | planned | `update_knowledge_source` |
-| `refreshKnowledgeSource` | planned | `refresh_knowledge_source` |
+| `updateKnowledgeSource` | has a tool | `update_knowledge_source` |
+| `refreshKnowledgeSource` | has a tool | `refresh_knowledge_source` |
 | `listKnowledgeDocuments` | has a tool | `list_knowledge_documents` |
 | `getKnowledgeDocument` | has a tool | `get_knowledge_document` |
-| `createKnowledgeEntry` | planned | `create_knowledge_entry` |
-| `updateKnowledgeEntry` | planned | `update_knowledge_entry` |
+| `createKnowledgeEntry` | has a tool | `create_knowledge_entry` |
+| `updateKnowledgeEntry` | has a tool | `update_knowledge_entry` |
 | `listUnansweredQuestions` | planned | added with the unanswered questions work (#278) |
 | `answerUnansweredQuestion` | planned | added with the unanswered questions work (#278) |
 | `uploadKnowledgeFile`, `importKnowledgeEntries` | outside | works on a file: a person uploads or downloads it in the panel |
@@ -505,11 +510,11 @@ operation to the API means adding its row**, under its tag.
 | `listMediaAssets` | has a tool | `list_media_assets` |
 | `getMediaAsset` | has a tool | `get_media_asset` |
 | `getMediaLibrary` | has a tool | `get_media_library` |
-| `updateLibrarySettings` | planned | `update_library_settings` |
+| `updateLibrarySettings` | has a tool | `update_library_settings` |
 | `listMediaFolders` | has a tool | `list_media_folders` |
-| `createMediaFolder` | planned | `create_media_folder` |
-| `renameMediaFolder` | planned | `rename_media_folder` |
-| `updateMediaAsset` | planned | `update_media_asset` |
+| `createMediaFolder` | has a tool | `create_media_folder` |
+| `renameMediaFolder` | has a tool | `rename_media_folder` |
+| `updateMediaAsset` | has a tool | `update_media_asset` |
 | `deleteMediaFolder`, `deleteMediaAsset` | outside | deleting stays with a person in the panel |
 | `uploadMediaAsset`, `downloadMediaAsset`, `createMediaAssetLink`, `importTemplateMedia` | outside | works on a file: a person uploads or downloads it in the panel |
 
@@ -525,7 +530,7 @@ operation to the API means adding its row**, under its tag.
 |---|---|---|
 | `listNotifications` | has a tool | `list_notifications` |
 | `getNotificationPreferences` | has a tool | `get_notification_preferences` |
-| `updateNotificationPreferences` | planned | `update_notification_preferences` |
+| `updateNotificationPreferences` | has a tool | `update_notification_preferences` |
 | `getMe`, `updateMe`, `listMyMemberships`, `listPushSubscriptions`, `createPushSubscription`, `testPushSubscriptions`, `deletePushSubscription` | outside | the person's own profile, browser and phone |
 | `changePassword`, `startTotpSetup`, `disableTotp`, `confirmTotp`, `regenerateRecoveryCodes`, `requestEmailChange`, `listMyPasskeys`, `registerPasskey`, `startPasskeyRegistration`, `renameMyPasskey`, `deleteMyPasskey`, `listMyIdentities`, `linkMyIdentity`, `unlinkMyIdentity` | outside | password, two-factor, passkeys and linked sign-in accounts |
 | `listMyDevices`, `revokeMyDevice`, `listMySessions`, `revokeOtherSessions`, `revokeMySession`, `listMyRecognizedDevices`, `forgetMyRecognizedDevice` | outside | sign-in and sessions |
@@ -641,7 +646,7 @@ operation to the API means adding its row**, under its tag.
 | `createSegment` | has a tool | `create_segment` |
 | `previewSegment` | has a tool | `preview_segment` |
 | `getSegment` | has a tool | `get_segment` |
-| `updateSegment` | planned | `update_segment` |
+| `updateSegment` | has a tool | `update_segment` |
 | `deleteSegment` | outside | deleting stays with a person in the panel |
 
 #### settings
@@ -652,24 +657,24 @@ operation to the API means adding its row**, under its tag.
 | `getQuietHours` | has a tool | `get_quiet_hours` |
 | `getAutoReplySettings` | has a tool | `get_auto_reply_settings` |
 | `getSettings` | has a tool | `get_workspace_settings` |
-| `updateSettings` | planned | `update_workspace_settings` |
+| `updateSettings` | has a tool | `update_workspace_settings` |
 | `getConsentSettings` | has a tool | `get_consent_settings` |
-| `updateConsentSettings` | planned | `update_consent_settings` |
+| `updateConsentSettings` | has a tool | `update_consent_settings` |
 | `getWorkspaceRegion` | has a tool | `get_workspace_region` |
-| `updateQuietHours` | planned | `update_quiet_hours` |
-| `updateAutoReplySettings` | planned | `update_auto_reply_settings` |
-| `previewAutoReplies` | planned | `preview_auto_reply_settings` |
+| `updateQuietHours` | has a tool | `update_quiet_hours` |
+| `updateAutoReplySettings` | has a tool | `update_auto_reply_settings` |
+| `previewAutoReplies` | has a tool | `preview_auto_reply_settings` |
 | `getTemplateDefaults` | has a tool | `get_template_defaults` |
-| `updateTemplateDefaults` | planned | `update_template_defaults` |
+| `updateTemplateDefaults` | has a tool | `update_template_defaults` |
 | `getWaitingAlerts` | has a tool | `get_waiting_alerts` |
-| `updateWaitingAlerts` | planned | `update_waiting_alerts` |
+| `updateWaitingAlerts` | has a tool | `update_waiting_alerts` |
 | `getCampaignProtectionSettings` | has a tool | `get_campaign_protection` |
-| `updateCampaignProtectionSettings` | planned | `update_campaign_protection` |
-| `previewCampaignProtection` | planned | `preview_campaign_protection` |
+| `updateCampaignProtectionSettings` | has a tool | `update_campaign_protection` |
+| `previewCampaignProtection` | has a tool | `preview_campaign_protection` |
 | `getEmailSettings` | has a tool | `get_email_settings` |
-| `updateEmailSettings` | planned | `update_email_settings` |
+| `updateEmailSettings` | has a tool | `update_email_settings` |
 | `getNotificationDefaults` | has a tool | `get_notification_defaults` |
-| `updateNotificationDefaults` | planned | `update_notification_defaults` |
+| `updateNotificationDefaults` | has a tool | `update_notification_defaults` |
 | `getAppearance` | outside | the person's own profile, browser and phone |
 | `getLogo`, `uploadLogo` | outside | works on a file: a person uploads or downloads it in the panel |
 | `deleteLogo` | outside | deleting stays with a person in the panel |
@@ -685,7 +690,7 @@ operation to the API means adding its row**, under its tag.
 | `listConversationOrders` | has a tool | `list_conversation_orders` |
 | `listStores` | has a tool | `list_stores` |
 | `getStore` | has a tool | `get_store` |
-| `syncStore` | planned | `sync_store` |
+| `syncStore` | has a tool | `sync_store` |
 
 #### support
 
@@ -696,8 +701,8 @@ operation to the API means adding its row**, under its tag.
 | `createSupportTicket` | has a tool | `create_support_ticket` |
 | `getSupportTicket` | has a tool | `get_support_ticket` |
 | `replySupportTicket` | has a tool | `reply_to_support_ticket` |
-| `closeSupportTicket` | planned | `close_support_ticket` |
-| `reopenSupportTicket` | planned | `reopen_support_ticket` |
+| `closeSupportTicket` | has a tool | `close_support_ticket` |
+| `reopenSupportTicket` | has a tool | `reopen_support_ticket` |
 | `getSupportSummary` | outside | the count on the panel's menu; `list_support_tickets` has the tickets |
 | `rateSupportTicket`, `createFeedback` | outside | the person's own opinion of Messora |
 | `uploadSupportAttachment`, `downloadSupportAttachment` | outside | works on a file: a person uploads or downloads it in the panel |
@@ -708,7 +713,7 @@ operation to the API means adding its row**, under its tag.
 |---|---|---|
 | `getOpsOverview` | has a tool | `get_overview` |
 | `listFailedJobs` | has a tool | `list_failed_jobs` |
-| `retryFailedJob` | planned | `retry_failed_job` |
+| `retryFailedJob` | has a tool | `retry_failed_job` |
 | `getOpsDashboard` | has a tool | `get_dashboard` |
 | `deleteFailedJob` | outside | deleting stays with a person in the panel |
 
@@ -728,12 +733,12 @@ operation to the API means adding its row**, under its tag.
 | `getTemplateTimeline` | has a tool | `get_template_timeline` |
 | `getTemplateUsage` | has a tool | `get_template_usage` |
 | `getTemplateStats` | has a tool | `get_template_stats` |
-| `setTemplateTags` | planned | `set_template_tags` |
+| `setTemplateTags` | has a tool | `set_template_tags` |
 | `getTemplateButtonAutomations` | has a tool | `get_template_button_automations` |
-| `setTemplateButtonAutomations` | planned | `set_template_button_automations` |
+| `setTemplateButtonAutomations` | has a tool | `set_template_button_automations` |
 | `listTemplateTags` | has a tool | `list_template_tags` |
-| `createTemplateTag` | planned | `create_template_tag` |
-| `updateTemplateTag` | planned | `update_template_tag` |
+| `createTemplateTag` | has a tool | `create_template_tag` |
+| `updateTemplateTag` | has a tool | `update_template_tag` |
 | `getTemplate` | has a tool | `get_template` |
 | `estimateTemplateFee` | has a tool | `estimate_template_fee` |
 | `createTemplate`, `updateTemplate` | outside | sends a template to Meta's review, which counts against the account: a person submits it (create_template_draft prepares it) |
@@ -750,7 +755,7 @@ operation to the API means adding its row**, under its tag.
 | `updateTicket` | has a tool | `update_ticket` |
 | `sendTicketMessage` | has a tool | `send_ticket_message` |
 | `createTicketNote` | has a tool | `add_ticket_note` |
-| `linkTicketMessages` | planned | `link_ticket_messages` |
+| `linkTicketMessages` | has a tool | `link_ticket_messages` |
 | `listTicketNotes` | has a tool | `list_ticket_notes` |
 | `listTicketEvents` | has a tool | `list_ticket_events` |
 | `getTicketSLA` | has a tool | `get_ticket_sla` |
@@ -775,7 +780,7 @@ operation to the API means adding its row**, under its tag.
 | `updateWebhookEndpoint` | has a tool | `update_webhook_endpoint` |
 | `sendWebhookTest` | has a tool | `test_webhook_endpoint` |
 | `listWebhookDeliveries` | has a tool | `list_webhook_deliveries` |
-| `redeliverWebhook` | planned | `redeliver_webhook` |
+| `redeliverWebhook` | has a tool | `redeliver_webhook` |
 | `deleteWebhookEndpoint` | outside | deleting stays with a person in the panel |
 | `rotateWebhookSecret` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
 

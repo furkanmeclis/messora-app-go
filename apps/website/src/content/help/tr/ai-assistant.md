@@ -89,7 +89,7 @@ Kritik işlemler asistanda hiç yoktur, onayla bile yapılamaz:
 - üye, rol ve davet işlemleri ile sahiplik devri,
 - API anahtarı ve oturum yönetimi,
 - ödeme, fatura ve plan işlemleri, kredi satın alma, ücretli eklenti kurma,
-- güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarlarını değiştirme,
+- güvenlik ve iki adımlı doğrulama ayarları, ekibin iki adımlı doğrulama kuralları,
 - veri dışa ve içe aktarma.
 
 Bunları panelden kendiniz yaparsınız. Asistan şimdilik dosya eki ve sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.

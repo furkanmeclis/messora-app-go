@@ -30,7 +30,7 @@ func TestAddedToolsFollowRolePlanAndPack(t *testing.T) {
 			return &principal.Principal{Kind: principal.KindUser, Permissions: p}
 		}
 		p, plan := who(alts[0]), entitlements.Default()
-		if !tool.Usable(p, &plan) || !tool.Allowed(p, &plan, all) {
+		if !tool.Usable(p, &plan) || tool.Allowed(p, &plan, all) == tool.AssistantOnly {
 			t.Errorf("%s is missing with %v", tool.Name, alts[0])
 		}
 		if len(alts[0]) > 0 && tool.Usable(who([]string{"nothing.read"}), &plan) {

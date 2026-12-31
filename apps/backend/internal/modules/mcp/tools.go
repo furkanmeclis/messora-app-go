@@ -120,7 +120,9 @@ type toolDef struct {
 	// AssistantOnly keeps the tool from connected apps: only the in-panel
 	// assistant offers it. Installing an extension accepts its privacy
 	// declaration, which the assistant's approval card shows and a
-	// connected app's client cannot be made to show.
+	// connected app's client cannot be made to show. Changing the
+	// workspace's settings is the assistant's too: its card shows the
+	// member each value first.
 	AssistantOnly bool
 	// Level is the ToolsLevel that brought the tool (0: 1, the first). A
 	// connection approved at a lower level does not get it.
@@ -508,4 +510,129 @@ var toolDefs = []toolDef{
 		Description: "The audit log, newest first: who changed what and when, also through the assistant or a connected app. Filter by action, member (actor_id) or record."},
 	{Name: "list_support_access", Category: "workspace", Op: "listSupportAccess", Title: "List when Messora support opened the workspace", Level: 2, Hide: []string{"email"}},
 	{Name: "list_failed_jobs", Category: "workspace", Op: "listFailedJobs", Title: "List background jobs that failed", Level: 2},
+
+	// Level 2: changing what the panel changes. Each waits for the member's
+	// approval in the assistant. Deletions, rights, credentials, payment and
+	// statements to İYS are not here.
+
+	// Contacts
+	{Name: "restore_contacts", Category: "contacts", Op: "restoreContacts", Title: "Restore deleted contacts", Level: 2},
+	{Name: "set_contact_ai", Category: "contacts", Op: "setContactAI", Title: "Allow or stop the AI for a contact", Level: 2},
+	{Name: "verify_contact_fields", Category: "contacts", Op: "verifyContactFields", Title: "Confirm values the AI collected", Level: 2},
+	{Name: "record_contact_consent", Category: "contacts", Op: "recordConsent", Title: "Change a contact's consent", Level: 2,
+		Description: "Changes one contact's consent for marketing or service messages. Do it only when the customer asked for it or agreed: it is kept in the consent history with the member's name. note: where the consent comes from."},
+	{Name: "update_tag", Category: "contacts", Op: "updateTag", Title: "Rename or recolour a tag", Level: 2},
+	{Name: "update_segment", Category: "contacts", Op: "updateSegment", Title: "Change a segment", Level: 2},
+
+	// Inbox
+	{Name: "hand_over_conversations", Category: "inbox", Op: "handOverConversations", Title: "Hand over a member's open conversations", Level: 2},
+	{Name: "set_no_reply_needed", Category: "inbox", Op: "setNoReplyNeeded", Title: "Mark that a conversation needs no answer", Level: 2},
+	{Name: "set_automatic_replies", Category: "inbox", Op: "setAutomaticReplies", Title: "Pause or resume a conversation's automatic replies", Level: 2},
+	{Name: "hand_off_conversation", Category: "inbox", Op: "handOffConversation", Title: "Hand a conversation to the AI or a person", Level: 2},
+	{Name: "take_over_conversation", Category: "inbox", Op: "takeOverConversation", Title: "Take a conversation over", Level: 2},
+	{Name: "accept_ai_draft", Category: "inbox", Op: "acceptConversationAIDraft", Title: "Send an AI draft", Level: 2,
+		Description: "Sends an AI draft to the customer, as written or with the text in body."},
+	{Name: "reject_ai_draft", Category: "inbox", Op: "rejectConversationAIDraft", Title: "Discard an AI draft", Level: 2},
+	{Name: "run_contact_card_action", Category: "inbox", Op: "runContactCardAction", Title: "Write to the customer's record in a connected system", Level: 2, AlsoNeeds: []string{"contacts"},
+		Description: "Runs an action a customer's card offers (list_contact_cards names the actions and their params), such as a note, a task or an appointment in the connected system."},
+
+	// Messaging
+	{Name: "check_whatsapp_account", Category: "messaging", Op: "checkWhatsAppAccount", Title: "Check a WhatsApp account's access with Meta", Level: 2},
+	{Name: "sync_whatsapp_account", Category: "messaging", Op: "syncWhatsAppAccount", Title: "Refresh numbers and templates from Meta", Level: 2},
+	{Name: "set_default_phone_number", Category: "messaging", Op: "setDefaultPhoneNumber", Title: "Set the default sending number", Level: 2},
+
+	// Templates
+	{Name: "set_template_tags", Category: "templates", Op: "setTemplateTags", Title: "Set a template's tags", Level: 2,
+		Description: "Replaces a template's tags: send every tag it should have."},
+	{Name: "create_template_tag", Category: "templates", Op: "createTemplateTag", Title: "Create a template tag", Level: 2},
+	{Name: "update_template_tag", Category: "templates", Op: "updateTemplateTag", Title: "Rename or recolour a template tag", Level: 2},
+	{Name: "update_template_defaults", Category: "templates", Op: "updateTemplateDefaults", Title: "Change the defaults of new templates", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_template_defaults first and send every field, the changed ones changed."},
+	{Name: "cancel_approval_request", Category: "templates", Op: "cancelApprovalRequest", Title: "Withdraw my approval request", Level: 2},
+
+	// Campaigns
+	{Name: "forecast_campaign", Category: "campaigns", Op: "forecastCampaign", Title: "Forecast a campaign's reach, time and cost", Level: 2, Dry: true},
+	{Name: "send_campaign_test", Category: "campaigns", Op: "sendCampaignTest", Title: "Send a campaign's message to one number as a test", Level: 2, AlsoNeeds: []string{"messaging"}},
+	{Name: "cancel_campaign", Category: "campaigns", Op: "cancelCampaign", Title: "Cancel a campaign for good", Level: 2,
+		Description: "Stops a campaign for good: messages not sent yet are cancelled and it cannot be resumed. To stop it for a while use pause_campaign."},
+	{Name: "unschedule_campaign", Category: "campaigns", Op: "unscheduleCampaign", Title: "Take a scheduled campaign back to draft", Level: 2},
+	{Name: "update_campaign_settings", Category: "campaigns", Op: "updateCampaignSettings", Title: "Change a running campaign's name, priority or speed", Level: 2},
+	{Name: "set_campaign_resend_plan", Category: "campaigns", Op: "setCampaignResendPlan", Title: "Plan the later tries of a campaign", Level: 2},
+	{Name: "preview_campaign_resume", Category: "campaigns", Op: "previewCampaignResume", Title: "Check what resuming a campaign would send", Level: 2, Dry: true},
+	{Name: "set_campaign_recipient_reaction", Category: "campaigns", Op: "setCampaignRecipientReaction", Title: "Label a recipient's reaction", Level: 2},
+	{Name: "set_campaign_reaction_map", Category: "campaigns", Op: "setCampaignReactionMap", Title: "Say what a campaign's buttons mean", Level: 2},
+	{Name: "update_campaign_label", Category: "campaigns", Op: "updateCampaignLabel", Title: "Change a campaign label", Level: 2},
+	{Name: "update_campaign_protection", Category: "campaigns", Op: "updateCampaignProtectionSettings", Title: "Change the campaign protection settings", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_campaign_protection first and send every field, the changed ones changed."},
+	{Name: "preview_campaign_protection", Category: "campaigns", Op: "previewCampaignProtection", Title: "Try protection settings on the latest campaigns", Level: 2, AssistantOnly: true, Dry: true},
+
+	// Automations
+	{Name: "try_automation", Category: "automations", Op: "tryAutomation", Title: "Try an automation without doing anything", Level: 2, Body: []string{"automation_id", "trigger_type", "trigger", "steps", "contact_id", "sample", "phone_number_id", "message", "reaction", "reason", "data", "results"},
+		Description: "Runs an automation's flow against a contact or sample data and says what each step would do. Nothing is sent, stored or changed."},
+	{Name: "set_template_button_automations", Category: "automations", Op: "setTemplateButtonAutomations", Title: "Set what a template's buttons start", Level: 2, AlsoNeeds: []string{"templates"}},
+
+	// Webhooks
+	{Name: "redeliver_webhook", Category: "webhooks", Op: "redeliverWebhook", Title: "Send a webhook delivery again", Level: 2},
+
+	// Library
+	{Name: "update_library_settings", Category: "library", Op: "updateLibrarySettings", Title: "Change the library's settings", Level: 2, AssistantOnly: true},
+	{Name: "create_media_folder", Category: "library", Op: "createMediaFolder", Title: "Create a library folder", Level: 2},
+	{Name: "rename_media_folder", Category: "library", Op: "renameMediaFolder", Title: "Rename or move a library folder", Level: 2},
+	{Name: "update_media_asset", Category: "library", Op: "updateMediaAsset", Title: "Rename, tag, move or share a file", Level: 2},
+
+	// Market
+	{Name: "retry_extension_log_entry", Category: "market", Op: "retryExtensionLogEntry", Title: "Try a failed extension entry again", Level: 2},
+
+	// AI profiles
+	{Name: "create_ai_profile", Category: "ai_profiles", Op: "createAIProfile", Title: "Create an AI profile", Level: 2, Needs: entitlements.AIAgents},
+	{Name: "test_ai_profile", Category: "ai_profiles", Op: "testAIProfile", Title: "Try an AI profile on a sample conversation", Level: 2, Needs: entitlements.AIAgents,
+		Description: "Runs a sample conversation through an AI profile and shows its answer. Nothing is sent to a customer; it costs AI credits."},
+
+	// Support
+	{Name: "close_support_ticket", Category: "support", Op: "closeSupportTicket", Title: "Close a support ticket", Level: 2},
+	{Name: "reopen_support_ticket", Category: "support", Op: "reopenSupportTicket", Title: "Reopen a support ticket", Level: 2},
+
+	// Departments
+	{Name: "set_sla_policies", Category: "departments", Op: "setSLAPolicies", Title: "Set a department's response targets", Level: 2,
+		Description: "Replaces the department's response targets: read them with list_sla_policies first and send every one."},
+	{Name: "set_template_departments", Category: "departments", Op: "setTemplateDepartments", Title: "Open a template to departments", Level: 2, AlsoNeeds: []string{"templates"},
+		Description: "Replaces the departments that may use a template: send every department."},
+
+	// Tickets
+	{Name: "link_ticket_messages", Category: "tickets", Op: "linkTicketMessages", Title: "Link messages to a ticket", Level: 2},
+
+	// Knowledge base
+	{Name: "update_knowledge_profile", Category: "knowledge", Op: "updateKnowledgeProfile", Title: "Choose what an AI profile uses of the knowledge base", Level: 2,
+		Description: "Replaces the whole setting: read it with list_knowledge_profiles first and send every field, the changed ones changed."},
+	{Name: "ask_knowledge", Category: "knowledge", Op: "askKnowledge", Title: "Try a question on the knowledge base", Level: 2,
+		Description: "Answers a question as the AI profile would, with the knowledge base only, and shows the passages. Nothing is sent to a customer; it costs AI credits."},
+	{Name: "create_knowledge_source", Category: "knowledge", Op: "createKnowledgeSource", Title: "Add a website or a list of questions", Level: 2},
+	{Name: "preview_knowledge_website", Category: "knowledge", Op: "previewKnowledgeWebsite", Title: "List what a website source would read", Level: 2},
+	{Name: "update_knowledge_source", Category: "knowledge", Op: "updateKnowledgeSource", Title: "Change a knowledge source", Level: 2},
+	{Name: "refresh_knowledge_source", Category: "knowledge", Op: "refreshKnowledgeSource", Title: "Read a knowledge source again", Level: 2},
+	{Name: "create_knowledge_entry", Category: "knowledge", Op: "createKnowledgeEntry", Title: "Add a question with its answer", Level: 2},
+	{Name: "update_knowledge_entry", Category: "knowledge", Op: "updateKnowledgeEntry", Title: "Change a question or its answer", Level: 2},
+
+	// Stores
+	{Name: "sync_store", Category: "stores", Op: "syncStore", Title: "Read a store again", Level: 2},
+
+	// Workspace
+	{Name: "update_workspace_settings", Category: "workspace", Op: "updateSettings", Title: "Change the workspace's settings", Level: 2, AssistantOnly: true, Body: []string{"organization_name", "industry", "default_timezone", "default_locale", "date_format", "time_format", "send_read_receipts"},
+		Description: "Changes the workspace's name, sector, language, time zone, date and time format, or whether customers see read receipts. Security settings (two-factor, session length) are changed by a person in the panel."},
+	{Name: "update_consent_settings", Category: "workspace", Op: "updateConsentSettings", Title: "Change the consent settings", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_consent_settings first and send every field, the changed ones changed."},
+	{Name: "update_quiet_hours", Category: "workspace", Op: "updateQuietHours", Title: "Change the quiet hours", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_quiet_hours first and send every field, the changed ones changed."},
+	{Name: "update_auto_reply_settings", Category: "workspace", Op: "updateAutoReplySettings", Title: "Change how automatic replies are recognised", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_auto_reply_settings first and send every field, the changed ones changed."},
+	{Name: "preview_auto_reply_settings", Category: "workspace", Op: "previewAutoReplies", Title: "Try the automatic-reply settings on past messages", Level: 2, AssistantOnly: true},
+	{Name: "update_waiting_alerts", Category: "workspace", Op: "updateWaitingAlerts", Title: "Change the alerts about waiting customers", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_waiting_alerts first and send every field, the changed ones changed."},
+	{Name: "update_email_settings", Category: "workspace", Op: "updateEmailSettings", Title: "Change the reply-to address of e-mails", Level: 2, AssistantOnly: true},
+	{Name: "update_notification_defaults", Category: "workspace", Op: "updateNotificationDefaults", Title: "Change the team's notification defaults", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_notification_defaults first and send every field, the changed ones changed."},
+	{Name: "update_notification_preferences", Category: "workspace", Op: "updateNotificationPreferences", Title: "Change my notification preferences", Level: 2, AssistantOnly: true},
+	{Name: "update_ai_settings", Category: "workspace", Op: "updateAISettings", Title: "Change the company's AI settings", Level: 2, AssistantOnly: true,
+		Description: "Replaces the whole setting: read it with get_ai_settings first and send every field, the changed ones changed. Only the owner and the people the owner chose may (403 AI_SETTINGS_NOT_EDITOR)."},
+	{Name: "retry_failed_job", Category: "workspace", Op: "retryFailedJob", Title: "Run a failed job again", Level: 2, AssistantOnly: true},
 }

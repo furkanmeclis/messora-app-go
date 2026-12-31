@@ -1755,6 +1755,20 @@ components:
         - moved_conversations
         - moved_tickets
       type: object
+    AskKnowledgeRequest:
+      additionalProperties: false
+      properties:
+        profile_id:
+          format: uuid
+          type: string
+        question:
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+        - profile_id
+        - question
+      type: object
     AssignCampaignLabelsRequest:
       additionalProperties: false
       example:
@@ -2645,6 +2659,74 @@ components:
         - AutoReplyOff
         - AutoReplyLabel
         - AutoReplyApply
+    AutoReplyPreview:
+      properties:
+        checked_count:
+          description: Customer texts looked at.
+          type: integer
+        items:
+          description: The newest marked messages, at most 50.
+          items:
+            properties:
+              contact_id:
+                format: uuid
+                type: string
+              contact_name:
+                description: Only with conversations.read_all.
+                type: string
+              conversation_id:
+                format: uuid
+                type: string
+              delay_seconds:
+                format: int64
+                type: integer
+              message_id:
+                format: uuid
+                type: string
+              occurred_at:
+                format: date-time
+                type: string
+              phrase:
+                type: string
+              signals:
+                items:
+                  $ref: '#/components/schemas/AutoReplySignal'
+                type: array
+              text:
+                description: Only with conversations.read_all; at most 300 characters.
+                type: string
+            required:
+              - message_id
+              - contact_id
+              - occurred_at
+              - signals
+            type: object
+          type: array
+        marked_count:
+          type: integer
+        truncated:
+          type: boolean
+        undecided_count:
+          description: Texts with some signals, not enough; the AI would be asked
+            about them when it is on.
+          type: integer
+      required:
+        - checked_count
+        - marked_count
+        - undecided_count
+        - truncated
+        - items
+      type: object
+    AutoReplyPreviewResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AutoReplyPreview'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AutoReplySettings:
       additionalProperties: false
       properties:
@@ -2678,6 +2760,16 @@ components:
         - AutoReplySignalPhrase
         - AutoReplySignalRepeated
         - AutoReplySignalNotRead
+    AutomaticRepliesRequest:
+      additionalProperties: false
+      example:
+        paused: true
+      properties:
+        paused:
+          type: boolean
+      required:
+        - paused
+      type: object
     Automation:
       example:
         active: true
@@ -3279,6 +3371,228 @@ components:
         - TriggerAIEscalation
         - TriggerExtensionEvent
         - TriggerTemplateButton
+    AutomationTry:
+      properties:
+        ended:
+          description: 'failed: a step fails and the flow stops there.'
+          enum:
+            - completed
+            - failed
+            - not_started
+          type: string
+        matched:
+          description: Whether the trigger would start the flow; without a match no
+            step is looked at.
+          type: boolean
+        notices:
+          description: 'Why the flow would not start or go on right now although it
+            is shown: muted (the contact''s automations are off for a while), cooldown
+            (it ran for the contact recently), read_only (the subscription), quiet_hours
+            (messages wait until they end).'
+          items:
+            enum:
+              - muted
+              - cooldown
+              - read_only
+              - quiet_hours
+            type: string
+          type: array
+        steps:
+          items:
+            $ref: '#/components/schemas/AutomationTryStep'
+          type: array
+        visited:
+          description: Ids of the steps on the path, in order.
+          items:
+            type: string
+          type: array
+      required:
+        - matched
+        - notices
+        - steps
+        - visited
+        - ended
+      type: object
+    AutomationTryRequest:
+      additionalProperties: false
+      description: Against `contact_id`, or `sample` (empty without either).
+      example:
+        message: kargom nerede
+        sample:
+          name: Ayşe Yılmaz
+        steps:
+          - id: s1
+            text: Merhaba {{first_name}}
+            type: reply
+        trigger:
+          keywords:
+            - kargo
+          match: contains
+        trigger_type: message_received
+      properties:
+        automation_id:
+          description: The saved automation the flow belongs to, to tell whether its
+            waiting time per contact holds it back.
+          format: uuid
+          type: string
+        contact_id:
+          format: uuid
+          type: string
+        data:
+          additionalProperties:
+            maxLength: 1000
+            type: string
+          description: The values of an extension event ({{event:<key>}}).
+          maxProperties: 50
+          type: object
+        message:
+          description: What the customer wrote (or the emoji of a reaction).
+          maxLength: 4096
+          type: string
+        perform_step_id:
+          description: The one step to really carry out.
+          maxLength: 64
+          type: string
+        phone_number_id:
+          description: The company's number the event came to; the trigger's, else
+            the default one.
+          format: uuid
+          type: string
+        reaction:
+          enum:
+            - positive
+            - negative
+          type: string
+        reason:
+          description: The handoff reason of an ai_escalation.
+          maxLength: 100
+          type: string
+        results:
+          additionalProperties:
+            additionalProperties:
+              maxLength: 5000
+              type: string
+            maxProperties: 20
+            type: object
+          description: What steps carried out in earlier tries answered (vars by step
+            id); they are not carried out again.
+          maxProperties: 50
+          type: object
+        sample:
+          additionalProperties: false
+          description: A made-up contact, never stored.
+          properties:
+            email:
+              maxLength: 254
+              type: string
+            marketing_consent:
+              default: opted_in
+              enum:
+                - opted_in
+                - unknown
+                - opted_out
+              type: string
+            name:
+              maxLength: 200
+              type: string
+            phone:
+              maxLength: 24
+              minLength: 7
+              type: string
+            tags:
+              items:
+                maxLength: 50
+                minLength: 1
+                type: string
+              maxItems: 20
+              type: array
+            var1:
+              maxLength: 500
+              type: string
+            var2:
+              maxLength: 500
+              type: string
+            var3:
+              maxLength: 500
+              type: string
+            var4:
+              maxLength: 500
+              type: string
+            var5:
+              maxLength: 500
+              type: string
+          type: object
+        steps:
+          items:
+            $ref: '#/components/schemas/AutomationStep'
+          maxItems: 50
+          minItems: 1
+          type: array
+        trigger:
+          $ref: '#/components/schemas/AutomationTrigger'
+        trigger_type:
+          $ref: '#/components/schemas/AutomationTriggerType'
+      required:
+        - trigger_type
+        - steps
+      type: object
+    AutomationTryResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AutomationTry'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AutomationTryStep:
+      properties:
+        action:
+          description: The step's type.
+          type: string
+        can_perform:
+          description: Whether perform_step_id accepts it.
+          type: boolean
+        detail:
+          additionalProperties: true
+          description: As in run logs; for a condition, result.
+          type: object
+        message_text:
+          description: The text the customer would get.
+          type: string
+        outcome:
+          description: 'ok: it would do this; skipped and failed: why, in detail;
+            waiting: a pause, passed over here; not_run: it needs the outside world.'
+          enum:
+            - ok
+            - skipped
+            - failed
+            - waiting
+            - not_run
+          type: string
+        performed:
+          description: This step was really carried out just now.
+          type: boolean
+        step_id:
+          type: string
+        uncertain:
+          description: It depends on the answer of a step that was not carried out.
+          type: boolean
+        vars:
+          additionalProperties:
+            type: string
+          description: Values the step gave the flow.
+          type: object
+      required:
+        - step_id
+        - action
+        - outcome
+        - detail
+        - uncertain
+        - performed
+        - can_perform
+      type: object
     BillingCurrency:
       enum:
         - TRY
@@ -7887,6 +8201,64 @@ components:
         - data
         - meta
       type: object
+    CampaignTestRequest:
+      additionalProperties: false
+      description: A stored campaign (campaign_id), or the template fields of one
+        that is not stored; given fields win over the stored ones.
+      example:
+        campaign_id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
+        to: "+905551112233"
+      properties:
+        audience:
+          $ref: '#/components/schemas/CampaignAudience'
+          description: Where the sample recipient is taken from.
+        campaign_id:
+          format: uuid
+          type: string
+        include_unknown_consent:
+          description: As in POST /messages, for API keys; a member's own test is
+            only warned.
+          type: boolean
+        offer_id:
+          format: uuid
+          type: string
+        phone_number_id:
+          description: The sending number; the default one when omitted.
+          format: uuid
+          type: string
+        sample_contact_id:
+          description: The contact whose values fill the variables.
+          format: uuid
+          type: string
+        template_language:
+          maxLength: 15
+          minLength: 1
+          type: string
+        template_name:
+          maxLength: 512
+          minLength: 1
+          type: string
+        template_params:
+          $ref: '#/components/schemas/CampaignParams'
+        to:
+          description: Where the test goes, as dialled in the workspace's country
+            or in international format.
+          maxLength: 24
+          minLength: 7
+          type: string
+      required:
+        - to
+      type: object
+    CampaignTestResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignTest'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     ChangePasswordRequest:
       additionalProperties: false
       properties:
@@ -8803,6 +9175,22 @@ components:
         - label
         - params
       type: object
+    ContactCardActionRequest:
+      additionalProperties: false
+      properties:
+        action:
+          maxLength: 40
+          type: string
+        params:
+          additionalProperties:
+            maxLength: 4096
+            type: string
+          maxProperties: 20
+          type: object
+      required:
+        - action
+        - params
+      type: object
     ContactCardField:
       properties:
         at:
@@ -9333,6 +9721,43 @@ components:
         - name_desc
         - last_message
       type: string
+    ContactTrashResult:
+      example:
+        affected: 1
+      properties:
+        affected:
+          description: Contacts restored or erased.
+          format: int64
+          type: integer
+      required:
+        - affected
+      type: object
+    ContactTrashResultResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/ContactTrashResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    ContactTrashSelection:
+      additionalProperties: false
+      example:
+        ids:
+          - 019a8c2e-4f1b-7a09-9c3d-5e7a10000009
+      properties:
+        ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 1000
+          minItems: 1
+          type: array
+      required:
+        - ids
+      type: object
     Conversation:
       example:
         ai_mode: suggest
@@ -10562,6 +10987,37 @@ components:
       required:
         - email
         - role
+      type: object
+    CreateKnowledgeSourceRequest:
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+            - website
+            - faq
+          type: string
+          x-enum-varnames:
+            - NewKnowledgeWebsite
+            - NewKnowledgeFaq
+        name:
+          description: Needed for faq; a website is named after its host by default.
+          maxLength: 200
+          type: string
+        page_limit:
+          description: 'Site: pages at most (default 50).'
+          maximum: 1000
+          minimum: 1
+          type: integer
+        refresh_every:
+          $ref: '#/components/schemas/KnowledgeRefresh'
+        scope:
+          $ref: '#/components/schemas/KnowledgeScope'
+        url:
+          description: 'Website: its https address.'
+          maxLength: 2000
+          type: string
+      required:
+        - kind
       type: object
     CreateSupportTicketRequest:
       additionalProperties: false
@@ -12402,6 +12858,31 @@ components:
         - requires
         - package
       type: object
+    ExtensionOperation:
+      properties:
+        error:
+          type: string
+        error_code:
+          type: string
+        id:
+          format: uuid
+          type: string
+        status:
+          $ref: '#/components/schemas/ExtensionLogStatus'
+      required:
+        - id
+        - status
+      type: object
+    ExtensionOperationResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/ExtensionOperation'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     ExtensionPeople:
       properties:
         help:
@@ -13136,6 +13617,56 @@ components:
       required:
         - data
         - meta
+      type: object
+    HandOverConversationsRequest:
+      additionalProperties: false
+      example:
+        assignee_id: 019a8c2e-4f1b-7a08-9c3d-5e7a10000008
+        from_user_id: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        to: user
+      properties:
+        assignee_id:
+          description: 'With `to: user`: who gets them.'
+          format: uuid
+          type: string
+        department_id:
+          description: 'With `to: department`: where they go.'
+          format: uuid
+          type: string
+        from_user_id:
+          description: Whose open conversations move.
+          format: uuid
+          type: string
+        to:
+          enum:
+            - user
+            - department
+            - pool
+          type: string
+      required:
+        - from_user_id
+        - to
+      type: object
+    HandOverConversationsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/HandOverConversationsResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    HandOverConversationsResult:
+      example:
+        moved: 12
+      properties:
+        moved:
+          description: Conversations that moved.
+          format: int64
+          type: integer
+      required:
+        - moved
       type: object
     HandoffReason:
       description: 'ai_budget: older records only (a monthly budget was used up);
@@ -14055,6 +14586,45 @@ components:
         - missing_opt_out
         - missing_contact
       type: string
+    KnowledgeAnswer:
+      properties:
+        confidence:
+          format: double
+          type: number
+        credits:
+          description: AI credits this answer cost.
+          format: double
+          type: number
+        escalate:
+          description: Whether the AI would hand over to a person.
+          type: boolean
+        passages:
+          items:
+            $ref: '#/components/schemas/KnowledgePassage'
+          type: array
+        reply:
+          type: string
+        searched:
+          description: Whether the AI searched the knowledge base at all.
+          type: boolean
+      required:
+        - reply
+        - escalate
+        - confidence
+        - searched
+        - credits
+        - passages
+      type: object
+    KnowledgeAnswerResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/KnowledgeAnswer'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     KnowledgeDocument:
       properties:
         excerpt_only:
@@ -14132,6 +14702,21 @@ components:
         - data
         - meta
       type: object
+    KnowledgeEntryInput:
+      additionalProperties: false
+      properties:
+        answer:
+          maxLength: 8000
+          minLength: 1
+          type: string
+        question:
+          maxLength: 500
+          minLength: 1
+          type: string
+      required:
+        - question
+        - answer
+      type: object
     KnowledgeKind:
       enum:
         - website
@@ -14142,6 +14727,94 @@ components:
         - KnowledgeKindWebsite
         - KnowledgeKindFile
         - KnowledgeKindFaq
+    KnowledgePassage:
+      properties:
+        document_id:
+          format: uuid
+          type: string
+        heading:
+          type: string
+        source_id:
+          format: uuid
+          type: string
+        source_kind:
+          type: string
+        source_name:
+          type: string
+        text:
+          type: string
+        title:
+          type: string
+        url:
+          type:
+            - string
+            - "null"
+        used:
+          description: Whether the AI named it as a basis of its answer.
+          type: boolean
+      required:
+        - source_id
+        - source_name
+        - source_kind
+        - document_id
+        - title
+        - url
+        - heading
+        - text
+        - used
+      type: object
+    KnowledgePreview:
+      properties:
+        excerpt:
+          description: The start of the first page's text.
+          type: string
+        found:
+          description: Pages found on the site.
+          type: integer
+        found_by:
+          enum:
+            - address
+            - sitemap
+            - links
+          type: string
+          x-enum-varnames:
+            - KnowledgeFoundByAddress
+            - KnowledgeFoundBySitemap
+            - KnowledgeFoundByLinks
+        pages:
+          description: The first 100 of the pages it would read.
+          items:
+            type: string
+          type: array
+        problem:
+          $ref: '#/components/schemas/KnowledgeProblem'
+        title:
+          type: string
+        url:
+          description: The address that answered, after redirects.
+          type: string
+        will_read:
+          description: Pages a source would read, by page_limit and the plan.
+          type: integer
+      required:
+        - url
+        - title
+        - excerpt
+        - found_by
+        - found
+        - pages
+        - will_read
+      type: object
+    KnowledgePreviewResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/KnowledgePreview'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     KnowledgeProblem:
       description: 'Why something could not be read. Pages and sites: unreachable,
         timeout, blocked_address (not a public https address), robots (the site''s
@@ -15162,12 +15835,47 @@ components:
         - files
         - can_edit
       type: object
+    MediaFolderCreate:
+      additionalProperties: false
+      properties:
+        path:
+          maxLength: 120
+          minLength: 1
+          type: string
+      required:
+        - path
+      type: object
     MediaFolderListResponse:
       properties:
         data:
           items:
             $ref: '#/components/schemas/MediaFolder'
           type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    MediaFolderRename:
+      additionalProperties: false
+      properties:
+        new_path:
+          maxLength: 120
+          minLength: 1
+          type: string
+        path:
+          maxLength: 120
+          minLength: 1
+          type: string
+      required:
+        - path
+        - new_path
+      type: object
+    MediaFolderResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/MediaFolder'
         meta:
           $ref: '#/components/schemas/Meta'
       required:
@@ -19199,6 +19907,22 @@ components:
         - name
         - status
         - seconds
+      type: object
+    PreviewKnowledgeWebsiteRequest:
+      additionalProperties: false
+      properties:
+        page_limit:
+          maximum: 1000
+          minimum: 1
+          type: integer
+        scope:
+          $ref: '#/components/schemas/KnowledgeScope'
+        url:
+          maxLength: 2000
+          minLength: 1
+          type: string
+      required:
+        - url
       type: object
     PromoDuration:
       description: How many billing periods a discount applies to (repeating = duration_periods).
@@ -24795,6 +25519,38 @@ components:
       required:
         - values
       type: object
+    UpdateKnowledgeProfileRequest:
+      additionalProperties: false
+      properties:
+        all_sources:
+          type: boolean
+        enabled:
+          type: boolean
+        source_ids:
+          description: Needed without all_sources.
+          items:
+            format: uuid
+            type: string
+          maxItems: 500
+          type: array
+      required:
+        - enabled
+        - all_sources
+      type: object
+    UpdateKnowledgeSourceRequest:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 200
+          minLength: 1
+          type: string
+        page_limit:
+          maximum: 1000
+          minimum: 1
+          type: integer
+        refresh_every:
+          $ref: '#/components/schemas/KnowledgeRefresh'
+      type: object
     UpdateMeRequest:
       additionalProperties: false
       properties:
@@ -26418,6 +27174,50 @@ paths:
         - session:
             - automations.manage
       summary: The former install of a ready-made automation (always 409)
+      tags:
+        - automations
+      x-mobile: true
+  /automations/try:
+    post:
+      description: 'Runs a flow, saved or not, against a contact or sample data and
+        tells what each step would do: which conditions held, the path taken and the
+        messages it would send. Nothing is sent, stored or changed, no outside address,
+        e-mail server, AI or İYS is asked and no credit is spent. Steps that need
+        the outside world answer `not_run`; what only they know makes later steps
+        `uncertain`. `perform_step_id` really carries out that one step (HTTP request,
+        e-mail, AI, reply or template) and nothing else; send the `vars` it answers
+        back in `results` to keep them in the next try. Waiting steps and quiet hours
+        are named and passed over.'
+      operationId: tryAutomation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomationTryRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationTryResponse'
+          description: What the flow would do
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - automations.manage
+      summary: Run an automation step by step without doing anything
       tags:
         - automations
       x-mobile: true
@@ -28128,6 +28928,45 @@ paths:
       tags:
         - campaigns
       x-mobile: true
+  /campaigns/{campaignId}/unschedule:
+    post:
+      description: 'The campaign is not sent at its scheduled time and becomes a draft
+        again: it can be edited, scheduled again or started. Only for campaigns in
+        status `scheduled` (409 otherwise).'
+      operationId: unscheduleCampaign
+      parameters:
+        - $ref: '#/components/parameters/CampaignId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignResponse'
+          description: Campaign
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.pause
+        - apiKey:
+            - campaigns.pause
+      summary: Take a scheduled campaign back to draft
+      tags:
+        - campaigns
+      x-messora-read-only: allow
+      x-mobile: true
   /campaigns/compare:
     get:
       description: Up to 8 campaigns side by side, or up to 8 labels with the campaigns
@@ -28563,6 +29402,55 @@ paths:
         - apiKey:
             - campaigns.read
       summary: Test messages of a campaign, and the number tests went to last
+      tags:
+        - campaigns
+      x-mobile: true
+    post:
+      description: 'Sends the real template to one number before the campaign starts:
+        variables filled from a sample recipient, with header media and buttons. Name
+        a stored campaign (`campaign_id`), or give the template fields of one that
+        is not stored yet. The sample is `sample_contact_id`, else the first person
+        of the audience who would get the campaign and has every value (422 when nobody
+        has). It is a real message: Meta may charge for it (GET /templates/fee) and
+        every sending rule applies to the recipient (consent, İYS, the plan''s contacts,
+        the account''s connection). It is no recipient of the campaign and never counts
+        in its results. A member sends at most 20 tests an hour (429 CAMPAIGN_TEST_LIMIT).'
+      operationId: sendCampaignTest
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignTestRequest'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignTestResponse'
+          description: Queued
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.start
+        - apiKey:
+            - campaigns.start
+      summary: Send a campaign's message to one number as a test
       tags:
         - campaigns
       x-mobile: true
@@ -29917,6 +30805,47 @@ paths:
       tags:
         - contacts
       x-mobile: true
+  /contacts/trash/restore:
+    post:
+      description: 'Brings contacts back from the trash as they were, with their conversations,
+        tickets, tags and consent: all of them or none. They need room in the plan''s
+        contacts (402 otherwise). Automations that were running for them stay stopped.
+        Ids that are not in the trash are passed over; 404 when none is.'
+      operationId: restoreContacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactTrashSelection'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactTrashResultResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - contacts.delete
+        - apiKey:
+            - contacts.delete
+      summary: Restore deleted contacts
+      tags:
+        - contacts
+      x-mobile: true
   /conversations:
     get:
       description: 'Conversations the caller may see, most recent activity first.
@@ -30431,6 +31360,53 @@ paths:
         - conversations
       x-messora-read-only: allow
       x-mobile: true
+  /conversations/{conversationId}/automatic-replies:
+    put:
+      description: Only for conversations of a number that is open to a ClickFix connection
+        (409 NUMBER_NOT_CONNECTED otherwise). A pause silences the AI and the automations
+        of both sides and drops their replies that were not sent yet; campaigns go
+        on. An agent's message pauses by itself, and a closed conversation goes on
+        when the customer writes again. The connection is told by `conversation.automatic_replies_changed`.
+      operationId: setAutomaticReplies
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomaticRepliesRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+          description: Conversation
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+        - apiKey:
+            - conversations.reply
+      summary: Pause the automatic replies of a conversation, or let them go on
+      tags:
+        - conversations
+      x-messora-connection: allow
+      x-mobile: true
   /conversations/{conversationId}/automation-runs:
     get:
       description: Runs started by a trigger, a person or the AI for this conversation,
@@ -30545,6 +31521,53 @@ paths:
     parameters:
       - $ref: '#/components/parameters/ConversationId'
       - $ref: '#/components/parameters/ExtensionLang'
+  /conversations/{conversationId}/contact-cards/{connectionId}/actions:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - in: path
+        name: connectionId
+        required: true
+        schema:
+          format: uuid
+          type: string
+    post:
+      description: Runs one of the card's `actions` (a note, a task, an appointment),
+        or its `create` when the system does not have the customer, and waits up to
+        five seconds. `status` is pending when it goes on in the background; it is
+        retried there while the system cannot be reached. Audited as `extension.card_action`.
+      operationId: runContactCardAction
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactCardActionRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtensionOperationResponse'
+          description: How it ended
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - contact_cards.write
+      summary: Write to the customer's record in a connected system
+      tags:
+        - extensions
+      x-mobile: true
   /conversations/{conversationId}/events:
     get:
       description: Assignment and status changes of the conversation (assigned, closed,
@@ -31426,6 +32449,49 @@ paths:
       summary: Who a conversation can be given to
       tags:
         - conversations
+      x-mobile: true
+  /conversations/handover:
+    post:
+      description: 'Moves every open conversation of one member to another person
+        (`to: user` with `assignee_id`), to a department (`to: department` with `department_id`;
+        Departments mode, needs conversations.transfer) or back to the pool (`to:
+        pool`), for a holiday or an illness. Moving the conversations of somebody
+        else needs conversations.read_all. Closed conversations and tickets stay.
+        The change is in each conversation''s history and once, with the count, in
+        the audit log; the receiver gets one notification.'
+      operationId: handOverConversations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandOverConversationsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandOverConversationsResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.assign
+      summary: Hand over all open conversations of a team member
+      tags:
+        - conversations
+      x-messora-read-only: allow
       x-mobile: true
   /conversations/unread-count:
     get:
@@ -32483,6 +33549,42 @@ paths:
     parameters:
       - $ref: '#/components/parameters/ExtensionKey'
       - $ref: '#/components/parameters/ExtensionLang'
+  /extensions/{extensionKey}/log/{entryId}/retry:
+    parameters:
+      - $ref: '#/components/parameters/ExtensionKey'
+      - in: path
+        name: entryId
+        required: true
+        schema:
+          format: uuid
+          type: string
+    post:
+      description: Queues a failed event or piece of work again; the same work is
+        never done twice. 409 ENTRY_NOT_RETRYABLE when it did not fail, or an event's
+        contents are deleted already. Audited as `extension.work_retried`.
+      operationId: retryExtensionLogEntry
+      responses:
+        "204":
+          description: Queued
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - extensions.manage
+      summary: Try a failed entry again
+      tags:
+        - extensions
+      x-mobile: true
   /extensions/{extensionKey}/people:
     get:
       description: The people of the extension's connections (sales representatives),
@@ -33000,6 +34102,68 @@ paths:
       tags:
         - iys
       x-mobile: true
+  /knowledge/ask:
+    post:
+      description: Answers a question as the AI profile would, with the knowledge
+        base only, and shows the passages it was given. Nothing is sent to a customer.
+        It costs AI credits like the profile's test console.
+      operationId: askKnowledge
+      requestBody:
+        content:
+          application/json:
+            example:
+              profile_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000001
+              question: Kargo ücreti ne kadar?
+            schema:
+              $ref: '#/components/schemas/AskKnowledgeRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  confidence: 0.95
+                  credits: 2
+                  escalate: false
+                  passages:
+                    - document_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000003
+                      heading: ""
+                      source_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000002
+                      source_kind: faq
+                      source_name: Kargo bilgileri
+                      text: 750 TL altında 49,90 TL.
+                      title: Kargo ücreti ne kadar?
+                      url: null
+                      used: true
+                  reply: Kargo ücreti 49,90 TL.
+                  searched: true
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeAnswerResponse'
+          description: The answer
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: Try a question
+      tags:
+        - knowledge
+      x-mobile: true
   /knowledge/profiles:
     get:
       description: Every AI profile, whether it searches the knowledge base, and the
@@ -33036,6 +34200,52 @@ paths:
         - apiKey:
             - knowledge.read
       summary: Which AI profiles answer from the knowledge base
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/profiles/{profileId}:
+    put:
+      description: Switches the search on or off for the profile and chooses its sources.
+        With `all_sources` new sources are used at once.
+      operationId: updateKnowledgeProfile
+      parameters:
+        - description: The AI profile.
+          in: path
+          name: profileId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            example:
+              all_sources: true
+              enabled: true
+            schema:
+              $ref: '#/components/schemas/UpdateKnowledgeProfileRequest'
+        required: true
+      responses:
+        "204":
+          description: Saved
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: Choose what an AI profile uses of the knowledge base
       tags:
         - knowledge
       x-mobile: true
@@ -33088,6 +34298,73 @@ paths:
         - apiKey:
             - knowledge.read
       summary: Sources of the AI knowledge base, newest first
+      tags:
+        - knowledge
+      x-mobile: true
+    post:
+      description: 'A website is read in the background: `status` goes from waiting
+        to reading to ready or failed. `scope` page reads the address alone, site
+        the pages at and below it (from the sitemap, else from the page''s links),
+        at most `page_limit`. 409 PLAN_LIMIT_REACHED (knowledge_sources, knowledge_pages)
+        when the plan has no room.'
+      operationId: createKnowledgeSource
+      requestBody:
+        content:
+          application/json:
+            example:
+              kind: website
+              page_limit: 50
+              refresh_every: weekly
+              scope: site
+              url: https://example.com/
+            schema:
+              $ref: '#/components/schemas/CreateKnowledgeSourceRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              example:
+                data:
+                  created_at: "2026-12-01T09:30:00Z"
+                  documents: 0
+                  documents_pending: 0
+                  documents_ready: 0
+                  documents_with_problems: 0
+                  id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                  kind: website
+                  name: example.com
+                  page_limit: 50
+                  refresh_every: weekly
+                  scope: site
+                  size_bytes: 0
+                  status: waiting
+                  text_bytes: 0
+                  updated_at: "2026-12-01T09:30:00Z"
+                  url: https://example.com/
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeSourceResponse'
+          description: The source
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: Add a website or a list of questions
       tags:
         - knowledge
       x-mobile: true
@@ -33144,6 +34421,70 @@ paths:
         - apiKey:
             - knowledge.read
       summary: One source
+      tags:
+        - knowledge
+      x-mobile: true
+    patch:
+      description: The name of any source; of a website also how often it is read
+        again and how many pages at most (used from the next read on).
+      operationId: updateKnowledgeSource
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeSourceId'
+      requestBody:
+        content:
+          application/json:
+            example:
+              refresh_every: daily
+            schema:
+              $ref: '#/components/schemas/UpdateKnowledgeSourceRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  created_at: "2026-12-01T09:30:00Z"
+                  documents: 24
+                  documents_pending: 0
+                  documents_ready: 23
+                  documents_with_problems: 1
+                  id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                  kind: website
+                  last_read_at: "2026-12-01T09:32:00Z"
+                  name: example.com
+                  next_read_at: "2026-12-08T09:32:00Z"
+                  page_limit: 50
+                  refresh_every: weekly
+                  scope: site
+                  size_bytes: 0
+                  status: ready
+                  text_bytes: 48210
+                  updated_at: "2026-12-01T09:30:00Z"
+                  url: https://example.com/
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeSourceResponse'
+          description: The source
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: Change a source
       tags:
         - knowledge
       x-mobile: true
@@ -33256,6 +34597,239 @@ paths:
         - apiKey:
             - knowledge.read
       summary: The whole text of one page, file or answer
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources/{sourceId}/entries:
+    post:
+      description: Only for a source of kind faq. 409 PLAN_LIMIT_REACHED (knowledge_text_bytes)
+        when the plan has no room.
+      operationId: createKnowledgeEntry
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeSourceId'
+      requestBody:
+        content:
+          application/json:
+            example:
+              answer: Yes, for an extra 25 TL.
+              question: Is there cash on delivery?
+            schema:
+              $ref: '#/components/schemas/KnowledgeEntryInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              example:
+                data:
+                  excerpt_only: false
+                  id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000a02
+                  pending: false
+                  read_at: "2026-12-01T09:30:00Z"
+                  source_id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                  status: ready
+                  text: Yes, for an extra 25 TL.
+                  text_bytes: 47
+                  title: Is there cash on delivery?
+                  updated_at: "2026-12-01T09:30:00Z"
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeDocumentResponse'
+          description: The entry
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: Add a question with its answer
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources/{sourceId}/entries/{documentId}:
+    put:
+      description: Only for a source of kind faq.
+      operationId: updateKnowledgeEntry
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeSourceId'
+        - $ref: '#/components/parameters/KnowledgeDocumentId'
+      requestBody:
+        content:
+          application/json:
+            example:
+              answer: Yes, for an extra 25 TL.
+              question: Is there cash on delivery?
+            schema:
+              $ref: '#/components/schemas/KnowledgeEntryInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  excerpt_only: false
+                  id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000a02
+                  pending: false
+                  read_at: "2026-12-01T09:30:00Z"
+                  source_id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                  status: ready
+                  text: Yes, for an extra 25 TL.
+                  text_bytes: 47
+                  title: Is there cash on delivery?
+                  updated_at: "2026-12-01T09:30:00Z"
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeDocumentResponse'
+          description: The entry
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: Change a question or its answer
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources/{sourceId}/refresh:
+    post:
+      description: Starts a new read of a website or a file; what was read before
+        stays in use until it is replaced. 409 KNOWLEDGE_READING while a read is going
+        on.
+      operationId: refreshKnowledgeSource
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeSourceId'
+      responses:
+        "202":
+          content:
+            application/json:
+              example:
+                data:
+                  created_at: "2026-12-01T09:30:00Z"
+                  documents: 0
+                  documents_pending: 0
+                  documents_ready: 0
+                  documents_with_problems: 0
+                  id: 019a8c2e-4f1b-7a10-9c3d-5e7a10000a01
+                  kind: website
+                  name: example.com
+                  page_limit: 50
+                  refresh_every: weekly
+                  scope: site
+                  size_bytes: 0
+                  status: waiting
+                  text_bytes: 0
+                  updated_at: "2026-12-01T09:30:00Z"
+                  url: https://example.com/
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgeSourceResponse'
+          description: The source
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: Read a source again now
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/sources/preview:
+    post:
+      description: Reads the address, the site's robots.txt and its sitemap now and
+        lists the pages a source would read. Nothing is saved. A site that cannot
+        be read answers 422 with the reason as the detail's code.
+      operationId: previewKnowledgeWebsite
+      requestBody:
+        content:
+          application/json:
+            example:
+              page_limit: 50
+              scope: site
+              url: https://example.com/
+            schema:
+              $ref: '#/components/schemas/PreviewKnowledgeWebsiteRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  excerpt: Welcome to our shop.
+                  found: 24
+                  found_by: sitemap
+                  pages:
+                    - https://example.com/
+                    - https://example.com/shipping
+                  title: Example
+                  url: https://example.com/
+                  will_read: 24
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/KnowledgePreviewResponse'
+          description: The pages
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - apiKey:
+            - knowledge.manage
+      summary: What a website source would read
       tags:
         - knowledge
       x-mobile: true
@@ -33625,6 +35199,58 @@ paths:
         - session:
             - library.read
       summary: Folders of the library
+      tags:
+        - library
+      x-mobile: true
+    patch:
+      description: Its files and subfolders go with it. library.manage changes every
+        folder; without it only a folder the caller created, while nothing of others
+        is inside.
+      operationId: renameMediaFolder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaFolderRename'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaFolderResponse'
+          description: Renamed
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - library.upload
+      summary: Rename or move a folder
+      tags:
+        - library
+      x-mobile: true
+    post:
+      description: 409 CONFLICT when the folder is there already.
+      operationId: createMediaFolder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaFolderCreate'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaFolderResponse'
+          description: Created
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - library.upload
+      summary: Create a folder
       tags:
         - library
       x-mobile: true
@@ -36298,6 +37924,42 @@ paths:
       tags:
         - settings
       x-mobile: true
+  /settings/auto-replies/preview:
+    post:
+      description: 'Reads only, with the settings sent, which need not be saved. The
+        AI is not asked: `undecided_count` says how many messages it would be asked
+        about. Message texts and names are only sent to members who may read every
+        conversation. At most the newest 2,000 texts are looked at (`truncated`).'
+      operationId: previewAutoReplies
+      parameters:
+        - description: The settings of one number; without it those of the workspace.
+          in: query
+          name: phone_number_id
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutoReplySettings'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutoReplyPreviewResponse'
+          description: Preview
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.read
+      summary: Which messages of the last 7 days these settings would mark
+      tags:
+        - settings
+      x-mobile: true
   /settings/campaign-protection:
     get:
       operationId: getCampaignProtectionSettings
@@ -36832,6 +38494,30 @@ paths:
       tags:
         - settings
       x-mobile: true
+    put:
+      operationId: updateWaitingAlerts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitingAlerts'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingAlertsResponse'
+          description: Waiting alerts
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.update
+      summary: Change when the team hears that a customer waits
+      tags:
+        - settings
+      x-mobile: true
   /sla/report:
     get:
       description: How many response and resolution targets were missed in the range
@@ -37043,6 +38729,43 @@ paths:
         - apiKey:
             - commerce.read
       summary: A connected online store
+      tags:
+        - stores
+      x-mobile: true
+  /stores/{storeId}/sync:
+    post:
+      description: Queues reading all products and the orders of the last 180 days
+        again, within the store's request limit. A full reading that is under way
+        goes on. 409 STORE_NOT_CONNECTED while the connection or the extension is
+        not active.
+      operationId: syncStore
+      parameters:
+        - $ref: '#/components/parameters/StoreId'
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreResponse'
+          description: The store; the reading is queued
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - extensions.manage
+      summary: Read a store again
       tags:
         - stores
       x-mobile: true

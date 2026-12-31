@@ -99,3 +99,57 @@ func TestMCPAddedReads(t *testing.T) {
 		t.Errorf("approved again: %v", again)
 	}
 }
+
+// The changing tools added to the packs answer a call that names nothing real
+// with the operation's own refusal, never with a failure inside. Those that
+// change the workspace's settings are not a connected app's.
+func TestMCPAddedWrites(t *testing.T) {
+	h := newHarness(t)
+	owner := h.ownerSession("owner@example.com", "Ayşe Owner")
+	const redirect = "https://claude.ai/api/mcp/auth_callback"
+	s := h.mcpSession(h.mcpConnect(owner, h.mcpClient("Claude", redirect), redirect, "")["access_token"].(string))
+	names := toolNames(t, s)
+	spec, err := api.GetSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := mcp.NewCatalogue(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range cat.Tools() {
+		if tool.Level < 2 || tool.ReadOnly() {
+			continue
+		}
+		if slices.Contains(names, tool.Name) == tool.AssistantOnly {
+			t.Errorf("%s: offered to a connected app: %v", tool.Name, !tool.AssistantOnly)
+		}
+		if tool.AssistantOnly {
+			continue
+		}
+		args := map[string]any{}
+		for _, p := range tool.PathParams() {
+			args[p] = "00000000-0000-4000-8000-000000000001"
+		}
+		out, isErr := callTool(t, s, tool.Name, args)
+		e, _ := out["error"].(map[string]any)
+		if code, _ := e["code"].(string); isErr && (code == "" || code == "INTERNAL" || code == "FORBIDDEN") {
+			t.Errorf("%s: %v", tool.Name, out)
+		}
+	}
+
+	// One change from end to end, in the audit log as the app's.
+	contact := h.created(owner, "/api/v1/contacts", map[string]any{"phone": "+905000000001", "name": "Deneme Kişi"})
+	if out, isErr := callTool(t, s, "record_contact_consent", map[string]any{"contactId": contact, "kind": "opt_out"}); isErr {
+		t.Fatalf("record_contact_consent: %v", out)
+	}
+	hist, _ := callTool(t, s, "list_contact_consent_history", map[string]any{"contactId": contact})
+	if l, _ := hist["data"].([]any); len(l) == 0 {
+		t.Errorf("the consent history is empty: %v", hist)
+	}
+	log, _ := callTool(t, s, "list_audit_log", map[string]any{"limit": 20})
+	raw, _ := json.Marshal(log)
+	if !strings.Contains(string(raw), "record_contact_consent") {
+		t.Errorf("the audit log does not name the tool: %s", raw)
+	}
+}

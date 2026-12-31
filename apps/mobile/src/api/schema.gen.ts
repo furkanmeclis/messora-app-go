@@ -525,6 +525,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/automations/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run an automation step by step without doing anything
+         * @description Runs a flow, saved or not, against a contact or sample data and tells what each step would do: which conditions held, the path taken and the messages it would send. Nothing is sent, stored or changed, no outside address, e-mail server, AI or İYS is asked and no credit is spent. Steps that need the outside world answer `not_run`; what only they know makes later steps `uncertain`. `perform_step_id` really carries out that one step (HTTP request, e-mail, AI, reply or template) and nothing else; send the `vars` it answers back in `results` to keep them in the next try. Waiting steps and quiet hours are named and passed over.
+         */
+        post: operations["tryAutomation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaign-labels": {
         parameters: {
             query?: never;
@@ -1144,6 +1164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/{campaignId}/unschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a scheduled campaign back to draft
+         * @description The campaign is not sent at its scheduled time and becomes a draft again: it can be edited, scheduled again or started. Only for campaigns in status `scheduled` (409 otherwise).
+         */
+        post: operations["unscheduleCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/compare": {
         parameters: {
             query?: never;
@@ -1295,7 +1335,11 @@ export interface paths {
          */
         get: operations["listCampaignTests"];
         put?: never;
-        post?: never;
+        /**
+         * Send a campaign's message to one number as a test
+         * @description Sends the real template to one number before the campaign starts: variables filled from a sample recipient, with header media and buttons. Name a stored campaign (`campaign_id`), or give the template fields of one that is not stored yet. The sample is `sample_contact_id`, else the first person of the audience who would get the campaign and has every value (422 when nobody has). It is a real message: Meta may charge for it (GET /templates/fee) and every sending rule applies to the recipient (consent, İYS, the plan's contacts, the account's connection). It is no recipient of the campaign and never counts in its results. A member sends at most 20 tests an hour (429 CAMPAIGN_TEST_LIMIT).
+         */
+        post: operations["sendCampaignTest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1954,6 +1998,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contacts/trash/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore deleted contacts
+         * @description Brings contacts back from the trash as they were, with their conversations, tickets, tags and consent: all of them or none. They need room in the plan's contacts (402 otherwise). Automations that were running for them stay stopped. Ids that are not in the trash are passed over; 404 when none is.
+         */
+        post: operations["restoreContacts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations": {
         parameters: {
             query?: never;
@@ -2134,6 +2198,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{conversationId}/automatic-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pause the automatic replies of a conversation, or let them go on
+         * @description Only for conversations of a number that is open to a ClickFix connection (409 NUMBER_NOT_CONNECTED otherwise). A pause silences the AI and the automations of both sides and drops their replies that were not sent yet; campaigns go on. An agent's message pauses by itself, and a closed conversation goes on when the customer writes again. The connection is told by `conversation.automatic_replies_changed`.
+         */
+        put: operations["setAutomaticReplies"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{conversationId}/automation-runs": {
         parameters: {
             query?: never;
@@ -2193,6 +2277,29 @@ export interface paths {
         get: operations["listContactCards"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/contact-cards/{connectionId}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write to the customer's record in a connected system
+         * @description Runs one of the card's `actions` (a note, a task, an appointment), or its `create` when the system does not have the customer, and waits up to five seconds. `status` is pending when it goes on in the background; it is retried there while the system cannot be reached. Audited as `extension.card_action`.
+         */
+        post: operations["runContactCardAction"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2581,6 +2688,26 @@ export interface paths {
         get: operations["listConversationAssignees"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand over all open conversations of a team member
+         * @description Moves every open conversation of one member to another person (`to: user` with `assignee_id`), to a department (`to: department` with `department_id`; Departments mode, needs conversations.transfer) or back to the pool (`to: pool`), for a holiday or an illness. Moving the conversations of somebody else needs conversations.read_all. Closed conversations and tickets stay. The change is in each conversation's history and once, with the count, in the audit log; the receiver gets one notification.
+         */
+        post: operations["handOverConversations"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3082,6 +3209,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/extensions/{extensionKey}/log/{entryId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a failed entry again
+         * @description Queues a failed event or piece of work again; the same work is never done twice. 409 ENTRY_NOT_RETRYABLE when it did not fail, or an event's contents are deleted already. Audited as `extension.work_retried`.
+         */
+        post: operations["retryExtensionLogEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/extensions/{extensionKey}/people": {
         parameters: {
             query?: {
@@ -3375,6 +3525,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/knowledge/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a question
+         * @description Answers a question as the AI profile would, with the knowledge base only, and shows the passages it was given. Nothing is sent to a customer. It costs AI credits like the profile's test console.
+         */
+        post: operations["askKnowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/knowledge/profiles": {
         parameters: {
             query?: never;
@@ -3395,6 +3565,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/knowledge/profiles/{profileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose what an AI profile uses of the knowledge base
+         * @description Switches the search on or off for the profile and chooses its sources. With `all_sources` new sources are used at once.
+         */
+        put: operations["updateKnowledgeProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/knowledge/sources": {
         parameters: {
             query?: never;
@@ -3408,7 +3598,11 @@ export interface paths {
          */
         get: operations["listKnowledgeSources"];
         put?: never;
-        post?: never;
+        /**
+         * Add a website or a list of questions
+         * @description A website is read in the background: `status` goes from waiting to reading to ready or failed. `scope` page reads the address alone, site the pages at and below it (from the sitemap, else from the page's links), at most `page_limit`. 409 PLAN_LIMIT_REACHED (knowledge_sources, knowledge_pages) when the plan has no room.
+         */
+        post: operations["createKnowledgeSource"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3432,7 +3626,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a source
+         * @description The name of any source; of a website also how often it is read again and how many pages at most (used from the next read on).
+         */
+        patch: operations["updateKnowledgeSource"];
         trace?: never;
     };
     "/knowledge/sources/{sourceId}/documents": {
@@ -3469,6 +3667,86 @@ export interface paths {
         get: operations["getKnowledgeDocument"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources/{sourceId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a question with its answer
+         * @description Only for a source of kind faq. 409 PLAN_LIMIT_REACHED (knowledge_text_bytes) when the plan has no room.
+         */
+        post: operations["createKnowledgeEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources/{sourceId}/entries/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a question or its answer
+         * @description Only for a source of kind faq.
+         */
+        put: operations["updateKnowledgeEntry"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources/{sourceId}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a source again now
+         * @description Starts a new read of a website or a file; what was read before stays in use until it is replaced. 409 KNOWLEDGE_READING while a read is going on.
+         */
+        post: operations["refreshKnowledgeSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/knowledge/sources/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a website source would read
+         * @description Reads the address, the site's robots.txt and its sitemap now and lists the pages a source would read. Nothing is saved. A site that cannot be read answers 422 with the reason as the detail's code.
+         */
+        post: operations["previewKnowledgeWebsite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3614,11 +3892,19 @@ export interface paths {
          */
         get: operations["listMediaFolders"];
         put?: never;
-        post?: never;
+        /**
+         * Create a folder
+         * @description 409 CONFLICT when the folder is there already.
+         */
+        post: operations["createMediaFolder"];
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Rename or move a folder
+         * @description Its files and subfolders go with it. library.manage changes every folder; without it only a folder the caller created, while nothing of others is inside.
+         */
+        patch: operations["renameMediaFolder"];
         trace?: never;
     };
     "/library/settings": {
@@ -4993,6 +5279,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/auto-replies/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which messages of the last 7 days these settings would mark
+         * @description Reads only, with the settings sent, which need not be saved. The AI is not asked: `undecided_count` says how many messages it would be asked about. Message texts and names are only sent to members who may read every conversation. At most the newest 2,000 texts are looked at (`truncated`).
+         */
+        post: operations["previewAutoReplies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/campaign-protection": {
         parameters: {
             query?: never;
@@ -5244,7 +5550,8 @@ export interface paths {
          * @description How long a customer may wait for an answer before the person responsible is notified, and how long a conversation may lie without anybody responsible before the team is. The first time also decides which conversations count as overdue, even while its notification is off. A department's response target (departments-sla) goes before it.
          */
         get: operations["getWaitingAlerts"];
-        put?: never;
+        /** Change when the team hears that a customer waits */
+        put: operations["updateWaitingAlerts"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5348,6 +5655,26 @@ export interface paths {
         get: operations["getStore"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stores/{storeId}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a store again
+         * @description Queues reading all products and the orders of the last 180 days again, within the store's request limit. A full reading that is under way goes on. 409 STORE_NOT_CONNECTED while the connection or the extension is not active.
+         */
+        post: operations["syncStore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6807,6 +7134,11 @@ export interface components {
             moved_conversations: number;
             moved_tickets: number;
         };
+        AskKnowledgeRequest: {
+            /** Format: uuid */
+            profile_id: string;
+            question: string;
+        };
         /**
          * @example {
          *       "add": [
@@ -7225,6 +7557,37 @@ export interface components {
          * @enum {string}
          */
         AutoReplyMode: "off" | "label" | "apply";
+        AutoReplyPreview: {
+            /** @description Customer texts looked at. */
+            checked_count: number;
+            /** @description The newest marked messages, at most 50. */
+            items: {
+                /** Format: uuid */
+                contact_id: string;
+                /** @description Only with conversations.read_all. */
+                contact_name?: string;
+                /** Format: uuid */
+                conversation_id?: string;
+                /** Format: int64 */
+                delay_seconds?: number;
+                /** Format: uuid */
+                message_id: string;
+                /** Format: date-time */
+                occurred_at: string;
+                phrase?: string;
+                signals: components["schemas"]["AutoReplySignal"][];
+                /** @description Only with conversations.read_all; at most 300 characters. */
+                text?: string;
+            }[];
+            marked_count: number;
+            truncated: boolean;
+            /** @description Texts with some signals, not enough; the AI would be asked about them when it is on. */
+            undecided_count: number;
+        };
+        AutoReplyPreviewResponse: {
+            data: components["schemas"]["AutoReplyPreview"];
+            meta: components["schemas"]["Meta"];
+        };
         AutoReplySettings: {
             /** @description The workspace's; left out it stays as it is, and with a phone_number_id it is ignored. */
             ai?: components["schemas"]["AutoReplyAI"];
@@ -7237,6 +7600,14 @@ export interface components {
          * @enum {string}
          */
         AutoReplySignal: "timing" | "phrase" | "repeated" | "not_read";
+        /**
+         * @example {
+         *       "paused": true
+         *     }
+         */
+        AutomaticRepliesRequest: {
+            paused: boolean;
+        };
         /**
          * @example {
          *       "active": true,
@@ -7509,6 +7880,125 @@ export interface components {
         };
         /** @enum {string} */
         AutomationTriggerType: "message_received" | "new_contact" | "tag_added" | "message_status" | "conversation_closed" | "subscription_request" | "window_closing" | "no_reply" | "campaign_reply" | "reaction" | "ai_escalation" | "extension_event" | "template_button";
+        AutomationTry: {
+            /**
+             * @description failed: a step fails and the flow stops there.
+             * @enum {string}
+             */
+            ended: "completed" | "failed" | "not_started";
+            /** @description Whether the trigger would start the flow; without a match no step is looked at. */
+            matched: boolean;
+            /** @description Why the flow would not start or go on right now although it is shown: muted (the contact's automations are off for a while), cooldown (it ran for the contact recently), read_only (the subscription), quiet_hours (messages wait until they end). */
+            notices: ("muted" | "cooldown" | "read_only" | "quiet_hours")[];
+            steps: components["schemas"]["AutomationTryStep"][];
+            /** @description Ids of the steps on the path, in order. */
+            visited: string[];
+        };
+        /**
+         * @description Against `contact_id`, or `sample` (empty without either).
+         * @example {
+         *       "message": "kargom nerede",
+         *       "sample": {
+         *         "name": "Ayşe Yılmaz"
+         *       },
+         *       "steps": [
+         *         {
+         *           "id": "s1",
+         *           "text": "Merhaba {{first_name}}",
+         *           "type": "reply"
+         *         }
+         *       ],
+         *       "trigger": {
+         *         "keywords": [
+         *           "kargo"
+         *         ],
+         *         "match": "contains"
+         *       },
+         *       "trigger_type": "message_received"
+         *     }
+         */
+        AutomationTryRequest: {
+            /**
+             * Format: uuid
+             * @description The saved automation the flow belongs to, to tell whether its waiting time per contact holds it back.
+             */
+            automation_id?: string;
+            /** Format: uuid */
+            contact_id?: string;
+            /** @description The values of an extension event ({{event:<key>}}). */
+            data?: {
+                [key: string]: string;
+            };
+            /** @description What the customer wrote (or the emoji of a reaction). */
+            message?: string;
+            /** @description The one step to really carry out. */
+            perform_step_id?: string;
+            /**
+             * Format: uuid
+             * @description The company's number the event came to; the trigger's, else the default one.
+             */
+            phone_number_id?: string;
+            /** @enum {string} */
+            reaction?: "positive" | "negative";
+            /** @description The handoff reason of an ai_escalation. */
+            reason?: string;
+            /** @description What steps carried out in earlier tries answered (vars by step id); they are not carried out again. */
+            results?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** @description A made-up contact, never stored. */
+            sample?: {
+                email?: string;
+                /**
+                 * @default opted_in
+                 * @enum {string}
+                 */
+                marketing_consent: "opted_in" | "unknown" | "opted_out";
+                name?: string;
+                phone?: string;
+                tags?: string[];
+                var1?: string;
+                var2?: string;
+                var3?: string;
+                var4?: string;
+                var5?: string;
+            };
+            steps: components["schemas"]["AutomationStep"][];
+            trigger?: components["schemas"]["AutomationTrigger"];
+            trigger_type: components["schemas"]["AutomationTriggerType"];
+        };
+        AutomationTryResponse: {
+            data: components["schemas"]["AutomationTry"];
+            meta: components["schemas"]["Meta"];
+        };
+        AutomationTryStep: {
+            /** @description The step's type. */
+            action: string;
+            /** @description Whether perform_step_id accepts it. */
+            can_perform: boolean;
+            /** @description As in run logs; for a condition, result. */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** @description The text the customer would get. */
+            message_text?: string;
+            /**
+             * @description ok: it would do this; skipped and failed: why, in detail; waiting: a pause, passed over here; not_run: it needs the outside world.
+             * @enum {string}
+             */
+            outcome: "ok" | "skipped" | "failed" | "waiting" | "not_run";
+            /** @description This step was really carried out just now. */
+            performed: boolean;
+            step_id: string;
+            /** @description It depends on the answer of a step that was not carried out. */
+            uncertain: boolean;
+            /** @description Values the step gave the flow. */
+            vars?: {
+                [key: string]: string;
+            };
+        };
         /** @enum {string} */
         BillingCurrency: "TRY" | "USD";
         /**
@@ -10403,6 +10893,42 @@ export interface components {
             data: components["schemas"]["CampaignTestList"];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @description A stored campaign (campaign_id), or the template fields of one that is not stored; given fields win over the stored ones.
+         * @example {
+         *       "campaign_id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003",
+         *       "to": "+905551112233"
+         *     }
+         */
+        CampaignTestRequest: {
+            /** @description Where the sample recipient is taken from. */
+            audience?: components["schemas"]["CampaignAudience"];
+            /** Format: uuid */
+            campaign_id?: string;
+            /** @description As in POST /messages, for API keys; a member's own test is only warned. */
+            include_unknown_consent?: boolean;
+            /** Format: uuid */
+            offer_id?: string;
+            /**
+             * Format: uuid
+             * @description The sending number; the default one when omitted.
+             */
+            phone_number_id?: string;
+            /**
+             * Format: uuid
+             * @description The contact whose values fill the variables.
+             */
+            sample_contact_id?: string;
+            template_language?: string;
+            template_name?: string;
+            template_params?: components["schemas"]["CampaignParams"];
+            /** @description Where the test goes, as dialled in the workspace's country or in international format. */
+            to: string;
+        };
+        CampaignTestResponse: {
+            data: components["schemas"]["CampaignTest"];
+            meta: components["schemas"]["Meta"];
+        };
         ChangePasswordRequest: {
             current_password: string;
             new_password: components["schemas"]["Password"];
@@ -10837,6 +11363,12 @@ export interface components {
             label: string;
             params: components["schemas"]["ContactCardParam"][];
         };
+        ContactCardActionRequest: {
+            action: string;
+            params: {
+                [key: string]: string;
+            };
+        };
         ContactCardField: {
             /**
              * Format: date-time
@@ -11058,6 +11590,32 @@ export interface components {
         };
         /** @enum {string} */
         ContactSort: "newest" | "oldest" | "name_asc" | "name_desc" | "last_message";
+        /**
+         * @example {
+         *       "affected": 1
+         *     }
+         */
+        ContactTrashResult: {
+            /**
+             * Format: int64
+             * @description Contacts restored or erased.
+             */
+            affected: number;
+        };
+        ContactTrashResultResponse: {
+            data: components["schemas"]["ContactTrashResult"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "ids": [
+         *         "019a8c2e-4f1b-7a09-9c3d-5e7a10000009"
+         *       ]
+         *     }
+         */
+        ContactTrashSelection: {
+            ids: string[];
+        };
         /**
          * @example {
          *       "ai_mode": "suggest",
@@ -11689,6 +12247,18 @@ export interface components {
         CreateInvitationRequest: {
             email: components["schemas"]["Email"];
             role: components["schemas"]["RoleKey"];
+        };
+        CreateKnowledgeSourceRequest: {
+            /** @enum {string} */
+            kind: "website" | "faq";
+            /** @description Needed for faq; a website is named after its host by default. */
+            name?: string;
+            /** @description Site: pages at most (default 50). */
+            page_limit?: number;
+            refresh_every?: components["schemas"]["KnowledgeRefresh"];
+            scope?: components["schemas"]["KnowledgeScope"];
+            /** @description Website: its https address. */
+            url?: string;
         };
         CreateSupportTicketRequest: {
             attachment_ids?: string[];
@@ -12613,6 +13183,17 @@ export interface components {
             /** @description The platform admin's trial length in days, once per company and extension. Absent without a trial, and when `price` is. */
             trial_days?: number;
         };
+        ExtensionOperation: {
+            error?: string;
+            error_code?: string;
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ExtensionLogStatus"];
+        };
+        ExtensionOperationResponse: {
+            data: components["schemas"]["ExtensionOperation"];
+            meta: components["schemas"]["Meta"];
+        };
         ExtensionPeople: {
             help: string;
             label: string;
@@ -12917,6 +13498,48 @@ export interface components {
         GroupResponse: {
             data: components["schemas"]["Group"];
             meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "assignee_id": "019a8c2e-4f1b-7a08-9c3d-5e7a10000008",
+         *       "from_user_id": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "to": "user"
+         *     }
+         */
+        HandOverConversationsRequest: {
+            /**
+             * Format: uuid
+             * @description With `to: user`: who gets them.
+             */
+            assignee_id?: string;
+            /**
+             * Format: uuid
+             * @description With `to: department`: where they go.
+             */
+            department_id?: string;
+            /**
+             * Format: uuid
+             * @description Whose open conversations move.
+             */
+            from_user_id: string;
+            /** @enum {string} */
+            to: "user" | "department" | "pool";
+        };
+        HandOverConversationsResponse: {
+            data: components["schemas"]["HandOverConversationsResult"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "moved": 12
+         *     }
+         */
+        HandOverConversationsResult: {
+            /**
+             * Format: int64
+             * @description Conversations that moved.
+             */
+            moved: number;
         };
         /**
          * @description ai_budget: older records only (a monthly budget was used up); ai_credits: the company's AI credits are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive).
@@ -13316,6 +13939,25 @@ export interface components {
         };
         /** @enum {string} */
         IysTemplateFinding: "missing_trade_name" | "missing_mersis" | "missing_opt_out" | "missing_contact";
+        KnowledgeAnswer: {
+            /** Format: double */
+            confidence: number;
+            /**
+             * Format: double
+             * @description AI credits this answer cost.
+             */
+            credits: number;
+            /** @description Whether the AI would hand over to a person. */
+            escalate: boolean;
+            passages: components["schemas"]["KnowledgePassage"][];
+            reply: string;
+            /** @description Whether the AI searched the knowledge base at all. */
+            searched: boolean;
+        };
+        KnowledgeAnswerResponse: {
+            data: components["schemas"]["KnowledgeAnswer"];
+            meta: components["schemas"]["Meta"];
+        };
         KnowledgeDocument: {
             /** @description Whether `text` is only the start. */
             excerpt_only: boolean;
@@ -13348,8 +13990,46 @@ export interface components {
             data: components["schemas"]["KnowledgeDocument"];
             meta: components["schemas"]["Meta"];
         };
+        KnowledgeEntryInput: {
+            answer: string;
+            question: string;
+        };
         /** @enum {string} */
         KnowledgeKind: "website" | "file" | "faq";
+        KnowledgePassage: {
+            /** Format: uuid */
+            document_id: string;
+            heading: string;
+            /** Format: uuid */
+            source_id: string;
+            source_kind: string;
+            source_name: string;
+            text: string;
+            title: string;
+            url: string | null;
+            /** @description Whether the AI named it as a basis of its answer. */
+            used: boolean;
+        };
+        KnowledgePreview: {
+            /** @description The start of the first page's text. */
+            excerpt: string;
+            /** @description Pages found on the site. */
+            found: number;
+            /** @enum {string} */
+            found_by: "address" | "sitemap" | "links";
+            /** @description The first 100 of the pages it would read. */
+            pages: string[];
+            problem?: components["schemas"]["KnowledgeProblem"];
+            title: string;
+            /** @description The address that answered, after redirects. */
+            url: string;
+            /** @description Pages a source would read, by page_limit and the plan. */
+            will_read: number;
+        };
+        KnowledgePreviewResponse: {
+            data: components["schemas"]["KnowledgePreview"];
+            meta: components["schemas"]["Meta"];
+        };
         /** @description Why something could not be read. Pages and sites: unreachable, timeout, blocked_address (not a public https address), robots (the site's robots.txt forbids it), not_found, forbidden, server_error, http_error, not_html, too_large, empty (no readable text), other_site, not_tried (the site stopped answering before). sitemap (a list of the site's pages did not answer: some may be missing). Files: type, broken, password, empty, too_big. Limits: plan_pages, plan_text, truncated (only the start was kept). More codes may be added. */
         KnowledgeProblem: string;
         KnowledgeProfile: {
@@ -13811,8 +14491,19 @@ export interface components {
             /** @description The folder with its parents: "Kampanyalar/Yaz". */
             path: string;
         };
+        MediaFolderCreate: {
+            path: string;
+        };
         MediaFolderListResponse: {
             data: components["schemas"]["MediaFolder"][];
+            meta: components["schemas"]["Meta"];
+        };
+        MediaFolderRename: {
+            new_path: string;
+            path: string;
+        };
+        MediaFolderResponse: {
+            data: components["schemas"]["MediaFolder"];
             meta: components["schemas"]["Meta"];
         };
         MediaLibrarySummary: {
@@ -15819,6 +16510,11 @@ export interface components {
             status: components["schemas"]["MemberStatusValue"];
             /** Format: uuid */
             user_id: string;
+        };
+        PreviewKnowledgeWebsiteRequest: {
+            page_limit?: number;
+            scope?: components["schemas"]["KnowledgeScope"];
+            url: string;
         };
         /**
          * @description How many billing periods a discount applies to (repeating = duration_periods).
@@ -18634,6 +19330,17 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        UpdateKnowledgeProfileRequest: {
+            all_sources: boolean;
+            enabled: boolean;
+            /** @description Needed without all_sources. */
+            source_ids?: string[];
+        };
+        UpdateKnowledgeSourceRequest: {
+            name?: string;
+            page_limit?: number;
+            refresh_every?: components["schemas"]["KnowledgeRefresh"];
+        };
         UpdateMeRequest: {
             /** @description The person's region; language and time zone stay as they are. */
             country?: string;
@@ -20062,6 +20769,36 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    tryAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationTryRequest"];
+            };
+        };
+        responses: {
+            /** @description What the flow would do */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationTryResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     listCampaignLabels: {
         parameters: {
             query?: never;
@@ -21352,6 +22089,35 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    unscheduleCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaignId: components["parameters"]["CampaignId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Campaign */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     compareCampaigns: {
         parameters: {
             query?: {
@@ -21640,6 +22406,40 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    sendCampaignTest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignTestResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
@@ -22732,6 +23532,36 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    restoreContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactTrashSelection"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactTrashResultResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     listConversations: {
         parameters: {
             query?: {
@@ -23089,6 +23919,39 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    setAutomaticReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomaticRepliesRequest"];
+            };
+        };
+        responses: {
+            /** @description Conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     listConversationAutomationRuns: {
         parameters: {
             query?: never;
@@ -23167,6 +24030,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactCardListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    runContactCardAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+                connectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactCardActionRequest"];
+            };
+        };
+        responses: {
+            /** @description How it ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionOperationResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -23805,6 +24701,36 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    handOverConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOverConversationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandOverConversationsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
@@ -24645,6 +25571,33 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    retryExtensionLogEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     listExtensionPeople: {
         parameters: {
             query?: {
@@ -25114,6 +26067,69 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    askKnowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "profile_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001",
+                 *       "question": "Kargo ücreti ne kadar?"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AskKnowledgeRequest"];
+            };
+        };
+        responses: {
+            /** @description The answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "confidence": 0.95,
+                     *         "credits": 2,
+                     *         "escalate": false,
+                     *         "passages": [
+                     *           {
+                     *             "document_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000003",
+                     *             "heading": "",
+                     *             "source_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000002",
+                     *             "source_kind": "faq",
+                     *             "source_name": "Kargo bilgileri",
+                     *             "text": "750 TL altında 49,90 TL.",
+                     *             "title": "Kargo ücreti ne kadar?",
+                     *             "url": null,
+                     *             "used": true
+                     *           }
+                     *         ],
+                     *         "reply": "Kargo ücreti 49,90 TL.",
+                     *         "searched": true
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeAnswerResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     listKnowledgeProfiles: {
         parameters: {
             query?: never;
@@ -25151,6 +26167,43 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateKnowledgeProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI profile. */
+                profileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "all_sources": true,
+                 *       "enabled": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateKnowledgeProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
@@ -25208,6 +26261,70 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    createKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "website",
+                 *       "page_limit": 50,
+                 *       "refresh_every": "weekly",
+                 *       "scope": "site",
+                 *       "url": "https://example.com/"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateKnowledgeSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description The source */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "documents": 0,
+                     *         "documents_pending": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "scope": "site",
+                     *         "size_bytes": 0,
+                     *         "status": "waiting",
+                     *         "text_bytes": 0,
+                     *         "updated_at": "2026-12-01T09:30:00Z",
+                     *         "url": "https://example.com/"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeSourceResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     getKnowledgeSource: {
         parameters: {
             query?: never;
@@ -25218,6 +26335,70 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "documents": 24,
+                     *         "documents_pending": 0,
+                     *         "documents_ready": 23,
+                     *         "documents_with_problems": 1,
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "last_read_at": "2026-12-01T09:32:00Z",
+                     *         "name": "example.com",
+                     *         "next_read_at": "2026-12-08T09:32:00Z",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "scope": "site",
+                     *         "size_bytes": 0,
+                     *         "status": "ready",
+                     *         "text_bytes": 48210,
+                     *         "updated_at": "2026-12-01T09:30:00Z",
+                     *         "url": "https://example.com/"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeSourceResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components["parameters"]["KnowledgeSourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "refresh_every": "daily"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateKnowledgeSourceRequest"];
+            };
+        };
         responses: {
             /** @description The source */
             200: {
@@ -25363,6 +26544,232 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    createKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components["parameters"]["KnowledgeSourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "answer": "Yes, for an extra 25 TL.",
+                 *       "question": "Is there cash on delivery?"
+                 *     }
+                 */
+                "application/json": components["schemas"]["KnowledgeEntryInput"];
+            };
+        };
+        responses: {
+            /** @description The entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "excerpt_only": false,
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "status": "ready",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "text_bytes": 47,
+                     *         "title": "Is there cash on delivery?",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeDocumentResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    updateKnowledgeEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components["parameters"]["KnowledgeSourceId"];
+                documentId: components["parameters"]["KnowledgeDocumentId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "answer": "Yes, for an extra 25 TL.",
+                 *       "question": "Is there cash on delivery?"
+                 *     }
+                 */
+                "application/json": components["schemas"]["KnowledgeEntryInput"];
+            };
+        };
+        responses: {
+            /** @description The entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "excerpt_only": false,
+                     *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000a02",
+                     *         "pending": false,
+                     *         "read_at": "2026-12-01T09:30:00Z",
+                     *         "source_id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "status": "ready",
+                     *         "text": "Yes, for an extra 25 TL.",
+                     *         "text_bytes": 47,
+                     *         "title": "Is there cash on delivery?",
+                     *         "updated_at": "2026-12-01T09:30:00Z"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeDocumentResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    refreshKnowledgeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: components["parameters"]["KnowledgeSourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "created_at": "2026-12-01T09:30:00Z",
+                     *         "documents": 0,
+                     *         "documents_pending": 0,
+                     *         "documents_ready": 0,
+                     *         "documents_with_problems": 0,
+                     *         "id": "019a8c2e-4f1b-7a10-9c3d-5e7a10000a01",
+                     *         "kind": "website",
+                     *         "name": "example.com",
+                     *         "page_limit": 50,
+                     *         "refresh_every": "weekly",
+                     *         "scope": "site",
+                     *         "size_bytes": 0,
+                     *         "status": "waiting",
+                     *         "text_bytes": 0,
+                     *         "updated_at": "2026-12-01T09:30:00Z",
+                     *         "url": "https://example.com/"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgeSourceResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    previewKnowledgeWebsite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "page_limit": 50,
+                 *       "scope": "site",
+                 *       "url": "https://example.com/"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PreviewKnowledgeWebsiteRequest"];
+            };
+        };
+        responses: {
+            /** @description The pages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "excerpt": "Welcome to our shop.",
+                     *         "found": 24,
+                     *         "found_by": "sitemap",
+                     *         "pages": [
+                     *           "https://example.com/",
+                     *           "https://example.com/shipping"
+                     *         ],
+                     *         "title": "Example",
+                     *         "url": "https://example.com/",
+                     *         "will_read": 24
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["KnowledgePreviewResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
@@ -25651,6 +27058,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaFolderListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaFolderCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaFolderResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    renameMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaFolderRename"];
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaFolderResponse"];
                 };
             };
             default: components["responses"]["Error"];
@@ -27906,6 +29363,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    previewAutoReplies: {
+        parameters: {
+            query?: {
+                /** @description The settings of one number; without it those of the workspace. */
+                phone_number_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutoReplySettings"];
+            };
+        };
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoReplyPreviewResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getCampaignProtectionSettings: {
         parameters: {
             query?: never;
@@ -28395,6 +29880,31 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    updateWaitingAlerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitingAlerts"];
+            };
+        };
+        responses: {
+            /** @description Waiting alerts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingAlertsResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getSLAReport: {
         parameters: {
             query: {
@@ -28558,6 +30068,35 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    syncStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The store; the reading is queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];

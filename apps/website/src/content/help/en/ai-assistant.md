@@ -89,7 +89,7 @@ Critical actions are not available to the assistant at all, not even with approv
 - members, roles and invitations, and transferring ownership,
 - managing API keys and sessions,
 - payments, invoices and the plan, buying credits, installing paid extensions,
-- security and two-factor settings, changing workspace settings,
+- security and two-factor settings, two-factor rules for the team,
 - exporting and importing data.
 
 You do these yourself in the panel. For now the assistant does not accept attachments or voice messages and does not answer from the help center's articles.

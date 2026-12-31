@@ -2006,6 +2006,7 @@ paths:
   /settings/auto-replies/preview:
     post:
       operationId: previewAutoReplies
+      x-mobile: true
       tags: [settings]
       summary: Which messages of the last 7 days these settings would mark
       description: >-
@@ -2112,6 +2113,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateWaitingAlerts
+      x-mobile: true
       tags: [settings]
       summary: Change when the team hears that a customer waits
       security: [{ session: [settings.update] }]
@@ -4629,6 +4631,7 @@ paths:
   /knowledge/profiles/{profileId}:
     put:
       operationId: updateKnowledgeProfile
+      x-mobile: true
       tags: [knowledge]
       summary: Choose what an AI profile uses of the knowledge base
       description: >-
@@ -4723,6 +4726,7 @@ paths:
   /knowledge/ask:
     post:
       operationId: askKnowledge
+      x-mobile: true
       tags: [knowledge]
       summary: Try a question
       description: >-
@@ -4771,6 +4775,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Add a website or a list of questions
       description: >-
@@ -4799,6 +4804,7 @@ paths:
   /knowledge/sources/preview:
     post:
       operationId: previewKnowledgeWebsite
+      x-mobile: true
       tags: [knowledge]
       summary: What a website source would read
       description: >-
@@ -4880,6 +4886,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Change a source
       description: >-
@@ -4927,6 +4934,7 @@ paths:
   /knowledge/sources/{sourceId}/refresh:
     post:
       operationId: refreshKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Read a source again now
       description: >-
@@ -5007,6 +5015,7 @@ paths:
   /knowledge/sources/{sourceId}/entries:
     post:
       operationId: createKnowledgeEntry
+      x-mobile: true
       tags: [knowledge]
       summary: Add a question with its answer
       description: >-
@@ -5069,6 +5078,7 @@ paths:
   /knowledge/sources/{sourceId}/entries/{documentId}:
     put:
       operationId: updateKnowledgeEntry
+      x-mobile: true
       tags: [knowledge]
       summary: Change a question or its answer
       description: >-
@@ -5176,6 +5186,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createMediaFolder
+      x-mobile: true
       tags: [library]
       summary: Create a folder
       description: >-
@@ -5195,6 +5206,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: renameMediaFolder
+      x-mobile: true
       tags: [library]
       summary: Rename or move a folder
       description: >-
@@ -5771,6 +5783,7 @@ paths:
   /contacts/trash/restore:
     post:
       operationId: restoreContacts
+      x-mobile: true
       tags: [contacts]
       summary: Restore deleted contacts
       description: >-
@@ -7421,6 +7434,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: sendCampaignTest
+      x-mobile: true
       tags: [campaigns]
       summary: Send a campaign's message to one number as a test
       description: >-
@@ -7736,6 +7750,7 @@ paths:
   /campaigns/{campaignId}/unschedule:
     post:
       operationId: unscheduleCampaign
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: Take a scheduled campaign back to draft
@@ -8556,6 +8571,7 @@ paths:
   /conversations/handover:
     post:
       operationId: handOverConversations
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Hand over all open conversations of a team member
@@ -9335,6 +9351,7 @@ paths:
       - { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: runContactCardAction
+      x-mobile: true
       tags: [extensions]
       summary: Write to the customer's record in a connected system
       description: >-
@@ -9408,6 +9425,7 @@ paths:
   /stores/{storeId}/sync:
     post:
       operationId: syncStore
+      x-mobile: true
       tags: [stores]
       summary: Read a store again
       description: >-
@@ -9518,6 +9536,7 @@ paths:
   /conversations/{conversationId}/automatic-replies:
     put:
       operationId: setAutomaticReplies
+      x-mobile: true
       x-messora-connection: allow
       tags: [conversations]
       summary: Pause the automatic replies of a conversation, or let them go on
@@ -10230,6 +10249,7 @@ paths:
   /automations/try:
     post:
       operationId: tryAutomation
+      x-mobile: true
       tags: [automations]
       summary: Run an automation step by step without doing anything
       description: >-
@@ -19111,6 +19131,7 @@ paths:
       - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: retryExtensionLogEntry
+      x-mobile: true
       tags: [extensions]
       summary: Try a failed entry again
       description: >-

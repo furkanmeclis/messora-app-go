@@ -77,6 +77,11 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 		"/settings/consent", "/settings/waiting-alerts", "/settings/email", "/settings/notifications", "/settings/template-defaults",
 		"/settings/campaign-protection", "/me/notification-preferences", "/ai/settings", "/ai/settings/editors", "/users", "/invitations",
 		"/roles", "/audit-logs", "/support-access", "/system/failed-jobs", "/contact-imports", "/contact-imports/{importId}"}
+	// Settings the in-panel assistant changes after its approval card, by
+	// their exact operation; never a connected app (AssistantOnly).
+	changeable := []string{"updateSettings", "updateConsentSettings", "updateQuietHours", "updateAutoReplySettings", "previewAutoReplies",
+		"updateTemplateDefaults", "updateWaitingAlerts", "updateEmailSettings", "updateNotificationDefaults", "updateNotificationPreferences",
+		"updateCampaignProtectionSettings", "previewCampaignProtection", "updateLibrarySettings", "updateAISettings", "retryFailedJob"}
 	// A member's own presence in Departments mode (available, on a break)
 	// is theirs to read and set, like in the panel's header.
 	own := "/me/status"
@@ -85,7 +90,8 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 			t.Errorf("%s deletes (%s %s)", tool.Name, tool.Method, tool.Path)
 		}
 		for _, f := range forbidden {
-			if tool.Method == http.MethodGet && slices.Contains(readable, tool.Path) || tool.Path == own {
+			if tool.Method == http.MethodGet && slices.Contains(readable, tool.Path) || tool.Path == own ||
+				tool.AssistantOnly && slices.Contains(changeable, lowerFirst(tool.Op)) {
 				continue
 			}
 			if tool.Path == f || strings.HasPrefix(tool.Path, f+"/") {
@@ -95,6 +101,9 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 		op := strings.ToLower(tool.Op)
 		if tool.Op == "listRoles" || tool.Op == "listInvitations" {
 			op = "" // read only, by their exact path above
+		}
+		if tool.Op == "setCampaignResendPlan" {
+			op = "" // when people are tried again, not the company's plan
 		}
 		for _, w := range []string{"export", "download", "delete", "rotate", "apikey", "role", "invitation", "billing", "plan", "checkout", "purchase"} {
 			if strings.Contains(op, w) {
@@ -314,7 +323,7 @@ func TestCategoryInfoCountsToolsThatNeedOtherPacks(t *testing.T) {
 	}
 }
 
-// Two tools are POST and change nothing: they say so, although they wait for
+// Some tools are POST and change nothing: they say so, although they wait for
 // approval like every other POST. x-messora-read-only does not decide it:
 // an expired workspace may also close a conversation or pause a campaign.
 func TestToolsThatChangeNothing(t *testing.T) {
@@ -327,7 +336,7 @@ func TestToolsThatChangeNothing(t *testing.T) {
 			dry = append(dry, tool.Name)
 		}
 	}
-	if !slices.Equal(dry, []string{"preview_segment", "preflight_campaign"}) {
+	if !slices.Equal(dry, []string{"preview_segment", "preflight_campaign", "forecast_campaign", "preview_campaign_resume", "preview_campaign_protection"}) {
 		t.Errorf("tools that only check: %v", dry)
 	}
 }
