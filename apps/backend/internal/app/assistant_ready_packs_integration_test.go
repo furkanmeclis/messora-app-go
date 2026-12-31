@@ -109,9 +109,18 @@ func TestAssistantInstallsOnlyReadyPacks(t *testing.T) {
 		}
 		return thread, parts
 	}
-	result := func(part map[string]any) string {
-		b, _ := json.Marshal(part["result"])
-		return string(b)
+	// result is what the model read: the stored answer (the member's apps get
+	// none of it).
+	result := func(part map[string]any) (out string) {
+		t.Helper()
+		if part["result"] != nil {
+			t.Fatalf("a raw result was sent: %v", part)
+		}
+		if err := h.pool.QueryRow(h.ctx(), `SELECT p->>'result' FROM assistant_messages m, jsonb_array_elements(m.parts) p
+			WHERE p->>'id' = $1 ORDER BY m.id DESC LIMIT 1`, part["id"]).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
 	}
 	// look is what the assistant sees of the pack: whether list_extensions
 	// lists it, whether its search finds it (review I-1) and get_extension's

@@ -119,6 +119,12 @@ func (s *assistantScript) run(_ context.Context, req ai.Request) (ai.Response, e
 		args, _ := json.Marshal(map[string]any{"phone": "+905321119" + strings.Repeat("0", 3), "name": strings.TrimPrefix(tail.Text, "add ")})
 		return ai.Response{StopReason: ai.StopToolUse, Usage: usage,
 			ToolCalls: []ai.ToolCall{{ID: "call_add_" + strings.TrimPrefix(tail.Text, "add "), Name: "create_contact", Arguments: args}}}, nil
+	case strings.HasPrefix(tail.Text, "table"):
+		return ai.Response{StopReason: ai.StopToolUse, Usage: usage, ToolCalls: []ai.ToolCall{{ID: "call_table", Name: "show_table",
+			Arguments: json.RawMessage(`{"title":"Kişiler","sources":[{"tool":"search_contacts"}],"columns":[{"label":"Ad","field":"name","kind":"text"}],"link_to":"contact","link_field":"id"}`)}}}, nil
+	case strings.HasPrefix(tail.Text, "ask"):
+		return ai.Response{StopReason: ai.StopToolUse, Usage: usage, ToolCalls: []ai.ToolCall{{ID: "call_ask", Name: "ask_member",
+			Arguments: json.RawMessage(`{"kind":"single","question":"Hangisi?","options":[{"label":"Birinci"},{"label":"İkinci"}],"allow_other":true}`)}}}, nil
 	case strings.HasPrefix(tail.Text, "delete"):
 		return ai.Response{StopReason: ai.StopToolUse, Usage: usage,
 			ToolCalls: []ai.ToolCall{{ID: "call_delete", Name: "delete_contact", Arguments: json.RawMessage(`{}`)}}}, nil
@@ -329,6 +335,107 @@ func TestAssistant(t *testing.T) {
 		_, events, _ = h.assistantRun(owner, "/assistant/threads/"+thread+"/messages", map[string]any{"text": "delete everything"})
 		if p := toolPart(t, lastDone(t, events), "delete_contact"); p["state"] != "error" {
 			t.Fatalf("critical tool: %v", p)
+		}
+	})
+
+	messages := "/assistant/threads/" + thread + "/messages"
+	// calm forgets the runs of the last minute (the member's rate): the
+	// remounted API counts in a Redis database of its own.
+	calm := h.remount
+	stored := func() []any {
+		d := h.do(call{method: "GET", path: "/api/v1/assistant/threads/" + thread, token: owner})
+		h.expect(d, 200, "")
+		return d.data()["messages"].([]any)
+	}
+	partOf := func(msg map[string]any, kind string) map[string]any {
+		t.Helper()
+		for _, p := range msg["parts"].([]any) {
+			if part := p.(map[string]any); part["type"] == kind {
+				return part
+			}
+		}
+		t.Fatalf("no %s: %v", kind, msg)
+		return nil
+	}
+
+	t.Run("raw arguments and results are not sent", func(t *testing.T) {
+		calm()
+		_, events, rr := h.assistantRun(owner, messages, map[string]any{"text": "find Zeynep"})
+		if events == nil {
+			t.Fatalf("refused: %s", rr.raw)
+		}
+		for _, e := range events {
+			if b, _ := json.Marshal(e.data); strings.Contains(string(b), `"args"`) || strings.Contains(string(b), `"result"`) {
+				t.Fatalf("event %s: %s", e.name, b)
+			}
+		}
+		if sum := toolPart(t, lastDone(t, events), "search_contacts")["summary"].(map[string]any); sum["count"] != 1.0 {
+			t.Fatalf("summary: %v", sum)
+		}
+		if b, _ := json.Marshal(stored()); strings.Contains(string(b), `"args"`) || strings.Contains(string(b), `"result"`) {
+			t.Fatalf("history: %s", b)
+		}
+		// The stored part keeps both, for the model.
+		if n := h.count(`SELECT count(*) FROM assistant_messages m, jsonb_array_elements(m.parts) p WHERE p->>'name' = 'search_contacts'
+			AND p->'args'->>'q' = 'Zeynep' AND p->>'result' LIKE '%Zeynep Y%'`); n != 2 {
+			t.Fatalf("stored calls: %d", n)
+		}
+	})
+
+	t.Run("a table reads an earlier answer of the chat", func(t *testing.T) {
+		_, events, _ := h.assistantRun(owner, messages, map[string]any{"text": "table"})
+		table := partOf(lastDone(t, events), "table")["table"].(map[string]any)
+		row := table["rows"].([]any)[0].(map[string]any)
+		if row["cells"].([]any)[0] != "Zeynep Yıldız" || !strings.HasPrefix(row["href"].(string), "/contacts/") {
+			t.Fatalf("table: %v", table)
+		}
+	})
+
+	t.Run("a question takes one answer and approves nothing", func(t *testing.T) {
+		answer := func(token string, body map[string]any) (int, []sseEvent, resp) {
+			return h.assistantRun(token, "/assistant/threads/"+thread+"/questions/call_ask/answer", body)
+		}
+		state := func(i int) string {
+			msgs := stored()
+			return partOf(msgs[len(msgs)-i].(map[string]any), "question")["question"].(map[string]any)["state"].(string)
+		}
+		_, events, _ := h.assistantRun(owner, messages, map[string]any{"text": "ask"})
+		if msg := lastDone(t, events); msg["status"] != "complete" || state(1) != "open" {
+			t.Fatalf("question: %v", msg)
+		}
+		if st, _, _ := answer(agent, map[string]any{"option_ids": []string{"1"}}); st != 404 {
+			t.Fatalf("another member answered: %d", st)
+		}
+		if st, _, rr := answer(owner, map[string]any{"option_ids": []string{"1", "2"}}); st != 422 || state(1) != "open" {
+			t.Fatalf("two answers to a single choice: %d %s", st, rr.raw)
+		}
+		calm()
+		_, events, _ = answer(owner, map[string]any{"option_ids": []string{"2"}})
+		if events[1].name != "updated" || partOf(events[1].data["message"].(map[string]any), "question")["question"].(map[string]any)["state"] != "answered" {
+			t.Fatalf("the locked question was not sent: %v", events)
+		}
+		if events[0].name != "message" || events[0].data["role"] != "user" ||
+			events[0].data["parts"].([]any)[0].(map[string]any)["text"] != "İkinci" || state(3) != "answered" {
+			t.Fatalf("answer: %v", events)
+		}
+		if st, _, rr := answer(owner, map[string]any{"option_ids": []string{"1"}}); st != 409 || rr.errCode() != "ASSISTANT_QUESTION_CLOSED" {
+			t.Fatalf("second answer: %d %s", st, rr.raw)
+		}
+		// Writing on closes it.
+		h.assistantRun(owner, messages, map[string]any{"text": "ask"})
+		h.assistantRun(owner, messages, map[string]any{"text": "Merhaba"})
+		if state(3) != "closed" {
+			t.Fatalf("ignored question: %s", state(3))
+		}
+		calm()
+		// "Evet" in words or by choice runs no change: the call still waits,
+		// and is dropped when the member writes on.
+		h.assistantRun(owner, messages, map[string]any{"text": "add Seçilen"})
+		if st, _, _ := answer(owner, map[string]any{"option_ids": []string{"1"}}); st != 409 {
+			t.Fatalf("answered beside an approval: %d", st)
+		}
+		if n := h.count("SELECT count(*) FROM contacts WHERE name = 'Seçilen'"); n != 0 {
+			t.Fatalf("a choice ran a change: %d", n)
 		}
 	})
 
