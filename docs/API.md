@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-184 operations.
+185 operations.
 
 ## Messaging
 
@@ -70,6 +70,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | PUT | `/conversations/{conversationId}/ai-mode` | Set how the AI works in the conversation | `conversations.reply` | 300/min per key |
 | GET | `/conversations/{conversationId}/ai-sources` | What the AI's answers in a conversation are based on | `conversations.read`, `conversations.read_all` | 300/min per key |
 | PUT | `/conversations/{conversationId}/assignment` | Assign the conversation to a user, or unassign it with null | `conversations.assign` | 300/min per key |
+| PUT | `/conversations/{conversationId}/automatic-replies` | Pause the automatic replies of a conversation, or let them go on | `conversations.reply` | 300/min per key |
 | GET | `/conversations/{conversationId}/automation-runs` | Automation runs of the conversation, newest first (last 50) | `conversations.read`, `conversations.read_all` | 300/min per key |
 | POST | `/conversations/{conversationId}/close` | Close the conversation; the next customer message reopens it | `conversations.assign` | 300/min per key |
 | GET | `/conversations/{conversationId}/events` | Assignment and status history, newest first (last 100) | `conversations.read`, `conversations.read_all` | 300/min per key |

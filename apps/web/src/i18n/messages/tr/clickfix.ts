@@ -67,6 +67,17 @@ const clickfix: Messages['clickfix'] = {
             'ClickFix bu numaraların konuşmalarını artık göremez ve cevaplayamaz. Konuşmalarınız ve mesajlarınız Messora’da kalır, otomatik cevapları yeniden Messora verir.',
         disconnected: 'Bağlantı kesildi.',
     },
+    thread: {
+        byClickfix: 'Otomatik cevaplar ClickFix’te',
+        pause: 'Otomatik cevapları durdur',
+        pauseHint:
+            'Bu konuşmada Messora’nın ve ClickFix’in yapay zekâsı ile otomasyonları susar.',
+        resume: 'Otomatik cevapları sürdür',
+        resumeHint:
+            'Bir temsilci yazdığı için iki tarafın otomatik cevapları durdu. Konuşma kapanıp müşteri yeniden yazınca da kendiliğinden sürer.',
+        paused: 'Otomatik cevaplar durduruldu.',
+        resumed: 'Otomatik cevaplar sürüyor.',
+    },
     advanced: {
         title: 'Bu arada başkası cevap yazdı',
         body: 'Siz yazarken {author} müşteriye cevap gönderdi. Mesajınız gönderilmedi.',

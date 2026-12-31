@@ -1368,7 +1368,9 @@ function Bubble({
                         ? t(`consent.reasons.${m.error_code}`)
                         : m.error_code === 'replied_from_phone'
                           ? t('inbox.status.repliedFromPhone')
-                          : t('inbox.status.skipped')}
+                          : m.error_code === 'automatic_replies_stopped'
+                            ? t('inbox.status.repliesStopped')
+                            : t('inbox.status.skipped')}
                 </p>
             )}
             {m.status === 'failed' && failure && (

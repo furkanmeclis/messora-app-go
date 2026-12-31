@@ -539,6 +539,12 @@ const errors = {
     CONNECTION_NOT_ACTIVE: 'The connection is not active yet.',
     CONNECTION_NOT_ALLOWED: 'This is not available to a connection.',
     NOT_A_CONNECTION: 'This API key does not belong to a connection.',
+    AUTOMATIC_REPLIES_NOT_OWNED:
+        'Messora does not send the automatic replies of this number. You can change that in the settings of the ClickFix connection.',
+    AUTOMATIC_REPLIES_PAUSED:
+        'The automatic replies of this conversation are paused.',
+    NUMBER_NOT_CONNECTED: 'The conversation’s number is not open to ClickFix.',
+    SENDER_REQUIRED: 'It does not say who wrote the message.',
     CONVERSATION_ADVANCED:
         'Somebody else has written to the customer in the meantime. Your message was not sent.',
 };

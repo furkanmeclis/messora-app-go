@@ -580,6 +580,13 @@ const errors: Messages['errors'] = {
     CONNECTION_NOT_ACTIVE: 'Il collegamento non è ancora attivo.',
     CONNECTION_NOT_ALLOWED: 'Non è disponibile per un collegamento.',
     NOT_A_CONNECTION: 'Questa chiave API non appartiene a un collegamento.',
+    AUTOMATIC_REPLIES_NOT_OWNED:
+        'Messora non invia le risposte automatiche di questo numero. Puoi cambiarlo nelle impostazioni della connessione ClickFix.',
+    AUTOMATIC_REPLIES_PAUSED:
+        'Le risposte automatiche di questa conversazione sono sospese.',
+    NUMBER_NOT_CONNECTED:
+        'Il numero della conversazione non è aperto a ClickFix.',
+    SENDER_REQUIRED: 'Non è indicato chi ha scritto il messaggio.',
     CONVERSATION_ADVANCED:
         'Nel frattempo qualcun altro ha scritto al cliente. Il tuo messaggio non è stato inviato.',
 };

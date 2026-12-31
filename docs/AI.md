@@ -474,6 +474,15 @@ case by case:
   and stops suggestions. **AI switched off for the company** is noticed on
   the next customer message: a conversation the AI owns is escalated with
   reason `ai_error` (`disabled`) — never dropped silently.
+- **Numbers open to ClickFix** (docs/CLICKFIX.md §6): the number's
+  `ai_replies` says whose AI answers. Unless it is `messora`, the AI neither
+  answers nor drafts there, and giving it a conversation is refused with
+  `409 AUTOMATIC_REPLIES_NOT_OWNED`. An agent who writes, in Messora, on the
+  phone or in ClickFix, pauses the automatic replies of both sides
+  (`automatic_replies` of the conversation): the AI only drafts until
+  `PUT …/automatic-replies` or giving it the conversation lifts the pause, or
+  the conversation is closed and the customer writes again. What had not been
+  sent yet is `skipped` (`automatic_replies_stopped`).
 
 Every change writes a handoff row when the owner changes
 (`conversation_handoffs`), a timeline item, and an audit entry

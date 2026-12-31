@@ -5860,6 +5860,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/{conversationId}/automatic-replies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pause the automatic replies of a conversation, or let them go on
+         * @description Only for conversations of a number that is open to a ClickFix connection (409 NUMBER_NOT_CONNECTED otherwise). A pause silences the AI and the automations of both sides and drops their replies that were not sent yet; campaigns go on. An agent's message pauses by itself, and a closed conversation goes on when the customer writes again. The connection is told by `conversation.automatic_replies_changed`.
+         */
+        put: operations['setAutomaticReplies'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}/reopen': {
         parameters: {
             query?: never;
@@ -16572,6 +16592,30 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
         };
+        /** @description Who wrote the message in the connected system. Required with the key of a ClickFix connection (422 SENDER_REQUIRED), refused for everybody else. The name is shown in Messora, never to the customer. An agent's message pauses the automatic replies of the conversation; ai and automation are refused where ClickFix does not own them (409 AUTOMATIC_REPLIES_NOT_OWNED) and in a paused conversation (409 AUTOMATIC_REPLIES_PAUSED). */
+        MessageSender: {
+            /** @enum {string} */
+            kind: 'agent' | 'ai' | 'automation';
+            /** @description The writer's id in that system. */
+            id?: string;
+            name?: string;
+        };
+        /**
+         * @example {
+         *       "paused": true
+         *     }
+         */
+        AutomaticRepliesRequest: {
+            paused: boolean;
+        };
+        /** @description Who answers automatically on a number that is open to a ClickFix connection, and whether the conversation's automatic replies are paused for both sides. */
+        ConversationAutomaticReplies: {
+            paused: boolean;
+            /** @enum {string} */
+            ai_replies: 'messora' | 'clickfix' | 'off';
+            /** @enum {string} */
+            automations: 'messora' | 'clickfix' | 'off';
+        };
         /** @description Who wrote a message to the customer. */
         MessageAuthor: {
             /**
@@ -21271,6 +21315,7 @@ export interface components {
              * @description Sender; defaults to the default number.
              */
             phone_number_id?: string;
+            sender?: components['schemas']['MessageSender'];
             /** @enum {string} */
             type:
                 | 'text'
@@ -23561,6 +23606,8 @@ export interface components {
         Conversation: {
             /** @description Whether automatic greeting and away messages are recognised on this number, so that a message can be marked or corrected (PUT …/messages/{messageId}/auto-reply). Always in GET /conversations/{conversationId}; absent in lists and in some actions' answers. */
             auto_reply_recognition?: boolean;
+            /** @description Only for a number that is open to a ClickFix connection, in GET /conversations/{conversationId} and the answers of actions; absent in lists. */
+            automatic_replies?: components['schemas']['ConversationAutomaticReplies'];
             /** Format: uuid */
             id: string;
             contact: components['schemas']['ConversationContact'];
@@ -23929,6 +23976,8 @@ export interface components {
             sent_by: 'user' | 'api_key' | 'system' | 'ai' | 'phone' | null;
             /** @description The person of the workspace who wrote an outbound message, in the conversation's history; absent when a campaign, an automation, the AI, an API key or the phone sent it. */
             author?: components['schemas']['UserRef'];
+            /** @description Who wrote a message that was sent through a ClickFix connection, in ClickFix; absent for every other message. */
+            connection_author?: components['schemas']['MessageAuthor'];
             /** @description True for a message that was sent to try a campaign out (POST /campaigns/test-messages), in the conversation's history; absent otherwise. */
             campaign_test?: boolean;
             /** @description Customer messages that may be an automatic greeting or away message, in the conversation's history; absent for every other message. */
@@ -24008,6 +24057,7 @@ export interface components {
                 | 'reaction';
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
+            sender?: components['schemas']['MessageSender'];
             /**
              * Format: uuid
              * @description The newest message of the conversation the writer saw (its id in Messora). When somebody else wrote to the customer after it, nothing is sent: `409 CONVERSATION_ADVANCED`, and `error.advanced` names that message. New messages of the customer do not count. Send again without this field to send anyway.
@@ -47493,6 +47543,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Conversation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ConversationResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setAutomaticReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AutomaticRepliesRequest'];
+            };
+        };
         responses: {
             /** @description Conversation */
             200: {

@@ -145,6 +145,22 @@ export function isEdited(
     return Boolean(m.edited_at) && !m.revoked_at;
 }
 
+/** Who wrote a message in ClickFix ("ClickFix · Ali"), if it was written
+ * there; servers before the connection do not say. */
+export function connectedAuthor(
+    t: Translate,
+    m: Pick<InboxMessage, 'connection_author'>,
+): string {
+    const a = m.connection_author;
+    if (!a) return '';
+    const who =
+        a.kind === 'ai'
+            ? t('inbox.infoSheet.ai')
+            : a.name ||
+              (a.kind === 'automation' ? t('inbox.infoSheet.automation') : '');
+    return who ? `ClickFix · ${who}` : 'ClickFix';
+}
+
 /** Who sent one of our messages (a key of `inbox.infoSheet`). */
 export function senderKey(m: Pick<InboxMessage, 'source' | 'sent_by'>) {
     if (m.sent_by === 'ai' || m.source === 'ai') return 'ai';

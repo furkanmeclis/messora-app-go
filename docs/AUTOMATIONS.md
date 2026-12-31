@@ -188,7 +188,11 @@ variable, no conversation, AI disabled for the contact) is logged as
 `skipped` and the run continues. So is a free-form message that would answer
 a customer message somebody answered from the phone meanwhile
 (`replied_from_phone`; not after a `delay` step; also when the message
-waited, held by a pause or a lost connection). A step that errors (HTTP 4xx/5xx, e-mail
+waited, held by a pause or a lost connection). On a number open to ClickFix
+(docs/CLICKFIX.md §6) messages of automations are skipped where Messora does
+not own the automations (`AUTOMATIC_REPLIES_NOT_OWNED`) and while an agent has
+paused the conversation (`AUTOMATIC_REPLIES_PAUSED`); the other steps run, and
+template buttons always answer. A step that errors (HTTP 4xx/5xx, e-mail
 failure, AI configuration) stops the run as `failed`; the run's `error_code`
 says why (`ai_disabled`, `ai_not_configured`, `ai_not_allowed`,
 `ai_no_profile`, `ai_error`, `retries_exhausted`, `step_failed`).

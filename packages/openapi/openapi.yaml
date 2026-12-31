@@ -22910,6 +22910,7 @@ components:
         id: { type: string, maxLength: 100, description: The writer's id in that system. }
         name: { type: string, maxLength: 80 }
     AutomaticRepliesRequest:
+      example: { paused: true }
       type: object
       additionalProperties: false
       required: [paused]

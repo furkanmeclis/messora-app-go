@@ -67,6 +67,17 @@ const clickfix: Messages['clickfix'] = {
             'ClickFix ya no ve ni responde las conversaciones de estos números. Tus conversaciones y mensajes se quedan en Messora, que vuelve a dar las respuestas automáticas.',
         disconnected: 'Desconectada.',
     },
+    thread: {
+        byClickfix: 'Respuestas automáticas de ClickFix',
+        pause: 'Pausar las respuestas automáticas',
+        pauseHint:
+            'La IA y las automatizaciones de Messora y ClickFix guardan silencio en esta conversación.',
+        resume: 'Reanudar las respuestas automáticas',
+        resumeHint:
+            'Las respuestas automáticas de ambos lados se detuvieron porque escribió un agente. También se reanudan solas cuando la conversación se cierra y el cliente vuelve a escribir.',
+        paused: 'Las respuestas automáticas están en pausa.',
+        resumed: 'Las respuestas automáticas vuelven a estar activas.',
+    },
     advanced: {
         title: 'Mientras tanto ha respondido otra persona',
         body: '{author} ha escrito al cliente mientras escribías. Tu mensaje no se ha enviado.',

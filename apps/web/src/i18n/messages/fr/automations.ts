@@ -885,6 +885,8 @@ const automations: Messages['automations'] = {
             no_groups: 'Aucun des groupes n’existe plus.',
             missing: 'Une variable du modèle n’a donné aucune valeur ({name}).',
             quiet_hours: 'Heures calmes : le message part à leur fin.',
+            automatic_replies_stopped:
+                'Les réponses automatiques de Messora étaient arrêtées dans cette conversation.',
             replied_from_phone:
                 'Le client avait déjà reçu une réponse depuis le téléphone.',
             template_params: 'Des variables ou un média du modèle manquent.',

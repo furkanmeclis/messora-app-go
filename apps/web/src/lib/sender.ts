@@ -6,17 +6,21 @@ type Written = {
     source?: string;
     sent_by?: string | null;
     author?: InboxMessage['author'];
+    connection_author?: InboxMessage['connection_author'];
 };
 
 /** Who wrote one of our messages: a person, or what sent it by itself. */
 export type Sender =
     | { kind: 'me' }
     | { kind: 'person'; name: string }
+    | { kind: 'connected'; author: Schemas['MessageAuthor'] }
     | {
           kind: 'ai' | 'phone' | 'campaign' | 'automation' | 'api' | 'team';
       };
 
 export function senderOf(m: Written, me: string): Sender {
+    if (m.connection_author)
+        return { kind: 'connected', author: m.connection_author };
     if (m.source === 'ai' || m.sent_by === 'ai') return { kind: 'ai' };
     if (m.sent_by === 'phone' || m.source === 'phone' || m.source === 'history')
         return { kind: 'phone' };
@@ -35,6 +39,7 @@ export function senderOf(m: Written, me: string): Sender {
 export function senderName(t: Translate, s: Sender): string {
     if (s.kind === 'me') return t('inbox.quote.you');
     if (s.kind === 'person') return s.name;
+    if (s.kind === 'connected') return authorName(t, s.author);
     if (s.kind === 'ai') return t('inbox.ai.aiLabel');
     return t(`inbox.thread.senders.${s.kind}` as MessageKey);
 }
