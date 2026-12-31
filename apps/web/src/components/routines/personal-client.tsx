@@ -177,7 +177,10 @@ export function PersonalClient({
                                     const ok = notify(
                                         await saveMemoryAction(null, text),
                                     );
-                                    if (ok) setText('');
+                                    if (ok)
+                                        setText((now) =>
+                                            now === text ? '' : now,
+                                        );
                                     return ok;
                                 });
                             }}
