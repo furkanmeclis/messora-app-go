@@ -90,5 +90,6 @@ export const qk = {
             ? wsKey(ws, 'questions', normalizeFilters(f))
             : wsKey(ws, 'questions'),
     teamQuestions: (ws: string) => wsKey(ws, 'team-questions'),
+    colleagueQuestions: (ws: string) => wsKey(ws, 'colleague-questions'),
     myApprovals: (ws: string) => wsKey(ws, 'approvals', 'mine'),
 };

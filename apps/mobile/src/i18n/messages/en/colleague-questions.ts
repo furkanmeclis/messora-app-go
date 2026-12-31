@@ -10,7 +10,8 @@ const colleagueQuestions = {
     dontKnow: 'I don’t know',
     suggest: 'Suggest somebody else',
     nobody: 'There is nobody else to name.',
-    private: 'Only you and {name} see the question and your answer. Share only what {name} may know.',
+    private:
+        'Only you and {name} see the question and your answer. Share only what {name} may know.',
     about: 'About {name}',
     hidden: 'It is about a customer you may not see.',
     mine: {
@@ -22,7 +23,8 @@ const colleagueQuestions = {
     },
     withdraw: 'Take the question back',
     suggests: '{name} suggests asking {other}.',
-    withoutCustomer: '{name} may not see this customer: only your question goes.',
+    withoutCustomer:
+        '{name} may not see this customer: only your question goes.',
     askOther: 'Ask {name}',
     setting: {
         title: 'Questions through Ora',

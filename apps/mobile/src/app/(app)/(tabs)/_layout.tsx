@@ -4,6 +4,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { useTheme } from '@/design/theme';
 import { useUnreadConversationCount } from '@/features/inbox/api';
 import { useUnreadNotificationCount } from '@/features/notifications/api';
+import { useColleagueCount } from '@/features/colleague-questions/api';
 import { useQuestionCount } from '@/features/team-questions/api';
 import { useT } from '@/i18n/i18n';
 import { tabBadge } from '@/navigation/app-routes';
@@ -29,7 +30,7 @@ export default function TabsLayout() {
     const inbox = useUnreadConversationCount();
     const notifications = useUnreadNotificationCount();
     const ora = useOraTab();
-    const questions = useQuestionCount();
+    const questions = useQuestionCount() + useColleagueCount();
     const hidden = useTabBarHidden();
     useSidebarPaint();
     return (

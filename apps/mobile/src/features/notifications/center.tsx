@@ -96,6 +96,11 @@ const KINDS: Record<string, Look> = {
     'template.category_changed': { icon: Tag, tone: 'warning' },
     'import.finished': { icon: FileDown, tone: 'success' },
     'assistant.team_question': { icon: MessageCircleQuestion, tone: 'warning' },
+    'assistant.colleague_question': {
+        icon: MessageCircleQuestion,
+        tone: 'warning',
+    },
+    'assistant.colleague_answer': { icon: MessageCircle, tone: 'success' },
     'assistant.file_ready': { icon: FileCheck, tone: 'success' },
     'assistant.file_failed': { icon: FileX, tone: 'danger' },
     'automation.failed': { icon: Workflow, tone: 'danger' },

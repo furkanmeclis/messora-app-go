@@ -192,7 +192,8 @@ const assistant: Messages['assistant'] = {
     tools: {
         find_colleagues: 'Rechercher un collègue',
         ask_colleague: 'Demander à un collègue',
-        list_colleague_questions: 'Consulter les questions entre vos collègues et vous',
+        list_colleague_questions:
+            'Consulter les questions entre vos collègues et vous',
         withdraw_colleague_question: 'Retirer une question à un collègue',
         search_contacts: 'Rechercher des contacts',
         get_contact: 'Consulter un contact',

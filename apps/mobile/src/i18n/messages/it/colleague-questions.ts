@@ -12,7 +12,8 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
     dontKnow: 'Non lo so',
     suggest: 'Proponi qualcun altro',
     nobody: 'Non c’è nessun altro.',
-    private: 'Solo Lei e {name} vedete la domanda e la risposta. Scriva solo ciò che {name} può sapere.',
+    private:
+        'Solo Lei e {name} vedete la domanda e la risposta. Scriva solo ciò che {name} può sapere.',
     about: 'Riguardo a {name}',
     hidden: 'Riguarda un cliente che Lei non può vedere.',
     mine: {
@@ -24,7 +25,8 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
     },
     withdraw: 'Ritira la domanda',
     suggests: '{name} propone di chiedere a {other}.',
-    withoutCustomer: '{name} non può vedere questo cliente: parte solo la Sua domanda.',
+    withoutCustomer:
+        '{name} non può vedere questo cliente: parte solo la Sua domanda.',
     askOther: 'Chiedi a {name}',
     setting: {
         title: 'Domande tramite Ora',

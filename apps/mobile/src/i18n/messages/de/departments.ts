@@ -12,7 +12,8 @@ const departments: Messages['departments'] = {
         readOnly: 'Nur lesen',
     },
     status: {
-        teamHint: 'Ihr Team sieht ihn. Wenn Sie zurückkommen, sind Sie wieder verfügbar; eine gewählte Pause oder „Beschäftigt“ bleibt.',
+        teamHint:
+            'Ihr Team sieht ihn. Wenn Sie zurückkommen, sind Sie wieder verfügbar; eine gewählte Pause oder „Beschäftigt“ bleibt.',
         title: 'Mein Status',
         available: 'Verfügbar',
         busy: 'Beschäftigt',

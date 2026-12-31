@@ -51,6 +51,10 @@ import type { Palette } from '@/design/tokens';
 import { stepLabel, triggerLabel } from '@/features/automations/format';
 import { Note } from '@/features/automations/parts';
 import { money } from '@/features/campaigns/model';
+import {
+    MyQuestion,
+    useQuestionsOfChat,
+} from '@/features/colleague-questions/my-questions';
 import { useI18n, useT } from '@/i18n/i18n';
 import type { FileSource } from '@/features/library/pick-file';
 import type { MessageKey } from '@/i18n/translate';
@@ -673,6 +677,11 @@ export function AssistantChat({
     const suggestions = info.data ? suggestionsFor(info.data.tools) : [];
     const firstName = me.data?.user.name?.split(' ')[0] ?? '';
     const messages = chat.live.messages;
+    const questions = useQuestionsOfChat(threadId, messages, chat.running);
+    const questionsKey = [...questions.values()]
+        .flat()
+        .map((q) => q.id + q.status)
+        .join();
     const newest = messages.findLast((m) => m.role === 'assistant')?.id;
     const state = oraState({
         ...NO_FACTS,
@@ -727,7 +736,7 @@ export function AssistantChat({
             accessibilityLabel={t('assistant.title')}
             data={messages}
             keyExtractor={(m) => m.id}
-            extraData={`${chat.live.streaming}-${chat.running}-${state}`}
+            extraData={`${chat.live.streaming}-${chat.running}-${state}-${questionsKey}`}
             renderScrollComponent={ChatScrollView}
             maintainVisibleContentPosition={{
                 startRenderingFromBottom: true,
@@ -748,14 +757,19 @@ export function AssistantChat({
                 </View>
             }
             renderItem={({ item }) => (
-                <MessageView
-                    message={item}
-                    ora={item.id === newest ? state : undefined}
-                    streaming={chat.live.streaming === item.id}
-                    busy={chat.running}
-                    onDecide={chat.decide}
-                    onAnswer={chat.answer}
-                />
+                <View>
+                    <MessageView
+                        message={item}
+                        ora={item.id === newest ? state : undefined}
+                        streaming={chat.live.streaming === item.id}
+                        busy={chat.running}
+                        onDecide={chat.decide}
+                        onAnswer={chat.answer}
+                    />
+                    {questions.get(item.id)?.map((q) => (
+                        <MyQuestion key={q.id} q={q} />
+                    ))}
+                </View>
             )}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"

@@ -12,7 +12,8 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
     dontKnow: 'No lo sé',
     suggest: 'Proponer a otra persona',
     nobody: 'No hay nadie más.',
-    private: 'Solo usted y {name} ven la pregunta y su respuesta. Escriba solo lo que {name} puede saber.',
+    private:
+        'Solo usted y {name} ven la pregunta y su respuesta. Escriba solo lo que {name} puede saber.',
     about: 'Sobre {name}',
     hidden: 'Se refiere a un cliente que usted no puede ver.',
     mine: {
@@ -24,7 +25,8 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
     },
     withdraw: 'Retirar la pregunta',
     suggests: '{name} propone preguntar a {other}.',
-    withoutCustomer: '{name} no puede ver a este cliente: solo se envía su pregunta.',
+    withoutCustomer:
+        '{name} no puede ver a este cliente: solo se envía su pregunta.',
     askOther: 'Preguntar a {name}',
     setting: {
         title: 'Preguntas a través de Ora',

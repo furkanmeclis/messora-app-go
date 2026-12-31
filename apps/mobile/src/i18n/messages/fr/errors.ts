@@ -220,11 +220,15 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Le client a réécrit entre-temps. Rien n’a été envoyé.',
     CONVERSATION_CLOSED: 'La conversation est fermée.',
-    COLLEAGUE_TAKES_NO_QUESTIONS: 'Ce collègue n’accepte pas de questions via Ora.',
-    COLLEAGUE_CANNOT_SEE_CUSTOMER: 'Ce collègue ne peut pas voir le client. Seule votre question peut lui être envoyée.',
-    COLLEAGUE_QUESTIONS_FULL: 'Trop de vos questions sont en attente. Retirez-en une d’abord.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Ce collègue n’accepte pas de questions via Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Ce collègue ne peut pas voir le client. Seule votre question peut lui être envoyée.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Trop de vos questions sont en attente. Retirez-en une d’abord.',
     COLLEAGUE_QUESTION_CLOSED: 'Cette question n’attend plus de réponse.',
     COLLEAGUE_NOBODY_NAMED: 'Votre collègue n’a proposé personne d’autre.',
-    NOT_THE_MEMBERS_WORDS: 'Une question à un collègue part uniquement avec vos propres mots.',
+    NOT_THE_MEMBERS_WORDS:
+        'Une question à un collègue part uniquement avec vos propres mots.',
 };
 export default errors;

@@ -102,7 +102,8 @@ const notifications: Messages['notifications'] = {
         template_quality_dropped: 'La calidad de una plantilla bajó',
         template_category_changed: 'Meta cambia la categoría de una plantilla',
         assistant_colleague_question: 'Un colega me pregunta algo',
-        assistant_colleague_answer: 'Mi pregunta a un colega tuvo respuesta o terminó',
+        assistant_colleague_answer:
+            'Mi pregunta a un colega tuvo respuesta o terminó',
         assistant_team_question: 'La IA hace una pregunta al equipo',
         assistant_file_ready: 'Un archivo preparado por Ora está listo',
         assistant_file_failed: 'Ora no pudo preparar un archivo',

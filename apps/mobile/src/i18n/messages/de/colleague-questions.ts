@@ -12,7 +12,8 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
     dontKnow: 'Weiß ich nicht',
     suggest: 'Jemand anderen nennen',
     nobody: 'Es gibt sonst niemanden.',
-    private: 'Nur Sie und {name} sehen die Frage und Ihre Antwort. Schreiben Sie nur, was {name} wissen darf.',
+    private:
+        'Nur Sie und {name} sehen die Frage und Ihre Antwort. Schreiben Sie nur, was {name} wissen darf.',
     about: 'Zu {name}',
     hidden: 'Es geht um einen Kunden, den Sie nicht sehen dürfen.',
     mine: {
@@ -24,7 +25,8 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
     },
     withdraw: 'Frage zurücknehmen',
     suggests: '{name} schlägt vor, {other} zu fragen.',
-    withoutCustomer: '{name} darf diesen Kunden nicht sehen: Nur Ihre Frage geht raus.',
+    withoutCustomer:
+        '{name} darf diesen Kunden nicht sehen: Nur Ihre Frage geht raus.',
     askOther: '{name} fragen',
     setting: {
         title: 'Fragen über Ora',
