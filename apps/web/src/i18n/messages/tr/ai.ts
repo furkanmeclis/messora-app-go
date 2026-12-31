@@ -93,6 +93,7 @@ const ai: Messages['ai'] = {
         byDepartment: 'Departmana göre yönlendirme',
         noDepartment: 'Departman yok',
         purposes: {
+            routine: 'Ora’nın kendi işleri',
             reply: 'Cevap',
             suggest: 'Öneri',
             classify: 'Sınıflandırma',
@@ -103,6 +104,7 @@ const ai: Messages['ai'] = {
             assistant: 'Ora',
             route: 'Yönlendirme',
             auto_reply: 'Otomatik yanıt tanıma',
+            answer_review: 'Yanıt değerlendirmesi',
         },
         empty: 'Bu dönemde AI isteği yok.',
         perReply: 'Bu dönemde harcanan, yanıt başına yaklaşık {credits}',
@@ -311,6 +313,13 @@ const ai: Messages['ai'] = {
             askFirst: 'Bilmediğinde önce bir soru sorsun',
             askFirstHint:
                 'Yanıtı bilmediğinde ya da emin olmadığında devretmeden önce tek bir netleştirici soru sorar; yine bilemezse devreder. İnsan isteği, kritik konular ve yetkisiz işlemler her zaman hemen devredilir.',
+            askTeam: 'Bilmediğinde ekibe sorsun',
+            askTeamHint:
+                'Soru, müşteriyi yanıtlayabilen herkese gider. Yanıt müşteriye iletilir, yapay zekâ konuşmaya devam eder. Müşteri 10 dakikaya kadar bekleyebilir; yanıt gelmezse konuşma her zamanki gibi devredilir. İnsan isteyen ve hassas konular her zaman hemen devredilir. ClickFix’e bağlı numaralarda ve departmanın mesai saatleri dışında çalışmaz.',
+            askTeamNotice: 'Bu sırada müşteriye mesaj',
+            askTeamNoticeHint:
+                'Ekibe sorulduğunda bir kez gönderilir. Boş bırakırsanız hiçbir şey gönderilmez.',
+            askTeamNoticePlaceholder: 'Ekibimize soruyorum.',
         },
         lookupsNoStore:
             'Henüz bağlı mağaza yok. Mağazanızı bağladığınızda yapay zekâ kullanmaya başlar.',

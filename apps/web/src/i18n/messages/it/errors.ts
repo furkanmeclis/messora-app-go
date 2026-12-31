@@ -607,5 +607,41 @@ const errors: Messages['errors'] = {
         'Una risposta a questa domanda è in attesa di approvazione. Prima va decisa quella.',
     ANSWER_DECIDED: 'Su questa risposta è già stato deciso.',
     QUESTION_CLOSED: 'Questa domanda è chiusa. Prima riaprila.',
+    TEAM_QUESTION_CLOSED: 'Questa domanda è già risolta.',
+    TEAM_QUESTION_CLAIMED: 'Un collega si occupa di questa domanda.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Prendi prima la domanda.',
+    TEAM_QUESTION_EXTENDED: 'Il tempo è già stato prolungato una volta.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Rispondi prima alla domanda.',
+    CUSTOMER_WROTE_AGAIN:
+        'Il cliente ha scritto di nuovo nel frattempo. Non è stato inviato nulla.',
+    CONVERSATION_CLOSED: 'La conversazione è chiusa.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'La valutazione delle risposte non è ancora disponibile.',
+    ANSWER_REVIEWS_REGION: 'Nella Sua regione Messora deve prima autorizzarla.',
+    ANSWER_REVIEW_OBJECTED: 'Ha già contestato questa valutazione.',
+    ANSWER_REVIEW_DECIDED: 'Qualcuno ha già deciso su questa obiezione.',
+    ANSWER_REVIEW_OWN: 'Sulla Sua valutazione decide un’altra persona.',
+    ROUTINE_NOT_ALLOWED: 'Il suo ruolo non lo consente.',
+    ROUTINE_EXISTS: 'Lo ha già. Lo modifichi invece di aggiungerne un altro.',
+    ROUTINES_FULL: 'Ha dieci attività. Ne elimini prima una.',
+    ROUTINE_RUNNING: 'È già in corso.',
+    MEMORY_OFF:
+        'La memoria è disattivata. Può attivarla nelle impostazioni di Ora.',
+    MEMORY_FULL: 'Vengono ricordate cinquanta cose. Ne elimini prima una.',
+    MEMORY_SENSITIVE:
+        'Questo non viene ricordato: dati dei clienti, password, numeri e indirizzi di una persona, salute e altri dati sensibili non vengono conservati.',
+    SUGGESTION_DECIDED: 'Su questo suggerimento è già stato deciso.',
+    AI_PROFILE_CHANGED:
+        'Le istruzioni del profilo IA sono cambiate nel frattempo. Guardi di nuovo il suggerimento.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Questo collega non accetta domande tramite Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Questo collega non può vedere il cliente. Può ricevere solo la Sua domanda.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Troppe Sue domande sono in attesa. Ne ritiri prima una.',
+    COLLEAGUE_QUESTION_CLOSED: 'Questa domanda non attende più risposta.',
+    COLLEAGUE_NOBODY_NAMED: 'Il collega non ha proposto nessun altro.',
+    NOT_THE_MEMBERS_WORDS:
+        'Una domanda a un collega parte solo con le Sue parole.',
 };
 export default errors;

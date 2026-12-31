@@ -13,7 +13,7 @@ import {
     retry,
     type OutboxItem,
 } from '@/outbox/outbox';
-import { replyBody } from '@/outbox/send';
+import { replyBody, sendItem } from '@/outbox/send';
 
 const base = (id: string, conversationId: string, at: string) => ({
     id,
@@ -76,6 +76,21 @@ describe('outbox', () => {
         expect(discard(items, 'a1').map((i) => i.id)).toEqual(['a2', 'b1']);
     });
 
+    it('"send anyway" after somebody else wrote no longer names what was seen', () => {
+        const refused = (code: string) => {
+            const items = markSending(
+                enqueue([], { ...base('a1', 'A', ''), seen: 'm1' }),
+                'a1',
+            );
+            return retry(
+                markFailed(items, 'a1', new ApiError(409, code, ''), 0),
+                'a1',
+            )[0]!.seen;
+        };
+        expect(refused('CONVERSATION_ADVANCED')).toBeUndefined();
+        expect(refused('CONTACT_OPTED_OUT')).toBe('m1');
+    });
+
     it('offline failures retry at once when back, without blocking', () => {
         let items = markSending(three(), 'a1');
         items = markFailed(
@@ -121,6 +136,21 @@ describe('outbox', () => {
         store.update((l) => enqueue(l, base('x', 'X', '2026-11-29T10:00:00Z')));
         expect(fn).toHaveBeenCalledTimes(1);
         expect(store.snapshot).toHaveLength(1);
+    });
+
+    it('says which message the writer saw last', async () => {
+        const POST = jest.fn().mockResolvedValue({
+            data: { data: { id: 'sent' } },
+            response: { ok: true, status: 202 },
+        });
+        const send = (item: OutboxItem) =>
+            sendItem({ POST } as never, {} as never, item).then(
+                () => POST.mock.lastCall![1].body,
+            );
+        const item = enqueue([], { ...base('a', 'A', ''), seen: 'm1' })[0]!;
+        const body = { type: 'text', text: { body: 'a' } };
+        expect(await send(item)).toEqual({ ...body, if_last_message_id: 'm1' });
+        expect(await send({ ...item, seen: undefined })).toEqual(body);
     });
 
     it('builds the reply bodies', () => {

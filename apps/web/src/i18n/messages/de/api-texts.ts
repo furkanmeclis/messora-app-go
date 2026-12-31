@@ -1271,6 +1271,22 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Konversation an eine Person eskaliert',
         'conversation.handoff': 'Konversation übergeben',
         'conversation.reopen': 'Konversation wieder geöffnet',
+        'answer_review.settings_update':
+            'Bewertung von Antworten ein- oder ausgeschaltet',
+        'answer_review.object': 'Einwand gegen eine Bewertung',
+        'answer_review.decide':
+            'Über den Einwand gegen eine Bewertung entschieden',
+        'answer_review.platform_update':
+            'Bewertung von Antworten für die Plattform geschaltet',
+        'answer_review.permit_update':
+            'Erlaubnis für die Bewertung von Antworten geändert',
+        'assistant_routine.create': 'Regelmäßige Aufgabe von Ora hinzugefügt',
+        'assistant_routine.update': 'Regelmäßige Aufgabe von Ora geändert',
+        'assistant_routine.delete': 'Regelmäßige Aufgabe von Ora gelöscht',
+        'assistant_routine.stop': 'Regelmäßige Aufgabe von Ora gestoppt',
+        'ai.profile.suggestion': 'Über Vorschlag für ein KI-Profil entschieden',
+        'colleague_question.ask': 'Frage an ein Teammitglied gesendet',
+        'team_question.answer': 'Frage der KI an das Team beantwortet',
         'conversation.takeover': 'Konversation übernommen',
         'conversation.unassigned': 'Zuweisung der Konversation aufgehoben',
         'data_request.approved': 'Datenanfrage genehmigt',

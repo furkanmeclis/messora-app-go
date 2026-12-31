@@ -22,6 +22,13 @@ jest.mock('@/features/inbox/api', () => ({
 jest.mock('@/features/notifications/api', () => ({
     useUnreadNotificationCount: () => 7,
 }));
+let mockQuestions = 0;
+jest.mock('@/features/team-questions/api', () => ({
+    useQuestionCount: () => mockQuestions,
+}));
+jest.mock('@/features/colleague-questions/api', () => ({
+    useColleagueCount: () => 0,
+}));
 // The guard as expo-router reads it: a tab behind a closed one is not in the
 // bar, and its address leads to `redirectTo`.
 jest.mock('expo-router', () => {
@@ -86,7 +93,7 @@ const show = () =>
 const tabs = () =>
     screen.getAllByTestId(/^tab-/).map((x) => x.props.testID as string);
 
-test('Ora has the third place, in one colour and without a badge', async () => {
+test('Ora has the third place, in one colour and without a badge of its own', async () => {
     mockOra = true;
     await show();
     expect(tabs()).toEqual([
@@ -97,9 +104,18 @@ test('Ora has the third place, in one colour and without a badge', async () => {
         'tab-(more)',
     ]);
     expect(screen.getByText('Ora')).toBeTruthy();
-    // Only the inbox counts: questions of Ora are not counted yet.
+    // Only the inbox counts while the AI asks the team nothing.
     expect(screen.getAllByTestId('badge')).toHaveLength(1);
     expect(screen.getByTestId('redirect')).toHaveTextContent('/notifications');
+});
+
+test('Ora counts the questions to the team', async () => {
+    mockOra = true;
+    mockQuestions = 3;
+    await show();
+    expect(screen.getAllByTestId('badge')).toHaveLength(2);
+    expect(screen.getByText('3')).toBeTruthy();
+    mockQuestions = 0;
 });
 
 test('without Ora the notifications stay where they were', async () => {

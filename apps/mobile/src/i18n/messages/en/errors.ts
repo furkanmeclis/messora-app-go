@@ -199,5 +199,41 @@ const errors = {
     COMPARE_TOO_LARGE:
         'More than 500 campaigns carry these labels. Choose a shorter period.',
     COMPARE_EMPTY: 'None of the chosen campaigns has started yet.',
+    TEAM_QUESTION_CLOSED: 'This question is settled already.',
+    TEAM_QUESTION_CLAIMED: 'A colleague is on this question.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Take the question first.',
+    TEAM_QUESTION_EXTENDED: 'The time was extended once already.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Answer the question first.',
+    CUSTOMER_WROTE_AGAIN:
+        'The customer wrote again in the meantime. Nothing was sent.',
+    CONVERSATION_CLOSED: 'The conversation is closed.',
+    ANSWER_REVIEWS_UNAVAILABLE: 'The answer reviews are not available yet.',
+    ANSWER_REVIEWS_REGION:
+        'In your region Messora has to allow this for your company first.',
+    ANSWER_REVIEW_OBJECTED: 'You disagreed with this review already.',
+    ANSWER_REVIEW_DECIDED: 'Somebody decided this objection already.',
+    ANSWER_REVIEW_OWN: 'Somebody else decides about your own review.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'This colleague does not take questions through Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'This colleague may not see the customer. Only your question can go to them.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Too many of your questions wait. Take one back first.',
+    COLLEAGUE_QUESTION_CLOSED: 'This question no longer waits for an answer.',
+    COLLEAGUE_NOBODY_NAMED: 'Your colleague named nobody else.',
+    NOT_THE_MEMBERS_WORDS:
+        'A question to a colleague goes in your own words only.',
+    ROUTINE_NOT_ALLOWED: 'Your role does not allow this.',
+    ROUTINE_EXISTS:
+        'You have this already. Change it instead of adding another.',
+    ROUTINES_FULL: 'You can have ten tasks at most. Delete one first.',
+    ROUTINE_RUNNING: 'This is running already.',
+    MEMORY_OFF: 'The memory is off. You can switch it on in Ora settings.',
+    MEMORY_FULL: 'Fifty preferences are kept at most. Delete one first.',
+    MEMORY_SENSITIVE:
+        'This is not kept: customers’ data, passwords, personal numbers and sensitive data such as health do not go into the memory.',
+    SUGGESTION_DECIDED: 'Somebody decided about this suggestion already.',
+    AI_PROFILE_CHANGED:
+        'The AI profile’s text changed meanwhile. Look at the suggestion again.',
 };
 export default errors;

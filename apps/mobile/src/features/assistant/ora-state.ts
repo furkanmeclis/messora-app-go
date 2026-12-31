@@ -27,7 +27,7 @@ export type OraFacts = {
     /** Changes that wait for the member's approval. */
     approvals: number;
     working: boolean;
-    /** Something new to tell. Nothing sets it yet. */
+    /** Something new to tell. The tab's badge counts colleagues' answers. */
     news: boolean;
     /** A run just ended well (DONE_MS). */
     done: boolean;

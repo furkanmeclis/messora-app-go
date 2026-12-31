@@ -106,6 +106,8 @@ const inbox: Messages['inbox'] = {
         retry: 'Erneut versuchen',
         discard: 'Verwerfen',
         tapToRetry: 'Nicht gesendet. Zum Wiederholen tippen.',
+        advanced:
+            'Inzwischen hat jemand anderes dem Kunden geschrieben. Ihre Nachricht wurde nicht gesendet. Tippen, um sie trotzdem zu senden.',
         actions: 'Nachricht nicht gesendet',
     },
     media: {

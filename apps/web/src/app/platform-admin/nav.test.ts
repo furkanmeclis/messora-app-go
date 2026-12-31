@@ -204,6 +204,10 @@ test('the İYS settings page is in the admin settings navigation', () => {
     assert.ok(settingsHrefs.includes('/settings/iys'));
 });
 
+test('the answer reviews are in the admin settings navigation', () => {
+    assert.ok(settingsHrefs.includes('/settings/answer-reviews'));
+});
+
 test('one settings page for every way of notifying, one for brand and legal', () => {
     for (const from of ['email', 'web-push', 'mobile-push'])
         assert.equal(

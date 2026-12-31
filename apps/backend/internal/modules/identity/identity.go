@@ -159,6 +159,15 @@ type Service struct {
 	// plain client).
 	olderAppsOpen func(ctx context.Context, platform string) (bool, error)
 	association   *http.Client
+	// seen follows the members' use of the panel and the app (nil: nobody).
+	seen func(ctx context.Context, userID uuid.UUID, since time.Time) error
+}
+
+// SetSeen installs fn: it runs when a member's session is used, at most once
+// a minute and before the session's own time is renewed. since is when the
+// session began.
+func (s *Service) SetSeen(fn func(ctx context.Context, userID uuid.UUID, since time.Time) error) {
+	s.seen = fn
 }
 
 // SetPlans installs the plan provider (seats are counted against it).

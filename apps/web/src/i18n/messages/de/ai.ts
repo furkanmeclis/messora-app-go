@@ -97,6 +97,7 @@ const ai: Messages['ai'] = {
         byDepartment: 'Weiterleitung nach Abteilung',
         noDepartment: 'Keine Abteilung',
         purposes: {
+            routine: 'Ora: von sich aus',
             reply: 'Antwort',
             suggest: 'Vorschlag',
             classify: 'Klassifizierung',
@@ -107,6 +108,7 @@ const ai: Messages['ai'] = {
             assistant: 'Ora',
             route: 'Weiterleitung',
             auto_reply: 'Prüfung automatischer Antworten',
+            answer_review: 'Bewertung einer Antwort',
         },
         empty: 'Keine KI-Anfragen in diesem Zeitraum.',
         perReply: 'In diesem Zeitraum verbraucht, etwa {credits} pro Antwort',
@@ -323,6 +325,13 @@ const ai: Messages['ai'] = {
             askFirst: 'Bei Unwissen zuerst eine Frage stellen',
             askFirstHint:
                 'Kennt sie die Antwort nicht oder ist sie unsicher, stellt sie vor der Übergabe eine klärende Frage; hilft das nicht, übergibt sie. Der Wunsch nach einem Menschen, kritische Themen und nicht erlaubte Aktionen werden immer sofort übergeben.',
+            askTeam: 'Bei Unwissen das Team fragen',
+            askTeamHint:
+                'Alle, die dem Kunden antworten können, erhalten die Frage. Die Antwort geht an den Kunden, und die KI macht weiter. Der Kunde wartet eventuell bis zu 10 Minuten; ohne Antwort wird wie üblich übergeben. Der Wunsch nach einem Menschen und heikle Themen werden immer sofort übergeben. Gilt nicht für mit ClickFix verbundene Nummern und außerhalb der Geschäftszeiten der Abteilung.',
+            askTeamNotice: 'Nachricht an den Kunden währenddessen',
+            askTeamNoticeHint:
+                'Wird einmal gesendet, wenn das Team gefragt wird. Leer lassen, um nichts zu senden.',
+            askTeamNoticePlaceholder: 'Ich frage unser Team.',
         },
         lookupsNoStore:
             'Noch ist kein Shop verbunden; die KI nutzt ihn, sobald Sie einen verbinden.',

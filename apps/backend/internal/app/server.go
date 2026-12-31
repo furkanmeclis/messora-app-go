@@ -23,6 +23,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/answerreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/approvals"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
@@ -32,6 +33,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/colleagues"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/commerce"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
@@ -47,6 +49,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/memory"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mobileapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
@@ -55,12 +58,14 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/partners"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/presence"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/pricewatch"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quickreplies"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/routines"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
@@ -131,6 +136,11 @@ type (
 	mobileHandler       = mobileapp.Handler
 	approvalsHandler    = approvals.Handler
 	departmentsHandler  = departments.Handler
+	presenceHandler     = presence.Handler
+	colleaguesHandler   = colleagues.Handler
+	reviewHandler       = answerreview.Handler
+	routinesHandler     = routines.Handler
+	memoryHandler       = memory.Handler
 	ticketsHandler      = tickets.Handler
 	commerceHandler     = commerce.Handler
 	slaHandler          = sla.Handler
@@ -183,6 +193,11 @@ type apiServer struct {
 	*mobileHandler
 	*approvalsHandler
 	*departmentsHandler
+	*presenceHandler
+	*colleaguesHandler
+	*reviewHandler
+	*routinesHandler
+	*memoryHandler
 	*ticketsHandler
 	*commerceHandler
 	*slaHandler
@@ -291,9 +306,19 @@ type services struct {
 	// departments is the Departmanlar extension package (departments,
 	// members and leads, the package's settings).
 	departments *departments.Service
-	tickets     *tickets.Service
-	commerce    *commerce.Service
-	sla         *sla.Service
+	// presence are the members' statuses; colleagues the questions they have
+	// Ora ask each other.
+	presence   *presence.Service
+	colleagues *colleagues.Service
+	// reviews of the team's answers (docs/ANSWER_REVIEWS.md).
+	reviews *answerreview.Service
+	// routines is what Ora does by itself for members, memory what it
+	// remembers of them.
+	routines *routines.Service
+	memory   *memory.Service
+	tickets  *tickets.Service
+	commerce *commerce.Service
+	sla      *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
 	router     *departments.Router
@@ -546,6 +571,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		}
 		return v.DefaultTimezone
 	}
+	inbox.SetTimezone(zone)
 	quiet := quiethours.New(pool, zone, log)
 	camp.SetQuietHours(quiet.Until)
 	msg.SetQuietHours(quiet.Until)
@@ -579,6 +605,24 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.approvals = approvals.New(pool, log)
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
+	out.presence = presence.New(pool, log)
+	out.departments.UsePresence(out.presence)
+	idsvc.SetSeen(out.presence.Seen)
+	out.colleagues = colleagues.New(colleagues.Options{Pool: pool, Member: idsvc.MemberPrincipal, Logger: log,
+		Sees: func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (bool, error) {
+			a, err := inbox.AccessOf(ctx, q, p, c)
+			return a != conversations.AccessNone, err
+		}})
+	// A member's own time zone, else the workspace's.
+	memberZone := func(ctx context.Context, id uuid.UUID) string {
+		if u, err := out.queries.GetUserByID(ctx, id); err == nil && u.Timezone != "" {
+			return u.Timezone
+		}
+		return zone(ctx)
+	}
+	out.routines = routines.New(routines.Options{Pool: pool, Model: aiSvc, Member: idsvc.MemberPrincipal, Zone: memberZone, Plans: out.planOf(), Logger: log,
+		ReadOnly: func(ctx context.Context) bool { return out.billing.ReadOnlyTenant(ctx, tenant.ID(ctx)) }})
+	out.memory = memory.New(memory.Options{Pool: pool, Zone: memberZone, Logger: log})
 	offs.SetTemplates(offerTemplates{ch: ch, lib: lib, depts: out.departments})
 	out.tickets = tickets.New(pool, log)
 	out.commerce = storeModel
@@ -896,6 +940,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		OwnerChanged: inbox.OwnerChanged, Logger: log})
 	out.clickfix.RegisterExtension(out.market)
 	inbox.SetCiter(out.knowledge)
+	out.reviews = answerreview.New(answerreview.Options{Pool: pool, AI: aiSvc, PlatformTx: idsvc.PlatformTx, Logger: log,
+		Sources: reviewSources(out.knowledge), Sees: func(ctx context.Context, q *db.Queries, p *principal.Principal, c db.Conversation) (bool, error) {
+			a, err := inbox.AccessOf(ctx, q, p, c)
+			return a != conversations.AccessNone, err
+		}})
 	// What the AI may look up while it answers (docs/AI.md "Lookups").
 	if err := registerLookups(aiSvc, storeModel, out.knowledge, out.market); err != nil {
 		return nil, err
@@ -1005,6 +1054,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		mobileHandler:      mobileapp.NewHandler(svc.mobile, log),
 		approvalsHandler:   approvals.NewHandler(svc.approvals, log),
 		departmentsHandler: departments.NewHandler(svc.departments, log),
+		presenceHandler:    presence.NewHandler(svc.presence, log),
+		colleaguesHandler:  colleagues.NewHandler(svc.colleagues, log),
+		reviewHandler:      answerreview.NewHandler(svc.reviews, log),
+		routinesHandler:    routines.NewHandler(svc.routines, log),
+		memoryHandler:      memory.NewHandler(svc.memory),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, log),
@@ -1052,7 +1106,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// The in-panel AI assistant (docs/ASSISTANT.md): the MCP
 	// catalogue's tools, run in-process as the member; Messora's AI keys.
 	svc.assistant = assistant.New(assistant.Options{Pool: pool, Model: svc.ai, Tools: mcpSvc, Files: svc.assistantFiles, Plans: svc.planOf(),
-		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Colleagues: svc.colleagues,
+		Routines: svc.routines, Memory: svc.memory, Logger: log})
+	svc.routines.SetRunner(svc.assistant)
 	srv.assistantHandler = assistant.NewHandler(svc.assistant, log)
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.

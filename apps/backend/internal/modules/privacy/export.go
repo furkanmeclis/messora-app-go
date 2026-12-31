@@ -127,6 +127,26 @@ var entities = []entity{
 	childEntity("conversation_notes", "conversation_id", "conversations"),
 	childEntity("conversation_events", "conversation_id", "conversations"),
 	childEntity("conversation_handoffs", "conversation_id", "conversations"),
+	childEntity("team_questions", "conversation_id", "conversations"),
+	// Ora's own work for a member and what it remembers of them are theirs: the
+	// archive goes to the company's admins, so it says that they exist and when
+	// they ran, never what a member had it do or what it remembers.
+	{name: "assistant_routines", query: `SELECT jsonb_build_object('id', t.id, 'kind', t.kind, 'status', t.status, 'days', t.days, 'at_minute', t.at_minute,
+		'timezone', t.timezone, 'created_at', t.created_at) FROM assistant_routines t ORDER BY t.id`},
+	{name: "assistant_routine_runs", query: `SELECT jsonb_build_object('id', t.id, 'routine_id', t.routine_id, 'status', t.status, 'due_at', t.due_at,
+		'finished_at', t.finished_at, 'credits', t.credits) FROM assistant_routine_runs t ORDER BY t.id`},
+	{name: "assistant_memories", query: `SELECT jsonb_build_object('id', t.id, 'created_at', t.created_at, 'updated_at', t.updated_at) FROM assistant_memories t ORDER BY t.id`},
+	{name: "ai_profile_suggestions", query: `SELECT to_jsonb(t) - 'tenant_id' FROM ai_profile_suggestions t ORDER BY t.id`},
+	// What two members asked each other through Ora stays between the two:
+	// the archive goes to the company's admins, so it lists that a question
+	// was asked, never by whom, about whom or what it said.
+	{name: "colleague_questions", query: `SELECT jsonb_build_object('id', t.id, 'status', t.status, 'created_at', t.created_at, 'closed_at', t.closed_at)
+		FROM colleague_questions t ORDER BY t.id`},
+	// A review of an answer belongs to the member who wrote the answer, who
+	// has a copy of their own (docs/ANSWER_REVIEWS.md): the archive lists
+	// that there is one, never whose or what it says.
+	{name: "answer_reviews", query: `SELECT jsonb_build_object('id', t.id, 'created_at', t.created_at)
+		FROM answer_reviews t WHERE t.status IN ('open', 'objected', 'kept') ORDER BY t.id`},
 	contactEntity("messages", "messages"),
 	contactEntity("auto_reply_checks", "auto_reply_checks"),
 	contactEntity("auto_reply_corrections", "auto_reply_corrections"),

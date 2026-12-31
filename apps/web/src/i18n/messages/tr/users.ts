@@ -69,6 +69,7 @@ const users: Messages['users'] = {
         tickets: 'Talepler',
         iys: 'İYS',
         knowledge: 'AI bilgi bankası',
+        answer_reviews: 'Yanıt değerlendirmeleri',
         ai: 'Yapay zekâ',
         api_keys: 'API anahtarları',
         audit: 'Denetim kaydı',

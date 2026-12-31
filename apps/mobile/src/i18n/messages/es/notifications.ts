@@ -62,6 +62,7 @@ const notifications: Messages['notifications'] = {
         'No se ha podido guardar. Se ha restaurado su configuración anterior.',
     categories: {
         assistant: 'Ora',
+        routines: 'Tareas de Ora',
         compliance: 'Cumplimiento (İYS)',
         inbox: 'Bandeja de entrada',
         campaigns: 'Campañas',
@@ -101,6 +102,20 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta desactivó una plantilla',
         template_quality_dropped: 'La calidad de una plantilla bajó',
         template_category_changed: 'Meta cambia la categoría de una plantilla',
+        assistant_colleague_question: 'Un colega me pregunta algo',
+        assistant_colleague_answer:
+            'Mi pregunta a un colega tuvo respuesta o terminó',
+        routine_summary: 'El resumen de Ora está listo',
+        routine_result: 'Ora terminó una tarea programada',
+        routine_suggestions: 'Ora tiene sugerencias para los perfiles de IA',
+        routine_problem: 'Ora no pudo hacer una tarea o esta se detuvo',
+        assistant_team_question: 'La IA hace una pregunta al equipo',
+        answer_review_on:
+            'Las respuestas del equipo se evalúan a partir de ahora',
+        answer_review_objection:
+            'Un miembro no está de acuerdo con una evaluación',
+        answer_review_decided:
+            'Se ha decidido sobre mi objeción a una evaluación',
         assistant_file_ready: 'Un archivo preparado por Ora está listo',
         assistant_file_failed: 'Ora no pudo preparar un archivo',
         import_finished: 'Una importación de contactos ha finalizado',

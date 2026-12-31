@@ -305,6 +305,9 @@ func (s *Service) Propose(ctx context.Context, id uuid.UUID, in AnswerInput) (db
 		if l.ClosedAt != nil {
 			return apperr.Conflict("QUESTION_CLOSED", "Open the closed question again first.")
 		}
+		if err := q.MarkTeamAnswersSaved(ctx, l.TopicID); err != nil {
+			return err
+		}
 		if canManage(ctx) {
 			_, a, err := s.publish(ctx, q, l, in, nil)
 			out = a.ID

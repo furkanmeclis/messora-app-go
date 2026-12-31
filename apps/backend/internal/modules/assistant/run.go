@@ -176,6 +176,9 @@ func (s *Service) prepare(ctx context.Context, p *principal.Principal, threadID 
 	if _, err := s.o.Model.AssistantReady(ctx); err != nil {
 		return nil, nil, refusal(err)
 	}
+	if err := s.busyByItself(ctx, t); err != nil {
+		return nil, nil, err
+	}
 	if _, busy := s.running.LoadOrStore(threadID, true); busy {
 		return nil, nil, apperr.Conflict("ASSISTANT_BUSY", "The assistant is still answering in this thread")
 	}
@@ -184,6 +187,9 @@ func (s *Service) prepare(ctx context.Context, p *principal.Principal, threadID 
 		sess.memberLocale = u.Locale
 	}
 	sess.tools = s.ToolSet(p, plan)
+	if ai.IsUnattended(ctx) {
+		sess.tools = withoutRoutines(sess.tools)
+	}
 	for _, tool := range sess.tools {
 		sess.byName[tool.Name] = tool
 	}
@@ -192,7 +198,7 @@ func (s *Service) prepare(ctx context.Context, p *principal.Principal, threadID 
 
 // rate bounds the runs of a member and of the workspace per minute.
 func (s *Service) rate(ctx context.Context, p *principal.Principal) error {
-	if s.o.Limiter == nil {
+	if s.o.Limiter == nil || ai.IsUnattended(ctx) {
 		return nil
 	}
 	for _, c := range []struct {
@@ -481,7 +487,11 @@ func errorJSON(code, message string) string {
 
 // historyDB is the thread's earlier turns for the model (before m).
 func (s *Service) historyDB(ctx context.Context, threadID, before uuid.UUID) ([]ai.Message, error) {
-	rows, err := s.q.ListAssistantMessages(ctx, db.ListAssistantMessagesParams{ThreadID: threadID, PageSize: historyMessages + 1})
+	size := int32(historyMessages + 1)
+	if ai.IsUnattended(ctx) {
+		size = 2 // the job's own message and its answer
+	}
+	rows, err := s.q.ListAssistantMessages(ctx, db.ListAssistantMessagesParams{ThreadID: threadID, PageSize: size})
 	if err != nil {
 		return nil, err
 	}
@@ -625,6 +635,8 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 	}
 	system := systemPrompt(promptContext{Workspace: s.workspaceName(ctx), Member: sess.p.Name, Role: roleName(sess.p),
 		Locale: sess.locale, Page: sess.page, Now: s.o.Now(), Tools: len(sess.tools)})
+	system += s.personalPrompt(ctx, sess)
+	note := s.colleagueNote(ctx, sess)
 	// An answer cut at the output limit that the next call goes on with, and
 	// how often that happened in this run.
 	var cont *unfinished
@@ -646,7 +658,7 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			return s.finish(ctx, m, StatusComplete, "TOKEN_BUDGET", limitNote(sess.noteLocale(), "tokens"), emit)
 		}
 		step := lastStep(m.Parts) + 1
-		msgs := append(slices.Clone(hist), turnMessages("assistant", m.Parts, maxResultChars)...)
+		msgs := append(withNote(slices.Clone(hist), note), turnMessages("assistant", m.Parts, maxResultChars)...)
 		textIdx, before := -1, ""
 		if cont != nil {
 			msgs = append(msgs, ai.Message{Role: ai.RoleUser, Text: cont.note()})
@@ -768,7 +780,14 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 				part.State = StateRunning
 				if !tool.ReadOnly() {
 					part.State = StatePending
-					prep := s.prepareCall(ctx, sess, tool, &part)
+					var prep mcp.Preparation
+					if tool.Name == toolAskColleague && s.hooks.ask != nil {
+						if refused := s.hooks.ask(ctx, sess, part.Args); refused != "" {
+							prep.Refusal = &mcp.Outcome{Text: refused, IsError: true}
+						}
+					} else {
+						prep = s.prepareCall(ctx, sess, tool, &part)
+					}
 					if prep.Refusal != nil {
 						part.State, part.Result = StateError, cut(prep.Refusal.Text, maxResultChars)
 					}
@@ -897,6 +916,9 @@ func asMember(ctx context.Context, sess *session) context.Context {
 // prepareCall checks a call that changes data as the member before it waits
 // for approval (mcp.Service.Prepare).
 func (s *Service) prepareCall(ctx context.Context, sess *session, tool *mcp.Tool, part *Part) mcp.Preparation {
+	if prep, ok := s.checkOwn(ctx, sess, tool, part); ok {
+		return prep
+	}
 	var args map[string]any
 	_ = json.Unmarshal(part.Args, &args)
 	if args == nil {

@@ -53,17 +53,21 @@ func sameWords(q string) string {
 }
 
 // Unanswered keeps a question the AI could not answer
-// (conversations.Citer).
-func (s *Service) Unanswered(ctx context.Context, conversation, profile uuid.UUID, question string) error {
+// (conversations.Citer) and returns its id (nil: nothing to keep).
+func (s *Service) Unanswered(ctx context.Context, conversation, profile uuid.UUID, question string) (*uuid.UUID, error) {
 	question, norm := cleanQuestion(question)
 	if norm == "" {
-		return nil
+		return nil, nil
 	}
 	p := &profile
 	if profile == uuid.Nil {
 		p = nil
 	}
-	return s.q.AddKnowledgeQuestion(ctx, db.AddKnowledgeQuestionParams{ConversationID: conversation, Question: question, Norm: norm, ProfileID: p})
+	id, err := s.q.AddKnowledgeQuestion(ctx, db.AddKnowledgeQuestionParams{ConversationID: conversation, Question: question, Norm: norm, ProfileID: p})
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
 }
 
 // Viewer is which conversations a member sees (conversations.Viewer).

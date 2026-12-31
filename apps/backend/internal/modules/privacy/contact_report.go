@@ -43,6 +43,7 @@ var reportWords = map[string][6]string{
 	"identities":   {"WhatsApp kimlikleri", "WhatsApp identities", "WhatsApp-Kennungen", "Identifiants WhatsApp", "Identificativi WhatsApp", "Identificadores de WhatsApp"},
 	"consents":     {"İzin geçmişi", "Consent history", "Verlauf der Einwilligungen", "Historique des consentements", "Cronologia dei consensi", "Historial de consentimientos"},
 	"notes":        {"Notlar", "Notes", "Notizen", "Notes", "Note", "Notas"},
+	"reviews":      {"Yapay zekânın incelediği yanıtlar (yanıt tarihi · inceleme tarihi)", "Answers the AI reviewed (date of the answer · of the review)", "Von der KI geprüfte Antworten (Datum der Antwort · der Prüfung)", "Réponses examinées par l’IA (date de la réponse · de l’examen)", "Risposte esaminate dall’IA (data della risposta · dell’esame)", "Respuestas revisadas por la IA (fecha de la respuesta · de la revisión)"},
 	"orders":       {"Siparişler", "Orders", "Bestellungen", "Commandes", "Ordini", "Pedidos"},                                                                                                                                  //nolint:misspell // French, Italian
 	"systems":      {"Bağlı sistemlerdeki kayıtlar", "Records in connected systems", "Einträge in verbundenen Systemen", "Fiches dans les systèmes connectés", "Schede nei sistemi collegati", "Fichas en sistemas conectados"}, //nolint:misspell // French
 	"tickets":      {"Talepler", "Tickets", "Tickets", "Tickets", "Ticket", "Tickets"},

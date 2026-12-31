@@ -434,7 +434,7 @@ type Result struct {
 }
 
 var purposes = []string{PurposeReply, PurposeSuggest, PurposeClassify, PurposeExtract, PurposeSummarize, PurposeAutomation, PurposeTest, PurposeAssistant,
-	PurposeRoute, PurposeAutoReply}
+	PurposeRoute, PurposeAutoReply, PurposeAnswerReview, PurposeRoutine}
 
 // Generate runs a request through the configured provider and records
 // exactly one ai_usage row, whether it succeeds or not. While AI is off it

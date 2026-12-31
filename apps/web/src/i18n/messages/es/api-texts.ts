@@ -1265,6 +1265,22 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Conversación derivada a una persona',
         'conversation.handoff': 'Conversación transferida',
         'conversation.reopen': 'Conversación reabierta',
+        'answer_review.settings_update':
+            'Evaluación de respuestas activada o desactivada',
+        'answer_review.object': 'Objeción a una evaluación',
+        'answer_review.decide': 'Objeción a una evaluación decidida',
+        'answer_review.platform_update':
+            'Evaluación de respuestas cambiada para la plataforma',
+        'answer_review.permit_update':
+            'Permiso para evaluar respuestas cambiado',
+        'assistant_routine.create': 'Tarea periódica de Ora añadida',
+        'assistant_routine.update': 'Tarea periódica de Ora cambiada',
+        'assistant_routine.delete': 'Tarea periódica de Ora eliminada',
+        'assistant_routine.stop': 'Tarea periódica de Ora detenida',
+        'ai.profile.suggestion':
+            'Decisión sobre una sugerencia para un perfil de IA',
+        'colleague_question.ask': 'Pregunta a un colega enviada',
+        'team_question.answer': 'Pregunta de la IA al equipo respondida',
         'conversation.takeover': 'Conversación asumida',
         'conversation.unassigned': 'Asignación de la conversación retirada',
         'data_request.approved': 'Solicitud de datos aprobada',

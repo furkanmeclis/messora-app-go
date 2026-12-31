@@ -318,7 +318,7 @@ export async function setMyStatusAction(
     );
 }
 
-/** The caller's own status (403 outside Departments mode). */
+/** The caller's own status. */
 export async function getMyStatusAction(): Promise<
     ActionResult<Schemas['MemberStatus']>
 > {

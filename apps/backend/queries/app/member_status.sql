@@ -1,10 +1,20 @@
 -- name: GetMemberStatus :one
 SELECT * FROM member_status WHERE user_id = @user_id;
 
+-- name: LastMemberActivity :one
+-- When the member was last seen in the panel or the app ('epoch': never).
+SELECT greatest(
+    coalesce((SELECT max(s.last_seen_at) FROM user_sessions s WHERE s.user_id = @user_id AND s.support_grant_id IS NULL), 'epoch'),
+    coalesce((SELECT max(d.last_seen_at) FROM mobile_devices d WHERE d.user_id = @user_id), 'epoch'))::timestamptz;
+
+-- name: CurrentMemberStatus :one
+SELECT current_member_status(@user_id::uuid)::text;
+
 -- name: UpsertMemberStatus :one
-INSERT INTO member_status (user_id, status, back_at, auto)
-VALUES (@user_id, @status, sqlc.narg(back_at), @auto)
-ON CONFLICT (tenant_id, user_id) DO UPDATE SET status = excluded.status, back_at = excluded.back_at, auto = excluded.auto, updated_at = now()
+INSERT INTO member_status (user_id, status, back_at, auto, chosen, chosen_back_at)
+VALUES (@user_id, @status, sqlc.narg(back_at), @auto, sqlc.narg(chosen), sqlc.narg(chosen_back_at))
+ON CONFLICT (tenant_id, user_id) DO UPDATE SET status = excluded.status, back_at = excluded.back_at, auto = excluded.auto,
+    chosen = excluded.chosen, chosen_back_at = excluded.chosen_back_at, updated_at = now()
 RETURNING *;
 
 -- name: CloseMemberStatusHistory :exec

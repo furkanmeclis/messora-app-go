@@ -40,7 +40,8 @@ exactly as without the package.
 - `conversation_transfers`: every routing placement, transfer (done or
   failed) and archive move, with who did it and the note.
 - `member_status`: `available`, `busy`, `break` (with `back_at`),
-  `offline`.
+  `offline`. It is the core's (docs/PRESENCE.md); the extension keeps
+  `member_status_history` for the leads' report while it is active.
 
 All tables are tenant tables with RLS enabled and forced
 (`tenant_id default app_tenant_id()`). Migrations 00180–00196.

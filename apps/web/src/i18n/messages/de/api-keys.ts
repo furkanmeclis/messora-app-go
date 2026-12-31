@@ -50,6 +50,8 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'answer_reviews.decide':
+            'Themen der Antwortbewertungen sehen und über Einwände entscheiden; nur im Panel',
         'knowledge.read': 'KI-Wissensdatenbank ansehen',
         'knowledge.answer':
             'Fragen sehen und beantworten, die die KI nicht beantworten konnte; ohne das Recht, die Wissensdatenbank zu verwalten, wartet eine Antwort auf Freigabe',

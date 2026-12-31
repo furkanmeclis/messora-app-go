@@ -54,6 +54,11 @@ export type OutboxItem = {
     /** The conversation's number (media uploads are per number). */
     phoneNumberId?: string;
     payload: OutboxPayload;
+    /**
+     * The newest message the writer saw: when somebody else wrote to the
+     * customer after it, the server sends nothing (CONVERSATION_ADVANCED).
+     */
+    seen?: string;
     createdAt: string;
     state: OutboxState;
     attempts: number;
@@ -147,7 +152,10 @@ export function markFailed(
     });
 }
 
-/** The person asked to try again (resets the automatic attempts). */
+/**
+ * The person asked to try again (resets the automatic attempts). After
+ * somebody else wrote to the customer that means "send anyway".
+ */
 export function retry(items: OutboxItem[], id: string): OutboxItem[] {
     return items.map((i) =>
         i.id === id
@@ -158,6 +166,11 @@ export function retry(items: OutboxItem[], id: string): OutboxItem[] {
                   nextAttemptAt: 0,
                   blocked: false,
                   error: undefined,
+                  // Only then: the same key goes with the same request.
+                  seen:
+                      i.error?.code === 'CONVERSATION_ADVANCED'
+                          ? undefined
+                          : i.seen,
               }
             : i,
     );

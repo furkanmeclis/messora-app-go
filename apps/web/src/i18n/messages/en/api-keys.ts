@@ -44,6 +44,8 @@ const apiKeys = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'answer_reviews.decide':
+            'See the topics of the answer reviews and decide objections; in the panel only',
         'knowledge.read': 'View the AI knowledge base',
         'knowledge.answer':
             'See and answer the questions the AI could not; without the right to manage the knowledge base an answer waits for approval',

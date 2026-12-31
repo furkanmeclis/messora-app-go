@@ -23,7 +23,8 @@ export function OraButton({
     const t = useT();
     const mod = useModKey();
     const state = useOraState(off);
-    const { questions } = useOraFacts();
+    const facts = useOraFacts();
+    const questions = facts.questions + facts.colleagues;
     const words = t(`assistant.state.${state}`, { count: questions });
     return (
         <Tooltip>
@@ -37,7 +38,7 @@ export function OraButton({
                     data-state-ora={state}
                 >
                     <OraLive state={state} />
-                    {state === 'question' && questions > 1 && (
+                    {(facts.colleagues > 0 || questions > 1) && (
                         <span
                             aria-hidden
                             className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A524] px-1 text-[10px] font-semibold text-[#3A2400]"

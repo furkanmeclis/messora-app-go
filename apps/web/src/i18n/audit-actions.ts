@@ -387,6 +387,61 @@ const ACTIONS: [string, string, string][] = [
         'Webhook adresi yenilendi',
     ],
     [
+        'answer_review.settings_update',
+        'Answer reviews switched',
+        'Yanıt değerlendirmeleri açıldı veya kapatıldı',
+    ],
+    [
+        'answer_review.object',
+        'Objection to an answer review',
+        'Bir yanıt değerlendirmesine itiraz edildi',
+    ],
+    [
+        'answer_review.decide',
+        'Objection to an answer review decided',
+        'Yanıt değerlendirmesine itiraz sonuçlandı',
+    ],
+    [
+        'answer_review.platform_update',
+        'Answer reviews switched for the platform',
+        'Yanıt değerlendirmeleri platformda açıldı veya kapatıldı',
+    ],
+    [
+        'answer_review.permit_update',
+        'Permit for answer reviews changed',
+        'Yanıt değerlendirmesi izni değişti',
+    ],
+    [
+        'assistant_routine.create',
+        'Routine of Ora added',
+        'Ora’nın düzenli işi eklendi',
+    ],
+    [
+        'assistant_routine.update',
+        'Routine of Ora changed',
+        'Ora’nın düzenli işi değiştirildi',
+    ],
+    [
+        'assistant_routine.delete',
+        'Routine of Ora deleted',
+        'Ora’nın düzenli işi silindi',
+    ],
+    [
+        'assistant_routine.stop',
+        'Routine of Ora stopped',
+        'Ora’nın düzenli işi durdu',
+    ],
+    [
+        'ai.profile.suggestion',
+        'Suggestion for an AI profile decided',
+        'AI profili önerisine karar verildi',
+    ],
+    [
+        'colleague_question.ask',
+        'Question to a colleague sent',
+        'Meslektaşa soru gönderildi',
+    ],
+    [
         'contact.ai',
         'AI setting of a contact changed',
         'Kişinin AI ayarı değiştirildi',
@@ -1371,6 +1426,11 @@ const ACTIONS: [string, string, string][] = [
         'Şablon taslağı değiştirildi',
     ],
     ['tag.merged', 'Tags merged', 'Etiketler birleştirildi'],
+    [
+        'team_question.answer',
+        'AI question to the team answered',
+        'Yapay zekânın ekibe sorusu yanıtlandı',
+    ],
     ['template.create', 'Template created', 'Şablon oluşturuldu'],
     ['template.delete', 'Template deleted', 'Şablon silindi'],
     ['template.update', 'Template edited', 'Şablon düzenlendi'],

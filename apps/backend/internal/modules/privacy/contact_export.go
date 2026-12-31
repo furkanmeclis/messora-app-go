@@ -433,6 +433,12 @@ type contactData struct {
 		CreatedAt time.Time  `json:"created_at"`
 		ClosedAt  *time.Time `json:"closed_at"`
 	} `json:"tickets"`
+	// AnswerReviews: when the AI looked at an answer the team gave this
+	// person. What it said is about the answer's writer: their data.
+	AnswerReviews []struct {
+		At       time.Time `json:"at"`
+		AnswerOf time.Time `json:"answer_of"`
+	} `json:"answer_reviews"`
 	Messages []contactMessage `json:"messages"`
 }
 
@@ -503,6 +509,9 @@ var contactSections = []struct {
 		WHERE x.contact_id = $1 AND x.external_id <> ''`, func(d *contactData) any { return &d.Systems }},
 	{`SELECT jsonb_agg(jsonb_build_object('number', number, 'subject', subject, 'status', status, 'priority', priority, 'created_at', created_at,
 		'closed_at', closed_at) ORDER BY id) FROM tickets WHERE contact_id = $1`, func(d *contactData) any { return &d.Tickets }},
+	{`SELECT jsonb_agg(jsonb_build_object('at', r.created_at, 'answer_of', r.answered_at) ORDER BY r.id)
+		FROM answer_reviews r JOIN conversations c ON c.id = r.conversation_id
+		WHERE c.contact_id = $1 AND r.status IN ('open', 'objected', 'kept')`, func(d *contactData) any { return &d.AnswerReviews }},
 }
 
 // contactData reads everything the company keeps about contact id, from

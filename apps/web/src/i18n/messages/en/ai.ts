@@ -93,6 +93,7 @@ const ai = {
         byDepartment: 'Routing by department',
         noDepartment: 'No department',
         purposes: {
+            routine: 'Ora: own work',
             reply: 'Reply',
             suggest: 'Suggestion',
             classify: 'Classification',
@@ -103,6 +104,7 @@ const ai = {
             assistant: 'Ora',
             route: 'Routing',
             auto_reply: 'Automatic reply check',
+            answer_review: 'Answer review',
         },
         empty: 'No AI requests in this period.',
         perReply: 'Spent in this period, about {credits} per reply',
@@ -311,6 +313,13 @@ const ai = {
             askFirst: 'Ask one question first when it does not know',
             askFirstHint:
                 'When it does not know the answer or is not sure, it asks one clarifying question before it hands over; if that does not help, it hands over. Requests for a person, critical intents and actions it may not take are always handed over at once.',
+            askTeam: 'Ask the team when it does not know',
+            askTeamHint:
+                'Everybody who can answer the customer gets the question. The answer goes to the customer and the AI goes on. The customer may wait up to 10 minutes; without an answer the conversation is handed over as usual. Requests for a person and sensitive matters are always handed over at once. It does not work on numbers connected to ClickFix or outside the department’s business hours.',
+            askTeamNotice: 'Message to the customer meanwhile',
+            askTeamNoticeHint:
+                'Sent once when the team is asked. Leave it empty to send nothing.',
+            askTeamNoticePlaceholder: 'I am asking our team.',
         },
         lookupsNoStore:
             'No store is connected yet; the AI starts using it once you connect one.',

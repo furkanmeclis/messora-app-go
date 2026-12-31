@@ -736,6 +736,13 @@ export function activityText(t: Translate, a: ConversationActivity): string {
             });
         case 'automation_refused':
             return t('inbox.ai.activity.automation_refused');
+        case 'team_question':
+            return tr(
+                t,
+                `inbox.ai.activity.team_question.${str(d.event)}`,
+                undefined,
+                t('inbox.ai.activity.team_question.asked'),
+            );
         case 'ai_lookup':
             return lookupText(t, d);
     }

@@ -629,5 +629,43 @@ const errors: Messages['errors'] = {
         'Une réponse à cette question attend une approbation. Il faut d’abord en décider.',
     ANSWER_DECIDED: 'Cette réponse a déjà été traitée.',
     QUESTION_CLOSED: 'Cette question est fermée. Rouvrez-la d’abord.',
+    TEAM_QUESTION_CLOSED: 'Cette question est déjà réglée.',
+    TEAM_QUESTION_CLAIMED: 'Un collègue s’occupe de cette question.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Prenez d’abord la question.',
+    TEAM_QUESTION_EXTENDED: 'Le délai a déjà été prolongé une fois.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Répondez d’abord à la question.',
+    CUSTOMER_WROTE_AGAIN:
+        'Le client a réécrit entre-temps. Rien n’a été envoyé.',
+    CONVERSATION_CLOSED: 'La conversation est fermée.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'L’évaluation des réponses n’est pas encore disponible.',
+    ANSWER_REVIEWS_REGION:
+        'Dans votre région, Messora doit d’abord l’autoriser.',
+    ANSWER_REVIEW_OBJECTED: 'Vous avez déjà contesté cette évaluation.',
+    ANSWER_REVIEW_DECIDED: 'Quelqu’un a déjà tranché cette objection.',
+    ANSWER_REVIEW_OWN: 'Quelqu’un d’autre décide pour votre propre évaluation.',
+    ROUTINE_NOT_ALLOWED: 'Votre rôle ne le permet pas.',
+    ROUTINE_EXISTS:
+        'Vous l’avez déjà. Modifiez-le au lieu d’en ajouter un autre.',
+    ROUTINES_FULL: 'Vous avez dix tâches. Supprimez-en d’abord une.',
+    ROUTINE_RUNNING: 'C’est déjà en cours.',
+    MEMORY_OFF:
+        'La mémoire est désactivée. Vous pouvez l’activer dans les réglages d’Ora.',
+    MEMORY_FULL: 'Cinquante choses sont retenues. Supprimez-en d’abord une.',
+    MEMORY_SENSITIVE:
+        'Ceci n’est pas retenu : les données des clients, mots de passe, numéros et adresses d’une personne, la santé et autres données sensibles ne sont pas conservés.',
+    SUGGESTION_DECIDED: 'Cette suggestion a déjà été traitée.',
+    AI_PROFILE_CHANGED:
+        'Les instructions du profil IA ont changé entre-temps. Regardez de nouveau la suggestion.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Ce collègue n’accepte pas de questions via Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Ce collègue ne peut pas voir le client. Seule votre question peut lui être envoyée.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Trop de vos questions sont en attente. Retirez-en une d’abord.',
+    COLLEAGUE_QUESTION_CLOSED: 'Cette question n’attend plus de réponse.',
+    COLLEAGUE_NOBODY_NAMED: 'Votre collègue n’a proposé personne d’autre.',
+    NOT_THE_MEMBERS_WORDS:
+        'Une question à un collègue part uniquement avec vos propres mots.',
 };
 export default errors;

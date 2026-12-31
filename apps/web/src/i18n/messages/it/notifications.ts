@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Prima',
     },
     categories: {
+        routines: 'Cosa fa Ora da sola',
         assistant: 'Ora',
         compliance: 'Conformità (İYS)',
         inbox: 'Posta in arrivo',
@@ -63,6 +64,10 @@ const notifications: Messages['notifications'] = {
         departments: 'Reparti',
     },
     kinds: {
+        'routine.summary': 'Quando il riepilogo di Ora è pronto',
+        'routine.result': 'Quando Ora ha finito un’attività',
+        'routine.suggestions': 'Quando Ora ha suggerimenti per i profili IA',
+        'routine.problem': 'Quando Ora non è riuscita a fare un’attività',
         'iys.opt_out': 'Un’opposizione è da comunicare a İYS',
         'iys.report_due': 'Comunicazioni İYS vicine alla scadenza',
         'iys.report_failed': 'Una comunicazione İYS non è stata inviata',
@@ -86,6 +91,14 @@ const notifications: Messages['notifications'] = {
             'Quando una campagna aspetta l’approvazione perché la categoria del modello è cambiata',
         'campaign.not_resumed':
             'Una campagna non riprende anche se WhatsApp è di nuovo collegato',
+        'answer_review.on': 'Da ora le risposte del team vengono valutate',
+        'answer_review.objection': 'Qualcuno contesta una valutazione',
+        'answer_review.decided':
+            'La mia obiezione a una valutazione è stata decisa',
+        'assistant.colleague_question': 'Un collega mi fa una domanda',
+        'assistant.colleague_answer':
+            'La mia domanda a un collega ha avuto risposta o è scaduta',
+        'assistant.team_question': 'L’IA fa una domanda al team',
         'assistant.file_ready':
             'Un file preparato dall’assistente Ora è pronto',
         'assistant.file_failed':

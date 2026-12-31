@@ -195,5 +195,40 @@ const errors: Messages['errors'] = {
     COMPARE_TOO_LARGE:
         'Bu etiketleri 500’den çok kampanya taşıyor. Daha kısa bir dönem seçin.',
     COMPARE_EMPTY: 'Seçilen kampanyaların hiçbiri henüz başlamadı.',
+    TEAM_QUESTION_CLOSED: 'Bu soru zaten halledildi.',
+    TEAM_QUESTION_CLAIMED: 'Bu soruya bir ekip arkadaşınız bakıyor.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Önce soruyu üstlenin.',
+    TEAM_QUESTION_EXTENDED: 'Süre zaten bir kez uzatıldı.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Önce soruyu yanıtlayın.',
+    CUSTOMER_WROTE_AGAIN:
+        'Müşteri bu arada yeniden yazdı. Hiçbir şey gönderilmedi.',
+    CONVERSATION_CLOSED: 'Konuşma kapalı.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'Yanıt değerlendirmeleri henüz kullanıma açık değil.',
+    ANSWER_REVIEWS_REGION:
+        'Bölgenizde önce Messora’nın şirketinize izin vermesi gerekir.',
+    ANSWER_REVIEW_OBJECTED: 'Bu değerlendirmeye zaten itiraz ettiniz.',
+    ANSWER_REVIEW_DECIDED: 'Bu itiraza zaten karar verildi.',
+    ANSWER_REVIEW_OWN: 'Kendi değerlendirmenize başka biri karar verir.',
+    COLLEAGUE_TAKES_NO_QUESTIONS: 'Bu kişi Ora üzerinden soru almıyor.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Bu kişi müşteriyi göremez. Ona yalnızca sorunuz gidebilir.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Çok sayıda sorunuz bekliyor. Önce birini geri çekin.',
+    COLLEAGUE_QUESTION_CLOSED: 'Bu soru artık yanıt beklemiyor.',
+    COLLEAGUE_NOBODY_NAMED: 'Meslektaşınız başka birini önermedi.',
+    NOT_THE_MEMBERS_WORDS:
+        'Meslektaşa soru yalnızca sizin yazdığınız sözlerle gider.',
+    ROUTINE_NOT_ALLOWED: 'Rolünüz buna izin vermiyor.',
+    ROUTINE_EXISTS: 'Bu zaten var. Yenisini eklemek yerine onu değiştirin.',
+    ROUTINES_FULL: 'En çok on işiniz olabilir. Önce birini silin.',
+    ROUTINE_RUNNING: 'Bu zaten çalışıyor.',
+    MEMORY_OFF: 'Hafıza kapalı. Ora ayarlarından açabilirsiniz.',
+    MEMORY_FULL: 'En çok elli tercih hatırlanır. Önce birini silin.',
+    MEMORY_SENSITIVE:
+        'Bu hatırlanmaz: müşteri bilgisi, parola, kişisel numara ve sağlık gibi hassas veri hafızaya yazılmaz.',
+    SUGGESTION_DECIDED: 'Bu öneriye zaten karar verilmiş.',
+    AI_PROFILE_CHANGED:
+        'AI profilinin metni bu arada değişti. Öneriye yeniden bakın.',
 };
 export default errors;

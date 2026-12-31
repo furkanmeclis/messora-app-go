@@ -482,6 +482,16 @@ const inbox: Messages['inbox'] = {
         activity: {
             no_reply_needed: 'Als „keine Antwort nötig“ markiert.',
             reply_needed: 'Wieder als wartend auf Antwort markiert.',
+            team_question: {
+                asked: 'Die KI hat das Team gefragt.',
+                claimed: 'Kümmert sich um die Frage der KI.',
+                released: 'Die Frage der KI ist wieder für alle offen.',
+                answered: 'Die Frage der KI wurde beantwortet.',
+                handed_over: 'Die Frage der KI endete mit einer Übergabe.',
+                taken_over:
+                    'Hat die Unterhaltung übernommen, statt zu antworten.',
+                cancelled: 'Die Frage der KI hat sich erledigt.',
+            },
             handed_to_ai:
                 'Die Unterhaltung wurde an den KI-Assistenten übergeben.',
             handed_to_ai_profile:

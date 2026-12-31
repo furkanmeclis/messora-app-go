@@ -114,6 +114,9 @@ tags:
   - name: assistant
     x-displayName: AI assistant
     description: "The in-panel AI assistant: threads, messages and approvals of write tools (the panel)."
+  - name: answer-reviews
+    x-displayName: Answer reviews
+    description: "Reviews of the team's answers to customers, off by default (the panel and the app)."
   - name: mcp
     x-displayName: MCP server
     description: "Connected AI clients (Claude, ChatGPT, Cursor …): the consent screen and the workspace's connected apps (the panel)."
@@ -1446,7 +1449,7 @@ paths:
         - name: purpose
           in: query
           description: Only the requests of this purpose.
-          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route, auto_reply] }
+          schema: { type: string, enum: [reply, suggest, classify, extract, summarize, automation, test, assistant, route, auto_reply, answer_review, routine] }
         - name: tz
           in: query
           description: IANA time zone of the day groups (default UTC).
@@ -3390,11 +3393,12 @@ paths:
       operationId: getMyStatus
       x-mobile: true
       tags: [departments]
-      summary: My status in Departments mode
+      summary: My status
       description: >-
-        Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic
-        assignment gives conversations only to available members. Ten minutes without activity in the panel or
-        the app sets offline (`auto: true`).
+        Available, busy, on a break (with an optional return time) or offline, with or without the Departmanlar
+        extension. A member who uses the panel or the app and chose nothing is available (`auto: true`); ten minutes
+        without activity is offline for the others, and coming back restores what the member chose. In Departments
+        mode automatic assignment gives conversations only to available members.
       security: [{ session: [] }]
       responses:
         "200":
@@ -8984,6 +8988,283 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /team-questions:
+    get:
+      operationId: listTeamQuestions
+      x-mobile: true
+      tags: [conversations]
+      summary: The questions the AI asks the team now
+      description: >-
+        Questions of AI profiles with "Ask the team" that wait for an answer, the one with the least time left
+        first: only those of conversations the caller sees and may answer. Read them again after the
+        connection was lost; `team_question.updated` events carry the id and the state only.
+      security: [{ session: [conversations.reply] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/summary:
+    get:
+      operationId: getTeamQuestionSummary
+      x-mobile: true
+      tags: [conversations]
+      summary: What the AI asked the team, and how it went
+      description: >-
+        `team` (with topics and hours) is there for owners, admins and managers. `mine` is the
+        caller's own part; nobody reads a colleague's.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionSummaryResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}:
+    get:
+      operationId: getTeamQuestion
+      x-mobile: true
+      tags: [conversations]
+      summary: One question the AI asked the team
+      description: >-
+        A settled question says how it ended and who did it.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/claim:
+    post:
+      operationId: claimTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Take a question ("I'm on it")
+      description: >-
+        The question is the caller's for five minutes (`claim_until`). Without a word until `release_at` it is
+        open to everybody again. `expires_at` never moves. 409 TEAM_QUESTION_CLAIMED when a colleague is on
+        it, TEAM_QUESTION_CLOSED when it is settled.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/extend:
+    post:
+      operationId: extendTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Two more minutes, once
+      description: >-
+        409 TEAM_QUESTION_EXTENDED the second time, TEAM_QUESTION_NOT_CLAIMED without a claim.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/release:
+    post:
+      operationId: releaseTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Give a taken question back to the team
+      description: >-
+        It is open to everybody again.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/answer:
+    post:
+      operationId: answerTeamQuestion
+      x-mobile: true
+      tags: [conversations]
+      summary: Answer the customer
+      description: >-
+        Sends `text` to the customer word for word, in the caller's name, and settles the question; the
+        conversation stays with the AI. Everything is checked again in the same transaction: 409
+        TEAM_QUESTION_CLOSED (somebody was faster), TEAM_QUESTION_CLAIMED, CUSTOMER_WROTE_AGAIN (the
+        customer wrote after `seen_message_id`: read the question again and send its new `last_message_id` to
+        send anyway), CONVERSATION_CLOSED; 422 OUTSIDE_SERVICE_WINDOW after 24 hours.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerTeamQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/takeover:
+    post:
+      operationId: takeOverTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Take the conversation over in place of an answer
+      description: >-
+        The caller becomes responsible for the conversation and the AI stops. `research` says that they look into it first.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TakeOverTeamQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/same:
+    get:
+      operationId: listSameQuestions
+      x-mobile: true
+      tags: [conversations]
+      summary: Other customers who asked the same
+      description: >-
+        For the member who answered the question. Only customers who really asked it (the same line of the knowledge
+        base's list), whose 24 hours are not over and whom no person has answered since, each with their own words.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SameQuestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: answerSameQuestions
+      x-mobile: true
+      tags: [conversations]
+      summary: Send the answer to customers who asked the same
+      description: >-
+        Sends `text` to each chosen customer in a transaction of its own, after every check again. The answer lists
+        who got it and why the others did not: `gone` (answered, closed, 24 hours over or no longer visible),
+        `wrote_again` (after `seen_message_id`), `refused` (consent or the WhatsApp account).
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerSameQuestionsRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SameAnswerResultResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/handover:
     post:
       operationId: handOverConversations
@@ -12713,6 +12994,75 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TechProviderOnboardingResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/answer-reviews:
+    get:
+      operationId: getPlatformAnswerReviews
+      tags: [platform]
+      summary: The switch of the answer reviews and the companies with a permit
+      description: >-
+        Off by default (docs/ANSWER_REVIEWS.md). A company in Europe needs a permit besides.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAnswerReviewsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformAnswerReviews
+      tags: [platform]
+      summary: Switch the answer reviews on or off for every company (with a reason; audited)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformAnswerReviewsRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAnswerReviewsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/answer-reviews:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    get:
+      operationId: getPlatformTenantAnswerReviews
+      tags: [platform]
+      summary: A company's switches of the answer reviews and its permit
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantAnswerReviewsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: permitPlatformTenantAnswerReviews
+      tags: [platform]
+      summary: Give or end the permit a company in Europe needs (with a reason; audited in both logs)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PermitAnswerReviewsRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantAnswerReviewsResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/iys:
@@ -19308,6 +19658,491 @@ paths:
         default: { $ref: "#/components/responses/Error" }
 
   # ── AI assistant (docs/ASSISTANT.md) ──────────────────────────────────
+  /assistant/routines:
+    get:
+      operationId: listAssistantRoutines
+      x-mobile: true
+      tags: [assistant]
+      summary: "My routines: what Ora does by itself for me"
+      description: >-
+        The caller's own routines with their last run. A member has none until they add one, so nothing runs by
+        itself.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantRoutineListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAssistantRoutine
+      x-mobile: true
+      tags: [assistant]
+      summary: "Add a routine"
+      description: >-
+        `summary`: the figures of the time since the last one (owners, admins and managers), with a short comment.
+        `suggestions`: looks for texts to add to the AI profiles; a person applies them. `task`: what `instructions`
+        say, done with the caller's tools and their rights at that moment; a change it prepares waits for approval in
+        the chat. A member has one summary, one search for suggestions and at most ten routines (409 `ROUTINE_EXISTS`,
+        `ROUTINES_FULL`).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantRoutineInput" }
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantRoutineResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/routines/options:
+    get:
+      operationId: getAssistantRoutineOptions
+      x-mobile: true
+      tags: [assistant]
+      summary: "The routines I may add, and about what they cost"
+      description: >-
+        The kinds the caller's role allows, each with about how many AI credits a run uses: the average of this
+        workspace's runs of the kind in the last 60 days, else what a usual run costs at the model's price. Null when
+        it is not known: say so.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantRoutineOptionsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/routines/{routineId}:
+    patch:
+      operationId: updateAssistantRoutine
+      x-mobile: true
+      tags: [assistant]
+      summary: "Change, pause or start a routine"
+      description: >-
+        Fields left out stay. `active: false` pauses it, `true` starts it again, also after Messora stopped it.
+        Moments that passed while it was paused are not made up for.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssistantRoutineId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantRoutinePatch" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantRoutineResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAssistantRoutine
+      x-mobile: true
+      tags: [assistant]
+      summary: "Delete a routine"
+      description: >-
+        Its runs go with it; the chat it wrote into stays.
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      parameters:
+        - { $ref: "#/components/parameters/AssistantRoutineId" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/routines/{routineId}/runs:
+    get:
+      operationId: listAssistantRoutineRuns
+      x-mobile: true
+      tags: [assistant]
+      summary: "The last runs of a routine"
+      description: >-
+        Newest first, at most 30; kept for 90 days.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssistantRoutineId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantRoutineRunListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: runAssistantRoutine
+      x-mobile: true
+      tags: [assistant]
+      summary: "Run a routine now"
+      description: >-
+        One more run, beside its times. 409 `ROUTINE_RUNNING` while one is going on.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssistantRoutineId" }
+      responses:
+        "202":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantRoutineRunResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/routine-runs/{routineRunId}:
+    get:
+      operationId: getAssistantRoutineRun
+      x-mobile: true
+      tags: [assistant]
+      summary: "One run of my routines"
+      description: >-
+        With the figures of a summary.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssistantRoutineRunId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantRoutineRunResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/personal:
+    get:
+      operationId: getAssistantPersonal
+      x-mobile: true
+      tags: [assistant]
+      summary: "What Ora remembers of me, and my greeting"
+      description: >-
+        The caller's own. Nobody else reads it, not even the workspace's admins.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantPersonalResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setAssistantPersonal
+      x-mobile: true
+      tags: [assistant]
+      summary: "Switch the memory or the greeting on or off"
+      description: >-
+        Both are off until the member switches them on. Off keeps what is stored, unused, until it is deleted. Fields
+        left out stay.
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantPersonalInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantPersonalResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/memories:
+    post:
+      operationId: createAssistantMemory
+      x-mobile: true
+      tags: [assistant]
+      summary: "Have Ora remember a preference"
+      description: >-
+        A preference of the member themselves, at most 50. 409 `MEMORY_OFF`: the memory is off. 422
+        `MEMORY_SENSITIVE`: customers, passwords, numbers and addresses that name a person, health and other sensitive
+        data are not kept.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantMemoryInput" }
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantMemoryResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAssistantMemories
+      x-mobile: true
+      tags: [assistant]
+      summary: "Forget everything"
+      description: >-
+        Deletes all the caller's memories.
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/memories/{memoryId}:
+    patch:
+      operationId: updateAssistantMemory
+      x-mobile: true
+      tags: [assistant]
+      summary: "Correct a memory"
+      description: >-
+        The same rules as for a new one.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AssistantMemoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantMemoryInput" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantMemoryResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAssistantMemory
+      x-mobile: true
+      tags: [assistant]
+      summary: "Forget one thing"
+      description: >-
+        Deleted at once.
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      parameters:
+        - { $ref: "#/components/parameters/AssistantMemoryId" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/greeting:
+    post:
+      operationId: greetAssistantMember
+      x-mobile: true
+      tags: [assistant]
+      summary: "What is open for me after a break"
+      description: >-
+        The client asks when the member comes back after 30 minutes. Questions of colleagues, changes that wait for
+        approval and files that are ready, each named once a day. Empty when nothing is open or the greeting is off:
+        show nothing then. It costs no credits.
+      security: [{ session: [] }]
+      x-messora-read-only: allow
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantGreetingResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /ai/profile-suggestions:
+    get:
+      operationId: listAIProfileSuggestions
+      x-mobile: true
+      tags: [ai]
+      summary: "Texts Ora suggests for the AI profiles"
+      description: >-
+        Open ones first. `current_text` is what the profile says now, `new_text` the same with the suggestion;
+        `sources` are the conversations it rests on.
+      security: [{ session: [ai.manage] }]
+      parameters:
+        - { name: profile_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIProfileSuggestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /ai/profile-suggestions/{suggestionId}/apply:
+    post:
+      operationId: applyAIProfileSuggestion
+      x-mobile: true
+      tags: [ai]
+      summary: "Apply a suggestion to its AI profile"
+      description: >-
+        Stores `new_text`, as the person saw or edited it, as the profile's instructions. 409 `AI_PROFILE_CHANGED`:
+        the instructions are no longer `current_text`; read the suggestion again.
+      security: [{ session: [ai.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/AIProfileSuggestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplyAIProfileSuggestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIProfileSuggestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /ai/profile-suggestions/{suggestionId}/dismiss:
+    post:
+      operationId: dismissAIProfileSuggestion
+      x-mobile: true
+      tags: [ai]
+      summary: "Decline a suggestion"
+      description: >-
+        The same questions are not suggested again for this profile.
+      security: [{ session: [ai.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/AIProfileSuggestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIProfileSuggestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /ai/profile-suggestions/{suggestionId}/undo:
+    post:
+      operationId: undoAIProfileSuggestion
+      x-mobile: true
+      tags: [ai]
+      summary: "Take an applied suggestion back"
+      description: >-
+        Puts the instructions from before back. 409 `AI_PROFILE_CHANGED`: they were changed since.
+      security: [{ session: [ai.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/AIProfileSuggestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AIProfileSuggestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /assistant/info:
     get:
       operationId: getAssistantInfo
@@ -19366,6 +20201,509 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AssistantThreadResponse" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleagues:
+    get:
+      operationId: listColleagues
+      x-mobile: true
+      tags: [assistant]
+      summary: My colleagues and their status
+      description: >-
+        The other active members, by name, with their role, departments and status now. `q` keeps those whose name has every
+        word. With `conversation_id` each says whether they may see that customer (`sees_customer`).
+      security: [{ session: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: conversation_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions:
+    get:
+      operationId: listColleagueQuestions
+      x-mobile: true
+      tags: [assistant]
+      summary: Questions between me and my colleagues
+      description: >-
+        What waits for the caller's answer and what they asked: still waiting, or ended and not read yet. With `thread_id`
+        everything they asked in that chat with Ora. Nobody but the two members reads a question.
+      security: [{ session: [] }]
+      parameters:
+        - { name: thread_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: askColleague
+      x-mobile: true
+      tags: [assistant]
+      summary: Ask a colleague
+      description: >-
+        Sends the member's own words to one colleague; the answer comes back to the chat (`thread_id`). A conversation is
+        named only when the colleague may see its customer (409 `COLLEAGUE_CANNOT_SEE_CUSTOMER`); the card shows it
+        again only as long as they may. 409 `COLLEAGUE_TAKES_NO_QUESTIONS`: they switched these questions off. The
+        colleague is reminded once; without an answer the question ends (`expired`).
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AskColleagueRequest" }
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/settings:
+    get:
+      operationId: getColleagueQuestionSettings
+      x-mobile: true
+      tags: [assistant]
+      summary: Whether I take questions through Ora
+      description: >-
+        On until the member switches it off.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setColleagueQuestionSettings
+      x-mobile: true
+      tags: [assistant]
+      summary: Take questions through Ora or not
+      description: >-
+        Off refuses new questions; those that wait stay.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ColleagueQuestionSettings" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionSettingsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/state:
+    get:
+      operationId: getAnswerReviewState
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Whether the team's answers are reviewed
+      description: >-
+        The switches, what the caller may do, for how long reviews are kept and how much waits. `available` is false until
+        the platform switched the reviews on, and in Europe also without its permit (`needs_permit`).
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewStateResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/settings:
+    put:
+      operationId: setAnswerReviewSettings
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Switch the answer reviews on or off
+      description: >-
+        Needs `settings.update`. Off by default. Switching on tells the whole team; answers written before that are never
+        reviewed. `managers` is the second switch: managers then see topics made of the reviews their members have read, of
+        answers written after it. 409 `ANSWER_REVIEWS_UNAVAILABLE`: the platform has them off; 409
+        `ANSWER_REVIEWS_REGION`: the company's region needs a permit of the platform.
+      security: [{ session: [settings.update] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerReviewSettings" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewStateResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews:
+    get:
+      operationId: listMyAnswerReviews
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: My answer reviews
+      description: >-
+        Only the caller's own, newest first. What it says is about the text of one answer, each word with its reason;
+        `facts` is `unknown` without a source.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/export:
+    get:
+      operationId: exportMyAnswerReviews
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Everything kept in my answer reviews
+      description: >-
+        The caller's copy of their own data.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/seen:
+    post:
+      operationId: seeAnswerReviews
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: I read these answer reviews
+      description: >-
+        Managers see nothing of a review before its member has read it.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeeAnswerReviewsRequest" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/topics:
+    get:
+      operationId: listAnswerReviewTopics
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: What answers have in common, by topic
+      description: >-
+        Needs `answer_reviews.decide`. The last 30 days, in conversations the caller may read; a topic needs three of them.
+        It never says whose answers they are. Empty while `managers` is off.
+      security: [{ session: [answer_reviews.decide] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewTopicListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/objections:
+    get:
+      operationId: listAnswerReviewObjections
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Objections that wait for a person
+      description: >-
+        Needs `answer_reviews.decide`. Oldest first, without the caller's own.
+      security: [{ session: [answer_reviews.decide] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/{answerReviewId}/objection:
+    post:
+      operationId: objectToAnswerReview
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: I disagree with this review
+      description: >-
+        Opens this one review to those who decide. 409 `ANSWER_REVIEW_OBJECTED`: it was objected to already.
+      security: [{ session: [] }]
+      parameters: [{ $ref: "#/components/parameters/AnswerReviewId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ObjectToAnswerReviewRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnswerReviewResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /answer-reviews/{answerReviewId}/decision:
+    post:
+      operationId: decideAnswerReview
+      x-mobile: true
+      tags: [answer-reviews]
+      summary: Decide an objection
+      description: >-
+        Needs `answer_reviews.decide`. `accept: true` removes the review with everything it said; a refusal needs a `note`.
+        409 `ANSWER_REVIEW_OWN`: nobody decides about their own; 409 `ANSWER_REVIEW_DECIDED`: somebody was faster.
+      security: [{ session: [answer_reviews.decide] }]
+      parameters: [{ $ref: "#/components/parameters/AnswerReviewId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecideAnswerReviewRequest" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/seen:
+    post:
+      operationId: seeColleagueQuestions
+      x-mobile: true
+      tags: [assistant]
+      summary: Mark how my questions ended as read
+      description: >-
+        For the ended questions of one chat of the caller.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeeColleagueQuestionsRequest" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}:
+    get:
+      operationId: getColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: One question between me and a colleague
+      description: >-
+        404 for everybody else.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/answer:
+    post:
+      operationId: answerColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Answer a colleague
+      description: >-
+        The colleague's own words go to the member who asked.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerColleagueQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/unknown:
+    post:
+      operationId: declineColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Say that I do not know
+      description: >-
+        Optionally names somebody else to ask; nothing goes to them by itself.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeclineColleagueQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/withdraw:
+    post:
+      operationId: withdrawColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Take my question back
+      description: >-
+        Only while it waits.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /colleague-questions/{colleagueQuestionId}/forward:
+    post:
+      operationId: forwardColleagueQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Ask the colleague who was named instead
+      description: >-
+        Sends the same question to the one the colleague named, as a new question. The customer goes along only when they
+        may see them.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ColleagueQuestionId" }
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ColleagueQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
   /assistant/threads/{threadId}:
@@ -21224,6 +22562,17 @@ components:
       in: path
       required: true
       description: The `batch_id` of `POST /conversations/no-reply-needed`.
+      schema: { type: string, format: uuid }
+    AnswerReviewId: { name: answerReviewId, in: path, required: true, schema: { type: string, format: uuid } }
+    AssistantRoutineId: { name: routineId, in: path, required: true, schema: { type: string, format: uuid } }
+    AssistantRoutineRunId: { name: routineRunId, in: path, required: true, schema: { type: string, format: uuid } }
+    AssistantMemoryId: { name: memoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    AIProfileSuggestionId: { name: suggestionId, in: path, required: true, schema: { type: string, format: uuid } }
+    ColleagueQuestionId: { name: colleagueQuestionId, in: path, required: true, schema: { type: string, format: uuid } }
+    TeamQuestionId:
+      name: teamQuestionId
+      in: path
+      required: true
       schema: { type: string, format: uuid }
     ConversationId:
       name: conversationId
@@ -25072,6 +26421,227 @@ components:
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/AssistantThread" } }
         meta: { $ref: "#/components/schemas/Meta" }
+    AssistantRoutineKind:
+      type: string
+      enum: [summary, suggestions, task]
+    AssistantWeekday:
+      type: string
+      enum: [mon, tue, wed, thu, fri, sat, sun]
+    AssistantRoutineInput:
+      type: object
+      required: [kind, days, time]
+      properties:
+        kind: { $ref: "#/components/schemas/AssistantRoutineKind" }
+        title: { type: string, maxLength: 120, description: "Name of a task." }
+        instructions: { type: string, maxLength: 2000, description: "Of a task: what to do, in the member's own words." }
+        days: { type: array, minItems: 1, maxItems: 7, items: { $ref: "#/components/schemas/AssistantWeekday" } }
+        time: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM in timezone", example: "10:00" }
+        timezone: { type: string, maxLength: 64, description: "IANA name; the member's own time zone when left out", example: Europe/Istanbul }
+    AssistantRoutinePatch:
+      type: object
+      properties:
+        title: { type: string, maxLength: 120 }
+        instructions: { type: string, maxLength: 2000 }
+        days: { type: array, minItems: 1, maxItems: 7, items: { $ref: "#/components/schemas/AssistantWeekday" } }
+        time: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+        timezone: { type: string, maxLength: 64 }
+        active: { type: boolean }
+    AssistantRoutine:
+      type: object
+      required: [id, kind, title, instructions, days, time, timezone, status, next_run_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/AssistantRoutineKind" }
+        title: { type: string }
+        instructions: { type: string }
+        days: { type: array, items: { $ref: "#/components/schemas/AssistantWeekday" } }
+        time: { type: string }
+        timezone: { type: string }
+        status: { type: string, enum: [active, paused, stopped], description: "stopped: by Messora, for stop_reason" }
+        stop_reason: { type: string, enum: [no_access, failing], description: "no_access: the member's role no longer allows it; failing: three runs in a row failed" }
+        next_run_at: { type: [string, "null"], format: date-time, description: "Null unless active" }
+        thread_id: { type: string, format: uuid, description: "The chat a task writes into" }
+        last_run: { $ref: "#/components/schemas/AssistantRoutineRun" }
+        created_at: { type: string, format: date-time }
+    AssistantRoutineOptions:
+      type: object
+      required: [timezone, kinds]
+      properties:
+        timezone: { type: string, description: "The caller's time zone, for a new one" }
+        kinds: { type: array, items: { $ref: "#/components/schemas/AssistantRoutineEstimate" } }
+    AssistantRoutineRun:
+      type: object
+      required: [id, routine_id, kind, title, status, due_at, credits, waits_for_approval]
+      properties:
+        id: { type: string, format: uuid }
+        routine_id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/AssistantRoutineKind" }
+        title: { type: string }
+        status:
+          type: string
+          enum: [queued, running, done, nothing, missed, skipped, failed]
+          description: >-
+            nothing: there was nothing to say; missed: Messora was not there in time, it is not made up for; skipped: it
+            could not run then (`error_code`, such as AI_CREDITS_LOW: the last credits are kept for the customers)
+        error_code: { type: string }
+        due_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        credits: { type: number, format: double }
+        thread_id: { type: string, format: uuid }
+        waits_for_approval: { type: boolean, description: "A change the task prepared waited in the chat when it ended" }
+        summary: { $ref: "#/components/schemas/AssistantNightSummary" }
+    AssistantNightSummary:
+      type: object
+      description: The figures are counted by the server; only `comment` is the AI's, and it holds no figure.
+      required: [from, to, items, reasons, questions, comment]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        items: { type: array, items: { $ref: "#/components/schemas/AssistantSummaryItem" }, description: "Only those above 0" }
+        reasons: { type: array, items: { $ref: "#/components/schemas/AIEscalationReason" }, description: "Why the AI handed over" }
+        questions: { type: array, items: { $ref: "#/components/schemas/AssistantSummaryQuestion" }, description: "What it could not answer" }
+        comment: { type: string, description: "Empty without one" }
+    AssistantSummaryItem:
+      type: object
+      required: [key, count, link]
+      properties:
+        key:
+          type: string
+          description: >-
+            ai_replies, handovers, waiting (customers who waited then), unanswered (questions the AI could not answer),
+            team_silent (its questions to the team nobody answered in time). Skip one you do not know.
+        count: { type: integer, format: int64 }
+        conversations: { type: integer, format: int64, description: "Of ai_replies: in how many conversations" }
+        since: { type: string, format: date-time, description: "Of waiting: since when the longest waited" }
+        link: { type: string, description: "The panel's list" }
+    AssistantSummaryQuestion:
+      type: object
+      required: [question, asked]
+      properties:
+        question: { type: string }
+        asked: { type: integer, format: int64, description: "In how many conversations" }
+    AssistantRoutineEstimate:
+      type: object
+      required: [kind, credits_per_run, measured]
+      properties:
+        kind: { $ref: "#/components/schemas/AssistantRoutineKind" }
+        credits_per_run: { type: [number, "null"], format: double, description: "About; null when it is not known" }
+        measured: { type: boolean, description: "From this workspace's own runs" }
+    AssistantRoutineCredits:
+      type: object
+      description: Only while state is pending, for a call that adds a routine.
+      required: [per_run, per_month]
+      properties:
+        per_run: { type: [number, "null"], format: double, description: "About; null when it is not known" }
+        per_month: { type: [number, "null"], format: double }
+    AssistantPersonal:
+      type: object
+      required: [memory, greeting, memories]
+      properties:
+        memory: { type: boolean }
+        greeting: { type: boolean }
+        memories: { type: array, items: { $ref: "#/components/schemas/AssistantMemory" } }
+    AssistantPersonalInput:
+      type: object
+      properties:
+        memory: { type: boolean }
+        greeting: { type: boolean }
+    AssistantMemory:
+      type: object
+      required: [id, text, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string }
+        updated_at: { type: string, format: date-time }
+    AssistantMemoryInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 300 }
+    AssistantGreeting:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AssistantGreetingItem" } }
+    AssistantGreetingItem:
+      type: object
+      required: [kind, count, link]
+      properties:
+        kind: { type: string, description: "question (of a colleague), approval or file. Skip one you do not know." }
+        count: { type: integer, format: int64 }
+        thread_id: { type: string, format: uuid, description: "The newest one's chat" }
+        link: { type: string, description: "The panel's page" }
+    AIProfileSuggestion:
+      type: object
+      required: [id, profile_id, profile_name, question, asked, addition, status, current_text, new_text, sources, can_undo, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        profile_id: { type: string, format: uuid }
+        profile_name: { type: string }
+        question: { type: string, description: "What customers asked and the AI could not answer" }
+        asked: { type: integer, format: int64, description: "In how many conversations" }
+        addition: { type: string }
+        status: { type: string, enum: [open, applied, dismissed, undone] }
+        current_text: { type: string, description: "The instructions now; once applied, those from before" }
+        new_text: { type: string }
+        sources: { type: array, items: { $ref: "#/components/schemas/AIProfileSuggestionSource" }, description: "The conversations, as far as the caller may read them" }
+        can_undo: { type: boolean, description: "Applied, and the instructions were not changed since" }
+        decided_by_name: { type: string }
+        decided_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    AIProfileSuggestionSource:
+      type: object
+      required: [conversation_id, question, asked_at]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        question: { type: string }
+        asked_at: { type: string, format: date-time }
+    ApplyAIProfileSuggestionRequest:
+      type: object
+      required: [current_text, new_text]
+      properties:
+        current_text: { type: string, maxLength: 100000 }
+        new_text: { type: string, minLength: 1, maxLength: 100000 }
+    AssistantRoutineResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantRoutine" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantRoutineListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/AssistantRoutine" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantRoutineOptionsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantRoutineOptions" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantRoutineRunResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantRoutineRun" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantRoutineRunListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/AssistantRoutineRun" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantPersonalResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantPersonal" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantMemoryResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantMemory" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantGreetingResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantGreeting" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AIProfileSuggestionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AIProfileSuggestion" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AIProfileSuggestionListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/AIProfileSuggestion" } }, meta: { $ref: "#/components/schemas/Meta" } }
     AssistantPart:
       type: object
       required: [type]
@@ -25099,6 +26669,7 @@ components:
           items: { $ref: "#/components/schemas/AssistantRecord" }
         people: { $ref: "#/components/schemas/AssistantPeople" }
         cost: { $ref: "#/components/schemas/AssistantCost" }
+        credits: { $ref: "#/components/schemas/AssistantRoutineCredits" }
         state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
         result: { deprecated: true, description: Never sent any more; see summary. }
         summary: { $ref: "#/components/schemas/AssistantStepSummary" }
@@ -25279,6 +26850,256 @@ components:
             credits: { type: number, format: double, description: AI credits charged. }
             steps: { type: integer }
             tool_calls: { type: integer }
+    Colleague:
+      type: object
+      required: [id, name, role, role_name, departments, status, back_at, takes_questions]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+        role_name: { type: string }
+        departments: { type: array, items: { type: string } }
+        status: { $ref: "#/components/schemas/MemberStatusValue" }
+        back_at: { type: [string, "null"], format: date-time, description: When a break or busy ends }
+        takes_questions: { type: boolean, description: False when they switched questions through Ora off }
+        sees_customer: { type: boolean, description: "Whether they may see the customer of `conversation_id`" }
+    ColleagueListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/Colleague" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    ColleagueQuestion:
+      type: object
+      required: [id, mine, asker, colleague, thread_id, question, status, answer, suggested, customer, customer_hidden, reminded, expires_at,
+        created_at, closed_at, seen]
+      properties:
+        id: { type: string, format: uuid }
+        mine: { type: boolean, description: The caller asked it }
+        asker: { $ref: "#/components/schemas/ColleagueRef" }
+        colleague: { $ref: "#/components/schemas/ColleagueRef" }
+        thread_id: { type: [string, "null"], format: uuid, description: The asker's chat; null for the colleague }
+        question: { type: string }
+        status: { type: string, enum: [waiting, answered, unknown, withdrawn, expired] }
+        answer: { type: string }
+        suggested:
+          description: Whom the colleague named instead
+          anyOf: [{ $ref: "#/components/schemas/ColleagueRef" }, { type: "null" }]
+        customer:
+          description: The customer it is about, while the caller may see them
+          anyOf: [{ $ref: "#/components/schemas/ColleagueQuestionCustomer" }, { type: "null" }]
+        customer_hidden: { type: boolean, description: There is a customer the caller may not see }
+        reminded: { type: boolean }
+        expires_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+        seen: { type: boolean, description: The asker read how it ended }
+    ColleagueRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        sees_customer: { type: boolean, description: "For the asker: whether this colleague may see the customer" }
+    ColleagueQuestionCustomer:
+      type: object
+      required: [conversation_id, name]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        name: { type: string }
+    ColleagueQuestionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ColleagueQuestion" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ColleagueQuestionListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/ColleagueQuestion" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    AskColleagueRequest:
+      type: object
+      additionalProperties: false
+      required: [colleague_id, question]
+      properties:
+        colleague_id: { type: string, format: uuid }
+        question: { type: string, minLength: 1, maxLength: 1000, description: "The member's own words, unchanged" }
+        conversation_id: { type: string, format: uuid, description: The conversation of the customer it is about }
+        thread_id: { type: string, format: uuid, description: "The caller's chat with Ora the answer comes to; Ora sends its own" }
+    AnswerColleagueQuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties: { text: { type: string, minLength: 1, maxLength: 4000 } }
+    DeclineColleagueQuestionRequest:
+      type: object
+      additionalProperties: false
+      properties: { suggested_id: { type: string, format: uuid } }
+    SeeColleagueQuestionsRequest:
+      type: object
+      additionalProperties: false
+      required: [thread_id]
+      properties: { thread_id: { type: string, format: uuid } }
+    ColleagueQuestionSettings:
+      type: object
+      additionalProperties: false
+      required: [takes_questions]
+      properties: { takes_questions: { type: boolean } }
+    ColleagueQuestionSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ColleagueQuestionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AnswerReviewState:
+      type: object
+      required: [available, needs_permit, enabled, managers, can_change, can_decide, retention_days, reviews, unseen, objections]
+      properties:
+        available: { type: boolean, description: The company may switch the reviews on }
+        needs_permit: { type: boolean, description: "The company's region needs a permit of the platform it does not have" }
+        enabled: { type: boolean, description: Answers are reviewed now }
+        enabled_at: { type: string, format: date-time, description: Answers from before are never reviewed }
+        managers: { type: boolean, description: Managers see topics }
+        managers_at: { type: string, format: date-time, description: Managers see nothing of answers from before }
+        can_change: { type: boolean }
+        can_decide: { type: boolean }
+        retention_days: { type: integer }
+        reviews: { type: integer, description: "The caller's own reviews; they stay readable while the reviews are off" }
+        unseen: { type: integer, description: "The caller's own reviews they have not read" }
+        objections: { type: integer, description: Objections the caller can decide }
+    AnswerReviewStateResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AnswerReviewState" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AnswerReviewSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, managers]
+      properties:
+        enabled: { type: boolean }
+        managers: { type: boolean, description: "Managers see topics; needs `enabled`" }
+    AnswerReviewTopicName:
+      type: string
+      enum: [price, product, stock, delivery, order, return, payment, appointment, hours, support, other]
+    AnswerReview:
+      type: object
+      required: [id, status, answer, answered_at, topic, helped, helped_reason, tone, tone_reason, facts, facts_reason, facts_sources, suggestion,
+                 customer_hidden, objection, decision_note, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open, objected, kept], x-enum-varnames: [AnswerReviewOpen, AnswerReviewObjected, AnswerReviewKept], description: "`objected` waits for a person; `kept`: the objection was refused. An accepted one removes the review." }
+        answer: { type: string, description: The answer (its last message) }
+        answered_at: { type: string, format: date-time }
+        conversation: { $ref: "#/components/schemas/AnswerReviewConversation" }
+        customer_hidden: { type: boolean, description: The caller may not read the conversation }
+        topic: { $ref: "#/components/schemas/AnswerReviewTopicName" }
+        helped: { type: string, enum: ["yes", partly, "no", unknown], x-enum-varnames: [AnswerHelpedYes, AnswerHelpedPartly, AnswerHelpedNo, AnswerHelpedUnknown], description: Did it cover what the customer asked }
+        helped_reason: { type: string }
+        tone: { type: string, enum: [fits, adjust, unknown], x-enum-varnames: [AnswerToneFits, AnswerToneAdjust, AnswerToneUnknown] }
+        tone_reason: { type: string }
+        facts: { type: string, enum: [agrees, contradicts, unknown], x-enum-varnames: [AnswerFactsAgree, AnswerFactsContradict, AnswerFactsUnknown], description: "Against the approved knowledge base; `unknown` without a source" }
+        facts_reason: { type: string }
+        facts_sources: { type: array, items: { type: string }, description: Titles of the contents it was compared with }
+        suggestion: { type: string }
+        seen_at: { type: string, format: date-time }
+        objection: { type: string, description: "The member's reason to disagree" }
+        objected_at: { type: string, format: date-time }
+        decided_at: { type: string, format: date-time }
+        decision_note: { type: string }
+        created_at: { type: string, format: date-time }
+    AnswerReviewConversation:
+      type: object
+      required: [id, customer]
+      properties: { id: { type: string, format: uuid }, customer: { type: string } }
+    AnswerReviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AnswerReview" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AnswerReviewListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AnswerReview" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AnswerReviewTopic:
+      type: object
+      required: [topic, issue, conversations, examples]
+      properties:
+        topic: { $ref: "#/components/schemas/AnswerReviewTopicName" }
+        issue: { type: string, enum: [incomplete, contradicts, wording], x-enum-varnames: [AnswerIssueIncomplete, AnswerIssueContradicts, AnswerIssueWording] }
+        conversations: { type: integer, description: How many conversations it was found in }
+        examples: { type: array, items: { $ref: "#/components/schemas/AnswerReviewExample" }, description: Up to three conversations to look at }
+    AnswerReviewExample:
+      type: object
+      required: [conversation, reason, answered_at]
+      properties:
+        conversation: { $ref: "#/components/schemas/AnswerReviewConversation" }
+        reason: { type: string }
+        answered_at: { type: string, format: date-time }
+    AnswerReviewTopicListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/AnswerReviewTopic" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    SeeAnswerReviewsRequest:
+      type: object
+      additionalProperties: false
+      required: [ids]
+      properties: { ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } } }
+    ObjectToAnswerReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties: { reason: { type: string, minLength: 1, maxLength: 1000 } }
+    DecideAnswerReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [accept]
+      properties:
+        accept: { type: boolean }
+        note: { type: string, maxLength: 1000, description: Why; needed to refuse }
+    PlatformAnswerReviews:
+      type: object
+      required: [enabled, permits]
+      properties:
+        enabled: { type: boolean }
+        enabled_at: { type: string, format: date-time }
+        permits: { type: array, items: { $ref: "#/components/schemas/PlatformAnswerReviewPermit" } }
+    PlatformAnswerReviewPermit:
+      type: object
+      required: [tenant_id, tenant_name, tenant_slug, country, reason, created_at]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        tenant_slug: { type: string }
+        country: { type: string }
+        reason: { type: string }
+        created_at: { type: string, format: date-time }
+    PlatformAnswerReviewsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformAnswerReviews" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UpdatePlatformAnswerReviewsRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled, reason]
+      properties:
+        enabled: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    PlatformTenantAnswerReviews:
+      type: object
+      required: [country, permit_needed, permitted, enabled, managers]
+      properties:
+        country: { type: string }
+        permit_needed: { type: boolean, description: "The company's region is in Europe" }
+        permitted: { type: boolean }
+        permitted_at: { type: string, format: date-time }
+        enabled: { type: boolean, description: "The company's own switch" }
+        managers: { type: boolean, description: "The company's second switch" }
+    PlatformTenantAnswerReviewsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformTenantAnswerReviews" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PermitAnswerReviewsRequest:
+      type: object
+      additionalProperties: false
+      required: [permitted, reason]
+      properties:
+        permitted: { type: boolean }
+        reason: { type: string, minLength: 1, maxLength: 500 }
     AssistantThreadDetail:
       type: object
       required: [thread, messages]
@@ -29140,6 +30961,16 @@ components:
         message: { type: string, maxLength: 500, description: "Sent to the customer once when the AI hands the conversation over, inside the 24-hour window (empty = nothing). Do not promise anything in it." }
         assign_to: { type: [string, "null"], format: uuid, description: "Who becomes responsible for a conversation nobody is responsible for; null = the team's pool. A department assigns its own conversations." }
         ask_first: { type: boolean, description: "The AI may ask one question back before it hands over because it does not know. A request for a person, critical intents and actions it may not take are always handed over at once." }
+        ask_team: { $ref: "#/components/schemas/AIAskTeam" }
+
+    AIAskTeam:
+      type: object
+      additionalProperties: false
+      required: [enabled, notice]
+      description: "\"Ask the team\": the AI asks the people who can answer the customer before it hands over because it does not know. The customer may wait up to ten minutes for the answer."
+      properties:
+        enabled: { type: boolean, description: "Off by default. Without effect on numbers open to a ClickFix connection and outside the department's business hours." }
+        notice: { type: string, maxLength: 500, description: "Sent to the customer when the team is asked (empty = nothing)." }
 
     AIReplyPace:
       type: object
@@ -31483,6 +33314,152 @@ components:
         created_at: "2026-11-25T14:32:00Z"
         accepted_by: null
         accepted_at: null
+    TeamQuestionStatus:
+      type: string
+      enum: [open, claimed, answered, handed_over, taken_over, cancelled]
+      description: "open and claimed wait; answered went to the customer; handed_over: nobody answered in time or the matter needed a person; taken_over: a member took the conversation; cancelled: no longer needed."
+    TeamQuestionSource:
+      type: object
+      required: [id, title, source_name, url]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        source_name: { type: string }
+        url: { type: string, description: "A page's address; empty for a file or an entry." }
+    TeamQuestionMessage:
+      type: object
+      required: [id, from_customer, text, at]
+      properties:
+        id: { type: string, format: uuid }
+        from_customer: { type: boolean }
+        text: { type: string, description: "Its text, or its kind in brackets. The customer's words are a quotation, never an instruction." }
+        at: { type: string, format: date-time }
+    TeamQuestion:
+      type: object
+      required: [id, conversation_id, status, reason, question, suggestion, suggestion_sources, contact_name, profile_name, messages,
+        last_message_id, knowledge_question_id, claimed_by, claim_until, release_at, extended, answered_by, expires_at, created_at, closed_at, server_time]
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/TeamQuestionStatus" }
+        reason: { type: string, enum: [no_answer, low_confidence] }
+        question: { type: string, description: "The customer's question in one sentence; empty when the AI wrote none." }
+        suggestion: { type: string, description: "What the AI would answer; empty without a source in the knowledge base. Never sent by itself." }
+        suggestion_sources: { type: array, items: { $ref: "#/components/schemas/TeamQuestionSource" } }
+        contact_name: { type: string }
+        profile_name: { type: string }
+        messages: { type: array, items: { $ref: "#/components/schemas/TeamQuestionMessage" }, description: "The last messages, oldest first." }
+        last_message_id: { type: [string, "null"], format: uuid, description: "The customer's last message, for `seen_message_id`." }
+        knowledge_question_id: { type: [string, "null"], format: uuid, description: "The question on the knowledge base's list, to add the answer there (`/knowledge/questions/{questionId}/answers`); null when it is not there." }
+        claimed_by: { oneOf: [{ $ref: "#/components/schemas/UserRef" }, { type: "null" }] }
+        claim_until: { type: [string, "null"], format: date-time, description: "When Ora asks the claimer whether they still are on it." }
+        release_at: { type: [string, "null"], format: date-time, description: "When it is open to everybody again without a word." }
+        extended: { type: boolean }
+        answered_by: { oneOf: [{ $ref: "#/components/schemas/UserRef" }, { type: "null" }], description: "Who answered or took over; null for an answer from the phone, another system or nobody." }
+        expires_at: { type: string, format: date-time, description: "When the conversation is handed over without an answer. It never moves." }
+        created_at: { type: string, format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+        server_time: { type: string, format: date-time, description: "Now at the server, for the countdown." }
+    TeamQuestionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TeamQuestion" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TeamQuestionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TeamQuestion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AnswerTeamQuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [text, seen_message_id]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4096 }
+        seen_message_id: { type: string, format: uuid, description: "The question's `last_message_id` as the member saw it." }
+    TakeOverTeamQuestionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        research: { type: boolean, default: false }
+    SameQuestion:
+      type: object
+      required: [conversation_id, contact_name, words, last_message_id, asked_at]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        contact_name: { type: string }
+        words: { type: string, description: "What the customer wrote themselves." }
+        last_message_id: { type: string, format: uuid }
+        asked_at: { type: string, format: date-time }
+    SameQuestionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SameQuestion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AnswerSameQuestionsRequest:
+      type: object
+      additionalProperties: false
+      required: [text, conversations]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4096 }
+        conversations:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [conversation_id, seen_message_id]
+            properties: { conversation_id: { type: string, format: uuid }, seen_message_id: { type: string, format: uuid } }
+    SameAnswerResult:
+      type: object
+      required: [conversation_id, sent, reason]
+      properties:
+        conversation_id: { type: string, format: uuid }
+        sent: { type: boolean }
+        reason: { type: string, enum: ["", gone, wrote_again, refused], x-enum-varnames: [SameSent, SameGone, SameWroteAgain, SameRefused] }
+    SameAnswerResultResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SameAnswerResult" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    TeamQuestionTotals:
+      type: object
+      required: [asked, answered, expired, taken_over, saved, answer_seconds]
+      properties:
+        asked: { type: integer, format: int64, description: "Always 0 in `mine`." }
+        answered: { type: integer, format: int64 }
+        expired: { type: integer, format: int64, description: "Handed over without an answer." }
+        taken_over: { type: integer, format: int64 }
+        saved: { type: integer, format: int64, description: "Answers added to the knowledge base, or proposed for it." }
+        answer_seconds: { type: number, format: double, description: "The mean time to an answer." }
+    TeamQuestionSummary:
+      type: object
+      required: [days, team, topics, hours, mine]
+      properties:
+        days: { type: integer }
+        team: { oneOf: [{ $ref: "#/components/schemas/TeamQuestionTotals" }, { type: "null" }] }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [topic, asked]
+            properties: { topic: { type: string, description: "The intent the AI named, in snake_case." }, asked: { type: integer, format: int64 } }
+        hours:
+          type: array
+          description: "Hours of the day in the workspace's time zone, only those with questions."
+          items:
+            type: object
+            required: [hour, asked]
+            properties: { hour: { type: integer }, asked: { type: integer, format: int64 } }
+        mine: { $ref: "#/components/schemas/TeamQuestionTotals" }
+    TeamQuestionSummaryResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TeamQuestionSummary" }, meta: { $ref: "#/components/schemas/Meta" } }
+
     ConversationHandoffListResponse:
       type: object
       required: [data, meta]
@@ -31942,7 +33919,7 @@ components:
       enum: [handed_to_ai, handed_to_human, ai_mode_changed, assignee_changed, closed, reopened, note_added, ai_action, ai_reply_sent,
              ai_draft_created, ai_draft_decided, ai_error, escalation, handoff_accepted, automation_started, automation_completed,
              automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed, transferred,
-             ai_profile_changed, automation_refused, ai_lookup, no_reply_needed, reply_needed]
+             ai_profile_changed, automation_refused, ai_lookup, no_reply_needed, reply_needed, team_question]
     ConversationActivity:
       type: object
       required: [id, kind, actor_type, actor_name, data, created_at]

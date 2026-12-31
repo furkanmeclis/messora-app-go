@@ -104,6 +104,8 @@ const inbox = {
         retry: 'Retry',
         discard: 'Discard',
         tapToRetry: 'Not sent. Tap to retry.',
+        advanced:
+            'Somebody else wrote to the customer in the meantime. Your message was not sent. Tap to send it anyway.',
         actions: 'Message not sent',
     },
     media: {

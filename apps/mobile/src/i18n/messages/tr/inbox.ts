@@ -105,6 +105,8 @@ const inbox: Messages['inbox'] = {
         retry: 'Yeniden dene',
         discard: 'Vazgeç',
         tapToRetry: 'Gönderilemedi. Yeniden denemek için dokunun.',
+        advanced:
+            'Bu arada başkası müşteriye yazdı, mesajınız gönderilmedi. Yine de göndermek için dokunun.',
         actions: 'Mesaj gönderilemedi',
     },
     media: {

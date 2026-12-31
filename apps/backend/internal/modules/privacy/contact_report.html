@@ -53,7 +53,9 @@ p{margin:.15rem 0;overflow-wrap:anywhere}
 <h2>{{t "consents"}}</h2>
 <ul>{{range .Consents}}<li><p>{{v "consent" .Kind}}{{if .Category}} · {{v "category" .Category}}{{end}}</p>{{if .Note}}<p class="text">{{.Note}}</p>{{end}}<p class="muted">{{at .At}} · {{.Source}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
 
-<h2>{{t "notes"}}</h2>
+{{if .AnswerReviews}}<h2>{{t "reviews"}}</h2>
+<ul>{{range .AnswerReviews}}<li>{{at .AnswerOf}} <span class="muted">· {{at .At}}</span></li>{{end}}</ul>
+{{end}}<h2>{{t "notes"}}</h2>
 <ul>{{range .Notes}}<li><p class="text">{{.Body}}</p><p class="muted">{{at .At}} · {{v "on" .On}}</p></li>{{else}}<li class="muted">{{t "none"}}</li>{{end}}</ul>
 
 <h2>{{t "orders"}}</h2>

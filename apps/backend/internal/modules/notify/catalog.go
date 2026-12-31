@@ -26,11 +26,25 @@ const (
 	// to the person (or their department) at once.
 	ConversationsHandedOver Kind = "conversation.bulk_handover"
 	NoteMention             Kind = "note.mention"
-	HandoffToMe             Kind = "conversation.handoff"
-	CampaignFinished        Kind = "campaign.finished"
-	CampaignFailed          Kind = "campaign.failed"
-	CampaignResumed         Kind = "campaign.resumed"
-	CampaignNotResumed      Kind = "campaign.not_resumed"
+	// AssistantTeamQuestion: the AI asks the team what it does not know (to
+	// those who can answer the customer). It ends with the question.
+	AssistantTeamQuestion Kind = "assistant.team_question"
+	// AssistantColleagueQuestion: a colleague asks the person something
+	// through Ora; AssistantColleagueAnswer: how their own question ended.
+	AssistantColleagueQuestion Kind = "assistant.colleague_question"
+	AssistantColleagueAnswer   Kind = "assistant.colleague_answer"
+	HandoffToMe                Kind = "conversation.handoff"
+	// What Ora does by itself (docs/ASSISTANT.md "Ora's own work"), each to the
+	// member whose routine it is: the summary of the night, the result of a
+	// job, suggestions for the AI profiles, and a routine that could not run.
+	RoutineSummary     Kind = "routine.summary"
+	RoutineResult      Kind = "routine.result"
+	RoutineSuggestions Kind = "routine.suggestions"
+	RoutineProblem     Kind = "routine.problem"
+	CampaignFinished   Kind = "campaign.finished"
+	CampaignFailed     Kind = "campaign.failed"
+	CampaignResumed    Kind = "campaign.resumed"
+	CampaignNotResumed Kind = "campaign.not_resumed"
 	// CampaignCategory: a campaign stopped because Meta moved its template
 	// to another category (or could not be asked for it); somebody decides.
 	CampaignCategory Kind = "campaign.category_changed"
@@ -51,9 +65,15 @@ const (
 	PaymentFailed        Kind = "billing.payment_failed"
 	ExtensionPause       Kind = "billing.extension_pause"
 	SupportReply         Kind = "support.reply"
-	SecurityNewLogin     Kind = "security.new_login"
-	ApprovalRequested    Kind = "approval.requested"
-	ApprovalDecided      Kind = "approval.decided"
+	// AnswerReviewsOn: the team's answers are reviewed from now on (to
+	// everybody, docs/ANSWER_REVIEWS.md); AnswerReviewObjection: a member
+	// disagrees with a review; AnswerReviewDecided: what became of it.
+	AnswerReviewsOn       Kind = "answer_review.on"
+	AnswerReviewObjection Kind = "answer_review.objection"
+	AnswerReviewDecided   Kind = "answer_review.decided"
+	SecurityNewLogin      Kind = "security.new_login"
+	ApprovalRequested     Kind = "approval.requested"
+	ApprovalDecided       Kind = "approval.decided"
 	// AIAccessLost: the company lost AI access (departments spec D24).
 	AIAccessLost Kind = "ai.access_lost"
 	// ClassifierUnavailable: the external classifier failed five times in
@@ -192,7 +212,7 @@ type Def struct {
 // Categories in display order. "assistant" is Ora (docs/ASSISTANT.md): what
 // it asks or reports itself; the choice of its channels appears with its
 // first kind.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments", "templates", "assistant"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments", "templates", "assistant", "routines"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -488,6 +508,82 @@ var defs = []Def{
 		ES: Words{Title: "Categoría de la plantilla: {template}", Body: "{headline}. {detail}"},
 		FR: Words{Title: "Catégorie du modèle : {template}", Body: "{headline}. {detail}"},
 		IT: Words{Title: "Categoria del modello: {template}", Body: "{headline}. {detail}"}},
+	// The AI asks the team (docs/AI.md "Ask the team").
+	{Kind: AssistantTeamQuestion, Category: "assistant", Defaults: Channels{true, true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
+		TR: Words{Title: "Yapay zekâ ekibe soruyor", Body: "{contact} yanıt bekliyor. En çok 10 dakika içinde yanıtlayın."},
+		EN: Words{Title: "The AI asks the team", Body: "{contact} is waiting for an answer. Answer within 10 minutes."},
+		DE: Words{Title: "Die KI fragt das Team", Body: "{contact} wartet auf eine Antwort. Antworten Sie innerhalb von 10 Minuten."},
+		ES: Words{Title: "La IA pregunta al equipo", Body: "{contact} espera una respuesta. Responda en 10 minutos."},
+		FR: Words{Title: "L’IA demande à l’équipe", Body: "{contact} attend une réponse. Répondez dans les 10 minutes."},
+		IT: Words{Title: "L’IA chiede al team", Body: "{contact} attende una risposta. Rispondete entro 10 minuti."}},
+	// A question from one member to another through Ora (docs/ASSISTANT.md
+	// "Asking a colleague"): never what it says.
+	{Kind: AssistantColleagueQuestion, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "high",
+		TR: Words{Title: "{name} size bir şey soruyor", Body: "Soruyu Ora’da okuyup yanıtlayabilirsiniz."},
+		EN: Words{Title: "{name} has a question for you", Body: "Read and answer it in Ora."},
+		DE: Words{Title: "{name} hat eine Frage an Sie", Body: "Lesen und beantworten Sie sie in Ora."},
+		ES: Words{Title: "{name} tiene una pregunta para usted", Body: "Léala y respóndala en Ora."},
+		FR: Words{Title: "{name} a une question pour vous", Body: "Lisez-la et répondez-y dans Ora."},
+		IT: Words{Title: "{name} ha una domanda per lei", Body: "La legga e risponda in Ora."}},
+	{Kind: AssistantColleagueAnswer, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "{name} kişisine sorunuz", Body: "{headline}. Ayrıntı Ora sohbetinizde."},
+		EN: Words{Title: "Your question to {name}", Body: "{headline}. The details are in your chat with Ora."},
+		DE: Words{Title: "Ihre Frage an {name}", Body: "{headline}. Die Einzelheiten stehen in Ihrem Chat mit Ora."},
+		ES: Words{Title: "Su pregunta a {name}", Body: "{headline}. Los detalles están en su chat con Ora."},
+		FR: Words{Title: "Votre question à {name}", Body: "{headline}. Les détails sont dans votre conversation avec Ora."},
+		IT: Words{Title: "La sua domanda a {name}", Body: "{headline}. I dettagli sono nella sua chat con Ora."}},
+	// The reviews of the team's answers: never whose review or what it says.
+	{Kind: AnswerReviewsOn, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "Yanıtlar artık değerlendiriliyor", Body: "{who}. Amacı, kapsamı ve saklama süresini okuyun."},
+		EN: Words{Title: "Answers are now reviewed", Body: "{who}. Read the purpose, the scope and how long reviews are kept."},
+		DE: Words{Title: "Antworten werden ab jetzt bewertet", Body: "{who}. Lesen Sie Zweck, Umfang und Speicherdauer."},
+		ES: Words{Title: "Las respuestas se evalúan a partir de ahora", Body: "{who}. Lea la finalidad, el alcance y el plazo de conservación."},
+		FR: Words{Title: "Les réponses sont désormais évaluées", Body: "{who}. Lisez la finalité, la portée et la durée de conservation."},
+		IT: Words{Title: "Da ora le risposte vengono valutate", Body: "{who}. Legga lo scopo, l’ambito e la durata di conservazione."}},
+	{Kind: AnswerReviewObjection, Category: "assistant", Defaults: Channels{true, true, true, false}, Coalesce: time.Hour, Urgency: "normal",
+		TR: Words{Title: "Bir değerlendirmeye itiraz var", TitleMany: "{count} değerlendirmeye itiraz var", Body: "Kararı bir kişi verir. İtirazı okuyun."},
+		EN: Words{Title: "Somebody disagrees with a review", TitleMany: "{count} reviews have an objection", Body: "A person decides. Read the objection."},
+		DE: Words{Title: "Einwand gegen eine Bewertung", TitleMany: "Einwände gegen {count} Bewertungen", Body: "Ein Mensch entscheidet. Lesen Sie den Einwand."},
+		ES: Words{Title: "Hay una objeción a una evaluación", TitleMany: "Hay objeciones a {count} evaluaciones", Body: "Decide una persona. Lea la objeción."},
+		FR: Words{Title: "Une évaluation est contestée", TitleMany: "{count} évaluations sont contestées", Body: "Une personne décide. Lisez l’objection."},
+		IT: Words{Title: "Obiezione a una valutazione", TitleMany: "Obiezioni a {count} valutazioni", Body: "Decide una persona. Legga l’obiezione."}},
+	{Kind: AnswerReviewDecided, Category: "assistant", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "İtirazınız sonuçlandı", Body: "{result}."},
+		EN: Words{Title: "Your objection was decided", Body: "{result}."},
+		DE: Words{Title: "Über Ihren Einwand wurde entschieden", Body: "{result}."},
+		ES: Words{Title: "Se ha decidido sobre su objeción", Body: "{result}."},
+		FR: Words{Title: "Votre objection a été tranchée", Body: "{result}."},
+		IT: Words{Title: "La sua obiezione è stata decisa", Body: "{result}."}},
+	// Ora's own work: figures of the server and names of the member's own jobs,
+	// never what the model wrote.
+	{Kind: RoutineSummary, Category: "routines", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora’nın özeti hazır", Body: "{detail}"},
+		EN: Words{Title: "Ora’s summary is ready", Body: "{detail}"},
+		DE: Words{Title: "Die Zusammenfassung von Ora ist da", Body: "{detail}"},
+		ES: Words{Title: "El resumen de Ora está listo", Body: "{detail}"},
+		FR: Words{Title: "Le résumé d’Ora est prêt", Body: "{detail}"},
+		IT: Words{Title: "Il riepilogo di Ora è pronto", Body: "{detail}"}},
+	{Kind: RoutineResult, Category: "routines", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora tamamladı: {title}", Body: "{detail}."},
+		EN: Words{Title: "Ora finished: {title}", Body: "{detail}."},
+		DE: Words{Title: "Ora ist fertig: {title}", Body: "{detail}."},
+		ES: Words{Title: "Ora ha terminado: {title}", Body: "{detail}."},
+		FR: Words{Title: "Ora a terminé : {title}", Body: "{detail}."},
+		IT: Words{Title: "Ora ha finito: {title}", Body: "{detail}."}},
+	{Kind: RoutineSuggestions, Category: "routines", Defaults: Channels{true, false, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora’nın AI profilleri için önerisi var", Body: "Yeni öneri: {count}. Siz onaylamadan hiçbir şey değişmez."},
+		EN: Words{Title: "Ora has suggestions for the AI profiles", Body: "New suggestions: {count}. Nothing changes until you approve it."},
+		DE: Words{Title: "Ora hat Vorschläge für die KI-Profile", Body: "Neue Vorschläge: {count}. Ohne Ihre Freigabe ändert sich nichts."},
+		ES: Words{Title: "Ora tiene sugerencias para los perfiles de IA", Body: "Sugerencias nuevas: {count}. Nada cambia hasta que usted lo apruebe."},
+		FR: Words{Title: "Ora a des suggestions pour les profils IA", Body: "Nouvelles suggestions : {count}. Rien ne change sans votre approbation."},
+		IT: Words{Title: "L’assistente Ora ha suggerimenti per i profili IA", Body: "Nuovi suggerimenti: {count}. Nulla cambia senza la sua approvazione."}},
+	{Kind: RoutineProblem, Category: "routines", Defaults: Channels{true, false, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora bunu yapamadı: {title}", Body: "{detail}."},
+		EN: Words{Title: "Ora could not do this: {title}", Body: "{detail}."},
+		DE: Words{Title: "Ora konnte das nicht tun: {title}", Body: "{detail}."},
+		ES: Words{Title: "Ora no pudo hacerlo: {title}", Body: "{detail}."},
+		FR: Words{Title: "Ora n’a pas pu le faire : {title}", Body: "{detail}."},
+		IT: Words{Title: "Ora non è riuscita a farlo: {title}", Body: "{detail}."}},
 	// AI routing and department AI profiles stop until AI works again.
 	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},

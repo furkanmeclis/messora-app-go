@@ -49,7 +49,7 @@ screen readers).
 | --- | --- |
 | `off` | not in the plan or paused, a support session, AI off, budget or credits used up; stands for all others |
 | `problem` | the last run failed or the connection broke |
-| `question` | a question of Ora waits; from two on with their number. **Not triggered yet** |
+| `question` | a question of the AI to the team waits (docs/AI.md "Ask the team"); from two on with their number |
 | `approval` | a change in the open chat waits for approval |
 | `working` | a run is going on |
 | `done` | a run just ended well, for 2 seconds; never over a waiting question or approval |
@@ -216,6 +216,57 @@ catalogue, so connected apps never see them.
   plain text: no HTML, links or images.
 - The part's `text` says the same in markdown (20 rows at most) for mobile
   apps from before these parts; new apps ignore it.
+
+## Asking a colleague
+
+"Ask Mehmet: when does this arrive?" The member's question goes to a colleague
+and the answer comes back to the same chat. Code: `internal/modules/colleagues`,
+`assistant/colleagues.go`.
+
+1. `find_colleagues` finds the person; when more than one has the name the
+   model lets the member choose with `ask_member`, by role and department.
+2. `ask_colleague` waits on its approval card, which shows the colleague and
+   the words that go.
+3. A colleague who is here (available or busy, docs/PRESENCE.md) gets a badge
+   on Ora's icon and a small button; **nothing opens or takes the focus**. The
+   card opens when they press it, or stands above the chat with Ora when that is
+   open. Somebody away or on a break gets the notification
+   `assistant.colleague_question`.
+4. They answer in their own words, say that they do not know, or name somebody
+   else. Nothing goes to that person by itself: the asker presses "Ask …".
+5. The answer stands in the asker's chat. An asker who is away gets
+   `assistant.colleague_answer`.
+6. Without an answer the colleague is reminded **once** after an hour, and
+   three hours later the asker hears that none came. The colleague's quiet hours
+   count for neither. The asker can take a waiting question back; deleting the
+   chat does the same.
+
+**What leaves.**
+
+- **Only the member's own words.** The server refuses a question with a word
+  the member did not type in this chat (`NOT_THE_MEMBERS_WORDS`): a customer's
+  name or a line of a conversation that the model read cannot get in, whatever
+  it writes. An option the member picked counts as the model's wording.
+- **A customer is a reference, never a copy.** `conversation_id` is taken only
+  when the colleague may see the conversation by the inbox's own rule; otherwise
+  `COLLEAGUE_CANNOT_SEE_CUSTOMER`, the model says so and asks again with the
+  question alone. The rule is applied again whenever the card is shown and when
+  somebody else is asked instead: a colleague who lost the right sees the
+  question without the customer (`customer_hidden`).
+- The colleague shares what they may; Ora reads nothing for them.
+- **Only the two see it.** Every query names the member. The audit log says
+  who asked whom, the notifications name the asker; neither holds a word of the
+  question. The company's data export lists only that a question was asked.
+
+**Data.** `colleague_questions` (migration 00491), tenant row-level security.
+A question goes with either member, with the chat and with the conversation; an
+ended one after 180 days. `colleague_question_refusals` lists who switched these
+questions off (Account → Notifications, in the app too); it refuses new ones,
+those that wait stay. The answers are no messages of the chat: the model gets
+them as data beside the member's last message (`colleagueNote`).
+
+API: `/colleagues`, `/colleague-questions`; event `colleague_question.updated`
+on both members' own channels, with ids and the state only.
 
 ## Files
 
@@ -396,6 +447,7 @@ every argument of the call and the names behind its ids (`card.go`,
 | `run_contact_card_action` | writes to a connected system | the customer, the action and its values |
 | `test_webhook_endpoint`, `redeliver_webhook`, `retry_extension_log_entry`, `retry_failed_job` | another system gets an event, or a job runs again | the endpoint's address, or the entry's id |
 | `cancel_approval_request`, `reject_ai_draft` | the request or the draft is gone | the request's summary, the draft's text |
+| `ask_colleague` | a colleague reads it | the colleague with their role, the question word for word, the customer when they may see them |
 | `answer_unanswered_question` | from then on the AI tells it to every customer who asks | the customers' question, the whole question and answer to be added, the warnings accepted (a price, a date, personal data) |
 | `create_support_ticket`, `reply_to_support_ticket` | Messora's support reads it | the whole text |
 
@@ -469,6 +521,7 @@ operation to the API means adding its row**, under its tag.
 | `createAIProfile` | has a tool | `create_ai_profile` |
 | `getAIUsageSummary` | has a tool | `get_ai_usage` |
 | `testAIProfile` | has a tool | `test_ai_profile` |
+| `listAIProfileSuggestions`, `applyAIProfileSuggestion`, `dismissAIProfileSuggestion`, `undoAIProfileSuggestion` | outside | a person compares the instructions before and after and decides |
 | `updateAISettingsEditors` | outside | who may do what is changed by a person; a tool only reads it |
 | `deleteAIProfile` | outside | deleting stays with a person in the panel |
 
@@ -494,6 +547,29 @@ operation to the API means adding its row**, under its tag.
 | Operation | State | Tool, or why not |
 |---|---|---|
 | `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `answerAssistantQuestion`, `uploadAssistantFile`, `getAssistantFile`, `deleteAssistantFile`, `downloadAssistantFile`, `decideAssistantToolCall` | outside | the assistant's own chats, its questions to the member and its approval cards |
+| `listAssistantRoutines` | has a tool | `list_routines` |
+| `createAssistantRoutine` | has a tool | `create_routine` |
+| `updateAssistantRoutine` | has a tool | `update_routine` |
+| `createAssistantMemory` | has a tool | `remember_preference` |
+| `deleteAssistantRoutine`, `deleteAssistantMemory`, `deleteAssistantMemories` | outside | deleting stays with a person in the panel |
+| `getAssistantRoutineOptions`, `listAssistantRoutineRuns`, `getAssistantRoutineRun`, `runAssistantRoutine` | outside | the page of Ora's own work; `list_routines` has the last run |
+| `getAssistantPersonal`, `setAssistantPersonal`, `updateAssistantMemory`, `greetAssistantMember` | outside | the member's own memory and greeting: they switch, read and correct them themselves |
+| `listColleagues` | has a tool | `find_colleagues` |
+| `askColleague` | has a tool | `ask_colleague` |
+| `listColleagueQuestions` | has a tool | `list_colleague_questions` |
+| `withdrawColleagueQuestion` | has a tool | `withdraw_colleague_question` |
+| `answerColleagueQuestion`, `declineColleagueQuestion` | outside | the colleague answers on the card themselves, in their own words |
+| `forwardColleagueQuestion` | outside | the button of the answer's card; `ask_colleague` does the same |
+| `getColleagueQuestion`, `seeColleagueQuestions` | outside | the cards' own; `list_colleague_questions` reads the same |
+| `getColleagueQuestionSettings`, `setColleagueQuestionSettings` | outside | the member's own switch, beside the cards |
+
+#### answer-reviews
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getAnswerReviewState`, `setAnswerReviewSettings` | outside | switching on reviews of the team's answers has legal weight: a person does it in the panel (docs/ANSWER_REVIEWS.md) |
+| `listMyAnswerReviews`, `exportMyAnswerReviews`, `seeAnswerReviews`, `objectToAnswerReview` | outside | a member's reviews are theirs alone; no AI client or chat reads them |
+| `listAnswerReviewTopics`, `listAnswerReviewObjections`, `decideAnswerReview` | outside | a person reads the objections and decides them |
 
 #### audit
 
@@ -666,6 +742,7 @@ operation to the API means adding its row**, under its tag.
 | `listConversationAutomationRuns` | has a tool | `list_conversation_automation_runs` |
 | `deleteQuickReply` | outside | deleting stays with a person in the panel |
 | `markConversationsNoReplyNeeded`, `undoConversationsNoReplyNeeded` | outside | takes many customers off the waiting list at once: a person sees the number and decides; `set_no_reply_needed` does it for one conversation |
+| `listTeamQuestions`, `getTeamQuestion`, `claimTeamQuestion`, `extendTeamQuestion`, `releaseTeamQuestion`, `answerTeamQuestion`, `takeOverTeamQuestion`, `listSameQuestions`, `answerSameQuestions`, `getTeamQuestionSummary` | outside | the AI's questions to the team have their own card with its own times: a person answers there, word for word |
 | `markConversationsRead`, `markConversationRead`, `typeInConversation` | outside | what the person has read and is typing on their own screen |
 | `listConversationEvents` | outside | a part of `list_conversation_activity` |
 | `downloadConversationMedia` | outside | works on a file: a person uploads or downloads it in the panel |
@@ -1053,6 +1130,107 @@ operation to the API means adding its row**, under its tag.
 | `deleteWebhookEndpoint` | outside | deleting stays with a person in the panel |
 | `rotateWebhookSecret` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
 
+## Ora's own work
+
+> Code: `modules/routines`, `modules/assistant/routines.go`, `app/routines.go`; panel
+> `/assistant/routines`; app `assistant/routines`. Migrations `00480`–`00482`.
+
+What Ora does without being asked at that moment. **Nothing runs until a member adds
+it**; a row in `assistant_routines` is the only switch. Everything is the member's own:
+nobody else sees it.
+
+| Kind | What it does | Who |
+|---|---|---|
+| `summary` | what happened since the last one, "Summary of the night" | `conversations.read_all` and `ai.read` (owners, admins, managers) |
+| `suggestions` | texts for the AI profiles (next section) | `conversations.read_all` and `ai.manage` |
+| `task` | what the member wrote, in their own words (2,000 characters) | everybody who may use Ora |
+
+One summary, one `suggestions` and ten tasks per member. They are added on the page or in
+the chat ("every weekday at 10 give me a summary"): `create_routine` waits on an approval
+card with days, time, time zone and about how many credits it uses.
+
+**When.** Days of the week and a time in the routine's time zone, at first the member's.
+A time that the clocks skip becomes the moment of the jump; one that comes twice is
+the first. `routines:tick` (every minute per company) locks what is due, moves the next
+time on and creates the run in one transaction; `(routine_id, due_at)` is unique, so a
+moment never runs twice. A run due more than an hour ago (Messora was down) is `missed`
+and not made up for. One without an end after 15 minutes failed (`LOST`).
+
+**A run** (`routines:run`, queue `bulk`) loads the member again with today's role:
+
+- Membership, role or permission gone: the routine stops (`no_access`).
+- Three failures in a row stop it (`failing`); the member is told once and starts it again.
+- **Credits:** at a tenth of the month's credits or less it is skipped (`AI_CREDITS_LOW`).
+  The rest is for the AI profiles that answer customers. The member is told once until it
+  works again. Calls are `ai_usage` rows with purpose `routine`, apart from `assistant`,
+  so Settings → Usage names them. Before saving, the page shows about how many credits a
+  run and a month use: the average of the company's own runs (from three on), else the
+  model's price.
+
+**A task** runs the usual loop with the member's tools in one chat of its own. The worker
+mounts the API's router in-process for it (`mountForWorker`); nothing listens on it. Reading
+the spec there leaves garbage that is given back at once (about 110 MB in use afterwards). A
+tool that changes something **stops at the approval card**, as in any chat: the run ends
+with "waits for your approval". The next run cancels a proposal nobody approved. A run
+does not see earlier runs, and it cannot add routines or memories. A message the member
+writes into that chat while it runs is refused (`409 ASSISTANT_BUSY`).
+
+**The summary** covers the time since the last one, at most seven days: answers of the AI,
+conversations handed over and why, customers who wait, questions without an answer,
+questions the team did not answer in time. Each figure comes from SQL and opens the list
+behind it. The model only comments; a sentence of it that contains a digit is dropped, so
+every number on the page was counted. Without a model the figures still come. On a day
+without anything there is no summary and no notification.
+
+Notifications: `routine.summary`, `routine.result`, `routine.suggestions`,
+`routine.problem` (docs/NOTIFICATIONS.md, category `routines`).
+
+## Suggestions for the AI profiles
+
+> Code: `modules/routines/suggestions.go`; panel `/ai-profiles/suggestions`; app
+> `agents/suggestions`. Migration `00484`.
+
+For each active AI profile (ten at most) Ora takes the unanswered questions of the last 30
+days that came in **at least two conversations** and that the **team** answered there. The
+model writes one to three sentences for the instructions. A text is dropped when it has a
+number, address or link the team did not write, or a contact's name. E-mail addresses,
+links and phone numbers are taken out before the model reads anything.
+
+`/ai-profiles/suggestions` shows the instructions now and with the suggestion, what
+changes, and the conversations it rests on (links for those who may read them). **Nothing
+changes until a person with `ai.manage` applies it**, as it is or edited. If the
+instructions were changed meanwhile, applying is refused (`409 AI_PROFILE_CHANGED`) and the page
+shows the new state. *Take back* puts the previous instructions back as long as nobody
+changed them since. A declined topic is not suggested again for that profile.
+
+A suggestion hangs on its topic of the knowledge base and goes with it. The conversations
+are looked up when the page is read, so no row points to a contact.
+
+## Memory
+
+> Code: `modules/memory`; panel and app `/assistant/settings`. Migration `00483`.
+
+Off by default. A member who switches it on lets Ora keep **their own** preferences ("keep
+answers short") across chats: up to 50 of 300 characters. In a chat Ora proposes one with
+`remember_preference`, and each waits on an approval card. They stand in the system
+prompt as quoted data and change no permission.
+
+- **Never kept** (`422 MEMORY_SENSITIVE`): words about passwords, payment cards, identity numbers, health,
+  belief, origin, politics or sexuality in six languages; long numbers, IBANs, e-mail addresses
+  and links; the full name of a contact. The list is a net, not a proof: the prompt says the
+  same, and the member approves the exact words.
+- **Only the member** reads, corrects and deletes them, one or all. Admins have no way to see them;
+  the company's data export has their ids and dates only.
+- Off: nothing is added and nothing is used; what was there stays until it is deleted.
+
+## The greeting
+
+Off by default (`/assistant/settings`). When the member comes back after 30 minutes
+(the panel and the app note the time on the device), `POST /assistant/greeting` names what is open:
+questions from colleagues, changes that wait for approval, files that are ready. Each is named once a
+day (`assistant_greeted`, in the member's time zone), on whichever device asks first. When
+nothing is open, nothing shows. It uses no AI and no credits.
+
 ## Model, credits and plans
 
 - The assistant answers with **Messora's AI keys**: the platform admin
@@ -1128,6 +1306,11 @@ operation to the API means adding its row**, under its tag.
   (15 minutes) removes the objects and rows of deleted chats, uploads never sent
   (a day) and the objects of expired files. They go with the chat, the person and
   the company (docs/PURGE.md).
+- `assistant_routines` and `assistant_routine_runs` (runs for 90 days),
+  `assistant_member_settings`, `assistant_memories`, `assistant_greeted` and
+  `ai_profile_suggestions`, all with tenant row-level security; the queries name the
+  member. They go with the person and the company (docs/PURGE.md, `privacy/erase.go`).
+  None refers to a contact or a conversation.
 - `ai_usage.purpose` gains `assistant`, `audit_logs.via` gains `assistant`.
 
 ## Platform admin
@@ -1155,6 +1338,13 @@ operation to the API means adding its row**, under its tag.
 | `GET /assistant/files/{id}` | how it stands |
 | `DELETE /assistant/files/{id}` | take back one that was not sent |
 | `GET /assistant/files/{id}/content` | download |
+| `GET/POST /assistant/routines`, `PATCH/DELETE …/{id}` | what Ora does by itself |
+| `GET /assistant/routines/options` | the kinds the role allows, about how many credits |
+| `GET/POST /assistant/routines/{id}/runs`, `GET /assistant/routine-runs/{id}` | the runs, run now, a summary |
+| `GET/PUT /assistant/personal` | memory and greeting on or off, what is remembered |
+| `POST/DELETE /assistant/memories`, `PATCH/DELETE …/{id}` | add, correct, delete |
+| `POST /assistant/greeting` | what is open, each once a day |
+| `GET /ai/profile-suggestions`, `POST …/{id}/apply`, `/dismiss`, `/undo` | suggestions for the AI profiles (`ai.manage`) |
 | `GET /platform/assistant/usage` | the admin summary |
 
 Panel only (session), not in the public API reference.
@@ -1187,6 +1377,12 @@ Panel only (session), not in the public API reference.
   other members and companies, export without permission, lost and expired
   files), `assistant-files.test.ts`. The E2E spec drops, pastes and sends files
   and downloads an Excel and a PDF file.
+- Asking a colleague: `colleagues_test.go` (whose words), integration
+  `colleague_question_integration_test.go` (two of one name, reminder and end,
+  quiet hours, the switch, taking back, a right lost in between, removal with
+  either member), `presence_integration_test.go`; panel
+  `colleague-questions.test.ts`, E2E `colleague-questions.spec.ts`; app
+  `colleague-questions.test.tsx`.
 - E2E `assistant.spec.ts`: the platform admin chooses the model, the side
   panel answers with a read tool, a write tool waits for approval and runs
   after it (audit "via Ora"), a declined one never runs, a chart
@@ -1194,6 +1390,13 @@ Panel only (session), not in the public API reference.
   kept after a reload, ignored), a narrow dark screen, mobile layout, the admin usage page (`E2E_SHOTS` for screenshots). The
   fake provider calls a tool for `fake:tool:<name> <json>` and quotes the
   results afterwards.
+
+- Ora's own work: `routines/schedule_test.go` (days, time zones, clock changes),
+  `routines/*_test.go` (comments with numbers, suggestions with foreign numbers and
+  names), `memory/sensitive_test.go`; integration `routines_integration_test.go` (a moment
+  runs once, a missed one is not made up for, lost role, failures, low credits, no change
+  without approval), `memory_integration_test.go`; E2E `routines.spec.ts` with the real
+  worker.
 
 ## Not (yet)
 

@@ -122,7 +122,7 @@ export function InboxScreen({
                         placeholder: t('inbox.filters.searchPlaceholder'),
                         onChange: setQ,
                     }),
-                    headerLeft: mode ? () => <StatusButton /> : undefined,
+                    headerLeft: () => <StatusButton assigns={mode !== null} />,
                     headerRight: () => (
                         <View style={{ flexDirection: 'row', gap: 4 }}>
                             {ora ? <NotificationsBell /> : null}

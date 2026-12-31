@@ -6,6 +6,7 @@ import { PageHeading } from '../../panel-header';
 import { PreferencesForm } from './prefs-form';
 import { PushCard } from './push-card';
 import { FeedbackCard } from './feedback-card';
+import { ColleagueQuestionsSetting } from '@/components/colleague-questions/setting';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -15,17 +16,26 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Account → Notifications: which events reach the person, and how. */
 export default async function NotificationSettingsPage() {
     const t = await getT();
-    const [prefs, devices, phones, feedback, permissions] = await Promise.all([
-        api<Schemas['NotificationPreferences']>('/me/notification-preferences'),
-        api<Schemas['PushSubscriptionList']>('/me/push-subscriptions'),
-        api<Schemas['MobileDevice'][]>('/me/devices'),
-        api<Schemas['FeedbackState']>('/feedback'),
-        // A support access session has none of its own (403).
-        api<Schemas['FeedbackPermission'][]>('/feedback/permissions').then(
-            (r) => r.data,
-            () => [],
-        ),
-    ]);
+    const [prefs, devices, phones, feedback, permissions, questions] =
+        await Promise.all([
+            api<Schemas['NotificationPreferences']>(
+                '/me/notification-preferences',
+            ),
+            api<Schemas['PushSubscriptionList']>('/me/push-subscriptions'),
+            api<Schemas['MobileDevice'][]>('/me/devices'),
+            api<Schemas['FeedbackState']>('/feedback'),
+            // A support access session has none of its own (403).
+            api<Schemas['FeedbackPermission'][]>('/feedback/permissions').then(
+                (r) => r.data,
+                () => [],
+            ),
+            api<Schemas['ColleagueQuestionSettings']>(
+                '/colleague-questions/settings',
+            ).then(
+                (r) => r.data,
+                () => null,
+            ),
+        ]);
     return (
         <>
             <PageHeading
@@ -38,6 +48,11 @@ export default async function NotificationSettingsPage() {
                     mobileDevices={phones.data.filter((d) => d.push).length}
                 />
                 <PushCard devices={devices.data} />
+                {questions && (
+                    <ColleagueQuestionsSetting
+                        takes={questions.takes_questions}
+                    />
+                )}
                 {(feedback.data.enabled || permissions.length > 0) && (
                     <FeedbackCard
                         state={feedback.data}

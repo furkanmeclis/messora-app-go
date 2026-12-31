@@ -17,11 +17,11 @@ import { backAt, useMyStatus, useSetMyStatus } from './api';
 const BREAKS = [15, 30, 60] as const;
 
 /**
- * My status in Departments mode (automatic assignment skips members who
- * are busy or on a break): a header button with the status dot and a
- * sheet to change it.
+ * My status: a header button with the status dot and a sheet to change it.
+ * Colleagues see it; in Departments mode (assigns) automatic assignment
+ * skips members who are busy or on a break.
  */
-export function StatusButton() {
+export function StatusButton({ assigns }: { assigns: boolean }) {
     const { t } = useI18n();
     const { colors } = useTheme();
     const toast = useToast();
@@ -29,7 +29,8 @@ export function StatusButton() {
     const status = useMyStatus(true);
     const set = useSetMyStatus();
     const [problem, setProblem] = useState<string | null>(null);
-    // Hidden while the extension is not active (the API refuses).
+    // A server from before the status was everybody's refuses it without the
+    // Departments extension: then the button is not there.
     if (status.isError || !status.data) return null;
     const value = status.data.status;
     const tone =
@@ -72,7 +73,11 @@ export function StatusButton() {
                 size="auto"
                 error={problem}
             >
-                <SheetSection>
+                <SheetSection
+                    footer={
+                        assigns ? undefined : t('departments.status.teamHint')
+                    }
+                >
                     <SheetRow
                         title={t('departments.status.available')}
                         checked={value === 'available'}

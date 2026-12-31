@@ -11,6 +11,7 @@ import { hasFeature } from '@/lib/plan';
 import { FeatureLockedPage } from '@/components/feature-intro';
 import { UpgradeHint } from '@/components/plan-hint';
 import { planCatalog } from '@/lib/server/plan-catalog';
+import { TeamQuestionSummary } from '@/components/team-questions/summary';
 import { PageHeading } from '../panel-header';
 import { ProfilesTable } from './profiles-client';
 
@@ -45,11 +46,18 @@ export default async function AIProfilesPage() {
                 description={t('ai.profiles.description')}
                 actions={
                     canManage && (
-                        <Button asChild>
-                            <Link href="/ai-profiles/new">
-                                <Plus /> {t('ai.profiles.new')}
-                            </Link>
-                        </Button>
+                        <>
+                            <Button asChild variant="outline">
+                                <Link href="/ai-profiles/suggestions">
+                                    {t('routines.suggestions.link')}
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href="/ai-profiles/new">
+                                    <Plus /> {t('ai.profiles.new')}
+                                </Link>
+                            </Button>
+                        </>
                     )
                 }
             />
@@ -92,6 +100,9 @@ export default async function AIProfilesPage() {
                     settings.data.system_ai_available
                 }
             />
+            {profiles.data.some(
+                (p) => p.handoff_options?.ask_team?.enabled,
+            ) && <TeamQuestionSummary />}
         </>
     );
 }

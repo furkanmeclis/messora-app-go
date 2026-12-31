@@ -45,6 +45,7 @@ const notifications = {
         earlier: 'Earlier',
     },
     categories: {
+        routines: 'Ora’s own work',
         assistant: 'Ora',
         compliance: 'Compliance (İYS)',
         inbox: 'Inbox',
@@ -61,6 +62,10 @@ const notifications = {
         departments: 'Departments',
     },
     kinds: {
+        'routine.summary': 'When Ora’s summary is ready',
+        'routine.result': 'When Ora finished a job',
+        'routine.suggestions': 'When Ora has suggestions for the AI profiles',
+        'routine.problem': 'When Ora could not do a job',
         'iys.opt_out': 'An opt-out is to be reported to İYS',
         'iys.report_due': 'İYS reports are close to their deadline',
         'iys.report_failed': 'An İYS report could not be sent',
@@ -84,6 +89,13 @@ const notifications = {
             'A campaign waits for approval because the template’s category changed',
         'campaign.not_resumed':
             'A campaign does not go on although WhatsApp is connected again',
+        'answer_review.on': 'The team’s answers are reviewed from now on',
+        'answer_review.objection': 'Somebody disagrees with an answer review',
+        'answer_review.decided': 'My objection to a review was decided',
+        'assistant.colleague_question': 'A colleague asks me something',
+        'assistant.colleague_answer':
+            'My question to a colleague was answered or ended',
+        'assistant.team_question': 'The AI asks the team a question',
         'assistant.file_ready': 'A file Ora prepared is ready',
         'assistant.file_failed': 'Ora could not prepare a file',
         'import.finished': 'A contact import finishes',

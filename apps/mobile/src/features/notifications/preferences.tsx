@@ -13,6 +13,7 @@ import { View } from 'react-native';
 import { errorMessage } from '@/api/error-message';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
+import { useTakesQuestions } from '@/features/colleague-questions/api';
 import { useI18n, useT } from '@/i18n/i18n';
 import type { Translate } from '@/i18n/translate';
 import { zoneCity } from '@/features/settings/time-zones';
@@ -286,6 +287,7 @@ function Loaded({
                         </>
                     ) : null}
                 </FormSection>
+                <ColleagueQuestionsSection />
                 <FormSection
                     title={t('notifications.digest')}
                     footer={
@@ -391,5 +393,31 @@ function Loaded({
                 </SheetSection>
             </NativeSheet>
         </View>
+    );
+}
+
+/** Whether colleagues may ask through Ora; not there on an older server. */
+function ColleagueQuestionsSection() {
+    const t = useT();
+    const toast = useToast();
+    const { setting, change } = useTakesQuestions();
+    if (!setting.data) return null;
+    return (
+        <FormSection
+            title={t('colleagueQuestions.setting.title')}
+            footer={t('colleagueQuestions.setting.hint')}
+        >
+            <FormSwitch
+                testID="prefs-colleague-questions"
+                label={t('colleagueQuestions.setting.label')}
+                value={setting.data.takes_questions}
+                onValueChange={(on) =>
+                    change.mutate(on, {
+                        onError: (err) =>
+                            toast.show(errorMessage(t, err), 'error'),
+                    })
+                }
+            />
+        </FormSection>
     );
 }

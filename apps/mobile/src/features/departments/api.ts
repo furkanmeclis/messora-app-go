@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { unwrap, type Schemas } from '@/api/client';
 import { qk } from '@/api/keys';
 import { useApi, useCan, useMe } from '@/api/use-api';
+import { RESYNCED, useRealtimeEvents } from '@/realtime/realtime';
 
 export type Department = Schemas['Department'];
 export type MemberStatus = Schemas['MemberStatus'];
@@ -58,6 +59,16 @@ export function useDepartmentsMode(): DepartmentsMode | null {
 /** My own status (available, busy, on a break). */
 export function useMyStatus(enabled: boolean) {
     const { api, ws } = useApi();
+    const client = useQueryClient();
+    const me = useMe().data?.user.id;
+    // Changed in the panel, or by coming back.
+    useRealtimeEvents((_channel, e) => {
+        if (
+            e.type === RESYNCED ||
+            (e.type === 'presence.updated' && e.user_id === me)
+        )
+            void client.invalidateQueries({ queryKey: qk.myStatus(ws.id) });
+    });
     return useQuery({
         queryKey: qk.myStatus(ws.id),
         enabled,

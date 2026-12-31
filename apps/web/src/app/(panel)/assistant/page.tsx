@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { CalendarClock, Settings2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requireMe } from '@/lib/server/auth';
@@ -45,6 +48,20 @@ export default async function AssistantPage() {
                 icon={<OraLogo />}
                 title={t('assistant.titleExperimental')}
                 description={t('assistant.subtitle')}
+                actions={
+                    <>
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/assistant/routines">
+                                <CalendarClock /> {t('routines.link')}
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/assistant/settings">
+                                <Settings2 /> {t('routines.settingsLink')}
+                            </Link>
+                        </Button>
+                    </>
+                }
             />
             <AssistantChat userName={me.user.name} />
         </div>

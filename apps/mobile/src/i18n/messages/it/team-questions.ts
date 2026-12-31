@@ -1,0 +1,55 @@
+import type { Messages } from '../en';
+
+/** The AI's questions to the team. */
+const teamQuestions: Messages['teamQuestions'] = {
+    title: 'L’IA chiede al team',
+    count: '{count} domanda|{count} domande',
+    minimize: 'Riduci',
+    left: 'Ancora {time}',
+    customer: 'Cliente',
+    we: 'Noi',
+    claim: 'Me ne occupo',
+    claimedBy: 'Se ne occupa {name}.',
+    still: 'Aspetto ancora la tua risposta.',
+    extend: 'Altri 2 minuti',
+    release: 'La lascio',
+    answer: 'Risposta',
+    answerHint: 'Va al cliente così com’è. L’IA mantiene la conversazione.',
+    suggestion: 'Suggerimento dalla base di conoscenza',
+    source: 'Fonte: {names}',
+    edit: 'Modifica',
+    send: 'Invia',
+    sendAnyway: 'Invia comunque',
+    wroteAgain: 'Il cliente ha scritto di nuovo. La tua bozza è ancora qui.',
+    takeOver: 'Subentro io',
+    research: 'Mi informo',
+    open: 'Apri la conversazione',
+    settledBy: 'Risolto con {name}.',
+    handedOver:
+        'Nessuno ha risposto in tempo. La conversazione attende il team.',
+    sent: 'La tua risposta è in arrivo al cliente.',
+    done: 'Fatto',
+    notNow: 'Non ora',
+    same: {
+        title: '{count} cliente ha chiesto lo stesso|{count} clienti hanno chiesto lo stesso',
+        hint: 'Leggi ogni domanda e scegli chi riceve la stessa risposta.',
+        send: 'Invia a {count}',
+        result: '{sent} inviate, {failed} non inviate',
+        gone: 'già risposta, chiusa o le 24 ore sono scadute',
+        wrote_again: 'il cliente ha scritto di nuovo',
+        refused: 'WhatsApp o il consenso del cliente non lo permette',
+    },
+    knowledge: {
+        title: 'La aggiungo alla base di conoscenza?',
+        hint: 'Poi l’IA risponderà da sola a questa domanda, per ogni cliente.',
+        question: 'Domanda',
+        add: 'Aggiungi',
+        propose: 'Invia per approvazione',
+        warnings:
+            'Controlla prima: sembra contenere un prezzo, una data o dati personali, e la riceve ogni cliente.',
+        anyway: 'Aggiungi così',
+        added: 'Aggiunta alla base di conoscenza.',
+        proposed: 'Inviata per approvazione.',
+    },
+};
+export default teamQuestions;

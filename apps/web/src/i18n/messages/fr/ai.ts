@@ -95,6 +95,7 @@ const ai: Messages['ai'] = {
         byDepartment: 'Routage par service',
         noDepartment: 'Aucun service',
         purposes: {
+            routine: 'Ora: d’elle-même',
             reply: 'Réponse',
             suggest: 'Suggestion',
             classify: 'Classification',
@@ -105,6 +106,7 @@ const ai: Messages['ai'] = {
             assistant: 'Ora',
             route: 'Routage',
             auto_reply: 'Détection des réponses automatiques',
+            answer_review: 'Évaluation d’une réponse',
         },
         empty: 'Aucune requête IA sur cette période.',
         perReply: 'Dépensés sur cette période, environ {credits} par réponse',
@@ -318,6 +320,13 @@ const ai: Messages['ai'] = {
             askFirst: 'Poser d’abord une question quand elle ne sait pas',
             askFirstHint:
                 'Si elle ne connaît pas la réponse ou n’est pas sûre, elle pose une question de clarification avant de transférer ; si cela ne suffit pas, elle transfère. Les demandes d’un humain, les sujets critiques et les actions non autorisées sont toujours transférés aussitôt.',
+            askTeam: 'Demander à l’équipe quand elle ne sait pas',
+            askTeamHint:
+                'Toutes les personnes qui peuvent répondre au client reçoivent la question. La réponse est transmise au client et l’IA continue. Le client peut attendre jusqu’à 10 minutes ; sans réponse, la conversation est transférée comme d’habitude. Les demandes d’un humain et les sujets sensibles sont toujours transférés aussitôt. Ne fonctionne pas sur les numéros reliés à ClickFix ni en dehors des horaires du service.',
+            askTeamNotice: 'Message au client en attendant',
+            askTeamNoticeHint:
+                'Envoyé une fois quand l’équipe est interrogée. Laissez vide pour ne rien envoyer.',
+            askTeamNoticePlaceholder: 'Je demande à notre équipe.',
         },
         lookupsNoStore:
             'Aucune boutique n’est encore connectée ; l’IA l’utilisera dès que vous en connecterez une.',

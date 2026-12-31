@@ -3,19 +3,23 @@ import {
     MessageSquarePlus,
     MessageSquareText,
     MessagesSquare,
+    Settings2,
     Trash2,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
+import { useCan } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { groupByDay, type DayGroup } from '@/features/notifications/model';
+import { useRoutineOptions } from '@/features/routines/api';
 import { useI18n } from '@/i18n/i18n';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
+    ActionMenu,
     Cell,
     ContextMenu,
     HeaderButton,
@@ -178,6 +182,49 @@ function ThreadRow({
                 )}
             </ContextMenu>
         </SwipeCell>
+    );
+}
+
+/**
+ * Ora's own work, its settings and its suggestions. Nothing on a server
+ * from before them.
+ */
+function OraMenu() {
+    const { t } = useI18n();
+    const { colors } = useTheme();
+    const router = useRouter();
+    const can = useCan();
+    if (!useRoutineOptions().data) return null;
+    const items: MenuItem[] = [
+        {
+            id: '/assistant/routines',
+            title: t('routines.title'),
+            icon: 'clock',
+        },
+        ...(can('ai.manage')
+            ? [
+                  {
+                      id: '/agents/suggestions',
+                      title: t('routines.suggestions.title'),
+                      icon: 'lightbulb' as const,
+                  },
+              ]
+            : []),
+        {
+            id: '/assistant/settings',
+            title: t('routines.personal.title'),
+            icon: 'gearshape',
+        },
+    ];
+    return (
+        <ActionMenu
+            testID="assistant-menu"
+            label={t('routines.menu')}
+            items={items}
+            onSelect={(href) => router.push(href as never)}
+        >
+            <Settings2 color={colors.primary} size={22} />
+        </ActionMenu>
     );
 }
 
@@ -381,12 +428,21 @@ export function AssistantScreen({ initialId }: { initialId?: string }) {
                     title: t('assistant.title'),
                     headerLargeTitle: hasLargeTitle(t('assistant.title')),
                     headerRight: () => (
-                        <HeaderButton
-                            testID="assistant-new"
-                            icon={MessageSquarePlus}
-                            label={t('assistant.newChat')}
-                            onPress={newChat}
-                        />
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: spacing.md,
+                            }}
+                        >
+                            <OraMenu />
+                            <HeaderButton
+                                testID="assistant-new"
+                                icon={MessageSquarePlus}
+                                label={t('assistant.newChat')}
+                                onPress={newChat}
+                            />
+                        </View>
                     ),
                 }}
             />

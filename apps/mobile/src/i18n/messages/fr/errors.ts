@@ -212,5 +212,43 @@ const errors: Messages['errors'] = {
     COMPARE_TOO_LARGE:
         'Plus de 500 campagnes portent ces libellés. Choisissez une période plus courte.',
     COMPARE_EMPTY: 'Aucune des campagnes choisies n’a encore commencé.',
+    TEAM_QUESTION_CLOSED: 'Cette question est déjà réglée.',
+    TEAM_QUESTION_CLAIMED: 'Un collègue s’occupe de cette question.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Prenez d’abord la question.',
+    TEAM_QUESTION_EXTENDED: 'Le délai a déjà été prolongé une fois.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Répondez d’abord à la question.',
+    CUSTOMER_WROTE_AGAIN:
+        'Le client a réécrit entre-temps. Rien n’a été envoyé.',
+    CONVERSATION_CLOSED: 'La conversation est fermée.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'L’évaluation des réponses n’est pas encore disponible.',
+    ANSWER_REVIEWS_REGION:
+        'Dans votre région, Messora doit d’abord l’autoriser pour votre entreprise.',
+    ANSWER_REVIEW_OBJECTED: 'Vous avez déjà contesté cette évaluation.',
+    ANSWER_REVIEW_DECIDED: 'Cette objection a déjà été tranchée.',
+    ANSWER_REVIEW_OWN: 'Quelqu’un d’autre décide de votre propre évaluation.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Ce collègue n’accepte pas de questions via Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Ce collègue ne peut pas voir le client. Seule votre question peut lui être envoyée.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Trop de vos questions sont en attente. Retirez-en une d’abord.',
+    COLLEAGUE_QUESTION_CLOSED: 'Cette question n’attend plus de réponse.',
+    COLLEAGUE_NOBODY_NAMED: 'Votre collègue n’a proposé personne d’autre.',
+    NOT_THE_MEMBERS_WORDS:
+        'Une question à un collègue part uniquement avec vos propres mots.',
+    ROUTINE_NOT_ALLOWED: 'Votre rôle ne le permet pas.',
+    ROUTINE_EXISTS:
+        'Vous l’avez déjà. Modifiez-la au lieu d’en ajouter une autre.',
+    ROUTINES_FULL: 'Dix tâches au maximum. Supprimez-en d’abord une.',
+    ROUTINE_RUNNING: 'C’est déjà en cours.',
+    MEMORY_OFF:
+        'La mémoire est désactivée. Vous pouvez l’activer dans les réglages d’Ora.',
+    MEMORY_FULL: 'Cinquante préférences au maximum. Supprimez-en d’abord une.',
+    MEMORY_SENSITIVE:
+        'Ceci n’est pas retenu : données clients, mots de passe, numéros personnels et données sensibles comme la santé ne vont pas en mémoire.',
+    SUGGESTION_DECIDED: 'Cette suggestion a déjà été traitée.',
+    AI_PROFILE_CHANGED:
+        'Le texte du profil IA a changé entre-temps. Regardez de nouveau la suggestion.',
 };
 export default errors;

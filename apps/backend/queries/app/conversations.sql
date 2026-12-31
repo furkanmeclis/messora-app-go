@@ -607,7 +607,7 @@ WITH conv AS (
     WHERE t.assignee_id IS NOT NULL AND t.status NOT IN ('resolved', 'closed')
     GROUP BY t.assignee_id
 )
-SELECT u.id, u.name, coalesce(ms.status, 'offline')::text AS status,
+SELECT u.id, u.name, current_member_status(u.id)::text AS status,
     coalesce(conv.open_count, 0)::bigint AS open_count, coalesce(conv.waiting_count, 0)::bigint AS waiting_count,
     coalesce(conv.overdue_count, 0)::bigint AS overdue_count,
     coalesce(tick.open_count, 0)::bigint AS ticket_count, coalesce(tick.overdue_count, 0)::bigint AS overdue_ticket_count,
@@ -616,7 +616,6 @@ FROM users u
 CROSS JOIN LATERAL (SELECT u.status = 'active' AND EXISTS (
     SELECT 1 FROM tenant_memberships m JOIN role_permissions rp ON rp.role_id = m.role_id
     WHERE m.user_id = u.id AND m.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all')) AS assignable) can
-LEFT JOIN member_status ms ON ms.user_id = u.id
 LEFT JOIN conv ON conv.assignee_id = u.id
 LEFT JOIN tick ON tick.assignee_id = u.id
 WHERE can.assignable OR (@include_inactive::bool AND conv.open_count > 0)

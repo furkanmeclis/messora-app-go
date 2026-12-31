@@ -12,6 +12,8 @@ const departments: Messages['departments'] = {
         readOnly: 'Salt okunur',
     },
     status: {
+        teamHint:
+            'Meslektaşlarınız görür. Geri döndüğünüzde kendiliğinden müsait olursunuz; seçtiğiniz mola ve meşgul kalır.',
         title: 'Durumum',
         available: 'Müsait',
         busy: 'Meşgul',

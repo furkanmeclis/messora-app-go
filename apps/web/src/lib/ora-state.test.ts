@@ -9,6 +9,7 @@ test('the most important state shows', () => {
         off: true,
         problem: true,
         questions: 2,
+        colleagues: 0,
         approvals: 1,
         working: true,
         news: true,
@@ -17,6 +18,7 @@ test('the most important state shows', () => {
     assert.equal(oraState(all), 'off');
     assert.equal(oraState({ ...all, off: false }), 'problem');
     assert.equal(at({ questions: 1, approvals: 1, working: true }), 'question');
+    assert.equal(at({ colleagues: 1, off: true }), 'question');
     assert.equal(at({ approvals: 1, working: true, news: true }), 'approval');
     assert.equal(at({ working: true, news: true }), 'working');
     assert.equal(at({ news: true }), 'news');

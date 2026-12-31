@@ -2305,8 +2305,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * My status in Departments mode
-         * @description Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic assignment gives conversations only to available members. Ten minutes without activity in the panel or the app sets offline (`auto: true`).
+         * My status
+         * @description Available, busy, on a break (with an optional return time) or offline, with or without the Departmanlar extension. A member who uses the panel or the app and chose nothing is available (`auto: true`); ten minutes without activity is offline for the others, and coming back restores what the member chose. In Departments mode automatic assignment gives conversations only to available members.
          */
         get: operations['getMyStatus'];
         /**
@@ -5555,6 +5555,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/team-questions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions the AI asks the team now
+         * @description Questions of AI profiles with "Ask the team" that wait for an answer, the one with the least time left first: only those of conversations the caller sees and may answer. Read them again after the connection was lost; `team_question.updated` events carry the id and the state only.
+         */
+        get: operations['listTeamQuestions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/summary': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the AI asked the team, and how it went
+         * @description `team` (with topics and hours) is there for owners, admins and managers. `mine` is the caller's own part; nobody reads a colleague's.
+         */
+        get: operations['getTeamQuestionSummary'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/{teamQuestionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One question the AI asked the team
+         * @description A settled question says how it ended and who did it.
+         */
+        get: operations['getTeamQuestion'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/{teamQuestionId}/claim': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a question ("I'm on it")
+         * @description The question is the caller's for five minutes (`claim_until`). Without a word until `release_at` it is open to everybody again. `expires_at` never moves. 409 TEAM_QUESTION_CLAIMED when a colleague is on it, TEAM_QUESTION_CLOSED when it is settled.
+         */
+        post: operations['claimTeamQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/{teamQuestionId}/extend': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Two more minutes, once
+         * @description 409 TEAM_QUESTION_EXTENDED the second time, TEAM_QUESTION_NOT_CLAIMED without a claim.
+         */
+        post: operations['extendTeamQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/{teamQuestionId}/release': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a taken question back to the team
+         * @description It is open to everybody again.
+         */
+        post: operations['releaseTeamQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/{teamQuestionId}/answer': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the customer
+         * @description Sends `text` to the customer word for word, in the caller's name, and settles the question; the conversation stays with the AI. Everything is checked again in the same transaction: 409 TEAM_QUESTION_CLOSED (somebody was faster), TEAM_QUESTION_CLAIMED, CUSTOMER_WROTE_AGAIN (the customer wrote after `seen_message_id`: read the question again and send its new `last_message_id` to send anyway), CONVERSATION_CLOSED; 422 OUTSIDE_SERVICE_WINDOW after 24 hours.
+         */
+        post: operations['answerTeamQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/{teamQuestionId}/takeover': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the conversation over in place of an answer
+         * @description The caller becomes responsible for the conversation and the AI stops. `research` says that they look into it first.
+         */
+        post: operations['takeOverTeamQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/team-questions/{teamQuestionId}/same': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Other customers who asked the same
+         * @description For the member who answered the question. Only customers who really asked it (the same line of the knowledge base's list), whose 24 hours are not over and whom no person has answered since, each with their own words.
+         */
+        get: operations['listSameQuestions'];
+        put?: never;
+        /**
+         * Send the answer to customers who asked the same
+         * @description Sends `text` to each chosen customer in a transaction of its own, after every check again. The answer lists who got it and why the others did not: `gone` (answered, closed, 24 hours over or no longer visible), `wrote_again` (after `seen_message_id`), `refused` (consent or the WhatsApp account).
+         */
+        post: operations['answerSameQuestions'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/handover': {
         parameters: {
             query?: never;
@@ -8048,6 +8232,47 @@ export interface paths {
          * @description For a number in the business portfolio that owns Messora's Meta app, which Meta's popup refuses. Runs the onboarding with the system user token instead of a code, as the company; the result is an ordinary Tech Provider account. What can be refused beforehand answers 409 and changes nothing: `SYSTEM_TOKEN_MISSING`, `SYSTEM_TOKEN_INVALID`, `WABA_NOT_REACHABLE`, `PHONE_NOT_IN_WABA`, `WABA_IN_USE`, `NUMBER_IN_USE`, `WABA_CONNECTED_OWN_APP`, `NUMBER_ALREADY_CONNECTED`, `TENANT_NOT_ACTIVE` and `TAKEOVER_CONFIRMATION_REQUIRED`; the plan's number limit as anywhere. A step that fails later answers 200 with the failed onboarding; posting again (for example with the number's PIN) goes on from that step.
          */
         post: operations['connectPlatformOwnNumber'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/answer-reviews': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The switch of the answer reviews and the companies with a permit
+         * @description Off by default (docs/ANSWER_REVIEWS.md). A company in Europe needs a permit besides.
+         */
+        get: operations['getPlatformAnswerReviews'];
+        /** Switch the answer reviews on or off for every company (with a reason; audited) */
+        put: operations['updatePlatformAnswerReviews'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/answer-reviews': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        /** A company's switches of the answer reviews and its permit */
+        get: operations['getPlatformTenantAnswerReviews'];
+        /** Give or end the permit a company in Europe needs (with a reason; audited in both logs) */
+        put: operations['permitPlatformTenantAnswerReviews'];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13145,6 +13370,290 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/assistant/routines': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My routines: what Ora does by itself for me
+         * @description The caller's own routines with their last run. A member has none until they add one, so nothing runs by itself.
+         */
+        get: operations['listAssistantRoutines'];
+        put?: never;
+        /**
+         * Add a routine
+         * @description `summary`: the figures of the time since the last one (owners, admins and managers), with a short comment. `suggestions`: looks for texts to add to the AI profiles; a person applies them. `task`: what `instructions` say, done with the caller's tools and their rights at that moment; a change it prepares waits for approval in the chat. A member has one summary, one search for suggestions and at most ten routines (409 `ROUTINE_EXISTS`, `ROUTINES_FULL`).
+         */
+        post: operations['createAssistantRoutine'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/routines/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The routines I may add, and about what they cost
+         * @description The kinds the caller's role allows, each with about how many AI credits a run uses: the average of this workspace's runs of the kind in the last 60 days, else what a usual run costs at the model's price. Null when it is not known: say so.
+         */
+        get: operations['getAssistantRoutineOptions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/routines/{routineId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a routine
+         * @description Its runs go with it; the chat it wrote into stays.
+         */
+        delete: operations['deleteAssistantRoutine'];
+        options?: never;
+        head?: never;
+        /**
+         * Change, pause or start a routine
+         * @description Fields left out stay. `active: false` pauses it, `true` starts it again, also after Messora stopped it. Moments that passed while it was paused are not made up for.
+         */
+        patch: operations['updateAssistantRoutine'];
+        trace?: never;
+    };
+    '/assistant/routines/{routineId}/runs': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The last runs of a routine
+         * @description Newest first, at most 30; kept for 90 days.
+         */
+        get: operations['listAssistantRoutineRuns'];
+        put?: never;
+        /**
+         * Run a routine now
+         * @description One more run, beside its times. 409 `ROUTINE_RUNNING` while one is going on.
+         */
+        post: operations['runAssistantRoutine'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/routine-runs/{routineRunId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One run of my routines
+         * @description With the figures of a summary.
+         */
+        get: operations['getAssistantRoutineRun'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/personal': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Ora remembers of me, and my greeting
+         * @description The caller's own. Nobody else reads it, not even the workspace's admins.
+         */
+        get: operations['getAssistantPersonal'];
+        /**
+         * Switch the memory or the greeting on or off
+         * @description Both are off until the member switches them on. Off keeps what is stored, unused, until it is deleted. Fields left out stay.
+         */
+        put: operations['setAssistantPersonal'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/memories': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Have Ora remember a preference
+         * @description A preference of the member themselves, at most 50. 409 `MEMORY_OFF`: the memory is off. 422 `MEMORY_SENSITIVE`: customers, passwords, numbers and addresses that name a person, health and other sensitive data are not kept.
+         */
+        post: operations['createAssistantMemory'];
+        /**
+         * Forget everything
+         * @description Deletes all the caller's memories.
+         */
+        delete: operations['deleteAssistantMemories'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/memories/{memoryId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget one thing
+         * @description Deleted at once.
+         */
+        delete: operations['deleteAssistantMemory'];
+        options?: never;
+        head?: never;
+        /**
+         * Correct a memory
+         * @description The same rules as for a new one.
+         */
+        patch: operations['updateAssistantMemory'];
+        trace?: never;
+    };
+    '/assistant/greeting': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What is open for me after a break
+         * @description The client asks when the member comes back after 30 minutes. Questions of colleagues, changes that wait for approval and files that are ready, each named once a day. Empty when nothing is open or the greeting is off: show nothing then. It costs no credits.
+         */
+        post: operations['greetAssistantMember'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Texts Ora suggests for the AI profiles
+         * @description Open ones first. `current_text` is what the profile says now, `new_text` the same with the suggestion; `sources` are the conversations it rests on.
+         */
+        get: operations['listAIProfileSuggestions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions/{suggestionId}/apply': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a suggestion to its AI profile
+         * @description Stores `new_text`, as the person saw or edited it, as the profile's instructions. 409 `AI_PROFILE_CHANGED`: the instructions are no longer `current_text`; read the suggestion again.
+         */
+        post: operations['applyAIProfileSuggestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions/{suggestionId}/dismiss': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a suggestion
+         * @description The same questions are not suggested again for this profile.
+         */
+        post: operations['dismissAIProfileSuggestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions/{suggestionId}/undo': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an applied suggestion back
+         * @description Puts the instructions from before back. 409 `AI_PROFILE_CHANGED`: they were changed since.
+         */
+        post: operations['undoAIProfileSuggestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/assistant/info': {
         parameters: {
             query?: never;
@@ -13180,6 +13689,374 @@ export interface paths {
          * @description A member keeps at most 200 threads; older ones are removed.
          */
         post: operations['createAssistantThread'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleagues': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My colleagues and their status
+         * @description The other active members, by name, with their role, departments and status now. `q` keeps those whose name has every word. With `conversation_id` each says whether they may see that customer (`sees_customer`).
+         */
+        get: operations['listColleagues'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions between me and my colleagues
+         * @description What waits for the caller's answer and what they asked: still waiting, or ended and not read yet. With `thread_id` everything they asked in that chat with Ora. Nobody but the two members reads a question.
+         */
+        get: operations['listColleagueQuestions'];
+        put?: never;
+        /**
+         * Ask a colleague
+         * @description Sends the member's own words to one colleague; the answer comes back to the chat (`thread_id`). A conversation is named only when the colleague may see its customer (409 `COLLEAGUE_CANNOT_SEE_CUSTOMER`); the card shows it again only as long as they may. 409 `COLLEAGUE_TAKES_NO_QUESTIONS`: they switched these questions off. The colleague is reminded once; without an answer the question ends (`expired`).
+         */
+        post: operations['askColleague'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether I take questions through Ora
+         * @description On until the member switches it off.
+         */
+        get: operations['getColleagueQuestionSettings'];
+        /**
+         * Take questions through Ora or not
+         * @description Off refuses new questions; those that wait stay.
+         */
+        put: operations['setColleagueQuestionSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/state': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the team's answers are reviewed
+         * @description The switches, what the caller may do, for how long reviews are kept and how much waits. `available` is false until the platform switched the reviews on, and in Europe also without its permit (`needs_permit`).
+         */
+        get: operations['getAnswerReviewState'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch the answer reviews on or off
+         * @description Needs `settings.update`. Off by default. Switching on tells the whole team; answers written before that are never reviewed. `managers` is the second switch: managers then see topics made of the reviews their members have read, of answers written after it. 409 `ANSWER_REVIEWS_UNAVAILABLE`: the platform has them off; 409 `ANSWER_REVIEWS_REGION`: the company's region needs a permit of the platform.
+         */
+        put: operations['setAnswerReviewSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My answer reviews
+         * @description Only the caller's own, newest first. What it says is about the text of one answer, each word with its reason; `facts` is `unknown` without a source.
+         */
+        get: operations['listMyAnswerReviews'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/export': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything kept in my answer reviews
+         * @description The caller's copy of their own data.
+         */
+        get: operations['exportMyAnswerReviews'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/seen': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I read these answer reviews
+         * @description Managers see nothing of a review before its member has read it.
+         */
+        post: operations['seeAnswerReviews'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/topics': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What answers have in common, by topic
+         * @description Needs `answer_reviews.decide`. The last 30 days, in conversations the caller may read; a topic needs three of them. It never says whose answers they are. Empty while `managers` is off.
+         */
+        get: operations['listAnswerReviewTopics'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/objections': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Objections that wait for a person
+         * @description Needs `answer_reviews.decide`. Oldest first, without the caller's own.
+         */
+        get: operations['listAnswerReviewObjections'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/{answerReviewId}/objection': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I disagree with this review
+         * @description Opens this one review to those who decide. 409 `ANSWER_REVIEW_OBJECTED`: it was objected to already.
+         */
+        post: operations['objectToAnswerReview'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/{answerReviewId}/decision': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide an objection
+         * @description Needs `answer_reviews.decide`. `accept: true` removes the review with everything it said; a refusal needs a `note`. 409 `ANSWER_REVIEW_OWN`: nobody decides about their own; 409 `ANSWER_REVIEW_DECIDED`: somebody was faster.
+         */
+        post: operations['decideAnswerReview'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/seen': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark how my questions ended as read
+         * @description For the ended questions of one chat of the caller.
+         */
+        post: operations['seeColleagueQuestions'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One question between me and a colleague
+         * @description 404 for everybody else.
+         */
+        get: operations['getColleagueQuestion'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/answer': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a colleague
+         * @description The colleague's own words go to the member who asked.
+         */
+        post: operations['answerColleagueQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/unknown': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that I do not know
+         * @description Optionally names somebody else to ask; nothing goes to them by itself.
+         */
+        post: operations['declineColleagueQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/withdraw': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take my question back
+         * @description Only while it waits.
+         */
+        post: operations['withdrawColleagueQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/forward': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the colleague who was named instead
+         * @description Sends the same question to the one the colleague named, as a new question. The customer goes along only when they may see them.
+         */
+        post: operations['forwardColleagueQuestion'];
         delete?: never;
         options?: never;
         head?: never;
@@ -18269,6 +19146,282 @@ export interface components {
             data: components['schemas']['AssistantThread'][];
             meta: components['schemas']['Meta'];
         };
+        /** @enum {string} */
+        AssistantRoutineKind: 'summary' | 'suggestions' | 'task';
+        /** @enum {string} */
+        AssistantWeekday: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+        AssistantRoutineInput: {
+            kind: components['schemas']['AssistantRoutineKind'];
+            /** @description Name of a task. */
+            title?: string;
+            /** @description Of a task: what to do, in the member's own words. */
+            instructions?: string;
+            days: components['schemas']['AssistantWeekday'][];
+            /**
+             * @description HH:MM in timezone
+             * @example 10:00
+             */
+            time: string;
+            /**
+             * @description IANA name; the member's own time zone when left out
+             * @example Europe/Istanbul
+             */
+            timezone?: string;
+        };
+        AssistantRoutinePatch: {
+            title?: string;
+            instructions?: string;
+            days?: components['schemas']['AssistantWeekday'][];
+            time?: string;
+            timezone?: string;
+            active?: boolean;
+        };
+        AssistantRoutine: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['AssistantRoutineKind'];
+            title: string;
+            instructions: string;
+            days: components['schemas']['AssistantWeekday'][];
+            time: string;
+            timezone: string;
+            /**
+             * @description stopped: by Messora, for stop_reason
+             * @enum {string}
+             */
+            status: 'active' | 'paused' | 'stopped';
+            /**
+             * @description no_access: the member's role no longer allows it; failing: three runs in a row failed
+             * @enum {string}
+             */
+            stop_reason?: 'no_access' | 'failing';
+            /**
+             * Format: date-time
+             * @description Null unless active
+             */
+            next_run_at: string | null;
+            /**
+             * Format: uuid
+             * @description The chat a task writes into
+             */
+            thread_id?: string;
+            last_run?: components['schemas']['AssistantRoutineRun'];
+            /** Format: date-time */
+            created_at: string;
+        };
+        AssistantRoutineOptions: {
+            /** @description The caller's time zone, for a new one */
+            timezone: string;
+            kinds: components['schemas']['AssistantRoutineEstimate'][];
+        };
+        AssistantRoutineRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            routine_id: string;
+            kind: components['schemas']['AssistantRoutineKind'];
+            title: string;
+            /**
+             * @description nothing: there was nothing to say; missed: Messora was not there in time, it is not made up for; skipped: it could not run then (`error_code`, such as AI_CREDITS_LOW: the last credits are kept for the customers)
+             * @enum {string}
+             */
+            status:
+                | 'queued'
+                | 'running'
+                | 'done'
+                | 'nothing'
+                | 'missed'
+                | 'skipped'
+                | 'failed';
+            error_code?: string;
+            /** Format: date-time */
+            due_at: string;
+            /** Format: date-time */
+            finished_at?: string;
+            /** Format: double */
+            credits: number;
+            /** Format: uuid */
+            thread_id?: string;
+            /** @description A change the task prepared waited in the chat when it ended */
+            waits_for_approval: boolean;
+            summary?: components['schemas']['AssistantNightSummary'];
+        };
+        /** @description The figures are counted by the server; only `comment` is the AI's, and it holds no figure. */
+        AssistantNightSummary: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @description Only those above 0 */
+            items: components['schemas']['AssistantSummaryItem'][];
+            /** @description Why the AI handed over */
+            reasons: components['schemas']['AIEscalationReason'][];
+            /** @description What it could not answer */
+            questions: components['schemas']['AssistantSummaryQuestion'][];
+            /** @description Empty without one */
+            comment: string;
+        };
+        AssistantSummaryItem: {
+            /** @description ai_replies, handovers, waiting (customers who waited then), unanswered (questions the AI could not answer), team_silent (its questions to the team nobody answered in time). Skip one you do not know. */
+            key: string;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int64
+             * @description Of ai_replies: in how many conversations
+             */
+            conversations?: number;
+            /**
+             * Format: date-time
+             * @description Of waiting: since when the longest waited
+             */
+            since?: string;
+            /** @description The panel's list */
+            link: string;
+        };
+        AssistantSummaryQuestion: {
+            question: string;
+            /**
+             * Format: int64
+             * @description In how many conversations
+             */
+            asked: number;
+        };
+        AssistantRoutineEstimate: {
+            kind: components['schemas']['AssistantRoutineKind'];
+            /**
+             * Format: double
+             * @description About; null when it is not known
+             */
+            credits_per_run: number | null;
+            /** @description From this workspace's own runs */
+            measured: boolean;
+        };
+        /** @description Only while state is pending, for a call that adds a routine. */
+        AssistantRoutineCredits: {
+            /**
+             * Format: double
+             * @description About; null when it is not known
+             */
+            per_run: number | null;
+            /** Format: double */
+            per_month: number | null;
+        };
+        AssistantPersonal: {
+            memory: boolean;
+            greeting: boolean;
+            memories: components['schemas']['AssistantMemory'][];
+        };
+        AssistantPersonalInput: {
+            memory?: boolean;
+            greeting?: boolean;
+        };
+        AssistantMemory: {
+            /** Format: uuid */
+            id: string;
+            text: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AssistantMemoryInput: {
+            text: string;
+        };
+        AssistantGreeting: {
+            items: components['schemas']['AssistantGreetingItem'][];
+        };
+        AssistantGreetingItem: {
+            /** @description question (of a colleague), approval or file. Skip one you do not know. */
+            kind: string;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: uuid
+             * @description The newest one's chat
+             */
+            thread_id?: string;
+            /** @description The panel's page */
+            link: string;
+        };
+        AIProfileSuggestion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            profile_id: string;
+            profile_name: string;
+            /** @description What customers asked and the AI could not answer */
+            question: string;
+            /**
+             * Format: int64
+             * @description In how many conversations
+             */
+            asked: number;
+            addition: string;
+            /** @enum {string} */
+            status: 'open' | 'applied' | 'dismissed' | 'undone';
+            /** @description The instructions now; once applied, those from before */
+            current_text: string;
+            new_text: string;
+            /** @description The conversations, as far as the caller may read them */
+            sources: components['schemas']['AIProfileSuggestionSource'][];
+            /** @description Applied, and the instructions were not changed since */
+            can_undo: boolean;
+            decided_by_name?: string;
+            /** Format: date-time */
+            decided_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AIProfileSuggestionSource: {
+            /** Format: uuid */
+            conversation_id: string;
+            question: string;
+            /** Format: date-time */
+            asked_at: string;
+        };
+        ApplyAIProfileSuggestionRequest: {
+            current_text: string;
+            new_text: string;
+        };
+        AssistantRoutineResponse: {
+            data: components['schemas']['AssistantRoutine'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineListResponse: {
+            data: components['schemas']['AssistantRoutine'][];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineOptionsResponse: {
+            data: components['schemas']['AssistantRoutineOptions'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineRunResponse: {
+            data: components['schemas']['AssistantRoutineRun'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineRunListResponse: {
+            data: components['schemas']['AssistantRoutineRun'][];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantPersonalResponse: {
+            data: components['schemas']['AssistantPersonal'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantMemoryResponse: {
+            data: components['schemas']['AssistantMemory'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantGreetingResponse: {
+            data: components['schemas']['AssistantGreeting'];
+            meta: components['schemas']['Meta'];
+        };
+        AIProfileSuggestionResponse: {
+            data: components['schemas']['AIProfileSuggestion'];
+            meta: components['schemas']['Meta'];
+        };
+        AIProfileSuggestionListResponse: {
+            data: components['schemas']['AIProfileSuggestion'][];
+            meta: components['schemas']['Meta'];
+        };
         /** @description A piece of a message: text (markdown, rendered sanitised), a tool call with its state, a chart, a table or a question, or a file the member gave or the assistant prepared. What a tool was given and what it answered are not sent, but for the arguments of a call that waits for approval. Skip a type you do not know, or show its text. */
         AssistantPart: {
             /** @enum {string} */
@@ -18289,6 +19442,7 @@ export interface components {
             records?: components['schemas']['AssistantRecord'][];
             people?: components['schemas']['AssistantPeople'];
             cost?: components['schemas']['AssistantCost'];
+            credits?: components['schemas']['AssistantRoutineCredits'];
             /** @enum {string} */
             state?:
                 | 'running'
@@ -18501,6 +19655,299 @@ export interface components {
                 steps: number;
                 tool_calls: number;
             };
+        };
+        Colleague: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
+            role_name: string;
+            departments: string[];
+            status: components['schemas']['MemberStatusValue'];
+            /**
+             * Format: date-time
+             * @description When a break or busy ends
+             */
+            back_at: string | null;
+            /** @description False when they switched questions through Ora off */
+            takes_questions: boolean;
+            /** @description Whether they may see the customer of `conversation_id` */
+            sees_customer?: boolean;
+        };
+        ColleagueListResponse: {
+            data: components['schemas']['Colleague'][];
+            meta: components['schemas']['Meta'];
+        };
+        ColleagueQuestion: {
+            /** Format: uuid */
+            id: string;
+            /** @description The caller asked it */
+            mine: boolean;
+            asker: components['schemas']['ColleagueRef'];
+            colleague: components['schemas']['ColleagueRef'];
+            /**
+             * Format: uuid
+             * @description The asker's chat; null for the colleague
+             */
+            thread_id: string | null;
+            question: string;
+            /** @enum {string} */
+            status:
+                'waiting' | 'answered' | 'unknown' | 'withdrawn' | 'expired';
+            answer: string;
+            /** @description Whom the colleague named instead */
+            suggested: components['schemas']['ColleagueRef'] | null;
+            /** @description The customer it is about, while the caller may see them */
+            customer: components['schemas']['ColleagueQuestionCustomer'] | null;
+            /** @description There is a customer the caller may not see */
+            customer_hidden: boolean;
+            reminded: boolean;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** @description The asker read how it ended */
+            seen: boolean;
+        };
+        ColleagueRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description For the asker: whether this colleague may see the customer */
+            sees_customer?: boolean;
+        };
+        ColleagueQuestionCustomer: {
+            /** Format: uuid */
+            conversation_id: string;
+            name: string;
+        };
+        ColleagueQuestionResponse: {
+            data: components['schemas']['ColleagueQuestion'];
+            meta: components['schemas']['Meta'];
+        };
+        ColleagueQuestionListResponse: {
+            data: components['schemas']['ColleagueQuestion'][];
+            meta: components['schemas']['Meta'];
+        };
+        AskColleagueRequest: {
+            /** Format: uuid */
+            colleague_id: string;
+            /** @description The member's own words, unchanged */
+            question: string;
+            /**
+             * Format: uuid
+             * @description The conversation of the customer it is about
+             */
+            conversation_id?: string;
+            /**
+             * Format: uuid
+             * @description The caller's chat with Ora the answer comes to; Ora sends its own
+             */
+            thread_id?: string;
+        };
+        AnswerColleagueQuestionRequest: {
+            text: string;
+        };
+        DeclineColleagueQuestionRequest: {
+            /** Format: uuid */
+            suggested_id?: string;
+        };
+        SeeColleagueQuestionsRequest: {
+            /** Format: uuid */
+            thread_id: string;
+        };
+        ColleagueQuestionSettings: {
+            takes_questions: boolean;
+        };
+        ColleagueQuestionSettingsResponse: {
+            data: components['schemas']['ColleagueQuestionSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerReviewState: {
+            /** @description The company may switch the reviews on */
+            available: boolean;
+            /** @description The company's region needs a permit of the platform it does not have */
+            needs_permit: boolean;
+            /** @description Answers are reviewed now */
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description Answers from before are never reviewed
+             */
+            enabled_at?: string;
+            /** @description Managers see topics */
+            managers: boolean;
+            /**
+             * Format: date-time
+             * @description Managers see nothing of answers from before
+             */
+            managers_at?: string;
+            can_change: boolean;
+            can_decide: boolean;
+            retention_days: number;
+            /** @description The caller's own reviews; they stay readable while the reviews are off */
+            reviews: number;
+            /** @description The caller's own reviews they have not read */
+            unseen: number;
+            /** @description Objections the caller can decide */
+            objections: number;
+        };
+        AnswerReviewStateResponse: {
+            data: components['schemas']['AnswerReviewState'];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerReviewSettings: {
+            enabled: boolean;
+            /** @description Managers see topics; needs `enabled` */
+            managers: boolean;
+        };
+        /** @enum {string} */
+        AnswerReviewTopicName:
+            | 'price'
+            | 'product'
+            | 'stock'
+            | 'delivery'
+            | 'order'
+            | 'return'
+            | 'payment'
+            | 'appointment'
+            | 'hours'
+            | 'support'
+            | 'other';
+        AnswerReview: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description `objected` waits for a person; `kept`: the objection was refused. An accepted one removes the review.
+             * @enum {string}
+             */
+            status: 'open' | 'objected' | 'kept';
+            /** @description The answer (its last message) */
+            answer: string;
+            /** Format: date-time */
+            answered_at: string;
+            conversation?: components['schemas']['AnswerReviewConversation'];
+            /** @description The caller may not read the conversation */
+            customer_hidden: boolean;
+            topic: components['schemas']['AnswerReviewTopicName'];
+            /**
+             * @description Did it cover what the customer asked
+             * @enum {string}
+             */
+            helped: 'yes' | 'partly' | 'no' | 'unknown';
+            helped_reason: string;
+            /** @enum {string} */
+            tone: 'fits' | 'adjust' | 'unknown';
+            tone_reason: string;
+            /**
+             * @description Against the approved knowledge base; `unknown` without a source
+             * @enum {string}
+             */
+            facts: 'agrees' | 'contradicts' | 'unknown';
+            facts_reason: string;
+            /** @description Titles of the contents it was compared with */
+            facts_sources: string[];
+            suggestion: string;
+            /** Format: date-time */
+            seen_at?: string;
+            /** @description The member's reason to disagree */
+            objection: string;
+            /** Format: date-time */
+            objected_at?: string;
+            /** Format: date-time */
+            decided_at?: string;
+            decision_note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AnswerReviewConversation: {
+            /** Format: uuid */
+            id: string;
+            customer: string;
+        };
+        AnswerReviewResponse: {
+            data: components['schemas']['AnswerReview'];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerReviewListResponse: {
+            data: components['schemas']['AnswerReview'][];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerReviewTopic: {
+            topic: components['schemas']['AnswerReviewTopicName'];
+            /** @enum {string} */
+            issue: 'incomplete' | 'contradicts' | 'wording';
+            /** @description How many conversations it was found in */
+            conversations: number;
+            /** @description Up to three conversations to look at */
+            examples: components['schemas']['AnswerReviewExample'][];
+        };
+        AnswerReviewExample: {
+            conversation: components['schemas']['AnswerReviewConversation'];
+            reason: string;
+            /** Format: date-time */
+            answered_at: string;
+        };
+        AnswerReviewTopicListResponse: {
+            data: components['schemas']['AnswerReviewTopic'][];
+            meta: components['schemas']['Meta'];
+        };
+        SeeAnswerReviewsRequest: {
+            ids: string[];
+        };
+        ObjectToAnswerReviewRequest: {
+            reason: string;
+        };
+        DecideAnswerReviewRequest: {
+            accept: boolean;
+            /** @description Why; needed to refuse */
+            note?: string;
+        };
+        PlatformAnswerReviews: {
+            enabled: boolean;
+            /** Format: date-time */
+            enabled_at?: string;
+            permits: components['schemas']['PlatformAnswerReviewPermit'][];
+        };
+        PlatformAnswerReviewPermit: {
+            /** Format: uuid */
+            tenant_id: string;
+            tenant_name: string;
+            tenant_slug: string;
+            country: string;
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformAnswerReviewsResponse: {
+            data: components['schemas']['PlatformAnswerReviews'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePlatformAnswerReviewsRequest: {
+            enabled: boolean;
+            reason: string;
+        };
+        PlatformTenantAnswerReviews: {
+            country: string;
+            /** @description The company's region is in Europe */
+            permit_needed: boolean;
+            permitted: boolean;
+            /** Format: date-time */
+            permitted_at?: string;
+            /** @description The company's own switch */
+            enabled: boolean;
+            /** @description The company's second switch */
+            managers: boolean;
+        };
+        PlatformTenantAnswerReviewsResponse: {
+            data: components['schemas']['PlatformTenantAnswerReviews'];
+            meta: components['schemas']['Meta'];
+        };
+        PermitAnswerReviewsRequest: {
+            permitted: boolean;
+            reason: string;
         };
         AssistantThreadDetail: {
             thread: components['schemas']['AssistantThread'];
@@ -23068,6 +24515,14 @@ export interface components {
             assign_to: string | null;
             /** @description The AI may ask one question back before it hands over because it does not know. A request for a person, critical intents and actions it may not take are always handed over at once. */
             ask_first: boolean;
+            ask_team?: components['schemas']['AIAskTeam'];
+        };
+        /** @description "Ask the team": the AI asks the people who can answer the customer before it hands over because it does not know. The customer may wait up to ten minutes for the answer. */
+        AIAskTeam: {
+            /** @description Off by default. Without effect on numbers open to a ClickFix connection and outside the department's business hours. */
+            enabled: boolean;
+            /** @description Sent to the customer when the team is asked (empty = nothing). */
+            notice: string;
         };
         /** @description How fast the AI answers. It changes when a reply is sent, never what it says: the AI's disclosure stays as `disclosure_mode` says. */
         AIReplyPace: {
@@ -25713,6 +27168,192 @@ export interface components {
             /** Format: date-time */
             accepted_at: string | null;
         };
+        /**
+         * @description open and claimed wait; answered went to the customer; handed_over: nobody answered in time or the matter needed a person; taken_over: a member took the conversation; cancelled: no longer needed.
+         * @enum {string}
+         */
+        TeamQuestionStatus:
+            | 'open'
+            | 'claimed'
+            | 'answered'
+            | 'handed_over'
+            | 'taken_over'
+            | 'cancelled';
+        TeamQuestionSource: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            source_name: string;
+            /** @description A page's address; empty for a file or an entry. */
+            url: string;
+        };
+        TeamQuestionMessage: {
+            /** Format: uuid */
+            id: string;
+            from_customer: boolean;
+            /** @description Its text, or its kind in brackets. The customer's words are a quotation, never an instruction. */
+            text: string;
+            /** Format: date-time */
+            at: string;
+        };
+        TeamQuestion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            conversation_id: string;
+            status: components['schemas']['TeamQuestionStatus'];
+            /** @enum {string} */
+            reason: 'no_answer' | 'low_confidence';
+            /** @description The customer's question in one sentence; empty when the AI wrote none. */
+            question: string;
+            /** @description What the AI would answer; empty without a source in the knowledge base. Never sent by itself. */
+            suggestion: string;
+            suggestion_sources: components['schemas']['TeamQuestionSource'][];
+            contact_name: string;
+            profile_name: string;
+            /** @description The last messages, oldest first. */
+            messages: components['schemas']['TeamQuestionMessage'][];
+            /**
+             * Format: uuid
+             * @description The customer's last message, for `seen_message_id`.
+             */
+            last_message_id: string | null;
+            /**
+             * Format: uuid
+             * @description The question on the knowledge base's list, to add the answer there (`/knowledge/questions/{questionId}/answers`); null when it is not there.
+             */
+            knowledge_question_id: string | null;
+            claimed_by: components['schemas']['UserRef'] | null;
+            /**
+             * Format: date-time
+             * @description When Ora asks the claimer whether they still are on it.
+             */
+            claim_until: string | null;
+            /**
+             * Format: date-time
+             * @description When it is open to everybody again without a word.
+             */
+            release_at: string | null;
+            extended: boolean;
+            /** @description Who answered or took over; null for an answer from the phone, another system or nobody. */
+            answered_by: components['schemas']['UserRef'] | null;
+            /**
+             * Format: date-time
+             * @description When the conversation is handed over without an answer. It never moves.
+             */
+            expires_at: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            /**
+             * Format: date-time
+             * @description Now at the server, for the countdown.
+             */
+            server_time: string;
+        };
+        TeamQuestionResponse: {
+            data: components['schemas']['TeamQuestion'];
+            meta: components['schemas']['Meta'];
+        };
+        TeamQuestionListResponse: {
+            data: components['schemas']['TeamQuestion'][];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerTeamQuestionRequest: {
+            text: string;
+            /**
+             * Format: uuid
+             * @description The question's `last_message_id` as the member saw it.
+             */
+            seen_message_id: string;
+        };
+        TakeOverTeamQuestionRequest: {
+            /** @default false */
+            research: boolean;
+        };
+        SameQuestion: {
+            /** Format: uuid */
+            conversation_id: string;
+            contact_name: string;
+            /** @description What the customer wrote themselves. */
+            words: string;
+            /** Format: uuid */
+            last_message_id: string;
+            /** Format: date-time */
+            asked_at: string;
+        };
+        SameQuestionListResponse: {
+            data: components['schemas']['SameQuestion'][];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerSameQuestionsRequest: {
+            text: string;
+            conversations: {
+                /** Format: uuid */
+                conversation_id: string;
+                /** Format: uuid */
+                seen_message_id: string;
+            }[];
+        };
+        SameAnswerResult: {
+            /** Format: uuid */
+            conversation_id: string;
+            sent: boolean;
+            /** @enum {string} */
+            reason: '' | 'gone' | 'wrote_again' | 'refused';
+        };
+        SameAnswerResultResponse: {
+            data: components['schemas']['SameAnswerResult'][];
+            meta: components['schemas']['Meta'];
+        };
+        TeamQuestionTotals: {
+            /**
+             * Format: int64
+             * @description Always 0 in `mine`.
+             */
+            asked: number;
+            /** Format: int64 */
+            answered: number;
+            /**
+             * Format: int64
+             * @description Handed over without an answer.
+             */
+            expired: number;
+            /** Format: int64 */
+            taken_over: number;
+            /**
+             * Format: int64
+             * @description Answers added to the knowledge base, or proposed for it.
+             */
+            saved: number;
+            /**
+             * Format: double
+             * @description The mean time to an answer.
+             */
+            answer_seconds: number;
+        };
+        TeamQuestionSummary: {
+            days: number;
+            team: components['schemas']['TeamQuestionTotals'] | null;
+            topics: {
+                /** @description The intent the AI named, in snake_case. */
+                topic: string;
+                /** Format: int64 */
+                asked: number;
+            }[];
+            /** @description Hours of the day in the workspace's time zone, only those with questions. */
+            hours: {
+                hour: number;
+                /** Format: int64 */
+                asked: number;
+            }[];
+            mine: components['schemas']['TeamQuestionTotals'];
+        };
+        TeamQuestionSummaryResponse: {
+            data: components['schemas']['TeamQuestionSummary'];
+            meta: components['schemas']['Meta'];
+        };
         ConversationHandoffListResponse: {
             data: components['schemas']['ConversationHandoff'][];
             meta: components['schemas']['Meta'];
@@ -26338,7 +27979,8 @@ export interface components {
             | 'automation_refused'
             | 'ai_lookup'
             | 'no_reply_needed'
-            | 'reply_needed';
+            | 'reply_needed'
+            | 'team_question';
         /**
          * @example {
          *       "id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
@@ -38388,6 +40030,13 @@ export interface components {
         MessageId: string;
         /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
         NoReplyBatchId: string;
+        AnswerReviewId: string;
+        AssistantRoutineId: string;
+        AssistantRoutineRunId: string;
+        AssistantMemoryId: string;
+        AIProfileSuggestionId: string;
+        ColleagueQuestionId: string;
+        TeamQuestionId: string;
         ConversationId: string;
         MediaId: string;
         ContactId: string;
@@ -39935,7 +41584,9 @@ export interface operations {
                     | 'test'
                     | 'assistant'
                     | 'route'
-                    | 'auto_reply';
+                    | 'auto_reply'
+                    | 'answer_review'
+                    | 'routine';
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };
@@ -48919,6 +50570,306 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listTeamQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTeamQuestionSummary: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionSummaryResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    claimTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    extendTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    releaseTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    answerTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AnswerTeamQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    takeOverTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TakeOverTeamQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TeamQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listSameQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SameQuestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    answerSameQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components['parameters']['TeamQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AnswerSameQuestionsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['SameAnswerResultResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     handOverConversations: {
         parameters: {
             query?: never;
@@ -52990,6 +54941,102 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['TechProviderOnboardingResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAnswerReviewsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformAnswerReviewsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAnswerReviewsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformTenantAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantAnswerReviewsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    permitPlatformTenantAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PermitAnswerReviewsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantAnswerReviewsResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -60962,6 +63009,559 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listAssistantRoutines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantRoutineInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantRoutineOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineOptionsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantRoutinePatch'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAssistantRoutineRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineRunListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    runAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineRunResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantRoutineRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineRunId: components['parameters']['AssistantRoutineRunId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineRunResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantPersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantPersonalResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setAssistantPersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantPersonalInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantPersonalResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createAssistantMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantMemoryInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantMemoryResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantMemories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: components['parameters']['AssistantMemoryId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateAssistantMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: components['parameters']['AssistantMemoryId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantMemoryInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantMemoryResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    greetAssistantMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantGreetingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAIProfileSuggestions: {
+        parameters: {
+            query?: {
+                profile_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    applyAIProfileSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestionId: components['parameters']['AIProfileSuggestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApplyAIProfileSuggestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    dismissAIProfileSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestionId: components['parameters']['AIProfileSuggestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    undoAIProfileSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestionId: components['parameters']['AIProfileSuggestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
     getAssistantInfo: {
         parameters: {
             query?: never;
@@ -61031,6 +63631,580 @@ export interface operations {
                 };
             };
             422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    listColleagues: {
+        parameters: {
+            query?: {
+                q?: string;
+                conversation_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listColleagueQuestions: {
+        parameters: {
+            query?: {
+                thread_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    askColleague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AskColleagueRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getColleagueQuestionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setColleagueQuestionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ColleagueQuestionSettings'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAnswerReviewState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewStateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setAnswerReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AnswerReviewSettings'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewStateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listMyAnswerReviews: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    exportMyAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    seeAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SeeAnswerReviewsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAnswerReviewTopics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewTopicListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAnswerReviewObjections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    objectToAnswerReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                answerReviewId: components['parameters']['AnswerReviewId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ObjectToAnswerReviewRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    decideAnswerReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                answerReviewId: components['parameters']['AnswerReviewId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DecideAnswerReviewRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    seeColleagueQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SeeColleagueQuestionsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    answerColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AnswerColleagueQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    declineColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DeclineColleagueQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    withdrawColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    forwardColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

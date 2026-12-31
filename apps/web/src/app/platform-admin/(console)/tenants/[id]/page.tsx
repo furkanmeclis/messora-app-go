@@ -195,7 +195,14 @@ export default async function TenantPage({
                 />
             );
         },
-        settings: async () => <TenantSettings tenant={tenant} />,
+        settings: async () => (
+            <TenantSettings
+                tenant={tenant}
+                reviews={await maybe<Schemas['PlatformTenantAnswerReviews']>(
+                    `/platform/tenants/${id}/answer-reviews`,
+                )}
+            />
+        ),
         audit: async () => {
             const { page, limit } = pageParams(sp, []);
             const list = await papi<Schemas['PlatformAuditLog'][]>(

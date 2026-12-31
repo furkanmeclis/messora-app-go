@@ -187,6 +187,7 @@ Kayıt, imza, yeniden deneme ve günlük `docs/WEBHOOKS.md`'deki gibidir **[VAR]
 6. Sahiplik ne olursa olsun Messora'da kalır: "DUR" gibi ret kelimeleri ve izin kaydı, kampanyalar, şablon düğmelerine atanmış otomasyonlar.
 7. ClickFix, `opted_out: true` olan kişiye otomatik mesaj göndermez. Değer `contact.opted_out` / `contact.opted_in` olaylarıyla güncellenir.
 8. Sahiplik `off` veya `clickfix` iken de iki taraftaki temsilciler yazabilir.
+9. ClickFix bağlantısına açık numaralarda yapay zekâ bilmediğini ekibe sormaz ("Ekibe sor", docs/AI.md); konuşma her zamanki gibi devredilir.
 
 ## 7. Kampanyalar
 

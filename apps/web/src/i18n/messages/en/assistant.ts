@@ -87,6 +87,7 @@ const assistant = {
         },
     },
     tool: {
+        routineCredits: '{run} each time, {month} a month',
         running: 'Running',
         done: 'Done',
         error: 'Failed',
@@ -146,6 +147,15 @@ const assistant = {
         privacyFull: 'Read the full declaration',
     },
     tools: {
+        list_routines: 'Look at Ora’s own work',
+        create_routine: 'Have Ora do something regularly',
+        update_routine: 'Change something Ora does by itself',
+        remember_preference: 'Remember a preference',
+        find_colleagues: 'Finding a colleague',
+        ask_colleague: 'Ask a colleague',
+        list_colleague_questions:
+            'Looking at questions between colleagues and you',
+        withdraw_colleague_question: 'Take a question to a colleague back',
         search_contacts: 'Search contacts',
         get_contact: 'Look at a contact',
         create_contact: 'Add a contact',
@@ -439,6 +449,11 @@ const assistant = {
         list_question_answers: 'Look at the answers given',
     },
     args: {
+        colleague: 'Colleague',
+        time: 'Time',
+        routine: 'Ora’s own work',
+        routineCredits: 'About how many credits',
+        colleagueQuestion: 'Question',
         q: 'Search for',
         name: 'Name',
         title: 'Title',
@@ -640,6 +655,9 @@ const assistant = {
         warnings: 'Accepted warnings',
     },
     values: {
+        summary: 'Summary of the night',
+        suggestions: 'Suggestions for the AI profiles',
+        task: 'Job of your own',
         marketing: 'Marketing',
         utility: 'Utility',
         authentication: 'Authentication',

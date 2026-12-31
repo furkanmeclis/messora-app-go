@@ -61,6 +61,10 @@ import approvals from './approvals';
 import sla from './sla';
 import stores from './stores';
 import tickets from './tickets';
+import answerReviews from './answer-reviews';
+import colleagueQuestions from './colleague-questions';
+import routines from './routines';
+import teamQuestions from './team-questions';
 import referrals from './referrals';
 import partners from './partners';
 import provider from './provider';
@@ -131,6 +135,10 @@ export const de: Messages = {
     sla,
     stores,
     tickets,
+    answerReviews,
+    colleagueQuestions,
+    routines,
+    teamQuestions,
     referrals,
     partners,
     provider,

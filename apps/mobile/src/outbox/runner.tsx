@@ -127,6 +127,7 @@ export function queueMessage(
     conversationId: string,
     payload: OutboxPayload,
     phoneNumberId?: string,
+    seen?: string,
 ): OutboxItem['id'] {
     const id = `mob_${Crypto.randomUUID()}`;
     const p =
@@ -140,6 +141,7 @@ export function queueMessage(
             conversationId,
             phoneNumberId,
             payload: p,
+            seen,
             createdAt: new Date().toISOString(),
         }),
     );

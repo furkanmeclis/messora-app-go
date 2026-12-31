@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
+import { useMemberId } from '@/components/member';
 import { notify } from '@/components/notify';
+import { RESYNCED, useRealtimeEvents } from '@/components/realtime';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useLocale, useT } from '@/i18n/client';
 import { statusTone } from '@/lib/inbox-departments';
@@ -14,10 +16,12 @@ export type MyStatus = Schemas['MemberStatus'];
 
 const BREAKS = [15, 30, 60];
 
-/** The member's own status in Departments mode; null without it. */
+/** The member's own status; null in a support session. */
 export function useMyStatus(enabled: boolean) {
     const [status, setStatus] = useState<MyStatus | null>(null);
     const [busy, start] = useTransition();
+    const [turn, setTurn] = useState(0);
+    const me = useMemberId();
     useEffect(() => {
         if (!enabled) return;
         let live = true;
@@ -27,7 +31,16 @@ export function useMyStatus(enabled: boolean) {
         return () => {
             live = false;
         };
-    }, [enabled]);
+    }, [enabled, turn]);
+    // Changed in another tab, on the phone, or by coming back.
+    useRealtimeEvents((_, e) => {
+        if (
+            enabled &&
+            (e.type === RESYNCED ||
+                (e.type === 'presence.updated' && e.user_id === me))
+        )
+            setTurn((n) => n + 1);
+    });
     const set = (value: Value, minutes?: number) =>
         start(async () => {
             const r = await setMyStatusAction({
@@ -87,10 +100,13 @@ export function StatusPicker({
     status,
     busy,
     set,
+    assigns,
 }: {
     status: MyStatus;
     busy: boolean;
     set: (value: Value, minutes?: number) => void;
+    /** Automatic assignment looks at it (Departments mode). */
+    assigns: boolean;
 }) {
     const t = useT();
     const [asking, setAsking] = useState(false);
@@ -136,7 +152,11 @@ export function StatusPicker({
                 })}
             </div>
             <p className="px-1 text-xs text-muted-foreground">
-                {t('departments.status.hint')}
+                {t(
+                    assigns
+                        ? 'departments.status.hint'
+                        : 'departments.status.teamHint',
+                )}
             </p>
             {onBreak && (
                 <div className="flex items-center gap-1.5">

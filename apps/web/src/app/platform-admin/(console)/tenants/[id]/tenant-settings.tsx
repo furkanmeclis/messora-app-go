@@ -44,6 +44,7 @@ import {
 import { PurgeDialog } from '../../purge-dialog';
 import { SettingsSection } from '../../settings-section';
 import { DomainDns } from './domain-dns';
+import { TenantAnswerReviews } from './tenant-answer-reviews';
 import { TenantIys } from './tenant-iys';
 
 type Tenant = Schemas['PlatformTenantDetail'];
@@ -58,7 +59,13 @@ const SUBSCRIPTIONS = [
 ] as const;
 
 /** Name, trial and subscription, addresses, İYS, deletion. */
-export function TenantSettings({ tenant }: { tenant: Tenant }) {
+export function TenantSettings({
+    tenant,
+    reviews,
+}: {
+    tenant: Tenant;
+    reviews: Schemas['PlatformTenantAnswerReviews'] | null;
+}) {
     const t = useT();
     return (
         <div className="grid gap-8">
@@ -69,6 +76,9 @@ export function TenantSettings({ tenant }: { tenant: Tenant }) {
             />
             <Addresses tenant={tenant} />
             {tenant.iys && <TenantIys tenantId={tenant.id} iys={tenant.iys} />}
+            {reviews && (
+                <TenantAnswerReviews tenantId={tenant.id} state={reviews} />
+            )}
             <SettingsSection
                 danger
                 icon={<TriangleAlert />}

@@ -999,6 +999,7 @@ function HandoffOptionsSection({
     onChange: (v: Schemas['AIHandoffOptions']) => void;
 }) {
     const t = useT();
+    const team = value.ask_team ?? { enabled: false, notice: '' };
     const gone =
         value.assign_to && !people.some((p) => p.id === value.assign_to);
     return (
@@ -1022,6 +1023,50 @@ function HandoffOptionsSection({
                     data-testid="ai-handoff-ask-first"
                 />
             </label>
+            <label className="flex items-start justify-between gap-4">
+                <span>
+                    <span className="block text-sm font-medium">
+                        {t('ai.profiles.handoffOptions.askTeam')}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                        {t('ai.profiles.handoffOptions.askTeamHint')}
+                    </span>
+                </span>
+                <Switch
+                    checked={team.enabled}
+                    disabled={readOnly}
+                    onCheckedChange={(enabled) =>
+                        onChange({ ...value, ask_team: { ...team, enabled } })
+                    }
+                    aria-label={t('ai.profiles.handoffOptions.askTeam')}
+                    data-testid="ai-handoff-ask-team"
+                />
+            </label>
+            {team.enabled && (
+                <Row
+                    label={t('ai.profiles.handoffOptions.askTeamNotice')}
+                    hint={t('ai.profiles.handoffOptions.askTeamNoticeHint')}
+                    htmlFor="ai-handoff-ask-team-notice"
+                >
+                    <Textarea
+                        id="ai-handoff-ask-team-notice"
+                        rows={2}
+                        maxLength={500}
+                        value={team.notice}
+                        disabled={readOnly}
+                        placeholder={t(
+                            'ai.profiles.handoffOptions.askTeamNoticePlaceholder',
+                        )}
+                        onChange={(e) =>
+                            onChange({
+                                ...value,
+                                ask_team: { ...team, notice: e.target.value },
+                            })
+                        }
+                    />
+                    {error('handoff_options.ask_team.notice')}
+                </Row>
+            )}
             <Row
                 label={t('ai.profiles.handoffOptions.message')}
                 hint={t('ai.profiles.handoffOptions.messageHint')}

@@ -211,5 +211,43 @@ const errors: Messages['errors'] = {
     COMPARE_TOO_LARGE:
         'Più di 500 campagne hanno queste etichette. Scelga un periodo più breve.',
     COMPARE_EMPTY: 'Nessuna delle campagne scelte è ancora iniziata.',
+    TEAM_QUESTION_CLOSED: 'Questa domanda è già risolta.',
+    TEAM_QUESTION_CLAIMED: 'Un collega si occupa di questa domanda.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Prendi prima la domanda.',
+    TEAM_QUESTION_EXTENDED: 'Il tempo è già stato prolungato una volta.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Rispondi prima alla domanda.',
+    CUSTOMER_WROTE_AGAIN:
+        'Il cliente ha scritto di nuovo nel frattempo. Non è stato inviato nulla.',
+    CONVERSATION_CLOSED: 'La conversazione è chiusa.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'La valutazione delle risposte non è ancora disponibile.',
+    ANSWER_REVIEWS_REGION:
+        'Nella Sua regione Messora deve prima autorizzarla per la Sua azienda.',
+    ANSWER_REVIEW_OBJECTED: 'Ha già contestato questa valutazione.',
+    ANSWER_REVIEW_DECIDED: 'Su questa obiezione è già stato deciso.',
+    ANSWER_REVIEW_OWN: 'Sulla Sua valutazione decide un’altra persona.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Questo collega non accetta domande tramite Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Questo collega non può vedere il cliente. Può ricevere solo la Sua domanda.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Troppe Sue domande sono in attesa. Ne ritiri prima una.',
+    COLLEAGUE_QUESTION_CLOSED: 'Questa domanda non attende più risposta.',
+    COLLEAGUE_NOBODY_NAMED: 'Il collega non ha proposto nessun altro.',
+    NOT_THE_MEMBERS_WORDS:
+        'Una domanda a un collega parte solo con le Sue parole.',
+    ROUTINE_NOT_ALLOWED: 'Il Suo ruolo non lo consente.',
+    ROUTINE_EXISTS: 'Esiste già. La modifichi invece di aggiungerne un’altra.',
+    ROUTINES_FULL: 'Può avere al massimo dieci attività. Ne elimini prima una.',
+    ROUTINE_RUNNING: 'È già in esecuzione.',
+    MEMORY_OFF:
+        'La memoria è disattivata. Può attivarla nelle impostazioni dell’assistente Ora.',
+    MEMORY_FULL:
+        'Si conservano al massimo cinquanta preferenze. Ne elimini prima una.',
+    MEMORY_SENSITIVE:
+        'Questo non viene conservato: dati dei clienti, password, numeri personali e dati sensibili come la salute non entrano in memoria.',
+    SUGGESTION_DECIDED: 'Su questo suggerimento si è già deciso.',
+    AI_PROFILE_CHANGED:
+        'Nel frattempo il testo del profilo IA è cambiato. Riguardi il suggerimento.',
 };
 export default errors;

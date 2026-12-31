@@ -18,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/answerreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
@@ -25,6 +26,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/colleagues"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
@@ -155,6 +157,10 @@ func RunWorker(ctx context.Context) error {
 	})
 	registerKnowledge(mux, svc.knowledge)
 	registerAssistantFiles(mux, svc.assistantFiles)
+	if err := mountForWorker(svc, pool, rdb, insp, cf, log); err != nil {
+		return reportFatal(log, err)
+	}
+	registerRoutines(mux, svc.routines)
 	mux.HandleFunc(clickfix.TypeTick, func(ctx context.Context, _ *asynq.Task) error { return svc.clickfix.Tick(ctx) })
 	mux.HandleFunc(offers.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := svc.offers.Tick(ctx)
@@ -220,8 +226,27 @@ func RunWorker(ctx context.Context) error {
 	})
 	mux.HandleFunc(conversations.TypeWaitingTick, func(ctx context.Context, _ *asynq.Task) error {
 		_, err := svc.inbox.AnnounceWaiting(ctx)
-		return err
+		return errors.Join(err, svc.inbox.SweepTeamQuestions(ctx))
 	})
+	mux.HandleFunc(conversations.TypeTeamQuestionRetention, func(ctx context.Context, _ *asynq.Task) error {
+		return svc.inbox.ForgetTeamQuestions(ctx)
+	})
+	mux.HandleFunc(conversations.TypeTeamQuestion, func(ctx context.Context, t *asynq.Task) error {
+		var p conversations.TeamQuestionPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.inbox.HandleTeamQuestion(ctx, p.QuestionID)
+	})
+	mux.HandleFunc(colleagues.TypeLook, func(ctx context.Context, t *asynq.Task) error {
+		var p colleagues.LookPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.colleagues.Look(ctx, p.QuestionID)
+	})
+	mux.HandleFunc(answerreview.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.reviews.Sweep(ctx) })
+	mux.HandleFunc(colleagues.TypeSweep, func(ctx context.Context, _ *asynq.Task) error { return svc.colleagues.Sweep(ctx) })
 	mux.HandleFunc(conversations.TypeTellTeam, func(ctx context.Context, t *asynq.Task) error {
 		var n conversations.TeamNotice
 		if err := json.Unmarshal(t.Payload(), &n); err != nil {

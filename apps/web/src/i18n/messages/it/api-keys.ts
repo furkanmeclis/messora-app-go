@@ -47,6 +47,8 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'answer_reviews.decide':
+            'Vedere gli argomenti delle valutazioni delle risposte e decidere le obiezioni; solo nel pannello',
         'knowledge.read': 'Vedere la base di conoscenza IA',
         'knowledge.answer':
             'Vedere le domande senza risposta e rispondere; senza il permesso di gestire la base di conoscenza la risposta attende l’approvazione',

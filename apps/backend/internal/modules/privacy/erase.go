@@ -73,6 +73,15 @@ var personalTables = []string{
 	"auto_reply_corrections",
 	// Replies of the AI that wait to be sent.
 	"ai_held_replies",
+	// What the AI asked the team about a customer, with its proposals.
+	"team_questions",
+	// What Ora does by itself for a member, remembers of them and was open for
+	// them, and its texts for the AI profiles (from customers' conversations).
+	"assistant_routine_runs", "assistant_routines", "assistant_greeted", "assistant_memories", "assistant_member_settings", "ai_profile_suggestions",
+	// What members asked each other through Ora.
+	"colleague_questions", "colleague_question_refusals",
+	// The reviews of the team's answers, and who was told of them.
+	"answer_reviews", "answer_review_notices",
 	// What customers asked and the AI could not answer, with the team's
 	// answers that wait (docs/KNOWLEDGE.md §11).
 	"knowledge_questions", "knowledge_topics",

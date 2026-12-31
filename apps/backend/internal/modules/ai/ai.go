@@ -230,6 +230,9 @@ const (
 	// PurposeAutoReply is the second opinion on a customer message that may
 	// be an automatic greeting or away message (docs/AUTO_REPLIES.md).
 	PurposeAutoReply = "auto_reply"
+	// PurposeAnswerReview reviews an answer of the team
+	// (docs/ANSWER_REVIEWS.md).
+	PurposeAnswerReview = "answer_review"
 )
 
 func ptr[T any](v T) *T { return &v }

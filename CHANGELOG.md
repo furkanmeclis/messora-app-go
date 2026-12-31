@@ -8,6 +8,61 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Reviews of the team's answers** (docs/ANSWER_REVIEWS.md), off by default: the AI
+  says about single answers whether they covered the question, whether the tone fits and
+  whether they contradict the approved knowledge base, each with its reason and the
+  conversation. No score, rank or comparison of people. Members read their own reviews
+  first and can disagree; a person decides, and an accepted objection removes the review.
+  Managers see topics without names after a second switch. The platform's switch and the
+  company's are both off, and a company in Europe needs a permit besides; while one is
+  missing the AI is not called. Reviews go after 90 days. The text for the team is a
+  draft: not to be switched on before legal advice. Panel and app, six languages. API
+  `/answer-reviews`, `/platform/answer-reviews`; migrations `00500`–`00502`; permission
+  `answer_reviews.decide`; notifications `answer_review.on`, `answer_review.objection`
+  and `answer_review.decided`.
+- **Ora asks a colleague** (docs/ASSISTANT.md "Asking a colleague"): "ask Mehmet when
+  it arrives" sends the member's own words, after their approval, and the answer comes
+  back to the same chat. The colleague gets a badge and a card that never opens by
+  itself, or a notification when they are away; they answer, say that they do not know
+  or name somebody else. One reminder, then the asker hears that no answer came. A
+  colleague who may not see a customer gets nothing about them. Only the two see a
+  question; everybody can switch these questions off. Panel and app, six languages. API
+  `/colleagues`, `/colleague-questions`; migration `00491`; notifications
+  `assistant.colleague_question` and `assistant.colleague_answer`.
+- **Member status for every workspace** (docs/PRESENCE.md): available, busy, on a break
+  and offline no longer need the Departmanlar extension. The status follows real use:
+  whoever uses the panel or the app is not offline, and is available again when they
+  come back; a break or busy they chose stays. In Departments mode the assignment rules
+  are the same, and a returning member gets conversations again without setting their
+  status. Migration `00490`.
+- **Ora's own work** (docs/ASSISTANT.md "Ora's own work"), nothing on by default: a member
+  adds a summary of the night, suggestions for the AI profiles or a job in their own words,
+  on the page or in the chat, with days, time, time zone and about how many AI credits it
+  uses. The summary's figures are counted and open their lists; on a quiet day there is
+  none. A job works with the member's role, and a change still waits for approval. It stops
+  first when credits run low, has a line of its own in the usage, and stops after three
+  failures or a lost role. API `/assistant/routines`, notifications `routine.*`,
+  migrations `00480`–`00482`.
+- **Suggestions for the AI profiles** (docs/ASSISTANT.md): from questions the AI could not
+  answer and the team's own replies, with the conversations behind them. A person applies,
+  edits, declines or takes back. API `/ai/profile-suggestions`, migration `00484`.
+- **Ora's memory and greeting** (docs/ASSISTANT.md), both off by default: Ora keeps a
+  member's preferences across chats after asking, never customers' data, passwords or
+  health; only the member reads, corrects and deletes them. After a break of 30 minutes
+  it names what is open, each once a day. API `/assistant/personal`,
+  `/assistant/memories`, `/assistant/greeting`, migration `00483`.
+- **The AI asks the team** (docs/AI.md "Ask the team"), off by default for every AI
+  profile: when it does not know an answer, everybody who can answer the customer gets
+  a card in the panel and the app, and a notification. One person takes it for five
+  minutes; the answer goes to the customer word for word and the AI keeps the
+  conversation. After ten minutes without one the usual handoff follows. A suggestion
+  shows only with its source in the knowledge base. Afterwards the same answer can go
+  to other customers who asked the same, chosen one by one, and into the knowledge
+  base. Owners, admins and managers see how it goes. API `/team-questions`, migration
+  `00472`, notification `assistant.team_question`.
+- **The app no longer answers a customer twice**: like the panel, it says which message the
+  writer saw last. When a colleague wrote in the meantime the message waits, and a tap
+  sends it anyway.
 - **Unanswered questions as a team's list** (docs/KNOWLEDGE.md §11): questions that
   may ask the same are suggested side by side; a person joins them and can undo it.
   Closing as not needed and opening again, filters, and the AI profile that could not

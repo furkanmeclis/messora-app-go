@@ -474,6 +474,15 @@ const inbox = {
         activity: {
             no_reply_needed: 'Marked as needing no reply.',
             reply_needed: 'Marked as waiting for a reply again.',
+            team_question: {
+                asked: 'The AI asked the team.',
+                claimed: 'Is on the AI’s question.',
+                released: 'The AI’s question is open to everybody again.',
+                answered: 'The AI’s question was answered.',
+                handed_over: 'The AI’s question ended with a handoff.',
+                taken_over: 'Took the conversation over in place of an answer.',
+                cancelled: 'The AI’s question is no longer needed.',
+            },
             handed_to_ai: 'The conversation was handed to the AI assistant.',
             handed_to_ai_profile:
                 'The conversation was handed to the AI assistant ({name} profile).',

@@ -631,5 +631,41 @@ const errors: Messages['errors'] = {
         'Una respuesta a esta pregunta espera aprobación. Primero hay que decidir sobre ella.',
     ANSWER_DECIDED: 'Ya se decidió sobre esta respuesta.',
     QUESTION_CLOSED: 'Esta pregunta está cerrada. Vuelve a abrirla primero.',
+    TEAM_QUESTION_CLOSED: 'Esta pregunta ya está resuelta.',
+    TEAM_QUESTION_CLAIMED: 'Un compañero se encarga de esta pregunta.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Encárgate primero de la pregunta.',
+    TEAM_QUESTION_EXTENDED: 'El tiempo ya se amplió una vez.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Responde primero a la pregunta.',
+    CUSTOMER_WROTE_AGAIN:
+        'El cliente ha vuelto a escribir. No se ha enviado nada.',
+    CONVERSATION_CLOSED: 'La conversación está cerrada.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'La evaluación de respuestas aún no está disponible.',
+    ANSWER_REVIEWS_REGION: 'En su región, Messora debe permitirlo primero.',
+    ANSWER_REVIEW_OBJECTED: 'Ya se ha opuesto a esta evaluación.',
+    ANSWER_REVIEW_DECIDED: 'Alguien ya ha decidido sobre esta objeción.',
+    ANSWER_REVIEW_OWN: 'Sobre su propia evaluación decide otra persona.',
+    ROUTINE_NOT_ALLOWED: 'Su rol no lo permite.',
+    ROUTINE_EXISTS: 'Ya lo tiene. Cámbielo en lugar de añadir otro.',
+    ROUTINES_FULL: 'Tiene diez tareas. Elimine una primero.',
+    ROUTINE_RUNNING: 'Ya está en curso.',
+    MEMORY_OFF:
+        'La memoria está desactivada. Puede activarla en los ajustes de Ora.',
+    MEMORY_FULL: 'Se recuerdan cincuenta cosas. Elimine una primero.',
+    MEMORY_SENSITIVE:
+        'Esto no se recuerda: no se guardan datos de clientes, contraseñas, números y direcciones de una persona, salud ni otros datos sensibles.',
+    SUGGESTION_DECIDED: 'Ya se decidió sobre esta sugerencia.',
+    AI_PROFILE_CHANGED:
+        'Las instrucciones del perfil de IA cambiaron mientras tanto. Mire la sugerencia de nuevo.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Este colega no acepta preguntas a través de Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Este colega no puede ver al cliente. Solo se le puede enviar su pregunta.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Hay demasiadas preguntas suyas en espera. Retire una primero.',
+    COLLEAGUE_QUESTION_CLOSED: 'Esta pregunta ya no espera respuesta.',
+    COLLEAGUE_NOBODY_NAMED: 'Su colega no propuso a nadie más.',
+    NOT_THE_MEMBERS_WORDS:
+        'Una pregunta a un colega solo se envía con sus propias palabras.',
 };
 export default errors;

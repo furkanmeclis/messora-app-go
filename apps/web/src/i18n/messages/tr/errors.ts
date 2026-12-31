@@ -550,5 +550,39 @@ const errors: Messages['errors'] = {
         'Bu soru için onay bekleyen bir yanıt var. Önce ona karar verilmeli.',
     ANSWER_DECIDED: 'Bu yanıta zaten karar verildi.',
     QUESTION_CLOSED: 'Bu soru kapatılmış. Önce yeniden açın.',
+    TEAM_QUESTION_CLOSED: 'Bu soru zaten halledildi.',
+    TEAM_QUESTION_CLAIMED: 'Bu soruya bir ekip arkadaşınız bakıyor.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Önce soruyu üstlenin.',
+    TEAM_QUESTION_EXTENDED: 'Süre zaten bir kez uzatıldı.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Önce soruyu yanıtlayın.',
+    CUSTOMER_WROTE_AGAIN:
+        'Müşteri bu arada yeniden yazdı. Hiçbir şey gönderilmedi.',
+    CONVERSATION_CLOSED: 'Konuşma kapalı.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'Yanıt değerlendirmeleri henüz kullanıma açılmadı.',
+    ANSWER_REVIEWS_REGION: 'Bölgenizde önce Messora’nın izin vermesi gerekir.',
+    ANSWER_REVIEW_OBJECTED: 'Bu değerlendirmeye zaten itiraz ettiniz.',
+    ANSWER_REVIEW_DECIDED: 'Bu itirazı bir başkası zaten sonuçlandırdı.',
+    ANSWER_REVIEW_OWN: 'Kendi değerlendirmenizin kararını bir başkası verir.',
+    ROUTINE_NOT_ALLOWED: 'Rolünüz buna izin vermiyor.',
+    ROUTINE_EXISTS: 'Bu zaten var. Yenisini eklemek yerine onu değiştirin.',
+    ROUTINES_FULL: 'On işiniz var. Önce birini silin.',
+    ROUTINE_RUNNING: 'Bu zaten çalışıyor.',
+    MEMORY_OFF: 'Hafıza kapalı. Ora ayarlarından açabilirsiniz.',
+    MEMORY_FULL: 'Elli şey hatırlanıyor. Önce birini silin.',
+    MEMORY_SENSITIVE:
+        'Bu hafızaya yazılmaz: müşteri bilgisi, parola, kişiyi belli eden numara ve adres, sağlık gibi hassas veriler tutulmaz.',
+    SUGGESTION_DECIDED: 'Bu öneriye zaten karar verildi.',
+    AI_PROFILE_CHANGED:
+        'AI profilinin talimatları bu arada değişti. Öneriye yeniden bakın.',
+    COLLEAGUE_TAKES_NO_QUESTIONS: 'Bu kişi Ora üzerinden soru almıyor.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Bu kişi müşteriyi göremez. Ona yalnızca sorunuz gidebilir.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Çok sayıda sorunuz bekliyor. Önce birini geri çekin.',
+    COLLEAGUE_QUESTION_CLOSED: 'Bu soru artık yanıt beklemiyor.',
+    COLLEAGUE_NOBODY_NAMED: 'Meslektaşınız başka birini önermedi.',
+    NOT_THE_MEMBERS_WORDS:
+        'Meslektaşa soru yalnızca sizin yazdığınız sözlerle gider.',
 };
 export default errors;

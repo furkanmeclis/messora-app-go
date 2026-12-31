@@ -29,6 +29,7 @@ type Querier interface {
 	APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.UUID, error)
 	// The site stopped answering: what was not fetched yet is not tried.
 	AbandonKnowledgePages(ctx context.Context, sourceID uuid.UUID) (int64, error)
+	AcceptColleagueQuestions(ctx context.Context, member uuid.UUID) error
 	AcceptConversationHandoff(ctx context.Context, arg AcceptConversationHandoffParams) (ConversationHandoff, error)
 	AcceptInvitation(ctx context.Context, id uuid.UUID) (int64, error)
 	// Who can take over a workspace: its other active members.
@@ -79,7 +80,7 @@ type Querier interface {
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
 	// The line it belongs to is found by the table's trigger.
-	AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) error
+	AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) (uuid.UUID, error)
 	// ── Usage ───────────────────────────────────────────────────────────────────
 	// @counts is {"module": openings}.
 	AddModuleUsage(ctx context.Context, arg AddModuleUsageParams) error
@@ -108,6 +109,13 @@ type Querier interface {
 	// writer saw last. Campaigns, reactions, what was not sent and the writer's
 	// own messages do not count.
 	AnswerAfter(ctx context.Context, arg AnswerAfterParams) (Message, error)
+	// ── Reviews of the team's answers (docs/ANSWER_REVIEWS.md) ─────────────────
+	// What decides whether answers are reviewed, read fresh: the platform's
+	// switch, the company's region with its permit, the company's switches.
+	AnswerReviewGate(ctx context.Context, tenantID uuid.UUID) (AnswerReviewGateRow, error)
+	// The newest messages up to an answer, none from before @since.
+	AnswerReviewThread(ctx context.Context, arg AnswerReviewThreadParams) ([]AnswerReviewThreadRow, error)
+	AnswerReviewsToday(ctx context.Context, since time.Time) ([]AnswerReviewsTodayRow, error)
 	// Run trace: the step a run just executed.
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
@@ -292,6 +300,8 @@ type Querier interface {
 	CancelAccountDeletionRequests(ctx context.Context, accountDeletionID *uuid.UUID) ([]DataRequest, error)
 	CancelApprovalRequest(ctx context.Context, arg CancelApprovalRequestParams) (ApprovalRequest, error)
 	CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
+	// Two conversations become one: the question of the kept one goes on.
+	CancelFoldedTeamQuestion(ctx context.Context, arg CancelFoldedTeamQuestionParams) error
 	CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	CancelPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CancelRepeatedCampaignMessage(ctx context.Context, id uuid.UUID) error
@@ -300,6 +310,7 @@ type Querier interface {
 	CancelUnsentMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CancelWorkspaceDeletion(ctx context.Context) (int64, error)
 	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
+	ClaimAnswerReview(ctx context.Context, arg ClaimAnswerReviewParams) (uuid.UUID, error)
 	// One question to the AI per message, however often its task runs.
 	ClaimAutoReplyAI(ctx context.Context, messageID uuid.UUID) (int64, error)
 	ClaimCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
@@ -359,6 +370,7 @@ type Querier interface {
 	// worker has one, or before its time. A run under way goes first, then
 	// orders.
 	ClaimStoreSync(ctx context.Context, storeID uuid.UUID) (StoreSync, error)
+	ClaimTeamQuestion(ctx context.Context, arg ClaimTeamQuestionParams) (TeamQuestion, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
 	ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeliveryParams) (WebhookDelivery, error)
 	// The workspace's signed-in devices with widgets and a push token that got
@@ -421,11 +433,13 @@ type Querier interface {
 	ClocksOf(ctx context.Context, arg ClocksOfParams) ([]SlaClock, error)
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
+	CloseColleagueQuestion(ctx context.Context, arg CloseColleagueQuestionParams) (ColleagueQuestion, error)
 	CloseKnowledgeTopic(ctx context.Context, arg CloseKnowledgeTopicParams) error
 	CloseMemberStatusHistory(ctx context.Context, userID uuid.UUID) error
 	// A rate is valid until the next effective date of the same currency,
 	// market and category.
 	CloseSupersededMetaRates(ctx context.Context) error
+	CloseTeamQuestion(ctx context.Context, arg CloseTeamQuestionParams) (TeamQuestion, error)
 	CoexistenceEventIDs(ctx context.Context) ([]uuid.UUID, error)
 	// When the number came to the Cloud API as far as Messora knows (the signup
 	// of its latest coexistence onboarding), and when its history was last
@@ -599,11 +613,13 @@ type Querier interface {
 	CountLowPartnerCustomers(ctx context.Context) (int64, error)
 	CountMediaFolders(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
+	CountMyAnswerReviews(ctx context.Context, userID uuid.UUID) (CountMyAnswerReviewsRow, error)
 	// The people an ended campaign did not write to because it ended.
 	CountNotSentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
 	CountOpenContactExports(ctx context.Context) (int64, error)
 	CountOpenDepartmentConversations(ctx context.Context, departmentID *uuid.UUID) (int32, error)
+	CountOpenProfileSuggestions(ctx context.Context) (int64, error)
 	CountOpenSupportTickets(ctx context.Context) (int64, error)
 	CountPartnerApplicationsByStatus(ctx context.Context) ([]CountPartnerApplicationsByStatusRow, error)
 	// A customer's sends since the start of its day; released ones (failed)
@@ -633,6 +649,7 @@ type Querier interface {
 	CountReferralsFromIP(ctx context.Context, arg CountReferralsFromIPParams) (int64, error)
 	CountReferralsSince(ctx context.Context, arg CountReferralsSinceParams) (int64, error)
 	CountRetries(ctx context.Context, campaignID uuid.UUID) (CountRetriesRow, error)
+	CountRoutines(ctx context.Context, userID uuid.UUID) (int64, error)
 	// Seats taken: active members and open invitations (an invitation holds a
 	// seat until it is accepted, revoked or expires).
 	CountSeatsForPlan(ctx context.Context) (int64, error)
@@ -672,6 +689,7 @@ type Querier interface {
 	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountUsageDays(ctx context.Context, arg CountUsageDaysParams) (int64, error)
+	CountWaitingColleagueQuestions(ctx context.Context, askerID uuid.UUID) (int64, error)
 	// Who waits now, counted by who may answer (assignee, else department) and
 	// by what the team was told about them: handed_over (waits for somebody to
 	// take it over), untaken (nobody has taken it, longer than pool_before),
@@ -741,6 +759,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	// Millicredits charged to AI calls with the platform's keys since @since.
 	CreditsUsedSince(ctx context.Context, since time.Time) (int64, error)
+	CurrentMemberStatus(ctx context.Context, userID uuid.UUID) (string, error)
 	CurrentTenantIs(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	// The buttons and list options customers tapped, by their text.
 	CustomerChoices(ctx context.Context, arg CustomerChoicesParams) ([]CustomerChoicesRow, error)
@@ -756,6 +775,7 @@ type Querier interface {
 	DecideDataRequest(ctx context.Context, arg DecideDataRequestParams) (DataRequest, error)
 	DecideIysReport(ctx context.Context, arg DecideIysReportParams) (IysReport, error)
 	DecidePartnerApplication(ctx context.Context, arg DecidePartnerApplicationParams) (PartnerApplication, error)
+	DecideProfileSuggestion(ctx context.Context, arg DecideProfileSuggestionParams) error
 	// Customer messages waiting for routing (migration 00185).
 	DeferInboundMessage(ctx context.Context, arg DeferInboundMessageParams) error
 	// Meta withheld the message for ecosystem health (131049): it waits outside
@@ -769,6 +789,8 @@ type Querier interface {
 	DeleteAllKnowledgeSources(ctx context.Context) ([]*string, error)
 	DeleteApprovalPolicy(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteAssistantFile(ctx context.Context, id uuid.UUID) error
+	DeleteAssistantMemories(ctx context.Context, userID uuid.UUID) error
+	DeleteAssistantMemory(ctx context.Context, arg DeleteAssistantMemoryParams) (int64, error)
 	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
@@ -825,12 +847,17 @@ type Querier interface {
 	DeleteMobileDevice(ctx context.Context, arg DeleteMobileDeviceParams) (int64, error)
 	DeleteNumberRules(ctx context.Context) error
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
+	// After 90 days; those of somebody who is no member any more, who can
+	// neither read nor object; and claims a stopped worker left.
+	DeleteOldAnswerReviews(ctx context.Context, arg DeleteOldAnswerReviewsParams) error
 	DeleteOldClassifierCalls(ctx context.Context) (int64, error)
 	// A used code is kept a day, so that its second use still ends the
 	// connection it gave.
 	DeleteOldClickfixRequests(ctx context.Context) (int64, error)
+	DeleteOldColleagueQuestions(ctx context.Context) error
 	DeleteOldExtensionDeliveries(ctx context.Context) (int64, error)
 	DeleteOldExtensionOperations(ctx context.Context) (int64, error)
+	DeleteOldGreeted(ctx context.Context, arg DeleteOldGreetedParams) error
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
 	DeleteOldKnowledgeQuestions(ctx context.Context) error
 	DeleteOldModuleUsage(ctx context.Context, before pgtype.Date) (int64, error)
@@ -841,9 +868,11 @@ type Querier interface {
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
 	// A check names its target in the report; it is of no use after a day.
 	DeleteOldPurgeChecks(ctx context.Context, before time.Time) error
+	DeleteOldRoutineRuns(ctx context.Context) error
 	DeleteOldStoreLookups(ctx context.Context) (int64, error)
 	// Orders are kept for two years.
 	DeleteOldStoreOrders(ctx context.Context) (int64, error)
+	DeleteOldTeamQuestions(ctx context.Context) error
 	DeleteOldTemplateSampleFiles(ctx context.Context) error
 	// One batch of the raw webhooks that are old enough to go, those that were
 	// never processed later. One that a worker has at this moment stays.
@@ -873,6 +902,7 @@ type Querier interface {
 	// The person ended the authorization at the provider. A link made after
 	// that (they came back) stays.
 	DeleteRevokedIdentity(ctx context.Context, arg DeleteRevokedIdentityParams) (uuid.UUID, error)
+	DeleteRoutine(ctx context.Context, arg DeleteRoutineParams) (int64, error)
 	DeleteRoutingMethods(ctx context.Context) error
 	DeleteSLAPolicies(ctx context.Context, departmentID uuid.UUID) error
 	DeleteSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
@@ -972,11 +1002,14 @@ type Querier interface {
 	// Ends a running right the platform admin gave the context company (the
 	// platform role scoped to it); the row stays as history.
 	EndAdminRight(ctx context.Context, arg EndAdminRightParams) (TenantExtensionRight, error)
+	EndAnswerReviewPermit(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	// The number left the WhatsApp Business app and is an ordinary one.
 	EndCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (int64, error)
 	// 38 days: 8 in which a part of the import can still come, 30 in which one
 	// that failed is tried again.
 	EndForgotten(ctx context.Context, importing []string) (int64, error)
+	// Everybody's unread notifications of a kind about one object: it is settled.
+	EndGroupNotifications(ctx context.Context, arg EndGroupNotificationsParams) ([]EndGroupNotificationsRow, error)
 	// A replaced onboarding ends by itself 8 days after its signup: Meta takes
 	// its syncs for a day and delivers a webhook again for up to 7 days, so
 	// nothing it asked for comes later.
@@ -1120,6 +1153,7 @@ type Querier interface {
 	FindTagByName(ctx context.Context, name string) (Tag, error)
 	// Tags are matched without regard to case and accents (fold_text).
 	FindTemplateTagByName(ctx context.Context, name string) (TemplateTag, error)
+	FinishAnswerReview(ctx context.Context, arg FinishAnswerReviewParams) error
 	FinishAssistantExport(ctx context.Context, arg FinishAssistantExportParams) (FinishAssistantExportRow, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
@@ -1141,6 +1175,7 @@ type Querier interface {
 	FinishPurgeRun(ctx context.Context, arg FinishPurgeRunParams) error
 	FinishReadingAssistantFile(ctx context.Context, arg FinishReadingAssistantFileParams) (int64, error)
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
+	FinishRoutineRun(ctx context.Context, arg FinishRoutineRunParams) (int64, error)
 	// Meta accepted the request (request_id is NULL when its answer was lost),
 	// or says that another app had made it (elsewhere).
 	FinishSMBSync(ctx context.Context, arg FinishSMBSyncParams) (MetaOnboarding, error)
@@ -1152,9 +1187,14 @@ type Querier interface {
 	// either is, the assignee, owner and pending handoff of the one active
 	// last, the later last message.
 	FoldConversation(ctx context.Context, arg FoldConversationParams) error
+	// The customer wrote on and the AI still does not know: the same question
+	// goes on, with the time it has left. A proposal that was shown stays unless
+	// there is a new one.
+	FollowUpTeamQuestion(ctx context.Context, arg FollowUpTeamQuestionParams) (TeamQuestion, error)
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	ForgetAnswerReviewNotices(ctx context.Context) error
 	// The number has no connection any more: a later one starts afresh.
 	ForgetAutomaticRepliesPauses(ctx context.Context, numbers []uuid.UUID) error
 	// Campaigns keep the recipient, for their totals, without the number.
@@ -1179,6 +1219,7 @@ type Querier interface {
 	// A member's session needs an active account and an active membership; a
 	// support session (support_grant_id) has no membership.
 	GetActiveSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetActiveSessionByTokenHashRow, error)
+	GetAnswerReview(ctx context.Context, id uuid.UUID) (GetAnswerReviewRow, error)
 	GetApprovalPolicy(ctx context.Context, id uuid.UUID) (ApprovalPolicy, error)
 	GetApprovalRequest(ctx context.Context, id uuid.UUID) (ApprovalRequest, error)
 	GetApprovalRequestForUpdate(ctx context.Context, id uuid.UUID) (ApprovalRequest, error)
@@ -1186,6 +1227,9 @@ type Querier interface {
 	GetAssignableUser(ctx context.Context, id uuid.UUID) (GetAssignableUserRow, error)
 	// One of the member's own files.
 	GetAssistantFile(ctx context.Context, arg GetAssistantFileParams) (GetAssistantFileRow, error)
+	// What Ora remembers of a member, and the greeting (docs/ASSISTANT.md). Every
+	// query names the member, so nobody else reads any of it.
+	GetAssistantMemberSettings(ctx context.Context, userID uuid.UUID) (AssistantMemberSetting, error)
 	GetAssistantMessage(ctx context.Context, arg GetAssistantMessageParams) (AssistantMessage, error)
 	GetAssistantThread(ctx context.Context, arg GetAssistantThreadParams) (AssistantThread, error)
 	GetAutoReplyCheck(ctx context.Context, messageID uuid.UUID) (AutoReplyCheck, error)
@@ -1216,6 +1260,7 @@ type Querier interface {
 	GetClassifier(ctx context.Context) (DepartmentClassifier, error)
 	GetClickfixConnection(ctx context.Context, connectionID uuid.UUID) (ClickfixConnection, error)
 	GetCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (bool, error)
+	GetColleagueQuestion(ctx context.Context, arg GetColleagueQuestionParams) (GetColleagueQuestionRow, error)
 	GetComparisonExport(ctx context.Context, id uuid.UUID) (CampaignComparisonExport, error)
 	GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 	GetContactByPhone(ctx context.Context, phoneE164 string) (Contact, error)
@@ -1407,6 +1452,8 @@ type Querier interface {
 	GetReplacedOnboarding(ctx context.Context, wabaID string) (MetaOnboarding, error)
 	GetReplyClassification(ctx context.Context, id uuid.UUID) (CampaignReplyClassification, error)
 	GetRoleByKey(ctx context.Context, key string) (Role, error)
+	GetRoutine(ctx context.Context, arg GetRoutineParams) (AssistantRoutine, error)
+	GetRoutineRun(ctx context.Context, arg GetRoutineRunParams) (GetRoutineRunRow, error)
 	GetSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	GetSegment(ctx context.Context, id uuid.UUID) (Segment, error)
 	GetSetting(ctx context.Context, key string) ([]byte, error)
@@ -1431,6 +1478,8 @@ type Querier interface {
 	GetSupportTicketByNumber(ctx context.Context, number int64) (SupportTicket, error)
 	GetSupportTicketForUpdate(ctx context.Context, id uuid.UUID) (SupportTicket, error)
 	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
+	GetTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuestion, error)
+	GetTeamQuestionRow(ctx context.Context, id uuid.UUID) (GetTeamQuestionRowRow, error)
 	GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
 	GetTemplateDraft(ctx context.Context, id uuid.UUID) (TemplateDraft, error)
 	GetTemplateWithAccount(ctx context.Context, id uuid.UUID) (GetTemplateWithAccountRow, error)
@@ -1481,6 +1530,10 @@ type Querier interface {
 	// all: everybody who waits; otherwise only who has no try left.
 	GiveUpResends(ctx context.Context, arg GiveUpResendsParams) (int64, error)
 	GiveUpSMBSync(ctx context.Context, id uuid.UUID) (int64, error)
+	// What is open for the member and was not named on this day of theirs:
+	// questions of colleagues, changes that wait for their approval, and files
+	// that became ready while they did not wait in the chat.
+	GreetingItems(ctx context.Context, arg GreetingItemsParams) ([]GreetingItemsRow, error)
 	GroupNamesForContacts(ctx context.Context, contactIds []uuid.UUID) ([]GroupNamesForContactsRow, error)
 	// Why conversations went to a person, and how many of them have a need.
 	HandoverReasons(ctx context.Context, arg HandoverReasonsParams) ([]HandoverReasonsRow, error)
@@ -1493,6 +1546,7 @@ type Querier interface {
 	HasLiveAccessGrant(ctx context.Context, arg HasLiveAccessGrantParams) (bool, error)
 	// The workspace has a store the AI may read.
 	HasLookupStores(ctx context.Context) (bool, error)
+	HasOpenRoutineRun(ctx context.Context, routineID uuid.UUID) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
 	HasStores(ctx context.Context) (bool, error)
@@ -1551,6 +1605,7 @@ type Querier interface {
 	InsertApprovalRequest(ctx context.Context, arg InsertApprovalRequestParams) (ApprovalRequest, error)
 	// ── Files ──────────────────────────────────────────────────────────────────
 	InsertAssistantFile(ctx context.Context, arg InsertAssistantFileParams) (InsertAssistantFileRow, error)
+	InsertAssistantMemory(ctx context.Context, arg InsertAssistantMemoryParams) (AssistantMemory, error)
 	InsertAssistantMessage(ctx context.Context, arg InsertAssistantMessageParams) (InsertAssistantMessageRow, error)
 	// The in-panel AI assistant (docs/ASSISTANT.md). Threads
 	// belong to one member of a tenant (row-level security); every query names
@@ -1606,6 +1661,7 @@ type Querier interface {
 	// The same value delivered again is one row. last_error and retry_at are
 	// set for one that was tried already.
 	InsertCoexistenceEvent(ctx context.Context, arg InsertCoexistenceEventParams) error
+	InsertColleagueQuestion(ctx context.Context, arg InsertColleagueQuestionParams) (ColleagueQuestion, error)
 	InsertComparisonExport(ctx context.Context, arg InsertComparisonExportParams) (CampaignComparisonExport, error)
 	// A key made for a connection (never with campaigns.start, also a CHECK).
 	InsertConnectionApiKey(ctx context.Context, arg InsertConnectionApiKeyParams) (ApiKey, error)
@@ -1668,6 +1724,7 @@ type Querier interface {
 	InsertFeedbackQuestionSet(ctx context.Context, arg InsertFeedbackQuestionSetParams) (FeedbackQuestionSet, error)
 	// ── Answers ─────────────────────────────────────────────────────────────────
 	InsertFeedbackResponse(ctx context.Context, arg InsertFeedbackResponseParams) error
+	InsertGreeted(ctx context.Context, arg InsertGreetedParams) (int64, error)
 	// A message from before the number was here. Its id is made of its own time
 	// (the thread is read in the order of ids). No row: it is known already.
 	InsertHistoryMessage(ctx context.Context, arg InsertHistoryMessageParams) (int64, error)
@@ -1751,6 +1808,7 @@ type Querier interface {
 	InsertPlatformOAuthCode(ctx context.Context, arg InsertPlatformOAuthCodeParams) error
 	InsertPlatformOAuthToken(ctx context.Context, arg InsertPlatformOAuthTokenParams) (uuid.UUID, error)
 	InsertPlatformSettingIfAbsent(ctx context.Context, arg InsertPlatformSettingIfAbsentParams) (int64, error)
+	InsertProfileSuggestion(ctx context.Context, arg InsertProfileSuggestionParams) (int64, error)
 	InsertProforma(ctx context.Context, arg InsertProformaParams) (Proforma, error)
 	// ── Batches ─────────────────────────────────────────────────────────────────
 	InsertPromoBatch(ctx context.Context, arg InsertPromoBatchParams) (PromoBatch, error)
@@ -1785,6 +1843,9 @@ type Querier interface {
 	// panel). A second trial of the same extension violates
 	// tenant_extension_rights_one_trial.
 	InsertRight(ctx context.Context, arg InsertRightParams) (TenantExtensionRight, error)
+	InsertRoutine(ctx context.Context, arg InsertRoutineParams) (AssistantRoutine, error)
+	// No row: this moment has its run already.
+	InsertRoutineRun(ctx context.Context, arg InsertRoutineRunParams) ([]AssistantRoutineRun, error)
 	InsertRoutingMethod(ctx context.Context, arg InsertRoutingMethodParams) error
 	InsertSLAClock(ctx context.Context, arg InsertSLAClockParams) (SlaClock, error)
 	InsertSLAEvent(ctx context.Context, arg InsertSLAEventParams) error
@@ -1818,6 +1879,9 @@ type Querier interface {
 	InsertTCMBRate(ctx context.Context, arg InsertTCMBRateParams) (int64, error)
 	InsertTagRule(ctx context.Context, arg InsertTagRuleParams) error
 	InsertTaxRate(ctx context.Context, arg InsertTaxRateParams) (TaxRate, error)
+	// ── Questions the AI asks the team (docs/AI.md "Ask the team") ─────────────
+	// Whoever changes one locks its conversation first, then the question.
+	InsertTeamQuestion(ctx context.Context, arg InsertTeamQuestionParams) (TeamQuestion, error)
 	// ── Tech Provider / Embedded Signup ────────────────────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
@@ -1865,6 +1929,7 @@ type Querier interface {
 	IsIysExempt(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	IsRecognizedDevice(ctx context.Context, arg IsRecognizedDeviceParams) (bool, error)
 	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
+	KeepAnswerReview(ctx context.Context, arg KeepAnswerReviewParams) error
 	// Takes every label off a campaign but these.
 	KeepCampaignLabels(ctx context.Context, arg KeepCampaignLabelsParams) (int64, error)
 	// A start refused for another category: the next one is compared with what
@@ -1895,6 +1960,7 @@ type Querier interface {
 	// Texts whose passages were built by an older version, or never.
 	KnowledgeDocumentsWithoutWords(ctx context.Context, arg KnowledgeDocumentsWithoutWordsParams) ([]KnowledgeDocument, error)
 	KnowledgePagesOfOthers(ctx context.Context, sourceID uuid.UUID) (int64, error)
+	KnowledgeQuestionExists(ctx context.Context, id uuid.UUID) (bool, error)
 	// What counts toward the plan: sources, website pages and bytes of text.
 	KnowledgeUsage(ctx context.Context) (KnowledgeUsageRow, error)
 	// Which of phones count in the period already (existing, or created
@@ -1914,6 +1980,10 @@ type Querier interface {
 	LastCampaignParams(ctx context.Context, arg LastCampaignParamsParams) ([]byte, error)
 	// The number a sender's last test went to.
 	LastCampaignTestNumber(ctx context.Context, sentBy uuid.UUID) (string, error)
+	// When the member was last seen in the panel or the app ('epoch': never).
+	LastMemberActivity(ctx context.Context, userID uuid.UUID) (time.Time, error)
+	// The last message of a conversation in which the AI's question waits.
+	LastMessageIfTeamAsked(ctx context.Context, conversationID uuid.UUID) (uuid.UUID, error)
 	// The last finished onboarding of a number: its PIN is the number's
 	// two-step verification PIN, unless the company changed it at Meta. A
 	// coexistence onboarding never registered one.
@@ -1925,6 +1995,7 @@ type Querier interface {
 	LastPlatformManagedNumber(ctx context.Context, accountID *uuid.UUID) (string, error)
 	// The newest automatic charge of a proforma (renewal retries).
 	LastRecurringPayment(ctx context.Context, proformaID uuid.UUID) (CardPayment, error)
+	LastRoutineRuns(ctx context.Context, userID uuid.UUID) ([]AssistantRoutineRun, error)
 	// When an operator last resumed the campaign from a spam protection pause.
 	LastSpamResume(ctx context.Context, campaignID uuid.UUID) (time.Time, error)
 	LatestAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
@@ -2005,6 +2076,17 @@ type Querier interface {
 	ListAllExtensionOptions(ctx context.Context) ([]ExtensionOption, error)
 	// The whole matrix (cached by the entitlements provider for every company).
 	ListAllPlanRules(ctx context.Context) ([]ExtensionPlanRule, error)
+	// What the topics are made of: reviews their member has read and no
+	// objection waits on, of answers written after managers_at. No member.
+	ListAnswerReviewFindings(ctx context.Context, arg ListAnswerReviewFindingsParams) ([]ListAnswerReviewFindingsRow, error)
+	// Oldest first; never the caller's own.
+	ListAnswerReviewObjections(ctx context.Context, viewer uuid.UUID) ([]ListAnswerReviewObjectionsRow, error)
+	// ── The platform admin (messora_platform) ──────────────────────────────────
+	ListAnswerReviewPermits(ctx context.Context) ([]ListAnswerReviewPermitsRow, error)
+	// The last message of answers members typed themselves, after they were
+	// told, that no review has looked at. A customer or contact the AI is
+	// switched off for, and a proposal of the AI sent unchanged, are left out.
+	ListAnswersToReview(ctx context.Context, arg ListAnswersToReviewParams) ([]ListAnswersToReviewRow, error)
 	ListApiKeys(ctx context.Context) ([]ListApiKeysRow, error)
 	// The app secrets the tenant's own webhook address accepts: those of its
 	// own-app accounts (Tech Provider accounts are signed by Messora's app).
@@ -2021,6 +2103,7 @@ type Querier interface {
 	// also those who can no longer, but still have open conversations.
 	ListAssignees(ctx context.Context, arg ListAssigneesParams) ([]ListAssigneesRow, error)
 	ListAssistantFilesOf(ctx context.Context, arg ListAssistantFilesOfParams) ([]ListAssistantFilesOfRow, error)
+	ListAssistantMemories(ctx context.Context, userID uuid.UUID) ([]AssistantMemory, error)
 	// A thread's turns in order (the newest @page_size).
 	ListAssistantMessages(ctx context.Context, arg ListAssistantMessagesParams) ([]AssistantMessage, error)
 	// The member's threads, most recently used first (keyset on updated_at, id).
@@ -2075,6 +2158,14 @@ type Querier interface {
 	// The workspace's numbers with the active connection each is open to.
 	ListClickfixPhoneNumbers(ctx context.Context) ([]ListClickfixPhoneNumbersRow, error)
 	ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error)
+	// Without a thread: what waits for the member, and their own that wait or
+	// whose end they have not seen. With one: all of their own in that chat.
+	ListColleagueQuestions(ctx context.Context, arg ListColleagueQuestionsParams) ([]ListColleagueQuestionsRow, error)
+	// ── Questions to a colleague (docs/ASSISTANT.md "Asking a colleague") ──────
+	// Every query names the member: nobody but the two of them reads one.
+	// The workspace's other active members, with what tells two of the same name
+	// apart.
+	ListColleagues(ctx context.Context, arg ListColleaguesParams) ([]ListColleaguesRow, error)
 	ListComparisonExports(ctx context.Context, requestedBy *uuid.UUID) ([]CampaignComparisonExport, error)
 	ListConnectionApiKeys(ctx context.Context, connectionID uuid.UUID) ([]ApiKey, error)
 	ListConsentEvents(ctx context.Context, contactID uuid.UUID) ([]ListConsentEventsRow, error)
@@ -2134,6 +2225,7 @@ type Querier interface {
 	// TXT record is in place, without the admin pressing "Verify". So does one
 	// that lost its verification lately.
 	ListDomainsToRecheck(ctx context.Context) ([]uuid.UUID, error)
+	ListDueColleagueQuestions(ctx context.Context, now time.Time) ([]uuid.UUID, error)
 	// Queued reports whose next try is due.
 	ListDueIysReports(ctx context.Context, arg ListDueIysReportsParams) ([]IysReport, error)
 	ListDuePartnerCustomers(ctx context.Context, arg ListDuePartnerCustomersParams) ([]uuid.UUID, error)
@@ -2142,6 +2234,8 @@ type Querier interface {
 	// Connections with something to read whose task is missing or due (the
 	// extensions service's tick).
 	ListDueStoreSyncs(ctx context.Context) ([]uuid.UUID, error)
+	// Whose time is up: the claim's, or the question's.
+	ListDueTeamQuestions(ctx context.Context, now time.Time) ([]uuid.UUID, error)
 	// Not activated in time, or revoked and past the time its last event had.
 	ListEndedClickfixConnections(ctx context.Context) ([]uuid.UUID, error)
 	// A workspace's connections of one extension (not those being removed).
@@ -2277,6 +2371,7 @@ type Querier interface {
 	ListMobilePushTargets(ctx context.Context, userID uuid.UUID) ([]ListMobilePushTargetsRow, error)
 	// What the member used since a day: days and openings per module.
 	ListModuleUsage(ctx context.Context, arg ListModuleUsageParams) ([]ListModuleUsageRow, error)
+	ListMyAnswerReviews(ctx context.Context, arg ListMyAnswerReviewsParams) ([]ListMyAnswerReviewsRow, error)
 	ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, error)
 	// ── Customers who wait (waits.go, migration 00430) ─────────────────────────
 	// What everybody was told about customers who wait. live: the notification
@@ -2390,6 +2485,8 @@ type Querier interface {
 	// (ClickFix's connections are the main app's: internal/modules/clickfix.)
 	// Connections whose health check is due (the 5-minute probe).
 	ListProbeDueExtensionConnections(ctx context.Context, everySeconds float64) ([]ExtensionConnection, error)
+	// With the line's latest wording and how many conversations asked.
+	ListProfileSuggestions(ctx context.Context, arg ListProfileSuggestionsParams) ([]ListProfileSuggestionsRow, error)
 	ListProformas(ctx context.Context, lim int32) ([]Proforma, error)
 	ListPromoBatches(ctx context.Context, lim int32) ([]ListPromoBatchesRow, error)
 	// Codes with their batch and the discount given with them (platform
@@ -2432,10 +2529,20 @@ type Querier interface {
 	ListRolePermissions(ctx context.Context) ([]ListRolePermissionsRow, error)
 	// ── Roles ───────────────────────────────────────────────────────────────────
 	ListRoles(ctx context.Context) ([]Role, error)
+	ListRoutineRuns(ctx context.Context, arg ListRoutineRunsParams) ([]AssistantRoutineRun, error)
+	// What Ora does by itself (docs/ASSISTANT.md). A routine belongs to its
+	// member and every query for a member names them; the tick and the runs work
+	// for the workspace.
+	ListRoutines(ctx context.Context, userID uuid.UUID) ([]AssistantRoutine, error)
 	// Routing of Departments mode (internal/modules/departments, migration
 	// 00186).
 	ListRoutingMethods(ctx context.Context) ([]ListRoutingMethodsRow, error)
 	ListSLAPolicies(ctx context.Context, departmentID uuid.UUID) ([]SlaPolicy, error)
+	// Other customers who asked the same (one line of the knowledge base's list),
+	// who may be written to now and whom no person answered since, without those
+	// another member is looking into. words is what they wrote themselves then.
+	// The caller checks who may see each.
+	ListSameQuestions(ctx context.Context, arg ListSameQuestionsParams) ([]ListSameQuestionsRow, error)
 	// ── Stored cards ────────────────────────────────────────────────────────────
 	ListSavedCards(ctx context.Context) ([]SavedCard, error)
 	// ── Segments ────────────────────────────────────────────────────────────────
@@ -2473,6 +2580,8 @@ type Querier interface {
 	ListTags(ctx context.Context) ([]ListTagsRow, error)
 	// ── Taxes ───────────────────────────────────────────────────────────────────
 	ListTaxRates(ctx context.Context) ([]TaxRate, error)
+	// The documents a proposal rests on that still exist.
+	ListTeamQuestionSources(ctx context.Context, ids []uuid.UUID) ([]ListTeamQuestionSourcesRow, error)
 	ListTechProviderWABAIDs(ctx context.Context) ([]string, error)
 	ListTemplateDepartments(ctx context.Context, templateIds []uuid.UUID) ([]ListTemplateDepartmentsRow, error)
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
@@ -2555,6 +2664,9 @@ type Querier interface {
 	// ListConversations, only those waiting for an answer (waiting_since),
 	// longest wait first. Same columns, same filters.
 	ListWaitingConversations(ctx context.Context, arg ListWaitingConversationsParams) ([]ListWaitingConversationsRow, error)
+	// Those that wait, the one with the least time left first; the caller checks
+	// who may see each (conversations.Viewer).
+	ListWaitingTeamQuestions(ctx context.Context, now time.Time) ([]ListWaitingTeamQuestionsRow, error)
 	// The next settled webhooks received until @until, oldest first.
 	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
 	ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error)
@@ -2573,6 +2685,7 @@ type Querier interface {
 	// drafts in them and the customer wrote within the service window.
 	LockAIConversationsOfNumber(ctx context.Context, phoneNumberID uuid.UUID) ([]uuid.UUID, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
+	LockAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error)
 	LockAccountTemplates(ctx context.Context, accountID uuid.UUID) ([]MessageTemplate, error)
 	// The lots usable now, in consumption order (the plan's month first, then
 	// what expires first), locked against concurrent consumption.
@@ -2580,6 +2693,8 @@ type Querier interface {
 	// Locks the active platform admins, in a fixed order, for the last-admin
 	// check of a revocation: two revocations at once cannot both pass it.
 	LockActivePlatformAdmins(ctx context.Context) ([]uuid.UUID, error)
+	LockAnswerReview(ctx context.Context, id uuid.UUID) (AnswerReview, error)
+	LockAnswerReviewSettings(ctx context.Context) (AnswerReviewSetting, error)
 	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
 	LockAutoReplyCheck(ctx context.Context, messageID uuid.UUID) (AutoReplyCheck, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
@@ -2594,6 +2709,7 @@ type Querier interface {
 	LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	// No row: somebody else is importing this number now.
 	LockCoexistenceImport(ctx context.Context, phoneNumberID string) (CoexistenceImport, error)
+	LockColleagueQuestion(ctx context.Context, id uuid.UUID) (ColleagueQuestion, error)
 	// NO KEY: whoever writes a row that refers to the contact (the dispatcher a
 	// campaign's message) does not wait for it.
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
@@ -2617,6 +2733,7 @@ type Querier interface {
 	// The conversation for a transfer; another change holding it is a 409.
 	LockConversationNoWait(ctx context.Context, id uuid.UUID) (Conversation, error)
 	LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
+	LockDueRoutines(ctx context.Context, now time.Time) ([]AssistantRoutine, error)
 	LockExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
 	// The person's row, made when missing, held until the transaction ends: two
 	// devices never both take one invitation.
@@ -2656,9 +2773,13 @@ type Querier interface {
 	LockPortfolio(ctx context.Context, accountID uuid.UUID) error
 	// One change of the price checks' state at a time (pricewatch).
 	LockPriceChecks(ctx context.Context) error
+	LockProfileSuggestion(ctx context.Context, id uuid.UUID) (AiProfileSuggestion, error)
 	// Redeeming takes the code's lock first: concurrent redemptions of one
 	// code count one after the other.
 	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
+	LockRoutine(ctx context.Context, id uuid.UUID) (AssistantRoutine, error)
+	// Two new routines of a member wait for each other (their number is limited).
+	LockRoutineMember(ctx context.Context, member string) error
 	// Claims of one store run one after the other.
 	LockStore(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	// Both tags of a merge, locked in id order.
@@ -2675,6 +2796,8 @@ type Querier interface {
 	LockUnreadConversation(ctx context.Context, arg LockUnreadConversationParams) ([]Conversation, error)
 	// One run at a time tells a workspace who waits (Service.tellWaiting).
 	LockWaitNotices(ctx context.Context) error
+	// The question that waits in a conversation, if any.
+	LockWaitingTeamQuestion(ctx context.Context, conversationID uuid.UUID) (TeamQuestion, error)
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	// A customer's stored order, for reading it again.
@@ -2683,6 +2806,8 @@ type Querier interface {
 	// are given (docs/COMMERCE.md §4). number narrows to one order.
 	LookupOrdersByPhone(ctx context.Context, arg LookupOrdersByPhoneParams) ([]LookupOrdersByPhoneRow, error)
 	LookupStoreProduct(ctx context.Context, id uuid.UUID) (LookupStoreProductRow, error)
+	// Runs whose process ended, or whose task never came.
+	LostRoutineRuns(ctx context.Context, before time.Time) ([]AssistantRoutineRun, error)
 	MakeWorkspaceOwner(ctx context.Context, arg MakeWorkspaceOwnerParams) (int64, error)
 	MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID) (int64, error)
 	MarkCardPaymentFailed(ctx context.Context, arg MarkCardPaymentFailedParams) (CardPayment, error)
@@ -2740,6 +2865,9 @@ type Querier interface {
 	MarkSessionReauthenticated(ctx context.Context, id uuid.UUID) (*time.Time, error)
 	MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error
 	MarkSupportTicketSeen(ctx context.Context, id uuid.UUID) error
+	// An answer to a line of the knowledge base's list was written: the questions
+	// to the team about it count as added.
+	MarkTeamAnswersSaved(ctx context.Context, topicID uuid.UUID) error
 	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
 	MarkWebhookAttempt(ctx context.Context, arg MarkWebhookAttemptParams) error
 	MarkWebhookProcessed(ctx context.Context, id uuid.UUID) error
@@ -2817,11 +2945,15 @@ type Querier interface {
 	// that end at one of @ends (the old period end, the grace's end) move to
 	// @to_at with the period.
 	MoveRenewingRights(ctx context.Context, arg MoveRenewingRightsParams) (int64, error)
+	MoveRoutine(ctx context.Context, arg MoveRoutineParams) error
 	MoveTicketToDepartment(ctx context.Context, arg MoveTicketToDepartmentParams) error
 	// Usernames can be given up and taken by someone else: it belongs to the
 	// person who writes with it now.
 	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error
 	MuteContactAutomations(ctx context.Context, arg MuteContactAutomationsParams) error
+	// Whether a text (folded, its words between single spaces) holds the full
+	// name of a contact: two words or more.
+	NamesContact(ctx context.Context, words string) (bool, error)
 	// The number's next event to import: echoes that could not be applied when
 	// they came (a person's answer does not wait for a long history), the
 	// address book (so that people have their names), then the history in
@@ -2861,6 +2993,7 @@ type Querier interface {
 	// one that was lost, whose events waited for a retry or for the number to
 	// be connected, or that an older version stored.
 	NumbersWithCoexistenceWork(ctx context.Context) ([]string, error)
+	ObjectToAnswerReview(ctx context.Context, arg ObjectToAnswerReviewParams) error
 	// The connection an automation step means when it names none: that of an
 	// extension that connects a single account.
 	OnlyExtensionConnection(ctx context.Context, extensionKey string) (ExtensionConnection, error)
@@ -3011,6 +3144,7 @@ type Querier interface {
 	// Conversations waiting for routing (Departments uninstalled: released).
 	PendingConversationIDs(ctx context.Context) ([]uuid.UUID, error)
 	PendingExtensionRefresh(ctx context.Context, arg PendingExtensionRefreshParams) (uuid.UUID, error)
+	PermitAnswerReviews(ctx context.Context, arg PermitAnswerReviewsParams) error
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
 	PhoneNumberNotificationOnly(ctx context.Context, id uuid.UUID) (bool, error)
 	// Reports the marker of a plan-limit notification already sent (read
@@ -3202,9 +3336,13 @@ type Querier interface {
 	RefreshWaiting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// Card refunds made in the period (from @since) and in the one before it.
 	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
+	RefuseColleagueQuestions(ctx context.Context, member uuid.UUID) error
+	RefusesColleagueQuestions(ctx context.Context, member uuid.UUID) (bool, error)
 	// The same password with newer hash parameters.
 	RehashPassword(ctx context.Context, arg RehashPasswordParams) error
 	RejectKnowledgeAnswer(ctx context.Context, arg RejectKnowledgeAnswerParams) (KnowledgeAnswer, error)
+	// The AI could not be asked: the answer may be looked at again.
+	ReleaseAnswerReview(ctx context.Context, id uuid.UUID) error
 	// Somebody else answers in the AI's place, without taking the conversation
 	// over: it belongs to nobody, and the AI decides anew when it may answer
 	// again.
@@ -3225,6 +3363,7 @@ type Querier interface {
 	// is connected and their campaign, if any, is not paused. A number that
 	// moved to another account just as they were held leaves them behind.
 	ReleaseStrandedMessages(ctx context.Context, maxRows int32) ([]ReleaseStrandedMessagesRow, error)
+	ReleaseTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuestion, error)
 	// The recipients a resume would still send to (pending, waiting for a
 	// resend, and held messages) grouped by their contacts' consent, for the
 	// pre-resume summary.
@@ -3236,6 +3375,10 @@ type Querier interface {
 	// After the mapping changed: recipients who tapped a quick reply take its
 	// label (none when unmapped); AI labels give way, manual ones stay.
 	RemapQuickReplyReactions(ctx context.Context, arg RemapQuickReplyReactionsParams) (int64, error)
+	RemindColleagueQuestion(ctx context.Context, arg RemindColleagueQuestionParams) error
+	// An accepted objection: nothing of the review is left but that this answer
+	// is not looked at again.
+	RemoveAnswerReview(ctx context.Context, arg RemoveAnswerReviewParams) error
 	// Takes back a tag only automatic replies gave, when no other automatic
 	// reply of the contact stands for it.
 	RemoveAutoReplyTag(ctx context.Context, arg RemoveAutoReplyTagParams) (int64, error)
@@ -3352,6 +3495,10 @@ type Querier interface {
 	// Another account of the same browser: they share its cookie, which gets a
 	// new value when one more account is recognised there.
 	RotateRecognizedDeviceToken(ctx context.Context, arg RotateRecognizedDeviceTokenParams) error
+	// What runs of a kind cost here lately, on average (0 runs: not known).
+	RoutineRunCredits(ctx context.Context, kind string) (RoutineRunCreditsRow, error)
+	// Whether Ora writes in this chat by itself now.
+	RoutineRunsInThread(ctx context.Context, threadID uuid.UUID) (bool, error)
 	// The customer's messages of a conversation being routed (the AI and the
 	// external classifier read them), oldest first.
 	RoutingMessages(ctx context.Context, arg RoutingMessagesParams) ([]RoutingMessagesRow, error)
@@ -3367,6 +3514,8 @@ type Querier interface {
 	// the answer may have been lost; a history that was declined since is none
 	// (CopySMBSyncs). Asked before the next attempt is stored.
 	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
+	// The same question that still waits (a repeated call).
+	SameColleagueQuestion(ctx context.Context, arg SameColleagueQuestionParams) (ColleagueQuestion, error)
 	SaveAutoReplyCheck(ctx context.Context, arg SaveAutoReplyCheckParams) (AutoReplyCheck, error)
 	// The caller holds the row's lock.
 	SaveCoexistenceImport(ctx context.Context, arg SaveCoexistenceImportParams) error
@@ -3393,6 +3542,9 @@ type Querier interface {
 	SearchStoreProducts(ctx context.Context, arg SearchStoreProductsParams) ([]SearchStoreProductsRow, error)
 	// ── Accounts ────────────────────────────────────────────────────────────────
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
+	SeeAnswerReviews(ctx context.Context, arg SeeAnswerReviewsParams) error
+	// The asker read how the questions of a chat ended.
+	SeeColleagueQuestions(ctx context.Context, arg SeeColleagueQuestionsParams) (int64, error)
 	// A new period starts with the contacts that exist now (one without a
 	// phone by its id, as contact_quota_track counts it), but not with those
 	// only imported from a phone.
@@ -3404,6 +3556,7 @@ type Querier interface {
 	// The tenant of a workspace session, for the shared app host (platform
 	// role, migration 00031's policy). Authentication follows in that tenant.
 	SessionTenantByHash(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	SetAIProfilePrompt(ctx context.Context, arg SetAIProfilePromptParams) error
 	// Fills the campaign of a usage row once; a row already attributed keeps
 	// its campaign (a request is never counted for two campaigns).
 	SetAIUsageCampaign(ctx context.Context, arg SetAIUsageCampaignParams) (int64, error)
@@ -3414,8 +3567,10 @@ type Querier interface {
 	SetAccountMessagingLimit(ctx context.Context, arg SetAccountMessagingLimitParams) error
 	// An older change never replaces a newer one.
 	SetAddressBookName(ctx context.Context, arg SetAddressBookNameParams) error
+	SetAnswerReviewSettings(ctx context.Context, arg SetAnswerReviewSettingsParams) error
 	// The outcome of an approved request's action (status failed on an error).
 	SetApprovalRequestResult(ctx context.Context, arg SetApprovalRequestResultParams) (ApprovalRequest, error)
+	SetAssistantMemberSettings(ctx context.Context, arg SetAssistantMemberSettingsParams) (AssistantMemberSetting, error)
 	// Only a tag's name changed: the version stays, so waiting runs go on.
 	SetAutomationTags(ctx context.Context, arg SetAutomationTagsParams) error
 	// The company cancels (or keeps) the renewal of a bought subscription
@@ -3559,6 +3714,9 @@ type Querier interface {
 	SetRecipientReplied(ctx context.Context, arg SetRecipientRepliedParams) (int64, error)
 	SetRecipientReplyPayload(ctx context.Context, arg SetRecipientReplyPayloadParams) error
 	SetReferralCodeActive(ctx context.Context, arg SetReferralCodeActiveParams) (ReferralCode, error)
+	SetRoutineFailures(ctx context.Context, arg SetRoutineFailuresParams) error
+	SetRoutineRunThread(ctx context.Context, arg SetRoutineRunThreadParams) error
+	SetRoutineThread(ctx context.Context, arg SetRoutineThreadParams) error
 	SetSegmentDefinition(ctx context.Context, arg SetSegmentDefinitionParams) error
 	SetSessionRecognizedDevice(ctx context.Context, arg SetSessionRecognizedDeviceParams) error
 	SetStoreOrderCustomer(ctx context.Context, arg SetStoreOrderCustomerParams) error
@@ -3634,6 +3792,7 @@ type Querier interface {
 	// The products closest to a query no product has every word of (another
 	// word ending, a typing mistake).
 	SimilarStoreProducts(ctx context.Context, arg SimilarStoreProductsParams) ([]SimilarStoreProductsRow, error)
+	SkipAnswerReview(ctx context.Context, id uuid.UUID) error
 	// Answers of the AI, and of automations a customer message started, that
 	// are still waiting to be sent (or for the account to be connected again)
 	// in a thread a person just answered.
@@ -3675,6 +3834,8 @@ type Querier interface {
 	StartConversationRouting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// A new read of the source; one that is going on is replaced.
 	StartKnowledgeRun(ctx context.Context, arg StartKnowledgeRunParams) (KnowledgeSource, error)
+	// Whoever gets the row does the work; a repeated task gets none.
+	StartRoutineRun(ctx context.Context, id uuid.UUID) ([]AssistantRoutineRun, error)
 	// Only one worker at a time asks Meta about the account's token, and not
 	// again before gap_seconds have passed.
 	StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsAppTokenProbeParams) (int64, error)
@@ -3684,6 +3845,7 @@ type Querier interface {
 	// (created_by), answers to consent keywords (they belong to no run) and the
 	// automations of template buttons.
 	StopAutomaticReplies(ctx context.Context, arg StopAutomaticRepliesParams) ([]Message, error)
+	StopRoutine(ctx context.Context, arg StopRoutineParams) error
 	// Nobody is late for what is in the trash.
 	StopSLAClocksOf(ctx context.Context, subjectIds []uuid.UUID) error
 	// Bytes of the files the tenant keeps: received media, contact import
@@ -3696,6 +3858,14 @@ type Querier interface {
 	StoreCatchUpSoon(ctx context.Context, storeID uuid.UUID) error
 	// Claimed more than the given age ago and never settled: the worker died.
 	StuckSendingMessages(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
+	// What the team wrote after a line's questions, within a day, newest first.
+	SuggestionReplies(ctx context.Context, arg SuggestionRepliesParams) ([]string, error)
+	// The conversations a suggestion rests on.
+	SuggestionSources(ctx context.Context, arg SuggestionSourcesParams) ([]SuggestionSourcesRow, error)
+	// Suggestions for the AI profiles (docs/ASSISTANT.md).
+	// Lines two or more conversations asked a profile and it could not answer:
+	// open, without an answer of the team that waits, not proposed yet.
+	SuggestionTopics(ctx context.Context, arg SuggestionTopicsParams) ([]SuggestionTopicsRow, error)
 	// A report's figures in a range, summed by day (@by_day) or by its
 	// dimension's value, the most sessions, views or events first.
 	SumGoogleAnalytics(ctx context.Context, arg SumGoogleAnalyticsParams) ([]SumGoogleAnalyticsRow, error)
@@ -3707,6 +3877,17 @@ type Querier interface {
 	// One query's figures (grains query, query_page, query_country,
 	// query_device), summed like SumGoogleSearch.
 	SumGoogleSearchForQuery(ctx context.Context, arg SumGoogleSearchForQueryParams) ([]SumGoogleSearchForQueryRow, error)
+	// The summary's figures.
+	// What the AI answered in [from_at, to_at). Message ids are UUIDv7: from_id
+	// keeps it on the primary key.
+	SummaryAIReplies(ctx context.Context, arg SummaryAIRepliesParams) (SummaryAIRepliesRow, error)
+	// Questions of the AI to the team that nobody answered in time.
+	SummaryTeamSilent(ctx context.Context, arg SummaryTeamSilentParams) (int64, error)
+	// What the AI could not answer in the period, by line, most asked first; all
+	// is how many lines there are.
+	SummaryUnanswered(ctx context.Context, arg SummaryUnansweredParams) ([]SummaryUnansweredRow, error)
+	// Customers who wait for an answer now, as the inbox's list of them.
+	SummaryWaiting(ctx context.Context) (SummaryWaitingRow, error)
 	// A newer draft (or a person's own reply) replaces the pending ones.
 	SupersedeAIDrafts(ctx context.Context, conversationID uuid.UUID) error
 	SuspendTenant(ctx context.Context, arg SuspendTenantParams) (Tenant, error)
@@ -3738,6 +3919,12 @@ type Querier interface {
 	TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
+	TeamQuestionHours(ctx context.Context, arg TeamQuestionHoursParams) ([]TeamQuestionHoursRow, error)
+	TeamQuestionTopics(ctx context.Context, since time.Time) ([]TeamQuestionTopicsRow, error)
+	// member NULL: everybody's; else what the member answered.
+	TeamQuestionTotals(ctx context.Context, arg TeamQuestionTotalsParams) (TeamQuestionTotalsRow, error)
+	// Notes every active member who was not told yet, and names them.
+	TellAnswerReviewMembers(ctx context.Context, at time.Time) ([]uuid.UUID, error)
 	// Campaigns that would send the template after an edit: it is refused.
 	TemplateActiveCampaigns(ctx context.Context, arg TemplateActiveCampaignsParams) ([]TemplateActiveCampaignsRow, error)
 	// Automations of template quick reply buttons (docs/AUTOMATIONS.md
@@ -3874,6 +4061,7 @@ type Querier interface {
 	UnverifyDomain(ctx context.Context, id uuid.UUID) error
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
+	UpdateAssistantMemory(ctx context.Context, arg UpdateAssistantMemoryParams) (AssistantMemory, error)
 	UpdateAssistantMessage(ctx context.Context, arg UpdateAssistantMessageParams) error
 	// base_*: only when nobody saved a newer flow, name or description meanwhile.
 	UpdateAutomation(ctx context.Context, arg UpdateAutomationParams) (Automation, error)
@@ -3916,6 +4104,8 @@ type Querier interface {
 	UpdateQuickReply(ctx context.Context, arg UpdateQuickReplyParams) (QuickReply, error)
 	UpdateReferral(ctx context.Context, arg UpdateReferralParams) (Referral, error)
 	UpdateReferralReward(ctx context.Context, arg UpdateReferralRewardParams) (ReferralReward, error)
+	// Starting it again forgets why it was stopped.
+	UpdateRoutine(ctx context.Context, arg UpdateRoutineParams) (AssistantRoutine, error)
 	UpdateSegment(ctx context.Context, arg UpdateSegmentParams) (Segment, error)
 	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) (Subscription, error)
 	UpdateSupportCannedResponse(ctx context.Context, arg UpdateSupportCannedResponseParams) (SupportCannedResponse, error)
@@ -4052,6 +4242,7 @@ type Querier interface {
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
 	// The member stops waiting in the chat: they are told when it is ready.
 	WaitForAssistantFile(ctx context.Context, id uuid.UUID) (int64, error)
+	WaitingColleagueQuestionsOfThread(ctx context.Context, threadID uuid.UUID) ([]ColleagueQuestion, error)
 	// Whether the account's platform admin role was removed at or after @since.
 	WasPlatformAdminSince(ctx context.Context, arg WasPlatformAdminSinceParams) (bool, error)
 	// Asked again right before sending: the number may have been closed to the

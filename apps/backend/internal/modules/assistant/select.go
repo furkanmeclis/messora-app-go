@@ -33,8 +33,9 @@ const (
 )
 
 // alwaysOffered are the tools of every call: looking anything up by name and
-// the overview.
-var alwaysOffered = []string{"search", "get_overview"}
+// the overview. A colleague is named by nothing but their name, so asking one
+// cannot be told from the words.
+var alwaysOffered = []string{"search", "get_overview", "find_colleagues", "ask_colleague", "create_routine", "remember_preference"}
 
 // usualPacks are offered when nothing says what a question is about: most
 // questions are about people, conversations and campaigns.

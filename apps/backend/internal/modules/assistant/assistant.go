@@ -15,6 +15,7 @@ package assistant
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
@@ -28,6 +29,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/colleagues"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
@@ -92,6 +94,14 @@ type Tools interface {
 	Prepare(ctx context.Context, t *mcp.Tool, args map[string]any) mcp.Preparation
 }
 
+// Colleagues are the questions a member asks others through Ora
+// (colleagues.Service).
+type Colleagues interface {
+	Check(ctx context.Context, p *principal.Principal, a colleagues.Ask) error
+	Questions(ctx context.Context, p *principal.Principal, thread *uuid.UUID) ([]colleagues.Question, error)
+	EndThread(ctx context.Context, tx pgx.Tx, thread uuid.UUID) error
+}
+
 // Tenants names a tenant (tenant.Resolver).
 type Tenants interface {
 	ByID(ctx context.Context, id uuid.UUID) (tenant.Info, error)
@@ -107,9 +117,15 @@ type Options struct {
 	Limiter *ratelimit.Limiter
 	// Files keeps what members give and what the assistant prepares (nil:
 	// no files).
-	Files  *Files
-	Logger *slog.Logger
-	Now    func() time.Time
+	Files *Files
+	// Colleagues carries questions to other members (nil: none).
+	Colleagues Colleagues
+	// Routines is what Ora does by itself, Memory what it remembers of a
+	// member (nil: none).
+	Routines Routines
+	Memory   Memory
+	Logger   *slog.Logger
+	Now      func() time.Time
 }
 
 // Service is the assistant.
@@ -131,6 +147,8 @@ type runHooks struct {
 	// parts are the chat's tool calls before a message, for the charts and
 	// tables that show their answers.
 	parts func(ctx context.Context, threadID, before uuid.UUID) ([]Part, error)
+	// ask refuses a question to a colleague that would not be sent (nil: none).
+	ask func(ctx context.Context, sess *session, args json.RawMessage) string
 	// member is the name of a member of the workspace.
 	member func(ctx context.Context, id string) string
 }
@@ -144,7 +162,7 @@ func New(o Options) *Service {
 		o.Now = time.Now
 	}
 	s := &Service{o: o, q: db.New(o.Pool)}
-	s.hooks = runHooks{save: s.saveDB, history: s.historyDB, audit: s.auditTool, parts: s.partsDB, member: s.memberName}
+	s.hooks = runHooks{save: s.saveDB, history: s.historyDB, audit: s.auditTool, parts: s.partsDB, ask: s.checkAsk, member: s.memberName}
 	return s
 }
 
@@ -317,6 +335,16 @@ func (s *Service) RenameThread(ctx context.Context, p *principal.Principal, id u
 // DeleteThread removes a thread, its messages and its files.
 func (s *Service) DeleteThread(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 	return s.txWith(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if s.o.Colleagues != nil {
+			if _, err := q.GetAssistantThread(ctx, db.GetAssistantThreadParams{ID: id, UserID: p.ID}); errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			} else if err != nil {
+				return err
+			}
+			if err := s.o.Colleagues.EndThread(ctx, tx, id); err != nil {
+				return err
+			}
+		}
 		n, err := q.DeleteAssistantThread(ctx, db.DeleteAssistantThreadParams{ID: id, UserID: p.ID})
 		if err != nil {
 			return err

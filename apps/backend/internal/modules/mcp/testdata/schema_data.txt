@@ -11,6 +11,7 @@ AIDraftResponse conversation.ai_drafts
 AIEscalationReason ai.usage
 AIHandoff ai_profile.settings
 AIHandoffOptions ai_profile.settings
+AIAskTeam ai_profile.settings
 AILookupGroup ai_profile.settings
 AILookupUse ai_profile.settings
 AIProfile ai_profile.instructions

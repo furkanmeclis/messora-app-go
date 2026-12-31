@@ -224,5 +224,46 @@ const errors: Messages['errors'] = {
     COMPARE_TOO_LARGE:
         'Mehr als 500 Kampagnen tragen diese Labels. Wählen Sie einen kürzeren Zeitraum.',
     COMPARE_EMPTY: 'Keine der gewählten Kampagnen hat begonnen.',
+    TEAM_QUESTION_CLOSED: 'Diese Frage ist bereits erledigt.',
+    TEAM_QUESTION_CLAIMED: 'Jemand aus dem Team kümmert sich um diese Frage.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Übernehmen Sie zuerst die Frage.',
+    TEAM_QUESTION_EXTENDED: 'Die Zeit wurde bereits einmal verlängert.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Beantworten Sie zuerst die Frage.',
+    CUSTOMER_WROTE_AGAIN:
+        'Der Kunde hat inzwischen noch einmal geschrieben. Es wurde nichts gesendet.',
+    CONVERSATION_CLOSED: 'Die Unterhaltung ist geschlossen.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'Die Bewertung von Antworten ist noch nicht verfügbar.',
+    ANSWER_REVIEWS_REGION:
+        'In Ihrer Region muss Messora dies zuerst für Ihr Unternehmen erlauben.',
+    ANSWER_REVIEW_OBJECTED: 'Sie haben dieser Bewertung bereits widersprochen.',
+    ANSWER_REVIEW_DECIDED: 'Über diesen Einwand wurde bereits entschieden.',
+    ANSWER_REVIEW_OWN: 'Über Ihre eigene Bewertung entscheidet jemand anderes.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Diese Person nimmt keine Fragen über Ora an.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Diese Person darf den Kunden nicht sehen. Nur Ihre Frage kann an sie gehen.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Es warten zu viele Ihrer Fragen. Nehmen Sie zuerst eine zurück.',
+    COLLEAGUE_QUESTION_CLOSED:
+        'Diese Frage wartet nicht mehr auf eine Antwort.',
+    COLLEAGUE_NOBODY_NAMED: 'Es wurde niemand anderes genannt.',
+    NOT_THE_MEMBERS_WORDS:
+        'Eine Frage an das Team geht nur in Ihren eigenen Worten raus.',
+    ROUTINE_NOT_ALLOWED: 'Ihre Rolle erlaubt das nicht.',
+    ROUTINE_EXISTS:
+        'Das gibt es schon. Ändern Sie es, statt ein weiteres hinzuzufügen.',
+    ROUTINES_FULL:
+        'Es sind höchstens zehn Aufgaben möglich. Löschen Sie zuerst eine.',
+    ROUTINE_RUNNING: 'Das läuft bereits.',
+    MEMORY_OFF:
+        'Das Gedächtnis ist aus. Sie können es in den Einstellungen von Ora einschalten.',
+    MEMORY_FULL:
+        'Höchstens fünfzig Vorlieben werden gemerkt. Löschen Sie zuerst eine.',
+    MEMORY_SENSITIVE:
+        'Das wird nicht gemerkt: Kundendaten, Passwörter, persönliche Nummern und sensible Daten wie Gesundheit gehören nicht ins Gedächtnis.',
+    SUGGESTION_DECIDED: 'Über diesen Vorschlag wurde bereits entschieden.',
+    AI_PROFILE_CHANGED:
+        'Der Text des KI-Profils wurde inzwischen geändert. Sehen Sie sich den Vorschlag noch einmal an.',
 };
 export default errors;

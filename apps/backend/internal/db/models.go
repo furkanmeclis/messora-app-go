@@ -121,6 +121,20 @@ type AiProfile struct {
 	ReadFiles          bool
 }
 
+type AiProfileSuggestion struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ProfileID    uuid.UUID
+	TopicID      uuid.UUID
+	Addition     string
+	Status       string
+	PreviousText *string
+	AppliedText  *string
+	DecidedBy    *uuid.UUID
+	DecidedAt    *time.Time
+	CreatedAt    time.Time
+}
+
 type AiProvider struct {
 	ID             uuid.UUID
 	Kind           string
@@ -183,6 +197,52 @@ type AlertEvent struct {
 	Outcome    string
 	Recipients int64
 	CreatedAt  time.Time
+}
+
+type AnswerReview struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	MessageID      uuid.UUID
+	UserID         uuid.UUID
+	AnsweredAt     time.Time
+	Status         string
+	Topic          string
+	Helped         string
+	HelpedReason   string
+	Tone           string
+	ToneReason     string
+	Facts          string
+	FactsReason    string
+	FactsSources   []string
+	Suggestion     string
+	SeenAt         *time.Time
+	Objection      string
+	ObjectedAt     *time.Time
+	DecidedBy      *uuid.UUID
+	DecidedAt      *time.Time
+	DecisionNote   string
+	CreatedAt      time.Time
+}
+
+type AnswerReviewNotice struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+	ToldAt   time.Time
+}
+
+type AnswerReviewPermit struct {
+	TenantID  uuid.UUID
+	Reason    string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type AnswerReviewSetting struct {
+	TenantID   uuid.UUID
+	EnabledAt  *time.Time
+	ManagersAt *time.Time
+	UpdatedAt  time.Time
 }
 
 type ApiKey struct {
@@ -250,6 +310,30 @@ type AssistantFile struct {
 	UpdatedAt  time.Time
 }
 
+type AssistantGreeted struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+	ItemID   uuid.UUID
+	ToldOn   pgtype.Date
+}
+
+type AssistantMemberSetting struct {
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	Memory    bool
+	Greeting  bool
+	UpdatedAt time.Time
+}
+
+type AssistantMemory struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	Text      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type AssistantMessage struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -267,6 +351,41 @@ type AssistantMessage struct {
 	Cost         pgtype.Numeric
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type AssistantRoutine struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	UserID       uuid.UUID
+	Kind         string
+	Title        string
+	Instructions string
+	Days         int64
+	AtMinute     int64
+	Timezone     string
+	NextRunAt    time.Time
+	Status       string
+	StopReason   *string
+	Failures     int64
+	ThreadID     *uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type AssistantRoutineRun struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	RoutineID  uuid.UUID
+	DueAt      time.Time
+	Status     string
+	ErrorCode  *string
+	Waits      bool
+	ThreadID   *uuid.UUID
+	Result     []byte
+	Credits    int64
+	StartedAt  *time.Time
+	FinishedAt *time.Time
+	CreatedAt  time.Time
 }
 
 type AssistantThread struct {
@@ -972,6 +1091,31 @@ type CoexistenceImport struct {
 	FinishedAt    *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+}
+
+type ColleagueQuestion struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	AskerID        uuid.UUID
+	ColleagueID    uuid.UUID
+	ThreadID       uuid.UUID
+	ConversationID *uuid.UUID
+	Question       string
+	Status         string
+	Answer         string
+	SuggestedID    *uuid.UUID
+	RemindAt       time.Time
+	RemindedAt     *time.Time
+	ExpiresAt      time.Time
+	ClosedAt       *time.Time
+	SeenAt         *time.Time
+	CreatedAt      time.Time
+}
+
+type ColleagueQuestionRefusal struct {
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
 }
 
 type ConsentEvent struct {
@@ -2239,12 +2383,14 @@ type MemberModuleUsage struct {
 }
 
 type MemberStatus struct {
-	TenantID  uuid.UUID
-	UserID    uuid.UUID
-	Status    string
-	BackAt    *time.Time
-	Auto      bool
-	UpdatedAt time.Time
+	TenantID     uuid.UUID
+	UserID       uuid.UUID
+	Status       string
+	BackAt       *time.Time
+	Auto         bool
+	UpdatedAt    time.Time
+	Chosen       *string
+	ChosenBackAt *time.Time
 }
 
 type MemberStatusHistory struct {
@@ -3842,6 +3988,32 @@ type TaxRate struct {
 	UpdatedAt     time.Time
 	ExemptionCode *string
 	ExemptionNote string
+}
+
+type TeamQuestion struct {
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	ConversationID      uuid.UUID
+	MessageID           uuid.UUID
+	PhoneNumberID       uuid.UUID
+	ProfileID           *uuid.UUID
+	Status              string
+	Reason              string
+	Question            string
+	Intent              string
+	Suggestion          string
+	SuggestionSources   []uuid.UUID
+	KnowledgeQuestionID *uuid.UUID
+	AnswerSaved         bool
+	ClaimedBy           *uuid.UUID
+	ClaimUntil          *time.Time
+	ReleaseAt           *time.Time
+	Extended            bool
+	ExpiresAt           time.Time
+	AnsweredBy          *uuid.UUID
+	AnswerMessageID     *uuid.UUID
+	ClosedAt            *time.Time
+	CreatedAt           time.Time
 }
 
 type TemplateButtonAutomation struct {

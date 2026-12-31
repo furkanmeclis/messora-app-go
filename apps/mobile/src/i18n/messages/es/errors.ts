@@ -219,5 +219,43 @@ const errors: Messages['errors'] = {
     COMPARE_TOO_LARGE:
         'Más de 500 campañas llevan estas etiquetas. Elija un periodo más corto.',
     COMPARE_EMPTY: 'Ninguna de las campañas elegidas ha comenzado aún.',
+    TEAM_QUESTION_CLOSED: 'Esta pregunta ya está resuelta.',
+    TEAM_QUESTION_CLAIMED: 'Un compañero se encarga de esta pregunta.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Encárgate primero de la pregunta.',
+    TEAM_QUESTION_EXTENDED: 'El tiempo ya se amplió una vez.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Responde primero a la pregunta.',
+    CUSTOMER_WROTE_AGAIN:
+        'El cliente ha vuelto a escribir. No se ha enviado nada.',
+    CONVERSATION_CLOSED: 'La conversación está cerrada.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'La evaluación de respuestas aún no está disponible.',
+    ANSWER_REVIEWS_REGION:
+        'En su región, Messora debe permitirlo primero para su empresa.',
+    ANSWER_REVIEW_OBJECTED: 'Ya se opuso a esta evaluación.',
+    ANSWER_REVIEW_DECIDED: 'Ya se decidió sobre esta objeción.',
+    ANSWER_REVIEW_OWN: 'Otra persona decide sobre su propia evaluación.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Este colega no acepta preguntas a través de Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Este colega no puede ver al cliente. Solo se le puede enviar su pregunta.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Hay demasiadas preguntas suyas en espera. Retire una primero.',
+    COLLEAGUE_QUESTION_CLOSED: 'Esta pregunta ya no espera respuesta.',
+    COLLEAGUE_NOBODY_NAMED: 'Su colega no propuso a nadie más.',
+    NOT_THE_MEMBERS_WORDS:
+        'Una pregunta a un colega solo se envía con sus propias palabras.',
+    ROUTINE_NOT_ALLOWED: 'Su rol no lo permite.',
+    ROUTINE_EXISTS: 'Ya la tiene. Cámbiela en lugar de añadir otra.',
+    ROUTINES_FULL: 'Puede tener diez tareas como máximo. Elimine una primero.',
+    ROUTINE_RUNNING: 'Ya se está ejecutando.',
+    MEMORY_OFF:
+        'La memoria está desactivada. Puede activarla en los ajustes de Ora.',
+    MEMORY_FULL:
+        'Se guardan cincuenta preferencias como máximo. Elimine una primero.',
+    MEMORY_SENSITIVE:
+        'Esto no se guarda: los datos de clientes, contraseñas, números personales y datos sensibles como los de salud no van a la memoria.',
+    SUGGESTION_DECIDED: 'Ya se decidió sobre esta sugerencia.',
+    AI_PROFILE_CHANGED:
+        'El texto del perfil de IA cambió mientras tanto. Vuelva a mirar la sugerencia.',
 };
 export default errors;

@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Daha önce',
     },
     categories: {
+        routines: 'Ora’nın kendi işleri',
         assistant: 'Ora',
         compliance: 'Uyum (İYS)',
         inbox: 'Gelen kutusu',
@@ -63,6 +64,10 @@ const notifications: Messages['notifications'] = {
         departments: 'Departmanlar',
     },
     kinds: {
+        'routine.summary': 'Ora’nın özeti hazır olduğunda',
+        'routine.result': 'Ora’nın bir işi bittiğinde',
+        'routine.suggestions': 'Ora’nın AI profilleri için önerisi olduğunda',
+        'routine.problem': 'Ora bir işi yapamadığında',
         'iys.opt_out': 'İYS’ye bildirilecek bir ret var',
         'iys.report_due': 'İYS bildirimlerinin süresi dolmak üzere',
         'iys.report_failed': 'Bir İYS bildirimi gönderilemedi',
@@ -87,6 +92,13 @@ const notifications: Messages['notifications'] = {
             'Şablonun kategorisi değiştiği için bir kampanya onay beklediğinde',
         'campaign.not_resumed':
             'WhatsApp yeniden bağlansa da bir kampanya devam etmediğinde',
+        'answer_review.on': 'Ekibin yanıtları değerlendirilmeye başladı',
+        'answer_review.objection': 'Bir yanıt değerlendirmesine itiraz edildi',
+        'answer_review.decided': 'Değerlendirmeye itirazım sonuçlandı',
+        'assistant.colleague_question': 'Bir meslektaşım bana soru sorduğunda',
+        'assistant.colleague_answer':
+            'Meslektaşıma sorum yanıtlandığında ya da sona erdiğinde',
+        'assistant.team_question': 'Yapay zekâ ekibe soru sorduğunda',
         'assistant.file_ready': 'Ora’nın hazırladığı dosya hazır olduğunda',
         'assistant.file_failed': 'Ora bir dosyayı hazırlayamadığında',
         'import.finished': 'Kişi içe aktarma bittiğinde',

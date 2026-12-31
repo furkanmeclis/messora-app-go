@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Anteriores',
     },
     categories: {
+        routines: 'Lo que Ora hace por sí sola',
         assistant: 'Ora',
         compliance: 'Cumplimiento (İYS)',
         inbox: 'Bandeja de entrada',
@@ -63,6 +64,11 @@ const notifications: Messages['notifications'] = {
         departments: 'Departamentos',
     },
     kinds: {
+        'routine.summary': 'Cuando el resumen de Ora está listo',
+        'routine.result': 'Cuando Ora ha terminado una tarea',
+        'routine.suggestions':
+            'Cuando Ora tiene sugerencias para los perfiles de IA',
+        'routine.problem': 'Cuando Ora no pudo hacer una tarea',
         'iys.opt_out': 'Hay que comunicar una baja a İYS',
         'iys.report_due': 'Comunicaciones a İYS a punto de vencer',
         'iys.report_failed': 'No se pudo enviar una comunicación a İYS',
@@ -86,6 +92,14 @@ const notifications: Messages['notifications'] = {
             'Cuando una campaña espera aprobación porque cambió la categoría de la plantilla',
         'campaign.not_resumed':
             'Una campaña no continúa aunque WhatsApp vuelva a estar conectado',
+        'answer_review.on': 'Las respuestas del equipo se evalúan desde ahora',
+        'answer_review.objection': 'Alguien se opone a una evaluación',
+        'answer_review.decided':
+            'Se decidió sobre mi objeción a una evaluación',
+        'assistant.colleague_question': 'Un colega me pregunta algo',
+        'assistant.colleague_answer':
+            'Mi pregunta a un colega tuvo respuesta o terminó',
+        'assistant.team_question': 'La IA hace una pregunta al equipo',
         'assistant.file_ready': 'Un archivo preparado por Ora está listo',
         'assistant.file_failed': 'Ora no pudo preparar un archivo',
         'import.finished': 'Una importación de contactos termina',
