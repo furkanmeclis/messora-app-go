@@ -30,7 +30,7 @@ func mountForWorker(svc *services, pool *pgxpool.Pool, rdb goredis.UniversalClie
 		svc.cfg = &c
 	}
 	// The API checks the same embedded spec when it starts; once is enough.
-	embeddedSpecValid.Store(true)
+	specValidated.Store(true)
 	if err := mountAPI(chi.NewRouter(), svc, pool, newSystemHandler(pool, rdb, insp, cf, log), rdb, log); err != nil {
 		return err
 	}

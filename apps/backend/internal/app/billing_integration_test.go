@@ -141,11 +141,17 @@ func (h *harness) transfer(amount, description string) map[string]any {
 	return h.transferIn("TRY", amount, description)
 }
 
+// billingToday is today on the calendar billing uses: from 21:00 UTC it is
+// already the next day there, on a month's last day the next month.
+func billingToday() string {
+	return time.Now().In(time.FixedZone("Europe/Istanbul", 3*60*60)).Format(time.DateOnly)
+}
+
 // transferIn records an incoming transfer in currency.
 func (h *harness) transferIn(currency, amount, description string) map[string]any {
 	h.t.Helper()
 	r := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": amount, "currency": currency,
-		"received_on": time.Now().Format(time.DateOnly), "sender_name": "ACME GIDA", "description": description}})
+		"received_on": billingToday(), "sender_name": "ACME GIDA", "description": description}})
 	h.expect(r, 201, "")
 	return r.data()
 }

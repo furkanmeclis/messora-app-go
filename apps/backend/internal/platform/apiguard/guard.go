@@ -181,11 +181,6 @@ type Options struct {
 	// extension "x-messora-raw-body: <bytes>" accepts a larger streamed
 	// body that is not schema-validated (file uploads); its handler parses it.
 	MaxBody int64
-	// SpecValidated skips the OpenAPI validation of spec (seconds on a spec
-	// this size) when the caller already validated the identical spec, as
-	// the tests do when they mount the embedded API once per test. The
-	// guard's own checks of every operation still run.
-	SpecValidated bool
 	// OnQuota hears the monthly API quota crossing 80 % (reached false) and
 	// the first call it refuses in the month (reached true), once each:
 	// the counter is atomic, so one call sees each count. It runs in the
@@ -272,13 +267,36 @@ func init() {
 	openapi3.DefineStringFormatValidator("uuid", openapi3.NewRegexpFormatValidator(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`))
 }
 
+// Contract is a checked spec with its routes. It is read-only once built,
+// so any number of guards may share one.
+type Contract struct {
+	router routers.Router
+}
+
 // New validates the spec (every operation must declare security) and builds
 // the guard.
 func New(spec *openapi3.T, o Options) (*Guard, error) {
+	c, err := NewContract(spec, false)
+	if err != nil {
+		return nil, err
+	}
+	return c.Guard(o), nil
+}
+
+// Guard is a guard of the contract's operations.
+func (c *Contract) Guard(o Options) *Guard {
 	if o.MaxBody <= 0 {
 		o.MaxBody = 1 << 20
 	}
-	if !o.SpecValidated {
+	return &Guard{router: c.router, o: o}
+}
+
+// NewContract checks the spec: it is valid OpenAPI and every operation
+// declares its security. validated skips the first part (seconds on a spec
+// of this size) for a spec that was validated already; the checks of every
+// operation still run.
+func NewContract(spec *openapi3.T, validated bool) (*Contract, error) {
+	if !validated {
 		if err := spec.Validate(context.Background()); err != nil {
 			return nil, fmt.Errorf("apiguard: invalid spec: %w", err)
 		}
@@ -348,7 +366,7 @@ func New(spec *openapi3.T, o Options) (*Guard, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Guard{router: router, o: o}, nil
+	return &Contract{router: router}, nil
 }
 
 // Middleware wraps the generated API handler.

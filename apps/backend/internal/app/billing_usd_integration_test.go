@@ -200,7 +200,7 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 			t.Fatal(err)
 		}
 		tr := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": "1200.00", "currency": "TRY",
-			"received_on": time.Now().Format(time.DateOnly), "description": r.data()["reference"]}})
+			"received_on": billingToday(), "description": r.data()["reference"]}})
 		h.expect(tr, 201, "")
 		h.match(tr.data()["id"].(string), id)
 		// Everything paid is kept as account credit in the proforma's currency.
@@ -224,7 +224,7 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		}
 		// A lira transfer cannot pay it either.
 		tr := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": "14.00", "currency": "TRY",
-			"received_on": time.Now().Format(time.DateOnly), "description": r.data()["reference"]}})
+			"received_on": billingToday(), "description": r.data()["reference"]}})
 		h.expect(tr, 201, "")
 		h.expect(h.adminDo(call{method: "POST", path: "/billing/transfers/" + tr.data()["id"].(string) + "/match", body: map[string]any{"proforma_id": id}}), 409, "CURRENCY_MISMATCH")
 		act := func(body map[string]any) resp {

@@ -23,11 +23,11 @@ env:
   DOCKER_BUILD_RECORD_UPLOAD: false
   DOCKER_BUILD_SUMMARY: false
   # Number of ./internal/app shards (the matrix of go-test lists them).
-  APP_SHARDS: "10"
+  APP_SHARDS: "6"
   # Number of browser test shards (the matrix of e2e lists them).
   E2E_SHARDS: "6"
   # Shards each of those machines runs side by side (scripts/go-shard.sh).
-  APP_JOBS: "2"
+  APP_JOBS: "3"
 
 jobs:
   # Pull requests run only the jobs their files need. Pushes to main and
@@ -141,11 +141,11 @@ jobs:
     # HTTP/worker integration suite) runs in APP_SHARDS shards, split by
     # scripts/go-shard.sh. go-coverage checks that the shards ran every test
     # exactly once and merges their coverage.
-    name: Go · tests, race detector (${{ matrix.shard }}${{ matrix.index && format(' {0}/10', matrix.index) || '' }})
+    name: Go · tests, race detector (${{ matrix.shard }}${{ matrix.index && format(' {0}/6', matrix.index) || '' }})
     needs: changes
     if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # go test gives up after 40m; a slow runner needs close to 30
+    timeout-minutes: 45 # go test gives up after 40m
     strategy:
       fail-fast: false
       matrix:
@@ -157,17 +157,17 @@ jobs:
           - { shard: app, index: 4 }
           - { shard: app, index: 5 }
           - { shard: app, index: 6 }
-          - { shard: app, index: 7 }
-          - { shard: app, index: 8 }
-          - { shard: app, index: 9 }
-          - { shard: app, index: 10 }
     steps:
       # The race-instrumented build, its cache and the database images do not
       # fit on the smaller disk of a private repository's runner: make room
-      # by removing preinstalled SDKs that no Go test uses.
+      # there by removing preinstalled SDKs that no Go test uses. It takes one
+      # to two minutes, so not where there is room (a public repository's).
       - name: Free disk space
         run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          touch "$RUNNER_TEMP/job-start"
+          if [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -lt 40 ]; then
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift
+          fi
           df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,6 +194,16 @@ jobs:
         run: make tidy-check
       - name: Unit + integration tests (real PostgreSQL 18 / Redis 8) with coverage
         run: make cover-shard SHARD=${{ matrix.shard }} INDEX=${{ matrix.index }} TOTAL=${{ env.APP_SHARDS }} JOBS=${{ env.APP_JOBS }}
+      # Go marks what a build uses (at most once an hour) and forgets the rest
+      # after days: until then every commit's old objects would be saved again,
+      # and the repository's cache quota would drop the other jobs' caches.
+      - name: Drop what this build did not use from the cache
+        if: always() && steps.go-cache.outputs.cache-hit != 'true' && (matrix.index == 1 || matrix.shard == 'rest') && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        run: |
+          touch -d "$(date -Is -r "$RUNNER_TEMP/job-start") - 65 minutes" "$RUNNER_TEMP/unused-before"
+          du -sh ~/.cache/go-build
+          find ~/.cache/go-build -type f \( -name '*-a' -o -name '*-d' \) ! -newer "$RUNNER_TEMP/unused-before" -delete
+          du -sh ~/.cache/go-build
       - name: Save the Go build cache
         if: always() && steps.go-cache.outputs.cache-hit != 'true' && (matrix.index == 1 || matrix.shard == 'rest') && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -51,6 +51,23 @@ export async function bffJson(
     }
 }
 
+/**
+ * fn's list, or an empty one while the member must first set up two-factor
+ * authentication: the panel's background requests may be under way when a
+ * company starts to require it, and then there is nothing to show.
+ */
+export async function listOnceEnrolled<T>(
+    fn: () => Promise<{ data?: T[] }>,
+): Promise<T[]> {
+    try {
+        return (await fn()).data ?? [];
+    } catch (err) {
+        if (err instanceof ApiError && err.code === 'MFA_SETUP_REQUIRED')
+            return [];
+        throw err;
+    }
+}
+
 /** For input only a broken client sends. */
 export const badRequest = () =>
     NextResponse.json({ ok: false, code: 'BAD_REQUEST' }, { status: 400 });

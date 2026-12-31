@@ -9,7 +9,6 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 
-	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -82,10 +81,7 @@ var harmless = map[string][]string{
 // No tool's answer holds a secret or a member's address:
 // such a field is hidden, or known to hold none.
 func TestAnswersHoldNoSecrets(t *testing.T) {
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
+	spec := embeddedSpec(t)
 	for _, tool := range catalogue(t).Tools() {
 		responses := spec.Paths.Find(tool.Path).GetOperation(tool.Method).Responses
 		ok := responses.Value("200")

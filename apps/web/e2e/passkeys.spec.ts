@@ -11,7 +11,7 @@ import { PLATFORM, platformCode, signInAdmin } from './platform';
  * Security on the shared app host and signs in with it, no password and no
  * code; the platform admin does the same on the admin host. The GitHub /
  * Google settings page of the admin panel is shown with both providers
- * off. Screenshots go to E2E_SHOTS (default test-results/p7-auth). Needs
+ * off. With E2E_SHOTS=<dir> it saves screenshots. Needs
  * identity.spec.ts first (a password hash to reuse, the admin's TOTP).
  */
 
@@ -19,7 +19,7 @@ const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const APP = PLATFORM.platformUrl;
 const PASSWORD = 'Another-strong-pass-73'; // gitleaks:allow (ari's, identity.spec.ts)
 const PIA = 'pia@example.com';
-const SHOTS = process.env.E2E_SHOTS ?? join('test-results', 'p7-auth');
+const SHOTS = process.env.E2E_SHOTS;
 
 function sql(query: string): string {
     return execFileSync(
@@ -40,6 +40,7 @@ function sql(query: string): string {
 }
 
 async function shot(page: Page, name: string) {
+    if (!SHOTS) return;
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 }

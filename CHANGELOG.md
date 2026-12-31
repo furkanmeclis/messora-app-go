@@ -607,6 +607,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The panel's questions from the AI and from colleagues no longer report a refused
+  request while a company starts to require two-factor authentication.
 - The panel answers `/favicon.ico`, which some browsers ask for by themselves.
 
 - Two unanswered questions that differ only in a single digit or in a word's ending
@@ -854,6 +856,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- CI is faster: every app test built the API's routes, tools and documents from the
+  OpenAPI spec again, which took most of its time; they are now built once per process.
+  The Go tests need six machines instead of ten, and the build cache keeps only what
+  the last build used. No test was removed.
 - **The assistant is called Ora** (docs/ASSISTANT.md), in the panel, the Market
   ("Ora – Messora's AI assistant"), the plans, the audit log, the search and the help
   articles, in six languages. It has its own icon; the one in the top bar shows what

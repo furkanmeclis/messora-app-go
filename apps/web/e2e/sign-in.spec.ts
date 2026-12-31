@@ -10,7 +10,7 @@ import { PLATFORM, signInAdmin, waitForMail } from './platform';
  * fresh browser, none on the same browser afterwards, and one again once the
  * device is forgotten. The passkey offer after a password sign-in uses
  * Chromium's virtual authenticator. The switch goes off again at the end, for
- * the other specs. Screenshots go to E2E_SHOTS (default test-results/sign-in).
+ * the other specs. With E2E_SHOTS=<dir> it saves screenshots.
  */
 
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
@@ -18,7 +18,7 @@ const APP = PLATFORM.platformUrl;
 const PASSWORD = 'Another-strong-pass-73'; // gitleaks:allow (ari's, identity.spec.ts)
 const RUN = Date.now().toString(36);
 const NIA = `nia+${RUN}@example.com`;
-const SHOTS = process.env.E2E_SHOTS ?? join('test-results', 'sign-in');
+const SHOTS = process.env.E2E_SHOTS;
 
 function sql(query: string): string {
     return execFileSync(
@@ -39,6 +39,7 @@ function sql(query: string): string {
 }
 
 async function shot(page: Page, name: string) {
+    if (!SHOTS) return;
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 }

@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { api } from '@/lib/server/api';
-import { bffJson } from '@/lib/server/bff';
+import { bffJson, listOnceEnrolled } from '@/lib/server/bff';
 import type { Schemas } from '@/lib/types';
 
 /* Questions between the member and colleagues (components/colleague-questions);
@@ -8,8 +8,10 @@ import type { Schemas } from '@/lib/types';
 export const GET = (req: NextRequest) =>
     bffJson(req, () => {
         const thread = req.nextUrl.searchParams.get('thread');
-        return api<Schemas['ColleagueQuestion'][]>(
-            `/colleague-questions${thread ? `?thread_id=${encodeURIComponent(thread)}` : ''}`,
-            { patient: false },
-        ).then((r) => r.data ?? []);
+        return listOnceEnrolled(() =>
+            api<Schemas['ColleagueQuestion'][]>(
+                `/colleague-questions${thread ? `?thread_id=${encodeURIComponent(thread)}` : ''}`,
+                { patient: false },
+            ),
+        );
     });
