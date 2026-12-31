@@ -328,7 +328,7 @@ func TestAnswerReviewObjection(t *testing.T) {
 	}
 	v.expect(v.act(v.manager, own, "decision", map[string]any{"accept": true}), 409, "ANSWER_REVIEW_OWN")
 	// The audit log has neither the words nor the member's name for it.
-	if v.count("SELECT count(*) FROM audit_logs WHERE action LIKE 'answer_review.%' AND (changes::text LIKE '%telefon%' OR changes::text LIKE '%" + v.agentID + "%')") != 0 {
+	if v.count("SELECT count(*) FROM audit_logs WHERE action LIKE 'answer_review.%' AND (changes::text LIKE '%telefon%' OR changes::text LIKE '%"+v.agentID+"%')") != 0 {
 		t.Fatal("the audit log says too much")
 	}
 	_ = conv
@@ -440,7 +440,9 @@ func TestAnswerReviewsAreDeleted(t *testing.T) {
 		t.Fatal("another workspace reads them")
 	}
 	// A merge keeps them with the conversation that stays.
-	contact := func(conv string) string { return v.str("SELECT contact_id::text FROM conversations WHERE id = $1", conv) }
+	contact := func(conv string) string {
+		return v.str("SELECT contact_id::text FROM conversations WHERE id = $1", conv)
+	}
 	v.mergeContacts(contact(one), contact(two))
 	if n := v.countRows("SELECT count(*) FROM answer_reviews WHERE conversation_id = $1", one); n != 2 {
 		t.Fatalf("%d reviews after the merge", n)
@@ -480,7 +482,9 @@ func TestAnswerReviewLimit(t *testing.T) {
 	}
 	// The AI is busy: nothing is stored, the answer stays for the next time.
 	v.exchange(v.manager)
-	v.script.answer(func(ai.Request) (ai.Response, error) { return ai.Response{}, &ai.Error{Kind: ai.KindRateLimited, Message: "busy"} })
+	v.script.answer(func(ai.Request) (ai.Response, error) {
+		return ai.Response{}, &ai.Error{Kind: ai.KindRateLimited, Message: "busy"}
+	})
 	v.sweep(time.Hour)
 	if v.count("SELECT count(*) FROM answer_reviews WHERE status = 'pending'") != 0 {
 		t.Fatal("a claim is left")

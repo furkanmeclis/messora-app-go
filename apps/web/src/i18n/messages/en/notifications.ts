@@ -84,6 +84,9 @@ const notifications = {
             'A campaign waits for approval because the template’s category changed',
         'campaign.not_resumed':
             'A campaign does not go on although WhatsApp is connected again',
+        'answer_review.on': 'The team’s answers are reviewed from now on',
+        'answer_review.objection': 'Somebody disagrees with an answer review',
+        'answer_review.decided': 'My objection to a review was decided',
         'assistant.colleague_question': 'A colleague asks me something',
         'assistant.colleague_answer':
             'My question to a colleague was answered or ended',

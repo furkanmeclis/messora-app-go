@@ -67,6 +67,7 @@ const users = {
         tickets: 'Tickets',
         iys: 'İYS',
         knowledge: 'AI knowledge base',
+        answer_reviews: 'Answer reviews',
         ai: 'AI',
         api_keys: 'API keys',
         audit: 'Audit log',

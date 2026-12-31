@@ -613,6 +613,7 @@ type Querier interface {
 	CountLowPartnerCustomers(ctx context.Context) (int64, error)
 	CountMediaFolders(ctx context.Context) (int64, error)
 	CountMessagesForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
+	CountMyAnswerReviews(ctx context.Context, userID uuid.UUID) (CountMyAnswerReviewsRow, error)
 	// The people an ended campaign did not write to because it ended.
 	CountNotSentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
@@ -681,7 +682,6 @@ type Querier interface {
 	CountUnreadNotificationsIn(ctx context.Context, arg CountUnreadNotificationsInParams) (int64, error)
 	// Tickets of @user with a support reply the person has not opened yet.
 	CountUnreadSupportTickets(ctx context.Context, userID *uuid.UUID) (int64, error)
-	CountUnseenAnswerReviews(ctx context.Context, userID uuid.UUID) (int32, error)
 	CountUnsentAssistantFiles(ctx context.Context, userID *uuid.UUID) (int64, error)
 	// The people a paused campaign has not sent to yet, as far as it knows them.
 	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)

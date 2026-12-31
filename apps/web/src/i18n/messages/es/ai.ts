@@ -106,6 +106,7 @@ const ai: Messages['ai'] = {
             assistant: 'Ora',
             route: 'Enrutamiento',
             auto_reply: 'Detección de respuestas automáticas',
+            answer_review: 'Evaluación de una respuesta',
         },
         empty: 'No hay solicitudes de IA en este periodo.',
         perReply: 'Gastados en este periodo, unos {credits} por respuesta',

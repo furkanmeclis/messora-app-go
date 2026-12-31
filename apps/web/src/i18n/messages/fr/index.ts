@@ -61,6 +61,7 @@ import approvals from './approvals';
 import sla from './sla';
 import stores from './stores';
 import tickets from './tickets';
+import answerReviews from './answer-reviews';
 import colleagueQuestions from './colleague-questions';
 import teamQuestions from './team-questions';
 import referrals from './referrals';
@@ -133,6 +134,7 @@ export const fr: Messages = {
     sla,
     stores,
     tickets,
+    answerReviews,
     colleagueQuestions,
     teamQuestions,
     referrals,

@@ -71,6 +71,7 @@ const users: Messages['users'] = {
         tickets: 'Tickets',
         iys: 'İYS',
         knowledge: 'Base de conocimiento de IA',
+        answer_reviews: 'Evaluación de respuestas',
         ai: 'IA',
         api_keys: 'Claves de API',
         audit: 'Registro de auditoría',

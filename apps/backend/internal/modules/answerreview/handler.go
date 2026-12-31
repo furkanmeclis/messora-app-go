@@ -71,7 +71,7 @@ func (h *Handler) state(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 	out := api.AnswerReviewState{Available: s.Available(), NeedsPermit: s.Platform && s.NeedsPermit, Enabled: s.On(), Managers: s.Managers(),
-		CanChange: p.Has(PermSettings), CanDecide: p.Has(PermDecide), RetentionDays: RetentionDays, Unseen: s.Unseen, Objections: s.Objections}
+		CanChange: p.Has(PermSettings), CanDecide: p.Has(PermDecide), RetentionDays: RetentionDays, Reviews: s.Reviews, Unseen: s.Unseen, Objections: s.Objections}
 	if s.On() {
 		out.EnabledAt = &s.Since
 	}

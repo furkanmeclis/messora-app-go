@@ -86,6 +86,10 @@ const notifications: Messages['notifications'] = {
             'Quand une campagne attend un accord car la catégorie du modèle a changé',
         'campaign.not_resumed':
             'Une campagne ne reprend pas alors que WhatsApp est reconnecté',
+        'answer_review.on': 'Les réponses de l’équipe sont désormais évaluées',
+        'answer_review.objection': 'Quelqu’un conteste une évaluation',
+        'answer_review.decided':
+            'Mon objection à une évaluation a été tranchée',
         'assistant.colleague_question': 'Un collègue me pose une question',
         'assistant.colleague_answer':
             'Ma question à un collègue a reçu une réponse ou a pris fin',

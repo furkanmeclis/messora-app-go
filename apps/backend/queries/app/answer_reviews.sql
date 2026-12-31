@@ -90,9 +90,10 @@ WHERE r.user_id = @user_id AND r.status IN ('open', 'objected', 'kept') AND (sql
 ORDER BY r.id DESC
 LIMIT @lim;
 
--- name: CountUnseenAnswerReviews :one
-SELECT count(*)::int FROM answer_reviews r JOIN conversations c ON c.id = r.conversation_id
-WHERE r.user_id = @user_id AND r.seen_at IS NULL AND r.status = 'open';
+-- name: CountMyAnswerReviews :one
+SELECT count(*)::int AS reviews, (count(*) FILTER (WHERE r.seen_at IS NULL))::int AS unseen
+FROM answer_reviews r JOIN conversations c ON c.id = r.conversation_id
+WHERE r.user_id = @user_id AND r.status IN ('open', 'objected', 'kept');
 
 -- name: SeeAnswerReviews :exec
 UPDATE answer_reviews SET seen_at = now()

@@ -46,6 +46,8 @@ const apiKeys: Messages['apiKeys'] = {
     },
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
+        'answer_reviews.decide':
+            'Yanıt değerlendirmelerinin konularını görme ve itirazları sonuçlandırma; yalnızca panelde',
         'knowledge.read': 'AI bilgi bankasını görüntüleme',
         'knowledge.answer':
             'Yanıtlanamayan soruları görme ve yanıtlama; bilgi bankasını yönetme yetkisi olmayanın yanıtı onay bekler',

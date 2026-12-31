@@ -167,10 +167,10 @@ func (s *Service) input(ctx context.Context, a db.ListAnswersToReviewRow) (*ai.A
 		if text == "" {
 			text = "[" + m.Type + "]"
 		}
-		switch {
-		case part == 0:
+		switch part {
+		case 0:
 			answer = append(answer, text)
-		case part == 1:
+		case 1:
 			question = append(question, text)
 		}
 		in.Messages = append(in.Messages, ai.ReviewMessage{FromCustomer: customer, Text: text, Answer: part == 0})

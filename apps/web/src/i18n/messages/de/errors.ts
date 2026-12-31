@@ -654,6 +654,12 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Der Kunde hat inzwischen noch einmal geschrieben. Es wurde nichts gesendet.',
     CONVERSATION_CLOSED: 'Die Unterhaltung ist geschlossen.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'Die Bewertung von Antworten ist noch nicht verfügbar.',
+    ANSWER_REVIEWS_REGION: 'In Ihrer Region muss Messora dies zuerst erlauben.',
+    ANSWER_REVIEW_OBJECTED: 'Sie haben dieser Bewertung bereits widersprochen.',
+    ANSWER_REVIEW_DECIDED: 'Über diesen Einwand wurde bereits entschieden.',
+    ANSWER_REVIEW_OWN: 'Über Ihre eigene Bewertung entscheidet jemand anderes.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Diese Person nimmt keine Fragen über Ora an.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

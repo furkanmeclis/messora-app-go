@@ -103,6 +103,7 @@ const ai = {
             assistant: 'Ora',
             route: 'Routing',
             auto_reply: 'Automatic reply check',
+            answer_review: 'Answer review',
         },
         empty: 'No AI requests in this period.',
         perReply: 'Spent in this period, about {credits} per reply',

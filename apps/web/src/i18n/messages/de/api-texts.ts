@@ -1271,6 +1271,15 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Konversation an eine Person eskaliert',
         'conversation.handoff': 'Konversation übergeben',
         'conversation.reopen': 'Konversation wieder geöffnet',
+        'answer_review.settings_update':
+            'Bewertung von Antworten ein- oder ausgeschaltet',
+        'answer_review.object': 'Einwand gegen eine Bewertung',
+        'answer_review.decide':
+            'Über den Einwand gegen eine Bewertung entschieden',
+        'answer_review.platform_update':
+            'Bewertung von Antworten für die Plattform geschaltet',
+        'answer_review.permit_update':
+            'Erlaubnis für die Bewertung von Antworten geändert',
         'colleague_question.ask': 'Frage an ein Teammitglied gesendet',
         'team_question.answer': 'Frage der KI an das Team beantwortet',
         'conversation.takeover': 'Konversation übernommen',

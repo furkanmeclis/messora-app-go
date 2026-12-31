@@ -26236,7 +26236,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/ColleagueQuestionSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
     AnswerReviewState:
       type: object
-      required: [available, needs_permit, enabled, managers, can_change, can_decide, retention_days, unseen, objections]
+      required: [available, needs_permit, enabled, managers, can_change, can_decide, retention_days, reviews, unseen, objections]
       properties:
         available: { type: boolean, description: The company may switch the reviews on }
         needs_permit: { type: boolean, description: "The company's region needs a permit of the platform it does not have" }
@@ -26247,6 +26247,7 @@ components:
         can_change: { type: boolean }
         can_decide: { type: boolean }
         retention_days: { type: integer }
+        reviews: { type: integer, description: "The caller's own reviews; they stay readable while the reviews are off" }
         unseen: { type: integer, description: "The caller's own reviews they have not read" }
         objections: { type: integer, description: Objections the caller can decide }
     AnswerReviewStateResponse:

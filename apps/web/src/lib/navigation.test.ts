@@ -163,5 +163,6 @@ test('the assistant and the AI profiles are one group', () => {
         'ai-assistant',
         'ai-profiles',
         'ai-knowledge',
+        'answer-reviews',
     ]);
 });

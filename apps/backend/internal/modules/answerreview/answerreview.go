@@ -209,7 +209,7 @@ func gate(ctx context.Context, q *db.Queries, company uuid.UUID) (Gate, error) {
 // State is what a member is told about the reviews.
 type State struct {
 	Gate
-	Unseen, Objections int
+	Reviews, Unseen, Objections int
 }
 
 // State reads the switches, how many reviews the caller has not read, and
@@ -223,11 +223,11 @@ func (s *Service) State(ctx context.Context, p *principal.Principal) (State, err
 	if out.Gate, err = gate(ctx, s.q, tenant.ID(ctx)); err != nil {
 		return out, err
 	}
-	n, err := s.q.CountUnseenAnswerReviews(ctx, p.ID)
+	n, err := s.q.CountMyAnswerReviews(ctx, p.ID)
 	if err != nil {
 		return out, err
 	}
-	out.Unseen = int(n)
+	out.Reviews, out.Unseen = int(n.Reviews), int(n.Unseen)
 	if p.Has(PermDecide) {
 		rows, err := s.Objections(ctx, p)
 		if err != nil {

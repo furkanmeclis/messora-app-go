@@ -387,6 +387,31 @@ const ACTIONS: [string, string, string][] = [
         'Webhook adresi yenilendi',
     ],
     [
+        'answer_review.settings_update',
+        'Answer reviews switched',
+        'Yanıt değerlendirmeleri açıldı veya kapatıldı',
+    ],
+    [
+        'answer_review.object',
+        'Objection to an answer review',
+        'Bir yanıt değerlendirmesine itiraz edildi',
+    ],
+    [
+        'answer_review.decide',
+        'Objection to an answer review decided',
+        'Yanıt değerlendirmesine itiraz sonuçlandı',
+    ],
+    [
+        'answer_review.platform_update',
+        'Answer reviews switched for the platform',
+        'Yanıt değerlendirmeleri platformda açıldı veya kapatıldı',
+    ],
+    [
+        'answer_review.permit_update',
+        'Permit for answer reviews changed',
+        'Yanıt değerlendirmesi izni değişti',
+    ],
+    [
         'colleague_question.ask',
         'Question to a colleague sent',
         'Meslektaşa soru gönderildi',

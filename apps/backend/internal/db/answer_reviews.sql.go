@@ -163,16 +163,22 @@ func (q *Queries) ClaimAnswerReview(ctx context.Context, arg ClaimAnswerReviewPa
 	return id, err
 }
 
-const countUnseenAnswerReviews = `-- name: CountUnseenAnswerReviews :one
-SELECT count(*)::int FROM answer_reviews r JOIN conversations c ON c.id = r.conversation_id
-WHERE r.user_id = $1 AND r.seen_at IS NULL AND r.status = 'open'
+const countMyAnswerReviews = `-- name: CountMyAnswerReviews :one
+SELECT count(*)::int AS reviews, (count(*) FILTER (WHERE r.seen_at IS NULL))::int AS unseen
+FROM answer_reviews r JOIN conversations c ON c.id = r.conversation_id
+WHERE r.user_id = $1 AND r.status IN ('open', 'objected', 'kept')
 `
 
-func (q *Queries) CountUnseenAnswerReviews(ctx context.Context, userID uuid.UUID) (int32, error) {
-	row := q.db.QueryRow(ctx, countUnseenAnswerReviews, userID)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
+type CountMyAnswerReviewsRow struct {
+	Reviews int32
+	Unseen  int32
+}
+
+func (q *Queries) CountMyAnswerReviews(ctx context.Context, userID uuid.UUID) (CountMyAnswerReviewsRow, error) {
+	row := q.db.QueryRow(ctx, countMyAnswerReviews, userID)
+	var i CountMyAnswerReviewsRow
+	err := row.Scan(&i.Reviews, &i.Unseen)
+	return i, err
 }
 
 const deleteOldAnswerReviews = `-- name: DeleteOldAnswerReviews :exec

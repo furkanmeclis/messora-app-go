@@ -13,6 +13,7 @@ import {
     Lightbulb,
     LifeBuoy,
     Megaphone,
+    MessageSquareText,
     Network,
     Ticket,
     Phone,
@@ -44,7 +45,7 @@ export type NavItem = {
     goKey?: string;
     /** Shown only to workspaces with this plan feature (/me leaves some
      * features out, so the layout tells: see visibleNav). */
-    feature?: 'partner';
+    feature?: 'partner' | 'answer-reviews';
     /** Reachable from the command palette and the G shortcuts only: the
      * sidebar and the section heading leave it out. */
     paletteOnly?: boolean;
@@ -193,6 +194,16 @@ export const NAV: NavItem[] = [
         permission: 'knowledge.answer',
         group: 'ai',
         extension: 'ai-knowledge',
+    },
+    {
+        // Reviews of the team's answers (docs/ANSWER_REVIEWS.md), shown only
+        // where they are on or can be switched on (lib/answer-reviews.ts).
+        id: 'answer-reviews',
+        href: '/answer-reviews',
+        label: 'answerReviews.title',
+        icon: MessageSquareText,
+        group: 'ai',
+        feature: 'answer-reviews',
     },
     {
         // The provider programme's sub-customers (docs/PARTNERS.md "Panel").
