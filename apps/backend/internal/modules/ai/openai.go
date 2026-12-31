@@ -51,7 +51,17 @@ func openAIParams(req Request) responses.ResponseNewParams {
 	for _, m := range req.Messages {
 		switch m.Role {
 		case RoleUser:
-			input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleUser))
+			if len(m.Images) == 0 {
+				input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleUser))
+				continue
+			}
+			content := responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText(m.Text)}
+			for _, i := range m.Images {
+				img := responses.ResponseInputContentParamOfInputImage(responses.ResponseInputImageDetailAuto)
+				img.OfInputImage.ImageURL = openai.String(i.dataURL())
+				content = append(content, img)
+			}
+			input = append(input, responses.ResponseInputItemParamOfMessage(content, responses.EasyInputMessageRoleUser))
 		case RoleAssistant:
 			if m.Text != "" || len(m.ToolCalls) == 0 {
 				input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleAssistant))

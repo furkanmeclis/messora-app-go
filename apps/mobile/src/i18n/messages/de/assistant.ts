@@ -28,7 +28,7 @@ const assistant: Messages['assistant'] = {
     remove: 'Löschen',
     removeTitle: 'Diesen Chat löschen?',
     removeBody:
-        'Der Chat und seine Nachrichten werden gelöscht. Das kann nicht rückgängig gemacht werden.',
+        'Der Chat, seine Nachrichten und Dateien werden gelöscht. Dies kann nicht rückgängig gemacht werden.',
     removed: 'Chat gelöscht.',
     chatActions: 'Chat-Aktionen',
     placeholder: 'Fragen zu Kontakten, Unterhaltungen, Vorlagen…',
@@ -99,6 +99,38 @@ const assistant: Messages['assistant'] = {
         peopleUnknown: 'Nicht bekannt',
         more: 'und {count} weiterer|und {count} weitere',
     },
+    files: {
+        add: 'Dateien hinzufügen',
+        uploading: 'Wird hochgeladen… {percent} %',
+        reading: 'Wird gelesen…',
+        truncated: 'Nur der Anfang wurde gelesen',
+        notRead: 'Konnte nicht gelesen werden',
+        remove: '{name} entfernen',
+        tooMany: 'Eine Nachricht enthält höchstens {count} Dateien.',
+        tooLarge: '{name} ist zu groß: höchstens {size}.',
+        blind: 'Das verwendete KI-Modell kann keine Bilder sehen. Schreiben Sie, was auf dem Bild steht, oder senden Sie die Datei als PDF oder Excel.',
+        preparing: 'Wird erstellt…',
+        preparingHint:
+            'Sie können den Chat schließen; Sie werden benachrichtigt, sobald die Datei fertig ist.',
+        download: 'Herunterladen',
+        rows: '{count} Zeile|{count} Zeilen',
+        partial: 'Nicht alle Einträge: die ersten {count} Zeilen.',
+        until: 'Kann bis {date} heruntergeladen werden.',
+        expired:
+            'Der Download ist abgelaufen. Bitten Sie Ora bei Bedarf erneut.',
+        problems: {
+            type: 'Dieser Dateityp kann nicht gelesen werden.',
+            broken: 'Die Datei ist beschädigt.',
+            password:
+                'Die Datei ist passwortgeschützt. Fügen Sie eine Version ohne Passwort hinzu.',
+            empty: 'Die Datei enthält keinen Text; vielleicht ist sie ein Scan. Fügen Sie ein Foto der Seite hinzu.',
+            too_big: 'Die Datei ist zu groß zum Lesen.',
+            no_rows: 'Es gibt keine Einträge für die Datei.',
+            forbidden: 'Sie dürfen diese Daten nicht exportieren.',
+            lost: 'Der Vorgang wurde unterbrochen. Versuchen Sie es erneut.',
+            internal: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
+        },
+    },
     approval: {
         title: 'Diese Aktion freigeben?',
         body: 'Ora möchte „{tool}“ in Ihrem Namen ausführen. Das wird im Audit-Log erfasst.',
@@ -124,6 +156,8 @@ const assistant: Messages['assistant'] = {
         ASSISTANT_RATE_LIMITED:
             'Zu viele Fragen in einer Minute. Warten Sie kurz.',
         ASSISTANT_NOT_CONFIGURED: 'Ora hat noch kein KI-Modell.',
+        ASSISTANT_FILE_READING:
+            'Eine Datei wird noch gelesen. Warten Sie einen Moment.',
         network: 'Die Verbindung wurde unterbrochen. Versuchen Sie es erneut.',
         generic: 'Ora konnte nicht antworten. Versuchen Sie es erneut.',
         ASSISTANT_QUESTION_CLOSED:
@@ -526,6 +560,7 @@ const assistant: Messages['assistant'] = {
         model: 'Modell',
         mode: 'Modus',
         autoReply: 'Automatische Antwort',
+        readFiles: 'Dateien der Kunden lesen',
         handoff: 'Übergabe an eine Person',
         message: 'Nachricht',
         replyTo: 'Antwort auf Nachricht',

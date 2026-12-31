@@ -58,6 +58,7 @@ type Service struct {
 	q        *db.Queries
 	msg      *messaging.Service
 	media    *messaging.MediaStore
+	scratch  string // of customers' files being read
 	previews *mediapreview.Maker
 	ai       *ai.Service // nil: no AI reply loop
 	citer    Citer       // nil without the knowledge base

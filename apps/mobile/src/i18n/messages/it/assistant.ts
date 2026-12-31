@@ -28,7 +28,7 @@ const assistant: Messages['assistant'] = {
     remove: 'Elimina',
     removeTitle: 'Eliminare questa chat?',
     removeBody:
-        'La chat e i suoi messaggi verranno eliminati. L’operazione è irreversibile.',
+        'La chat, i suoi messaggi e i suoi file vengono eliminati. L’operazione non può essere annullata.',
     removed: 'Chat eliminata.',
     chatActions: 'Azioni della chat',
     placeholder: 'Chieda di contatti, conversazioni, modelli…',
@@ -99,6 +99,38 @@ const assistant: Messages['assistant'] = {
         peopleUnknown: 'Non noto',
         more: 'e un altro ({count})|e altri {count}',
     },
+    files: {
+        add: 'Aggiungi file',
+        uploading: 'Caricamento… {percent}%',
+        reading: 'Lettura…',
+        truncated: 'È stato letto solo l’inizio',
+        notRead: 'Impossibile leggerlo',
+        remove: 'Rimuovi {name}',
+        tooMany: 'Un messaggio contiene al massimo {count} file.',
+        tooLarge: '{name} è troppo grande: massimo {size}.',
+        blind: 'Il modello di IA in uso non vede le immagini. Scriva cosa dice l’immagine o invii il file in PDF o Excel.',
+        preparing: 'In preparazione…',
+        preparingHint:
+            'Può chiudere la chat; riceverà una notifica quando il file sarà pronto.',
+        download: 'Scarica',
+        rows: '{count} riga|{count} righe',
+        partial: 'Non tutti i record: le prime {count} righe.',
+        until: 'Scaricabile fino al {date}.',
+        expired:
+            'Il download è scaduto. Lo chieda di nuovo all’assistente Ora se le serve.',
+        problems: {
+            type: 'Questo tipo di file non può essere letto.',
+            broken: 'Il file è danneggiato.',
+            password:
+                'Il file è protetto da password. Ne aggiunga una versione senza password.',
+            empty: 'Nel file non c’è testo; forse è una scansione. Aggiunga una foto della pagina.',
+            too_big: 'Il file è troppo grande per essere letto.',
+            no_rows: 'Non ci sono record da scrivere.',
+            forbidden: 'Non può esportare questi dati.',
+            lost: 'L’operazione si è interrotta. Riprovi.',
+            internal: 'Qualcosa è andato storto. Riprovi.',
+        },
+    },
     approval: {
         title: 'Approvare questa azione?',
         body: 'L’assistente Ora vuole eseguire “{tool}” a Suo nome. L’azione viene annotata nel registro di controllo.',
@@ -126,6 +158,8 @@ const assistant: Messages['assistant'] = {
             'Troppe domande in un minuto. Attenda un momento.',
         ASSISTANT_NOT_CONFIGURED:
             'L’assistente Ora non ha ancora un modello IA.',
+        ASSISTANT_FILE_READING:
+            'Un file è ancora in lettura. Attenda un momento.',
         network: 'Connessione persa. Riprovi.',
         generic: 'L’assistente Ora non è riuscito a rispondere. Riprovi.',
         ASSISTANT_QUESTION_CLOSED: 'Questa domanda non accetta più risposte.',
@@ -531,6 +565,7 @@ const assistant: Messages['assistant'] = {
         model: 'Modello',
         mode: 'Modalità',
         autoReply: 'Risposta automatica',
+        readFiles: 'Lettura dei file dei clienti',
         handoff: 'Passaggio a una persona',
         message: 'Messaggio',
         replyTo: 'In risposta al messaggio',

@@ -68,6 +68,7 @@ Messora's defaults are below (In the panel / Push / E-mail). Your workspace's ad
 | **A campaign finishes** | on / off / on |
 | **A campaign stops with an error** | on / on / on |
 | **A contact import finishes** | on / off / off |
+| **A file Ora prepared is ready**, **Ora could not prepare a file** | on / on / off |
 | **An automation fails** | on / off / on |
 | **A template was approved** | on / on / off |
 | **A template was rejected** | on / on / on |

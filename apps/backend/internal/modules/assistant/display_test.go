@@ -339,7 +339,7 @@ func TestDisplayToolsAreNotInTheCatalogue(t *testing.T) {
 		}
 	}
 	var offered []string
-	for _, tool := range offer(sess, nil, newMsg()) {
+	for _, tool := range (&Service{}).offer(sess, nil, newMsg()) {
 		offered = append(offered, tool.Name)
 	}
 	for _, name := range []string{toolChart, toolTable, toolQuestion} {
@@ -348,7 +348,7 @@ func TestDisplayToolsAreNotInTheCatalogue(t *testing.T) {
 		}
 	}
 	sess.tools = nil
-	if only := offer(sess, nil, newMsg()); len(only) != 1 || only[0].Name != toolQuestion {
+	if only := (&Service{}).offer(sess, nil, newMsg()); len(only) != 1 || only[0].Name != toolQuestion {
 		t.Errorf("without tools: %+v", only)
 	}
 }

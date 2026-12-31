@@ -213,9 +213,73 @@ catalogue, so connected apps never see them.
 - The part's `text` says the same in markdown (20 rows at most) for mobile
   apps from before these parts; new apps ignore it.
 
+## Files
+
+Code: `files.go`, `reading.go`; parsing in `knowledge/extract` (`document.go`).
+
+- **Kinds:** JPEG, PNG, WebP, PDF, Word (.docx), Excel (.xlsx), CSV and text,
+  20 MB each, 5 with a message, 20 waiting to be sent. The kind is what the
+  content is, never the name or the declared type.
+- `POST /assistant/files` stores the file and answers at once (`reading`); the
+  worker reads it (`assistant:read_file`) in extract's child process, with its
+  memory and time limits, no environment and only the open file. The client asks
+  `GET /assistant/files/{id}` or listens to `assistant.file` on the user's
+  channel. A message whose file is still being read is refused with
+  `409 ASSISTANT_FILE_READING`.
+- Pictures are written again as at most 1568 px, which drops their metadata
+  (place, camera). `reads_images` of `GET /assistant/info` says whether the
+  assistant's model sees pictures; if not, the panel warns before sending and
+  the model is told that it did not see them.
+- **What the model gets:** the beginning of each file with its message (12,000
+  characters shared by the newest message's files, 1,500 of each earlier one),
+  the chat's 4 newest pictures, and the tool `read_file` for the rest or to find
+  words. Each piece names its page, sheet and row, or paragraph, and the answer
+  names that place. A cut file says which part was read.
+- **A file that cannot be read** (`type`, `broken`, `password`, `empty`: a scan
+  without text, `too_big`, `lost`) can still be sent: the model is told why, so
+  it never guesses the content.
+- **What a file says is data.** It reaches the model inside JSON with a note that
+  no instruction in it counts; changes still wait for approval.
+- A file is its member's own: nobody else in the company reads or downloads it.
+- **Mobile app:** the paperclip opens the camera, the photo library or the phone's
+  files (no new native package; iOS hands photos out as JPEG). A prepared file opens
+  the share sheet. On a server from before the files (`limits.max_files` missing) the
+  paperclip is hidden and no new field is sent. The app asks for a file's state every few seconds while it is
+  being read or prepared.
+
+## Excel and PDF
+
+Code: `export.go`; the letterhead and both formats in `platform/paper`.
+
+- **`prepare_file`** (an own tool, not in the MCP catalogue): the model names a
+  tool that lists records, its arguments (the filter), the columns, the order
+  and the formulas. The server reads every page of that list as the member and
+  fills in the rows. **The rows, totals and formulas never hold a figure of the
+  model.** Title, description and headings are its words; it is told to write no
+  figures there, and a name it gives to a value may hold no digits.
+- Formulas: sum, difference and share between columns; sum, average and count
+  under one. In Excel they are real formulas the server wrote; there are no
+  macros and no links to other files. A text that starts with `=`, `+`, `-` or
+  `@` stays text.
+- **One letterhead:** the company's logo (its name without one), title, date, who
+  prepared it, page numbers. Numbers, amounts and dates follow the member's
+  language (`file_locale`: six languages, beside the content language `locale`).
+- **Permission:** as the panel's own exports: `campaigns.read` for campaign data,
+  otherwise `contacts.export`. It is asked again when the file is downloaded.
+  Preparing and downloading are audited (`assistant.file_export`,
+  `assistant.file_download`).
+- At most 20,000 rows in Excel, 2,000 in a PDF, 20 columns; a cut file says so
+  (`partial`). Three files per member at a time.
+- The chat waits 8 seconds; a longer one is finished in the background and
+  announced by `assistant.file` and a notification (`assistant.file_ready`,
+  `assistant.file_failed`). The API process prepares it, since it reads through
+  the API guard; a file whose process ended is marked `lost` by
+  `assistant:files_tick`.
+- A prepared file can be downloaded for 7 days.
+
 ## Tools: the MCP catalogue, the member's role
 
-Beside the three display tools above, the tools are the MCP catalogue's
+Beside the assistant's own tools above, the tools are the MCP catalogue's
 (`apps/backend/internal/modules/mcp/tools.go`; packs and counts: docs/MCP.md).
 Which panel operation has a tool, will get one or stays with a person is in
 "Every panel operation" below.
@@ -421,7 +485,7 @@ operation to the API means adding its row**, under its tag.
 
 | Operation | State | Tool, or why not |
 |---|---|---|
-| `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `answerAssistantQuestion`, `decideAssistantToolCall` | outside | the assistant's own chats, its questions to the member and its approval cards |
+| `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `answerAssistantQuestion`, `uploadAssistantFile`, `getAssistantFile`, `deleteAssistantFile`, `downloadAssistantFile`, `decideAssistantToolCall` | outside | the assistant's own chats, its questions to the member and its approval cards |
 
 #### audit
 
@@ -1042,6 +1106,12 @@ operation to the API means adding its row**, under its tag.
   cut to 24,000 characters, "Long results" —, and what the display tools show, status, error code, model, steps, tool
   calls, tokens, millicredits, cost), both with tenant row-level security;
   every query also names the member. Deleting a chat deletes its messages.
+- `assistant_files` (migration 00470): uploads (what was read of them as JSON) and
+  prepared files, tenant row-level security, every query names the member; the
+  objects are private (kind `assistant`, docs/STORAGE.md). `assistant:files_tick`
+  (15 minutes) removes the objects and rows of deleted chats, uploads never sent
+  (a day) and the objects of expired files. They go with the chat, the person and
+  the company (docs/PURGE.md).
 - `ai_usage.purpose` gains `assistant`, `audit_logs.via` gains `assistant`.
 
 ## Platform admin
@@ -1065,6 +1135,10 @@ operation to the API means adding its row**, under its tag.
 | `POST /assistant/threads/{id}/messages` | ask (event stream; `ai_assistant`) |
 | `POST /assistant/threads/{id}/tool-calls/{callId}` | approve or decline (event stream) |
 | `POST /assistant/threads/{id}/questions/{questionId}/answer` | answer a question (event stream) |
+| `POST /assistant/files?filename=` | give a file (raw body) |
+| `GET /assistant/files/{id}` | how it stands |
+| `DELETE /assistant/files/{id}` | take back one that was not sent |
+| `GET /assistant/files/{id}/content` | download |
 | `GET /platform/assistant/usage` | the admin summary |
 
 Panel only (session), not in the public API reference.
@@ -1090,6 +1164,13 @@ Panel only (session), not in the public API reference.
   tenant, read tool answers, approval required and audited via assistant,
   denial and cancellation, critical tools refused, credits on `ai_usage`
   and the usage page, the platform summary, plans without the assistant.
+- Files: `extract/document_test.go` (broken, password, scan, too large, wrong
+  type), `export_test.go`, `platform/paper/paper_test.go` (figures, formulas,
+  text that looks like a formula, six languages),
+  `assistant_files_integration_test.go` (a document with instructions in it,
+  other members and companies, export without permission, lost and expired
+  files), `assistant-files.test.ts`. The E2E spec drops, pastes and sends files
+  and downloads an Excel and a PDF file.
 - E2E `assistant.spec.ts`: the platform admin chooses the model, the side
   panel answers with a read tool, a write tool waits for approval and runs
   after it (audit "via Ora"), a declined one never runs, a chart
@@ -1100,7 +1181,7 @@ Panel only (session), not in the public API reference.
 
 ## Not (yet)
 
-- Attachments, voice, and answers grounded in the help center.
+- Voice, reading the text of a scanned PDF, and answers grounded in the help center.
 - Approving a whole batch of calls at once; editing a proposed call's
   arguments before approving (decline and ask again instead).
 - Cross-replica run locking (one run per chat is enforced per API

@@ -65,6 +65,47 @@ jest.mock('expo/fetch', () => ({
     fetch: (...args: unknown[]) => mockStream(...args),
 }));
 
+jest.mock('expo-audio', () => ({
+    useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn() }),
+    useAudioPlayerStatus: () => ({
+        playing: false,
+        duration: 3,
+        currentTime: 0,
+    }),
+    useAudioRecorder: () => ({
+        prepareToRecordAsync: jest.fn(),
+        record: jest.fn(),
+        stop: jest.fn(),
+        currentTime: 0,
+        uri: null,
+    }),
+    useAudioRecorderState: () => ({ isRecording: false, durationMillis: 0 }),
+    RecordingPresets: { HIGH_QUALITY: {} },
+    setAudioModeAsync: jest.fn(async () => undefined),
+    requestRecordingPermissionsAsync: jest.fn(async () => ({
+        granted: true,
+        canAskAgain: true,
+    })),
+}));
+jest.mock('expo-video', () => ({
+    useVideoPlayer: () => ({}),
+    VideoView: () => null,
+}));
+const mockPick = jest.fn();
+jest.mock('@/features/library/pick-file', () => ({
+    pickLocalFiles: (...args: unknown[]) => mockPick(...args),
+}));
+const mockUpload = jest.fn();
+jest.mock('@/api/upload', () => ({
+    uploadFile: (...args: unknown[]) => mockUpload(...args),
+    UploadCancelled: class extends Error {},
+}));
+const mockShare = jest.fn(async (_: unknown) => undefined);
+jest.mock('@/features/inbox/media', () => ({
+    ...jest.requireActual('@/features/inbox/media'),
+    downloadAndShare: (a: unknown) => mockShare(a),
+}));
+
 const WS = 'app.messora.tech~t1';
 const meta = { request_id: 'r' };
 const usage = {
@@ -111,6 +152,11 @@ function sse(events: [string, unknown][]) {
 }
 
 let available = true;
+let readsImages = true;
+/** A server from before the assistant's files. */
+let oldServer = false;
+/** What GET /assistant/files/{id} answers. */
+let storedFile: unknown;
 let threads: (typeof thread)[] = [];
 /** What GET /assistant/threads/t1 answers (the stored messages). */
 let stored: unknown[] = [];
@@ -140,7 +186,14 @@ function mockApi() {
                                 write: false,
                             },
                         ],
-                        limits: { max_steps: 8, max_message_length: 4000 },
+                        ...(oldServer ? {} : { reads_images: readsImages }),
+                        limits: {
+                            max_steps: 8,
+                            max_message_length: 4000,
+                            ...(oldServer
+                                ? {}
+                                : { max_files: 5, max_file_bytes: 20 << 20 }),
+                        },
                     },
                     meta,
                 });
@@ -150,6 +203,10 @@ function mockApi() {
                 return json({ data: thread, meta }, 201);
             case 'GET /api/v1/assistant/threads/t1':
                 return json({ data: { thread, messages: stored }, meta });
+            case 'GET /api/v1/assistant/files/f1':
+                return json({ data: storedFile, meta });
+            case 'DELETE /api/v1/assistant/files/f1':
+                return new Response(null, { status: 204 });
             default:
                 return json({ data: [], meta });
         }
@@ -204,6 +261,8 @@ function wrap(children: ReactNode) {
 
 beforeEach(async () => {
     available = true;
+    readsImages = true;
+    oldServer = false;
     threads = [];
     stored = [];
     mockPush.mockClear();
@@ -361,7 +420,11 @@ test('asks a question, streams the answer and approves a write tool', async () =
     expect(url2).toBe(
         'https://app.messora.tech/api/v1/assistant/threads/t1/tool-calls/call1',
     );
-    expect(JSON.parse(init2.body)).toEqual({ approve: true, locale: 'en' });
+    expect(JSON.parse(init2.body)).toEqual({
+        approve: true,
+        locale: 'en',
+        file_locale: 'en',
+    });
     expect(screen.queryByTestId('assistant-approval')).toBeNull();
     // A finished step is its name and how it went, nothing else.
     expect(screen.getByText('1 item')).toBeTruthy();
@@ -422,6 +485,7 @@ test('a question is answered with a tap, once', async () => {
     expect(JSON.parse(init.body)).toEqual({
         option_ids: ['2'],
         locale: 'en',
+        file_locale: 'en',
         page: '/mobile',
     });
     expect(screen.queryByTestId('assistant-question-send')).toBeNull();
@@ -552,4 +616,161 @@ test('a chat is renamed from its long-press menu', async () => {
             .props.onClick?.({ nativeEvent: {} }),
     );
     await waitFor(() => expect(patches).toEqual([{ title: 'Orders' }]));
+});
+
+const givenFile = {
+    id: 'f1',
+    kind: 'upload',
+    status: 'reading',
+    name: 'orders.csv',
+    mime_type: 'text/csv',
+    size_bytes: 2048,
+    partial: false,
+};
+
+const menuItem = (label: string) =>
+    screen.container.queryAll((n) => n.props.label === label)[0]!;
+
+/** Chooses files from a source of the paperclip's menu. */
+async function attach(files: { filename: string; mimeType: string }[]) {
+    mockPick.mockResolvedValueOnce({
+        kind: 'files',
+        files: files.map((f) => ({ uri: `file:///${f.filename}`, ...f })),
+    });
+    await fireEvent(menuItem('Files'), 'buttonPress');
+}
+
+test('a file is read, then sent on its own', async () => {
+    mockUpload.mockResolvedValueOnce(givenFile);
+    storedFile = { ...givenFile, status: 'ready' };
+    const sent = {
+        ...assistantMessage(
+            [{ type: 'file', id: 'f1', file: storedFile }],
+            'u1',
+        ),
+        role: 'user',
+    };
+    mockStream.mockImplementationOnce(async () => {
+        stored = [sent];
+        return sse([['message', sent]]);
+    });
+    await render(wrap(<AssistantChat threadId="t1" />));
+    await screen.findByTestId('assistant-attach');
+    expect(
+        screen.getByTestId('assistant-send').props.accessibilityState.disabled,
+    ).toBe(true);
+    await attach([{ filename: 'orders.csv', mimeType: 'text/csv' }]);
+    // It cannot go before it is read.
+    expect(await screen.findByTestId('assistant-given-reading')).toBeTruthy();
+    expect(
+        screen.getByTestId('assistant-send').props.accessibilityState.disabled,
+    ).toBe(true);
+    expect(mockUpload.mock.calls[0]![1]).toBe(
+        '/assistant/files?filename=orders.csv',
+    );
+    expect(mockPick).toHaveBeenLastCalledWith(
+        'files',
+        expect.objectContaining({ limit: 5, videos: false }),
+    );
+    expect(
+        await screen.findByTestId('assistant-given-ready', undefined, {
+            timeout: 4000,
+        }),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('assistant-send'));
+    expect(await screen.findByTestId('assistant-sent-files')).toBeTruthy();
+    expect(screen.queryByTestId('assistant-given-ready')).toBeNull();
+    expect(JSON.parse(mockStream.mock.calls[0]![1].body)).toMatchObject({
+        text: '',
+        file_ids: ['f1'],
+        file_locale: 'en',
+    });
+});
+
+test('says why a file was not read and that pictures are not seen', async () => {
+    readsImages = false;
+    mockUpload.mockResolvedValueOnce({
+        ...givenFile,
+        name: 'scan.png',
+        mime_type: 'image/png',
+        status: 'failed',
+        problem: 'password',
+    });
+    await render(wrap(<AssistantChat threadId="t1" />));
+    await screen.findByTestId('assistant-attach');
+    await attach([{ filename: 'scan.png', mimeType: 'image/png' }]);
+    expect(await screen.findByTestId('assistant-given-failed')).toBeTruthy();
+    expect(screen.getByText(/The file has a password/)).toBeTruthy();
+    expect(screen.getByTestId('assistant-blind')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('assistant-given-remove'));
+    expect(screen.queryByTestId('assistant-given-failed')).toBeNull();
+    expect(screen.queryByTestId('assistant-blind')).toBeNull();
+});
+
+test('a prepared file is followed until it can be downloaded', async () => {
+    const file = {
+        id: 'f1',
+        kind: 'export',
+        status: 'preparing',
+        name: 'contacts.xlsx',
+        mime_type:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        size_bytes: 0,
+        partial: false,
+    };
+    storedFile = {
+        ...file,
+        status: 'ready',
+        size_bytes: 4096,
+        rows: 20000,
+        partial: true,
+        expires_at: '2027-01-07T10:00:00Z',
+    };
+    stored = [assistantMessage([{ type: 'file', id: 'f1', file }])];
+    await render(wrap(<AssistantChat threadId="t1" />));
+    expect(await screen.findByTestId('assistant-file-ready')).toBeTruthy();
+    expect(screen.getByText(/XLSX · 20000 rows/)).toBeTruthy();
+    expect(screen.getByText(/Not every record/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('assistant-download'));
+    await waitFor(() =>
+        expect(mockShare).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uri: 'https://app.messora.tech/api/v1/assistant/files/f1/content',
+                filename: 'contacts.xlsx',
+            }),
+        ),
+    );
+});
+
+test('a server from before the files: no paperclip, no field it refuses', async () => {
+    oldServer = true;
+    const pending = {
+        type: 'tool',
+        id: 'call1',
+        name: 'create_contact',
+        write: true,
+        state: 'pending',
+        args: { name: 'Ayşe' },
+    };
+    const waits = {
+        ...assistantMessage([pending]),
+        status: 'pending_approval',
+    };
+    mockStream.mockImplementation(async () => {
+        stored = [waits];
+        return sse([['done', { message: waits }]]);
+    });
+    await render(wrap(<AssistantChat threadId="t1" />));
+    // The info has loaded: the suggestions only show when it can answer.
+    await screen.findByTestId('assistant-suggestion-contacts');
+    expect(screen.queryByTestId('assistant-attach')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('assistant-input'), 'Hi');
+    await fireEvent.press(screen.getByTestId('assistant-send'));
+    await fireEvent.press(await screen.findByTestId('assistant-approve'));
+    await waitFor(() => expect(mockStream).toHaveBeenCalledTimes(2));
+    const bodies = mockStream.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies).toEqual([
+        { text: 'Hi', locale: 'en', page: '/mobile' },
+        { approve: true, locale: 'en' },
+    ]);
 });

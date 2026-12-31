@@ -87,6 +87,8 @@ const notifications: Messages['notifications'] = {
             'Şablonun kategorisi değiştiği için bir kampanya onay beklediğinde',
         'campaign.not_resumed':
             'WhatsApp yeniden bağlansa da bir kampanya devam etmediğinde',
+        'assistant.file_ready': 'Ora’nın hazırladığı dosya hazır olduğunda',
+        'assistant.file_failed': 'Ora bir dosyayı hazırlayamadığında',
         'import.finished': 'Kişi içe aktarma bittiğinde',
         'automation.failed': 'Bir otomasyon hata verdiğinde',
         'channel.disconnected': 'WhatsApp bağlantısı kesildiğinde',

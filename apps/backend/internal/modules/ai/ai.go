@@ -56,8 +56,10 @@ const (
 // assistant turn may carry the tool calls it made (ToolCalls); the next
 // turn is then a RoleTool turn with their results.
 type Message struct {
-	Role        Role         `json:"role"`
-	Text        string       `json:"text"`
+	Role Role   `json:"role"`
+	Text string `json:"text"`
+	// Images are the pictures of a user message (images.go).
+	Images      []Image      `json:"images,omitempty"`
 	ToolCalls   []ToolCall   `json:"tool_calls,omitempty"`
 	ToolResults []ToolResult `json:"tool_results,omitempty"`
 }
@@ -165,6 +167,8 @@ type Response struct {
 	Model      string          `json:"model"`
 	Latency    time.Duration   `json:"latency"`
 	StopReason string          `json:"stop_reason"`
+	// ImagesUnseen: the request had pictures the model did not get.
+	ImagesUnseen bool `json:"images_unseen,omitempty"`
 }
 
 // Client generates text with one provider connection.

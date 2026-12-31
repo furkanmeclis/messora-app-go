@@ -15,6 +15,7 @@ import {
     LifeBuoy,
     Loader,
     Megaphone,
+    Paperclip,
     Puzzle,
     Square,
     Wrench,
@@ -51,9 +52,11 @@ import { stepLabel, triggerLabel } from '@/features/automations/format';
 import { Note } from '@/features/automations/parts';
 import { money } from '@/features/campaigns/model';
 import { useI18n, useT } from '@/i18n/i18n';
+import type { FileSource } from '@/features/library/pick-file';
 import type { MessageKey } from '@/i18n/translate';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
+    ActionMenu,
     BoxRow,
     BoxRows,
     GroupBox,
@@ -67,6 +70,7 @@ import {
 import { MarkdownView } from '@/ui/markdown';
 
 import { useAssistantInfo } from './api';
+import { GivenFiles, PreparedFile, SentFiles, useGivenFiles } from './files';
 import {
     KNOWN_ERRORS,
     messageText,
@@ -400,8 +404,10 @@ function MessageView({
     const toast = useToast();
     const { colors, spacing } = useTheme();
     const mine = message.role === 'user';
-    if (mine)
-        return (
+    if (mine) {
+        const files = message.parts.flatMap((p) => (p.file ? [p.file] : []));
+        const said = messageText(message);
+        const bubble = said ? (
             <View
                 testID="assistant-user-message"
                 style={{
@@ -419,10 +425,17 @@ function MessageView({
                     maxFontSizeMultiplier={MAX_FONT_SCALE}
                     style={[systemType.body, { color: colors.onPrimary }]}
                 >
-                    {messageText(message)}
+                    {said}
                 </Text>
             </View>
+        ) : null;
+        return (
+            <View style={{ gap: spacing.xs }}>
+                <SentFiles files={files} />
+                {bubble}
+            </View>
         );
+    }
     const text = messageText(message);
     const muted = {
         maxFontSizeMultiplier: MAX_FONT_SCALE,
@@ -472,6 +485,8 @@ function MessageView({
                             onAnswer(p.id ?? '', ids, other)
                         }
                     />
+                ) : p.type === 'file' && p.file ? (
+                    <PreparedFile key={p.id ?? i} file={p.file} />
                 ) : p.text ? (
                     <MarkdownView key={i} source={p.text} />
                 ) : null,
@@ -627,11 +642,19 @@ export function AssistantChat({
     const available = info.data?.available ?? false;
     const maxLen = info.data?.limits.max_message_length ?? 4000;
 
-    const submit = (value = text) => {
-        const body = value.trim();
-        if (!body || chat.running || !available) return;
+    const given = useGivenFiles(info.data);
+    const takesFiles = available && (info.data?.limits.max_files ?? 0) > 0;
+
+    const submit = () => {
+        const body = text.trim();
+        if ((!body && !given.sendable) || given.busy) return;
+        if (chat.running || !available) return;
         setText('');
-        void chat.send(body);
+        void chat.send(body, given.take());
+    };
+    // A suggestion leaves what is being written, and its files, alone.
+    const suggest = (value: string) => {
+        if (!chat.running && available) void chat.send(value);
     };
 
     const asked = useRef(false);
@@ -687,7 +710,7 @@ export function AssistantChat({
             {available ? (
                 <Suggestions
                     keys={suggestions}
-                    onPick={(k) => submit(suggestionPrompt(t, k))}
+                    onPick={(k) => suggest(suggestionPrompt(t, k))}
                 />
             ) : null}
         </View>
@@ -781,6 +804,11 @@ export function AssistantChat({
                     <View
                         onLayout={(e) => setInner(e.nativeEvent.layout.height)}
                     >
+                        <GivenFiles
+                            files={given.files}
+                            blind={given.blind}
+                            onRemove={given.remove}
+                        />
                         <View
                             style={{
                                 flexDirection: 'row',
@@ -790,6 +818,47 @@ export function AssistantChat({
                                 paddingTop: spacing.sm,
                             }}
                         >
+                            {takesFiles ? (
+                                <ActionMenu
+                                    testID="assistant-attach"
+                                    label={t('assistant.files.add')}
+                                    title={t('assistant.files.add')}
+                                    items={[
+                                        {
+                                            id: 'camera',
+                                            title: t('library.fromCamera'),
+                                            icon: 'camera',
+                                        },
+                                        {
+                                            id: 'photos',
+                                            title: t('library.fromPhotos'),
+                                            icon: 'photo.on.rectangle',
+                                        },
+                                        {
+                                            id: 'files',
+                                            title: t('library.fromFiles'),
+                                            icon: 'folder',
+                                        },
+                                    ]}
+                                    onSelect={(id) =>
+                                        void given.pick(id as FileSource)
+                                    }
+                                >
+                                    <View
+                                        style={{
+                                            width: 40,
+                                            height: 40,
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                        }}
+                                    >
+                                        <Paperclip
+                                            color={colors.primary}
+                                            size={22}
+                                        />
+                                    </View>
+                                </ActionMenu>
+                            ) : null}
                             <TextInput
                                 testID="assistant-input"
                                 value={text}
@@ -830,7 +899,11 @@ export function AssistantChat({
                                     testID="assistant-send"
                                     icon={ArrowUp}
                                     label={t('assistant.send')}
-                                    disabled={!available || !text.trim()}
+                                    disabled={
+                                        !available ||
+                                        given.busy ||
+                                        (!text.trim() && !given.sendable)
+                                    }
                                     onPress={() => submit()}
                                 />
                             )}

@@ -1,17 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { useApi } from '@/api/use-api';
 import { useI18n } from '@/i18n/i18n';
 
-import { assistantKeys, useAssistantThread, useCreateThread } from './api';
+import {
+    assistantKeys,
+    useAssistantInfo,
+    useAssistantThread,
+    useCreateThread,
+} from './api';
 import {
     applyEvent,
     emptyLive,
     localUserMessage,
     messageText,
+    type AssistantFile,
     type LiveState,
 } from './logic';
 import { DONE_MS, endedWell } from './ora-state';
@@ -32,6 +38,16 @@ export function useAssistantChat(
     const qc = useQueryClient();
     const thread = useAssistantThread(threadId);
     const create = useCreateThread();
+    // A server from before the files refuses a field it does not know: the
+    // files' language goes only to one that takes files.
+    const takesFiles = !!useAssistantInfo().data?.limits.max_files;
+    const language = useMemo(
+        () => ({
+            locale: contentLocale(locale),
+            ...(takesFiles ? { file_locale: locale } : {}),
+        }),
+        [locale, takesFiles],
+    );
     const [live, setLive] = useState<LiveState>(emptyLive);
     const [running, setRunning] = useState(false);
     // A run just ended well: Ora's icon says so for a moment.
@@ -125,14 +141,14 @@ export function useAssistantChat(
     );
 
     const send = useCallback(
-        async (text: string) => {
+        async (text: string, files: AssistantFile[] = []) => {
             const body = text.trim();
-            if (!body || running) return;
+            if ((!body && !files.length) || running) return;
             let id = threadId;
             setLive((s) => ({
                 ...s,
                 error: null,
-                messages: [...s.messages, localUserMessage(body)],
+                messages: [...s.messages, localUserMessage(body, files)],
             }));
             if (!id) {
                 try {
@@ -155,11 +171,12 @@ export function useAssistantChat(
             }
             await run(id, `/assistant/threads/${id}/messages`, {
                 text: body,
-                locale: contentLocale(locale),
+                ...(files.length ? { file_ids: files.map((f) => f.id) } : {}),
+                ...language,
                 page: '/mobile',
             });
         },
-        [running, threadId, create, onThreadCreated, run, locale],
+        [running, threadId, create, onThreadCreated, run, language],
     );
 
     const decide = useCallback(
@@ -169,10 +186,13 @@ export function useAssistantChat(
             void run(
                 id,
                 `/assistant/threads/${id}/tool-calls/${encodeURIComponent(callId)}`,
-                { approve, locale: contentLocale(locale) },
+                {
+                    approve,
+                    ...language,
+                },
             );
         },
-        [threadId, running, run, locale],
+        [threadId, running, run, language],
     );
 
     const answer = useCallback(
@@ -185,12 +205,12 @@ export function useAssistantChat(
                 {
                     option_ids: optionIds,
                     ...(other ? { other } : {}),
-                    locale: contentLocale(locale),
+                    ...language,
                     page: '/mobile',
                 },
             );
         },
-        [threadId, running, run, locale],
+        [threadId, running, run, language],
     );
 
     const stop = useCallback(() => abort.current?.abort(), []);

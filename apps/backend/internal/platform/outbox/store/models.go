@@ -116,6 +116,7 @@ type AiProfile struct {
 	Lookups            []byte
 	ReplyPace          []byte
 	HandoffOptions     []byte
+	ReadFiles          bool
 }
 
 type AiProvider struct {
@@ -223,6 +224,28 @@ type ApprovalRequest struct {
 	Result        []byte
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+}
+
+type AssistantFile struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	UserID     pgtype.UUID
+	ThreadID   pgtype.UUID
+	Kind       string
+	Status     string
+	Problem    *string
+	Name       string
+	MimeType   string
+	SizeBytes  int64
+	StorageKey *string
+	Content    []byte
+	Permission *string
+	RowCount   *int64
+	Partial    bool
+	Notify     bool
+	ExpiresAt  pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
 }
 
 type AssistantMessage struct {

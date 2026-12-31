@@ -33,7 +33,7 @@ const assistant: Messages['assistant'] = {
     remove: 'Eliminar',
     removeTitle: '¿Eliminar este chat?',
     removeBody:
-        'Se eliminarán el chat y sus mensajes. Esta acción no se puede deshacer.',
+        'Se eliminan el chat, sus mensajes y sus archivos. No se puede deshacer.',
     removed: 'Chat eliminado.',
     placeholder: 'Pregunte por contactos, conversaciones, plantillas…',
     send: 'Enviar',
@@ -103,6 +103,41 @@ const assistant: Messages['assistant'] = {
         cleared: 'Se vaciará',
         costAtLeast: 'Al menos {amount}',
         peopleUnknown: 'No se sabe',
+    },
+    files: {
+        add: 'Añadir archivos',
+        given: 'Archivos añadidos',
+        drop: 'Suelte aquí sus archivos',
+        kinds: 'Imágenes, PDF, Word, Excel, CSV o texto; 20 MB como máximo',
+        uploading: 'Subiendo… {percent} %',
+        reading: 'Leyendo…',
+        truncated: 'Solo se leyó el principio',
+        notRead: 'No se pudo leer',
+        remove: 'Quitar {name}',
+        tooMany: 'Un mensaje admite como máximo {count} archivos.',
+        tooLarge: '{name} es demasiado grande: {size} como máximo.',
+        blind: 'El modelo de IA en uso no puede ver imágenes. Escriba lo que dice la imagen o envíe el archivo en PDF o Excel.',
+        preparing: 'Preparando…',
+        preparingHint:
+            'Puede cerrar el chat; recibirá un aviso cuando el archivo esté listo.',
+        download: 'Descargar',
+        rows: '{count} fila|{count} filas',
+        partial: 'No son todos los registros: las primeras {count} filas.',
+        until: 'Se puede descargar hasta el {date}.',
+        expired:
+            'La descarga ha caducado. Pídaselo de nuevo a Ora si lo necesita.',
+        problems: {
+            type: 'Este tipo de archivo no se puede leer.',
+            broken: 'El archivo está dañado.',
+            password:
+                'El archivo tiene contraseña. Añada una versión sin ella.',
+            empty: 'El archivo no tiene texto; puede ser un escaneo. Añada una foto de la página.',
+            too_big: 'El archivo es demasiado grande para leerlo.',
+            no_rows: 'No hay registros que escribir.',
+            forbidden: 'No puede exportar estos datos.',
+            lost: 'El trabajo se interrumpió. Inténtelo de nuevo.',
+            internal: 'Algo salió mal. Inténtelo de nuevo.',
+        },
     },
     approval: {
         title: '¿Aprobar esta acción?',
@@ -493,6 +528,7 @@ const assistant: Messages['assistant'] = {
         model: 'Modelo',
         mode: 'Modo',
         autoReply: 'Respuesta automática',
+        readFiles: 'Lectura de archivos de clientes',
         handoff: 'Paso a una persona',
         message: 'Mensaje',
         replyTo: 'En respuesta al mensaje',
@@ -833,6 +869,8 @@ const assistant: Messages['assistant'] = {
         network: 'Se ha perdido la conexión. Inténtelo de nuevo.',
         gone: 'Este chat ya no existe.',
         generic: 'Ora no ha podido responder. Inténtelo de nuevo.',
+        ASSISTANT_FILE_READING:
+            'Todavía se está leyendo un archivo. Espere un momento.',
         ASSISTANT_QUESTION_CLOSED: 'Esta pregunta ya no admite respuesta.',
     },
     unavailable: {

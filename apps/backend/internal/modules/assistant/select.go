@@ -45,7 +45,7 @@ type packTopic struct {
 	// about is what the model reads in open_tools.
 	about string
 	// words start the words of a question about the pack, in the panel's six
-	// languages, folded (fold). One with a space is a phrase.
+	// languages, folded (foldText). One with a space is a phrase.
 	words []string
 	// pages start the panel's pages of the pack.
 	pages []string
@@ -237,9 +237,9 @@ var packTopics = map[string]packTopic{
 // foldLetters are the letters decomposition does not take apart.
 var foldLetters = strings.NewReplacer("ı", "i", "ß", "ss", "œ", "oe", "æ", "ae", "ø", "o")
 
-// fold is text in lower case without accents, its words separated by one
+// foldText is text in lower case without accents, its words separated by one
 // space.
-func fold(text string) string {
+func foldText(text string) string {
 	var b strings.Builder
 	space := true
 	for _, r := range norm.NFD.String(foldLetters.Replace(strings.ToLower(text))) {
@@ -302,7 +302,7 @@ func topicOf(hist []ai.Message, parts []Part, page string) topic {
 		switch m.Role {
 		case ai.RoleUser:
 			users++
-			t.texts = append([]string{m.Text}, t.texts...)
+			t.texts = append([]string{withoutFiles(m.Text)}, t.texts...)
 		case ai.RoleAssistant:
 			for _, c := range m.ToolCalls {
 				t.addCall(c.Name, c.Arguments)
@@ -354,10 +354,10 @@ func chooseTools(tools []*mcp.Tool, t topic) (offered []*mcp.Tool, closed []stri
 		open(p)
 	}
 	for i, text := range t.texts {
-		found := packsOf(fold(text))
+		found := packsOf(foldText(text))
 		// The current question decides; earlier ones speak only when it
 		// names nothing itself.
-		if i < len(t.texts)-1 && len(packsOf(fold(t.texts[len(t.texts)-1]))) > 0 {
+		if i < len(t.texts)-1 && len(packsOf(foldText(t.texts[len(t.texts)-1]))) > 0 {
 			continue
 		}
 		for _, p := range found {

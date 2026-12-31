@@ -292,6 +292,11 @@ const ai: Messages['ai'] = {
         paceTyping: 'Beklerken “yazıyor…” göster',
         paceTypingHint:
             'Gösterge müşterinin mesajını okundu yapar. Genel ayarlarda okundu bilgisi kapalıysa gösterilmez.',
+        readFiles: {
+            title: 'Müşteri dosyaları',
+            label: 'Müşterinin dosyalarını okusun',
+            hint: 'Müşterinin gönderdiği resim, PDF, Word, Excel ve CSV dosyalarını okuyup yanıtında kullanır. Dekont, kimlik ve sağlık belgelerinde karar vermez, konuşmayı ekibe devreder. Okuyamadığı dosyayı da tahmin etmez, devreder.',
+        },
         handoffOptions: {
             title: 'Devrederken',
             message: 'Devir mesajı',

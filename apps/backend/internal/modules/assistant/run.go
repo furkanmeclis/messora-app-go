@@ -42,6 +42,10 @@ type Input struct {
 	Text   string
 	Locale string
 	Page   string
+	// FileLocale is the language of prepared files.
+	FileLocale string
+	// Files are uploads the message carries.
+	Files []uuid.UUID
 }
 
 // Msg is a stored message as the run works on it.
@@ -131,6 +135,8 @@ type session struct {
 	locale string
 	page   string
 	thread db.AssistantThread
+	// fileLocale is the language of the files the assistant prepares.
+	fileLocale string
 	// memberLocale is the language of the member's profile.
 	memberLocale string
 }
@@ -210,7 +216,10 @@ func (s *Service) rate(ctx context.Context, p *principal.Principal) error {
 // member moved on). The user message is emitted before the run starts.
 func (s *Service) Send(ctx context.Context, p *principal.Principal, threadID uuid.UUID, in Input, emit Emit) error {
 	text := strings.TrimSpace(in.Text)
-	if text == "" || utf8.RuneCountInString(text) > MaxMessageLength {
+	if len(in.Files) > MaxFiles || len(in.Files) > 0 && s.o.Files == nil {
+		return apperr.Validation("file_ids", fmt.Sprintf("A message carries at most %d files", MaxFiles))
+	}
+	if text == "" && len(in.Files) == 0 || utf8.RuneCountInString(text) > MaxMessageLength {
 		return apperr.Validation("text", fmt.Sprintf("Write a message of at most %d characters", MaxMessageLength))
 	}
 	return s.start(ctx, p, threadID, in, emit, func(*Msg) (string, error) { return text, nil })
@@ -218,10 +227,11 @@ func (s *Service) Send(ctx context.Context, p *principal.Principal, threadID uui
 
 // Answer is a member's answer to a question of the assistant.
 type Answer struct {
-	OptionIDs []string
-	Other     string
-	Locale    string
-	Page      string
+	OptionIDs  []string
+	Other      string
+	Locale     string
+	Page       string
+	FileLocale string
 }
 
 // AnswerQuestion stores the member's choice as their own message and runs
@@ -229,7 +239,7 @@ type Answer struct {
 // answer, once. A choice approves nothing: a tool that changes something
 // still waits on its own card.
 func (s *Service) AnswerQuestion(ctx context.Context, p *principal.Principal, threadID uuid.UUID, questionID string, a Answer, emit Emit) error {
-	return s.start(ctx, p, threadID, Input{Locale: a.Locale, Page: a.Page}, emit, func(last *Msg) (string, error) {
+	return s.start(ctx, p, threadID, Input{Locale: a.Locale, Page: a.Page, FileLocale: a.FileLocale}, emit, func(last *Msg) (string, error) {
 		if last != nil {
 			for i := range last.Parts {
 				if q := last.Parts[i].question(); q != nil && last.Parts[i].ID == questionID {
@@ -288,7 +298,7 @@ func (s *Service) start(ctx context.Context, p *principal.Principal, threadID uu
 		return err
 	}
 	defer done()
-	sess.locale, sess.page = in.Locale, cleanPage(in.Page)
+	sess.locale, sess.page, sess.fileLocale = in.Locale, cleanPage(in.Page), in.FileLocale
 	user := &Msg{ThreadID: threadID, Role: "user", Status: StatusComplete}
 	reply := &Msg{ThreadID: threadID, Role: "assistant", Status: StatusComplete}
 	var closed *Msg // the turn the message closed
@@ -309,7 +319,15 @@ func (s *Service) start(ctx context.Context, p *principal.Principal, threadID uu
 		if err != nil {
 			return err
 		}
-		user.Parts = []Part{{Type: PartText, Text: text}}
+		files, err := sendFiles(ctx, q, p.ID, threadID, in.Files)
+		if err != nil {
+			return err
+		}
+		if user.Parts = files; text != "" {
+			user.Parts = append(user.Parts, Part{Type: PartText, Text: text})
+		} else {
+			text = files[0].File.Name // names the chat
+		}
 		// The member moved on: calls that still wait never run, and a
 		// question closes (an answered one stays answered).
 		if m != nil {
@@ -354,13 +372,13 @@ func answered(parts []Part) bool {
 
 // Decide approves or denies a pending tool call. An approved call runs as
 // the member; once no call of the message is pending the run continues.
-func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID uuid.UUID, callID string, approve bool, locale string, emit Emit) error {
+func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID uuid.UUID, callID string, approve bool, in Input, emit Emit) error {
 	sess, done, err := s.prepare(ctx, p, threadID)
 	if err != nil {
 		return err
 	}
 	defer done()
-	sess.locale = locale
+	sess.locale, sess.fileLocale = in.Locale, in.FileLocale
 	var m *Msg
 	idx := -1
 	err = s.tx(ctx, func(q *db.Queries) error {
@@ -468,6 +486,7 @@ func (s *Service) historyDB(ctx context.Context, threadID, before uuid.UUID) ([]
 		return nil, err
 	}
 	var out []ai.Message
+	files := map[int][]Part{}
 	for _, r := range rows {
 		if r.ID == before {
 			break
@@ -475,7 +494,16 @@ func (s *Service) historyDB(ctx context.Context, threadID, before uuid.UUID) ([]
 		if r.Role == "assistant" && r.Status == StatusError && len(decodeParts(r.Parts)) == 0 {
 			continue
 		}
-		out = append(out, turnMessages(r.Role, decodeParts(r.Parts), historyResultChars)...)
+		parts := decodeParts(r.Parts)
+		if given := slices.DeleteFunc(slices.Clone(parts), func(p Part) bool { return p.Type != PartFile }); r.Role == "user" && len(given) > 0 {
+			files[len(out)] = given
+		}
+		out = append(out, turnMessages(r.Role, parts, historyResultChars)...)
+	}
+	if len(files) > 0 && s.o.Files != nil {
+		if err := s.attach(ctx, threadID, out, files); err != nil {
+			return nil, err
+		}
 	}
 	// The model's conversation starts with the member.
 	for len(out) > 0 && out[0].Role != ai.RoleUser {
@@ -511,7 +539,13 @@ func (s *Service) display(ctx context.Context, sess *session, m *Msg, part *Part
 		part.State, part.Result = StateError, errorJSON("NOT_NOW", "Ask one question at a time, and not beside an action that waits for approval")
 		return nil
 	}
-	res := results{allowed: func(name string) bool { return sess.byName[name] != nil }}
+	switch part.Name {
+	case toolReadFile:
+		return s.readFile(ctx, m.ThreadID, part)
+	case toolPrepareFile:
+		return s.prepareFile(ctx, sess, part)
+	}
+	res := results{allowed: func(name string) bool { return sess.byName[name] != nil || name == toolReadFile }}
 	if part.Name != toolQuestion {
 		earlier, err := s.hooks.parts(ctx, m.ThreadID, m.ID)
 		if err != nil {
@@ -542,14 +576,27 @@ func aiTools(tools []*mcp.Tool) []ai.Tool {
 }
 
 // offer is what a model call may use: the member's tools that fit the
-// conversation (chooseTools) and the assistant's own.
-func offer(sess *session, hist []ai.Message, m *Msg) []ai.Tool {
-	if len(sess.tools) == 0 {
-		return displayTools(false)
+// conversation (chooseTools), the assistant's own and, always, the two that
+// work with files.
+func (s *Service) offer(sess *session, hist []ai.Message, m *Msg) []ai.Tool {
+	some := len(sess.tools) > 0
+	var out []ai.Tool
+	var closed []string
+	if some {
+		var chosen []*mcp.Tool
+		chosen, closed = chooseTools(sess.tools, topicOf(hist, m.Parts, sess.page))
+		out = aiTools(chosen)
 	}
-	chosen, closed := chooseTools(sess.tools, topicOf(hist, m.Parts, sess.page))
-	out := append(aiTools(chosen), displayTools(true)...)
-	out = append(out, readMoreTool)
+	out = append(out, displayTools(some)...)
+	if s.o.Files != nil {
+		out = append(out, readFileTool)
+		if some {
+			out = append(out, prepareFileTool())
+		}
+	}
+	if some {
+		out = append(out, readMoreTool)
+	}
 	if len(closed) > 0 {
 		out = append(out, openTool(sess.tools, closed))
 	}
@@ -623,7 +670,7 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			streamed = true
 			add(join.write(d))
 		}
-		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: offer(sess, hist, m), MaxTokens: maxStepOutput}, onText)
+		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: s.offer(sess, hist, m), MaxTokens: maxStepOutput}, onText)
 		m.Steps++
 		m.InputTokens += res.Usage.TotalInput()
 		m.OutputTokens += res.Usage.OutputTokens
@@ -798,9 +845,7 @@ func (s *Service) invoke(ctx context.Context, sess *session, tool *mcp.Tool, raw
 	if args == nil {
 		args = map[string]any{}
 	}
-	d := *sess.p
-	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
-	cctx := apiguard.WithDelegate(principal.With(ctx, &d), &d)
+	cctx := asMember(ctx, sess)
 	return cctx, s.o.Tools.Invoke(cctx, tool, args)
 }
 
@@ -842,6 +887,13 @@ func (s *Service) readMore(ctx context.Context, sess *session, parts []Part, his
 	return piece(out.Text, a.Result, a.From, maxResultChars, listNote(out.Structured)), true
 }
 
+// asMember marks ctx as the member's own call through the assistant.
+func asMember(ctx context.Context, sess *session) context.Context {
+	d := *sess.p
+	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
+	return apiguard.WithDelegate(principal.With(ctx, &d), &d)
+}
+
 // prepareCall checks a call that changes data as the member before it waits
 // for approval (mcp.Service.Prepare).
 func (s *Service) prepareCall(ctx context.Context, sess *session, tool *mcp.Tool, part *Part) mcp.Preparation {
@@ -850,9 +902,7 @@ func (s *Service) prepareCall(ctx context.Context, sess *session, tool *mcp.Tool
 	if args == nil {
 		args = map[string]any{}
 	}
-	d := *sess.p
-	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
-	return s.o.Tools.Prepare(apiguard.WithDelegate(principal.With(ctx, &d), &d), tool, args)
+	return s.o.Tools.Prepare(asMember(ctx, sess), tool, args)
 }
 
 // auditTool records an approved (or denied) write tool in the workspace's

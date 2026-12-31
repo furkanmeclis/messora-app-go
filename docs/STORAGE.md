@@ -38,6 +38,7 @@ t/<tenant_id>/<kind>/<yyyy>/<mm>/<uuid>[.<ext>]
 | `imports` | uploaded contact files, stored as CSV (workbooks are converted first) |
 | `import-errors` | the error report of an import |
 | `exports` | background campaign exports (CSV, XLSX, PDF) |
+| `assistant` | files given to the assistant and those it prepared (docs/ASSISTANT.md); private, for their member only |
 | `library` | media library files and their JPEG previews (docs/LIBRARY.md); one object per content and tenant, shared by rows with the same checksum |
 | `previews/<kind>/…/<uuid>.<ext>.w640` | the small copy of an image under `media` or `library` ("Image previews" below); its key follows from the original's (`storage.PreviewKey`), nothing records it, and it is deleted with the original (`storage.DeleteWithPreview`) |
 | `knowledge` | files of the AI knowledge base (docs/KNOWLEDGE.md); private, never offered for download, deleted with their source |
@@ -282,6 +283,8 @@ touching only the objects under its tenant's prefix:
 
 - exports are removed after `ExportRetention` (7 days) by
   `campaign:analytics_reconcile`;
+- the assistant's prepared files go after 7 days, uploads never sent after a day,
+  files of a deleted chat at the next run (`assistant:files_tick`, 15 minutes);
 - contact imports that finished (or were uploaded and never started) more
   than 30 days ago lose their uploaded file, their error report and their
   row (`contacts:import_retention`, every 6 hours, `contacts.ImportRetention`).

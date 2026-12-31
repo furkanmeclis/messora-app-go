@@ -6,12 +6,16 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/extract"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/paper"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -48,6 +52,12 @@ func partToAPI(p Part) (out api.AssistantPart, ok bool) {
 		return api.AssistantPart{}, false // choosing tools and reading on: not a step of the member's work
 	}
 	out = api.AssistantPart{Type: api.AssistantPartType(p.Type)}
+	if p.Type == PartFile {
+		if p.File == nil {
+			return out, false
+		}
+		out.Id, out.File = &p.ID, fileToAPI(*p.File)
+	}
 	switch p.Type {
 	case PartText:
 		out.Text = &p.Text
@@ -115,6 +125,11 @@ func summaryOf(p Part) *api.AssistantStepSummary {
 	return &api.AssistantStepSummary{Count: &n}
 }
 
+func fileToAPI(f FileRef) *api.AssistantFile {
+	return &api.AssistantFile{Id: f.ID, Kind: api.AssistantFileKind(f.Kind), Status: api.AssistantFileStatus(f.Status), Problem: nonEmpty(f.Problem),
+		Name: f.Name, MimeType: f.MIME, SizeBytes: f.Size, Rows: f.Rows, Partial: f.Partial, ExpiresAt: f.ExpiresAt}
+}
+
 // viewToAPI is a chart, table or question; its text is the same as markdown,
 // for apps from before these existed.
 func viewToAPI(p Part) (api.AssistantPart, bool) {
@@ -135,6 +150,8 @@ func viewToAPI(p Part) (api.AssistantPart, bool) {
 	case p.View.Table != nil:
 		out.Type, out.Table = api.AssistantPartTypeTable, &api.AssistantTable{}
 		convert(p.View.Table, out.Table)
+	case p.View.File != nil:
+		out.Type, out.File = api.AssistantPartTypeFile, fileToAPI(*p.View.File)
 	case p.View.Question != nil:
 		q := *p.View.Question
 		if q.Selected == nil {
@@ -199,6 +216,10 @@ func (h *Handler) GetAssistantInfo(w http.ResponseWriter, r *http.Request) {
 		out.Tools = append(out.Tools, api.AssistantTool{Name: t.Name, Title: t.Title, Category: t.Category, Write: !t.ChangesNothing()})
 	}
 	out.Limits.MaxSteps, out.Limits.MaxMessageLength = MaxSteps, MaxMessageLength
+	if h.svc.o.Files != nil {
+		out.Limits.MaxFiles, out.Limits.MaxFileBytes = ptr(MaxFiles), ptr(int64(MaxFileBytes))
+	}
+	out.ReadsImages = in.Sees
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
@@ -250,8 +271,18 @@ func (h *Handler) GetAssistantThread(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	out := api.AssistantThreadDetail{Thread: threadToAPI(t), Messages: make([]api.AssistantMessage, 0, len(msgs))}
+	list := make([]*Msg, 0, len(msgs))
 	for _, m := range msgs {
-		out.Messages = append(out.Messages, msgToAPI(msgOf(m)))
+		list = append(list, msgOf(m))
+	}
+	if h.svc.o.Files != nil {
+		if err := h.svc.o.Files.refresh(r.Context(), principal.From(r.Context()), list); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
+	for _, m := range list {
+		out.Messages = append(out.Messages, msgToAPI(m))
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
@@ -377,6 +408,15 @@ func (h *Handler) stream(w http.ResponseWriter, r *http.Request, run func(Emit) 
 	s.close()
 }
 
+// fileLocale is the language of prepared files: the member's own, or the
+// chat's.
+func fileLocale[T ~string](l *T, chat string) string {
+	if l != nil && slices.Contains(paper.Languages, string(*l)) {
+		return string(*l)
+	}
+	return chat
+}
+
 func locale(l *string) string {
 	if l != nil && *l == "en" {
 		return "en"
@@ -401,7 +441,11 @@ func (h *Handler) SendAssistantMessage(w http.ResponseWriter, r *http.Request, i
 		loc = &l
 	}
 	h.stream(w, r, func(emit Emit) error {
-		return h.svc.Send(r.Context(), principal.From(r.Context()), id, Input{Text: in.Text, Locale: locale(loc), Page: page}, emit)
+		msg := Input{Text: in.Text, Locale: locale(loc), Page: page, FileLocale: fileLocale(in.FileLocale, locale(loc))}
+		if in.FileIds != nil {
+			msg.Files = *in.FileIds
+		}
+		return h.svc.Send(r.Context(), principal.From(r.Context()), id, msg, emit)
 	})
 }
 
@@ -425,6 +469,7 @@ func (h *Handler) AnswerAssistantQuestion(w http.ResponseWriter, r *http.Request
 		loc = &l
 	}
 	a.Locale = locale(loc)
+	a.FileLocale = fileLocale(in.FileLocale, a.Locale)
 	h.stream(w, r, func(emit Emit) error {
 		return h.svc.AnswerQuestion(r.Context(), principal.From(r.Context()), id, questionID, a, emit)
 	})
@@ -443,8 +488,57 @@ func (h *Handler) DecideAssistantToolCall(w http.ResponseWriter, r *http.Request
 		loc = &l
 	}
 	h.stream(w, r, func(emit Emit) error {
-		return h.svc.Decide(r.Context(), principal.From(r.Context()), id, callID, in.Approve, locale(loc), emit)
+		return h.svc.Decide(r.Context(), principal.From(r.Context()), id, callID, in.Approve,
+			Input{Locale: locale(loc), FileLocale: fileLocale(in.FileLocale, locale(loc))}, emit)
 	})
+}
+
+// ── Files ─────────────────────────────────────────────────────────────────
+
+func (h *Handler) file(w http.ResponseWriter, r *http.Request, status int, f FileRef, err error) {
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, status, fileToAPI(f))
+}
+
+// UploadAssistantFile implements api.ServerInterface.
+func (h *Handler) UploadAssistantFile(w http.ResponseWriter, r *http.Request, p api.UploadAssistantFileParams) {
+	f, err := h.svc.o.Files.Upload(r.Context(), principal.From(r.Context()), p.Filename, r.Body)
+	h.file(w, r, http.StatusCreated, f, err)
+}
+
+// GetAssistantFile implements api.ServerInterface.
+func (h *Handler) GetAssistantFile(w http.ResponseWriter, r *http.Request, id api.AssistantFileId) {
+	f, err := h.svc.o.Files.Get(r.Context(), principal.From(r.Context()), id)
+	h.file(w, r, http.StatusOK, refOf(f), err)
+}
+
+// DeleteAssistantFile implements api.ServerInterface.
+func (h *Handler) DeleteAssistantFile(w http.ResponseWriter, r *http.Request, id api.AssistantFileId) {
+	if err := h.svc.o.Files.Remove(r.Context(), principal.From(r.Context()), id); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
+}
+
+// DownloadAssistantFile implements api.ServerInterface.
+func (h *Handler) DownloadAssistantFile(w http.ResponseWriter, r *http.Request, id api.AssistantFileId) {
+	f, err := h.svc.o.Files.Open(r.Context(), principal.From(r.Context()), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	disposition := "attachment"
+	if extract.IsPicture(f.MimeType) {
+		disposition = "inline"
+	}
+	if err := storage.Serve(w, r, h.svc.o.Files.o.Stores.Private, *f.StorageKey, storage.ServeOptions{ContentType: f.MimeType,
+		ContentDisposition: storage.DispositionHeader(disposition, f.Name), CacheControl: "private, no-store"}); err != nil {
+		h.fail(w, r, err)
+	}
 }
 
 // ── Platform ──────────────────────────────────────────────────────────────

@@ -49,6 +49,13 @@ components:
       schema:
         format: uuid
         type: string
+    AssistantFileId:
+      in: path
+      name: assistantFileId
+      required: true
+      schema:
+        format: uuid
+        type: string
     AttachmentId:
       in: path
       name: attachmentId
@@ -1859,6 +1866,15 @@ components:
     AssistantAnswerInput:
       additionalProperties: false
       properties:
+        file_locale:
+          enum:
+            - tr
+            - en
+            - de
+            - fr
+            - es
+            - it
+          type: string
         locale:
           enum:
             - tr
@@ -1992,6 +2008,70 @@ components:
         - version
         - privacy
       type: object
+    AssistantFile:
+      properties:
+        expires_at:
+          description: How long a prepared file can be downloaded.
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          description: 'upload: the member gave it; export: the assistant prepared
+            it.'
+          enum:
+            - upload
+            - export
+          type: string
+        mime_type:
+          type: string
+        name:
+          type: string
+        partial:
+          description: There were more rows than the file holds.
+          type: boolean
+        problem:
+          description: 'Why it failed: type, broken, password, empty (no text, such
+            as a scan), too_big, no_rows, forbidden, lost or internal. Of a ready
+            upload: truncated (only its beginning was read).'
+          type: string
+        rows:
+          description: Rows of a prepared file.
+          format: int64
+          type: integer
+        size_bytes:
+          format: int64
+          type: integer
+        status:
+          description: The state at that moment; ask getAssistantFile while it is
+            reading or preparing.
+          enum:
+            - reading
+            - preparing
+            - ready
+            - failed
+            - expired
+          type: string
+      required:
+        - id
+        - kind
+        - status
+        - name
+        - mime_type
+        - size_bytes
+        - partial
+      type: object
+    AssistantFileResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantFile'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AssistantInfo:
       properties:
         available:
@@ -2001,6 +2081,12 @@ components:
           type: boolean
         limits:
           properties:
+            max_file_bytes:
+              format: int64
+              type: integer
+            max_files:
+              description: Files of one message at most.
+              type: integer
             max_message_length:
               type: integer
             max_steps:
@@ -2016,6 +2102,10 @@ components:
           type:
             - string
             - "null"
+        reads_images:
+          description: 'false: the model in use cannot see pictures; say so before
+            one is sent. Absent when unknown.'
+          type: boolean
         reason:
           description: Why the assistant cannot answer now (null when available).
           enum:
@@ -2121,6 +2211,24 @@ components:
     AssistantMessageInput:
       additionalProperties: false
       properties:
+        file_ids:
+          description: Files of uploadAssistantFile whose reading ended (ready or
+            failed); each is sent once.
+          items:
+            format: uuid
+            type: string
+          maxItems: 5
+          type: array
+        file_locale:
+          description: The language of the files the assistant prepares (default locale).
+          enum:
+            - tr
+            - en
+            - de
+            - fr
+            - es
+            - it
+          type: string
         locale:
           description: The panel's language (the answer's language when the message
             does not decide).
@@ -2133,17 +2241,18 @@ components:
           maxLength: 200
           type: string
         text:
+          description: May be empty when file_ids names a file.
           maxLength: 4000
-          minLength: 1
           type: string
       required:
         - text
       type: object
     AssistantPart:
       description: 'A piece of a message: text (markdown, rendered sanitised), a tool
-        call with its state, or a chart, a table or a question. What a tool was given
-        and what it answered are not sent, but for the arguments of a call that waits
-        for approval. Skip a type you do not know, or show its text.'
+        call with its state, a chart, a table or a question, or a file the member
+        gave or the assistant prepared. What a tool was given and what it answered
+        are not sent, but for the arguments of a call that waits for approval. Skip
+        a type you do not know, or show its text.'
       properties:
         args:
           additionalProperties: true
@@ -2156,6 +2265,8 @@ components:
           $ref: '#/components/schemas/AssistantCost'
         extension:
           $ref: '#/components/schemas/AssistantExtensionNotice'
+        file:
+          $ref: '#/components/schemas/AssistantFile'
         id:
           description: The id of the tool call, chart, table or question.
           type: string
@@ -2201,6 +2312,7 @@ components:
             - chart
             - table
             - question
+            - file
           type: string
         write:
           type: boolean
@@ -2448,6 +2560,15 @@ components:
       properties:
         approve:
           type: boolean
+        file_locale:
+          enum:
+            - tr
+            - en
+            - de
+            - fr
+            - es
+            - it
+          type: string
         locale:
           enum:
             - tr
@@ -27816,6 +27937,125 @@ paths:
       tags:
         - approvals
       x-mobile: true
+  /assistant/files:
+    post:
+      description: 'Send the raw file with its Content-Type: a JPEG, PNG or WebP picture,
+        a PDF, a Word (.docx) or Excel (.xlsx) file, CSV, plain text or Markdown,
+        at most 20 MB. The type is taken from the content. The file is read in the
+        background: ask getAssistantFile until its status is ready or failed, then
+        name it in file_ids of sendAssistantMessage. One that is not sent within a
+        day is removed.'
+      operationId: uploadAssistantFile
+      parameters:
+        - in: query
+          name: filename
+          required: true
+          schema:
+            maxLength: 240
+            minLength: 1
+            type: string
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              format: binary
+              type: string
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantFileResponse'
+          description: Stored; it is being read
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Give the assistant a file to read
+      tags:
+        - assistant
+      x-messora-feature: ai_assistant
+      x-messora-raw-body: 20971520
+      x-messora-read-only: allow
+      x-mobile: true
+  /assistant/files/{assistantFileId}:
+    delete:
+      operationId: deleteAssistantFile
+      responses:
+        "204":
+          description: Removed
+        "404":
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Take back a file that was not sent yet
+      tags:
+        - assistant
+      x-messora-read-only: allow
+      x-mobile: true
+    get:
+      description: Only the member's own files, given to the assistant or prepared
+        by it.
+      operationId: getAssistantFile
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantFileResponse'
+          description: The file
+        "404":
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: How far a file of the assistant is
+      tags:
+        - assistant
+      x-mobile: true
+    parameters:
+      - $ref: '#/components/parameters/AssistantFileId'
+  /assistant/files/{assistantFileId}/content:
+    get:
+      description: Only the member who gave it or asked for it. A prepared file can
+        be downloaded for 7 days; the member still needs the permission it was prepared
+        with (contacts.export, or campaigns.read for campaign data), and each download
+        is audited.
+      operationId: downloadAssistantFile
+      responses:
+        "200":
+          content:
+            application/octet-stream:
+              schema:
+                format: binary
+                type: string
+          description: The file
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Download a file of the assistant
+      tags:
+        - assistant
+      x-mobile: true
+    parameters:
+      - $ref: '#/components/parameters/AssistantFileId'
   /assistant/info:
     get:
       description: available is false with a reason when the plan lacks ai_assistant,
@@ -27964,7 +28204,7 @@ paths:
         user message), `updated` ({"message"}: the assistant''s previous message,
         when this one closed what waited in it), `start` (the assistant message''s
         id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for
-        approval), `part` (a chart, table or question part), `done` ({"message"}:
+        approval), `part` (a chart, table, question or file part), `done` ({"message"}:
         the stored assistant message) and `error` ({"code","message"}). A write tool
         stops the run with the call pending (status pending_approval) until the member
         decides; a question ends the run until the member answers it (answerAssistantQuestion)

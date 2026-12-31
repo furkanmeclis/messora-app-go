@@ -3,6 +3,17 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The file is protected by a password':
+            'Die Datei ist passwortgeschützt.',
+        'The file is damaged': 'Die Datei ist beschädigt.',
+        'The file is empty': 'Die Datei ist leer.',
+        'The file is larger than %d MB': 'Die Datei ist größer als {1} MB.',
+        'Ora reads JPEG, PNG and WebP pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files':
+            'Ora liest JPEG-, PNG- und WebP-Bilder sowie PDF-, Word- (.docx), Excel- (.xlsx), CSV- und Textdateien.',
+        'A message carries at most %d files':
+            'Eine Nachricht enthält höchstens {1} Dateien.',
+        'This file is not there any more: add it again':
+            'Diese Datei ist nicht mehr da. Fügen Sie sie erneut hinzu.',
         'Trying again is automatic (auto), at a chosen time (at) or off.':
             'Der neue Versuch erfolgt automatisch (auto), zu einer gewählten Zeit (at) oder gar nicht (off).',
         'Choose one or two more tries.':
@@ -1127,6 +1138,8 @@ const apiTexts: ApiTexts = {
         'ai.settings.update': 'KI-Einstellungen geändert',
         'api_key.create': 'API-Schlüssel erstellt',
         'api_key.revoke': 'API-Schlüssel widerrufen',
+        'assistant.file_download': 'Datei von Ora heruntergeladen',
+        'assistant.file_export': 'Datei mit Ora erstellt',
         'assistant.tool_call': 'Ora hat ein Tool verwendet',
         'assistant.tool_denied': 'Aktion von Ora abgelehnt',
         'automation.create': 'Automatisierung erstellt',

@@ -130,6 +130,11 @@ type Querier interface {
 	// responsible, the first of two who answer at once: no row when somebody is
 	// already, or the conversation belongs to the AI (TakeOver).
 	AssignUnowned(ctx context.Context, arg AssignUnownedParams) (Conversation, error)
+	AssistantExportsToExpire(ctx context.Context) ([]AssistantExportsToExpireRow, error)
+	AssistantFileContent(ctx context.Context, arg AssistantFileContentParams) (AssistantFileContentRow, error)
+	AssistantFileToRead(ctx context.Context, id uuid.UUID) (AssistantFileToReadRow, error)
+	// Files whose chat or member is gone, and uploads nobody sent.
+	AssistantFilesToDelete(ctx context.Context) ([]AssistantFilesToDeleteRow, error)
 	// The member's assistant turns since @since (rate and the usage card).
 	AssistantUsageSince(ctx context.Context, arg AssistantUsageSinceParams) (AssistantUsageSinceRow, error)
 	AttemptExtensionOperation(ctx context.Context, arg AttemptExtensionOperationParams) error
@@ -541,6 +546,8 @@ type Querier interface {
 	CountActiveMembersForPlan(ctx context.Context) (int64, error)
 	CountActiveMembersIn(ctx context.Context, ids []uuid.UUID) (int64, error)
 	CountActiveOwners(ctx context.Context) (int64, error)
+	// What the member still waits for.
+	CountAssistantFilesInWork(ctx context.Context, arg CountAssistantFilesInWorkParams) (int64, error)
 	CountAssistantThreads(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountAutomationRuns(ctx context.Context, automationID uuid.UUID) (int64, error)
 	CountBackfilledConversations(ctx context.Context) (int64, error)
@@ -657,6 +664,7 @@ type Querier interface {
 	CountUnreadNotificationsIn(ctx context.Context, arg CountUnreadNotificationsInParams) (int64, error)
 	// Tickets of @user with a support reply the person has not opened yet.
 	CountUnreadSupportTickets(ctx context.Context, userID *uuid.UUID) (int64, error)
+	CountUnsentAssistantFiles(ctx context.Context, userID *uuid.UUID) (int64, error)
 	// The people a paused campaign has not sent to yet, as far as it knows them.
 	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
@@ -757,6 +765,7 @@ type Querier interface {
 	// the stored files to delete.
 	DeleteAllKnowledgeSources(ctx context.Context) ([]*string, error)
 	DeleteApprovalPolicy(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteAssistantFile(ctx context.Context, id uuid.UUID) error
 	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
@@ -896,6 +905,7 @@ type Querier interface {
 	DeleteUnlistedKnowledgePages(ctx context.Context, arg DeleteUnlistedKnowledgePagesParams) (int64, error)
 	// After a full run: the products the store no longer has.
 	DeleteUnseenStoreProducts(ctx context.Context, arg DeleteUnseenStoreProductsParams) (int64, error)
+	DeleteUnsentAssistantFile(ctx context.Context, arg DeleteUnsentAssistantFileParams) (*string, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
 	// The people of one pass, unless one was deleted again since, or a webhook
 	// from before the deletion is not processed yet.
@@ -998,6 +1008,7 @@ type Querier interface {
 	// Phones that have a contact; counted_only: one that counts towards the
 	// plan's contacts already.
 	ExistingContactPhones(ctx context.Context, arg ExistingContactPhonesParams) ([]string, error)
+	ExpireAssistantExport(ctx context.Context, id uuid.UUID) error
 	// What could not be imported for a month goes.
 	ExpireCoexistenceEvents(ctx context.Context) (int64, error)
 	ExpireContactExport(ctx context.Context, id uuid.UUID) (int64, error)
@@ -1041,6 +1052,7 @@ type Querier interface {
 	ExtensionOperationWaits(ctx context.Context, id uuid.UUID) (bool, error)
 	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
 	FailAccountDeletion(ctx context.Context, arg FailAccountDeletionParams) (AccountDeletion, error)
+	FailAssistantUpload(ctx context.Context, arg FailAssistantUploadParams) error
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
 	// Kept with the reason and tried again from its start: after a minute, then
 	// four times as long each time, at most a day, or after retry_seconds. What
@@ -1101,6 +1113,7 @@ type Querier interface {
 	FindTagByName(ctx context.Context, name string) (Tag, error)
 	// Tags are matched without regard to case and accents (fold_text).
 	FindTemplateTagByName(ctx context.Context, name string) (TemplateTag, error)
+	FinishAssistantExport(ctx context.Context, arg FinishAssistantExportParams) (FinishAssistantExportRow, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
 	FinishComparisonExport(ctx context.Context, arg FinishComparisonExportParams) error
@@ -1119,6 +1132,7 @@ type Querier interface {
 	FinishGoogleSync(ctx context.Context, arg FinishGoogleSyncParams) error
 	FinishKnowledgeRun(ctx context.Context, arg FinishKnowledgeRunParams) (int64, error)
 	FinishPurgeRun(ctx context.Context, arg FinishPurgeRunParams) error
+	FinishReadingAssistantFile(ctx context.Context, arg FinishReadingAssistantFileParams) (int64, error)
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
 	// Meta accepted the request (request_id is NULL when its answer was lost),
 	// or says that another app had made it (elsewhere).
@@ -1163,6 +1177,8 @@ type Querier interface {
 	GetApprovalRequestForUpdate(ctx context.Context, id uuid.UUID) (ApprovalRequest, error)
 	// Conversations can only be assigned to active users who can read them.
 	GetAssignableUser(ctx context.Context, id uuid.UUID) (GetAssignableUserRow, error)
+	// One of the member's own files.
+	GetAssistantFile(ctx context.Context, arg GetAssistantFileParams) (GetAssistantFileRow, error)
 	GetAssistantMessage(ctx context.Context, arg GetAssistantMessageParams) (AssistantMessage, error)
 	GetAssistantThread(ctx context.Context, arg GetAssistantThreadParams) (AssistantThread, error)
 	GetAutoReplyCheck(ctx context.Context, messageID uuid.UUID) (AutoReplyCheck, error)
@@ -1525,6 +1541,8 @@ type Querier interface {
 	// The company's approval requests and "always allow" policies
 	// (internal/modules/approvals).
 	InsertApprovalRequest(ctx context.Context, arg InsertApprovalRequestParams) (ApprovalRequest, error)
+	// ── Files ──────────────────────────────────────────────────────────────────
+	InsertAssistantFile(ctx context.Context, arg InsertAssistantFileParams) (InsertAssistantFileRow, error)
 	InsertAssistantMessage(ctx context.Context, arg InsertAssistantMessageParams) (InsertAssistantMessageRow, error)
 	// The in-panel AI assistant (docs/ASSISTANT.md). Threads
 	// belong to one member of a tenant (row-level security); every query names
@@ -1991,6 +2009,7 @@ type Querier interface {
 	// past their target; sla: departments-sla is active). With include_inactive
 	// also those who can no longer, but still have open conversations.
 	ListAssignees(ctx context.Context, arg ListAssigneesParams) ([]ListAssigneesRow, error)
+	ListAssistantFilesOf(ctx context.Context, arg ListAssistantFilesOfParams) ([]ListAssistantFilesOfRow, error)
 	// A thread's turns in order (the newest @page_size).
 	ListAssistantMessages(ctx context.Context, arg ListAssistantMessagesParams) ([]AssistantMessage, error)
 	// The member's threads, most recently used first (keyset on updated_at, id).
@@ -2971,6 +2990,7 @@ type Querier interface {
 	// The last change of any plan (the public catalogue's Last-Modified; a
 	// plan hidden or switched off changes it too).
 	PlansUpdatedAt(ctx context.Context) (time.Time, error)
+	PlatformAIModelCapabilities(ctx context.Context, arg PlatformAIModelCapabilitiesParams) ([]byte, error)
 	// Platform work: which company has each of these WhatsApp Business Accounts.
 	PlatformAccountsByWABA(ctx context.Context, wabaIds []string) ([]PlatformAccountsByWABARow, error)
 	// Every workspace's assistant use since @since (platform admin panel).
@@ -3342,6 +3362,8 @@ type Querier interface {
 	// only imported from a phone.
 	SeedContactQuota(ctx context.Context, periodStart time.Time) error
 	SegmentsForTagMerge(ctx context.Context) ([]SegmentsForTagMergeRow, error)
+	// The files of a message belong to its chat from now on.
+	SendAssistantFiles(ctx context.Context, arg SendAssistantFilesParams) (int64, error)
 	// ── The shared app host ────────────────────────────────────────────────────
 	// The tenant of a workspace session, for the shared app host (platform
 	// role, migration 00031's policy). Authentication follows in that tenant.
@@ -3598,6 +3620,8 @@ type Querier interface {
 	SpamWindow(ctx context.Context, arg SpamWindowParams) (SpamWindowRow, error)
 	// Erasures that started and never finished (the worker stopped).
 	StaleAccountDeletions(ctx context.Context, before *time.Time) ([]AccountDeletion, error)
+	// Work that was lost with its process.
+	StaleAssistantFiles(ctx context.Context) ([]StaleAssistantFilesRow, error)
 	// Exports whose job was lost (queued or running for long).
 	StaleCampaignExports(ctx context.Context) ([]uuid.UUID, error)
 	// Jobs that did not finish (a worker stopped): retried or failed.
@@ -3627,7 +3651,7 @@ type Querier interface {
 	// Nobody is late for what is in the trash.
 	StopSLAClocksOf(ctx context.Context, subjectIds []uuid.UUID) error
 	// Bytes of the files the tenant keeps: received media, contact import
-	// files (kept 30 days), finished campaign exports, the files of the AI
+	// files (kept 30 days), finished campaign exports, the assistant's files, the files of the AI
 	// knowledge base and the media library (each stored object once, with its
 	// preview). Logos and template samples
 	// are small and not counted.
@@ -3990,6 +4014,8 @@ type Querier interface {
 	// Only an unpaid proforma can be voided (money received stays applied).
 	VoidProforma(ctx context.Context, arg VoidProformaParams) (Proforma, error)
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
+	// The member stops waiting in the chat: they are told when it is ready.
+	WaitForAssistantFile(ctx context.Context, id uuid.UUID) (int64, error)
 	// Whether the account's platform admin role was removed at or after @since.
 	WasPlatformAdminSince(ctx context.Context, arg WasPlatformAdminSinceParams) (bool, error)
 	// Asked again right before sending: the number may have been closed to the

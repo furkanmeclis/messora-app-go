@@ -52,6 +52,16 @@ const ACTIONS: [string, string, string][] = [
     ['ai.settings.update', 'AI settings changed', 'AI ayarları değiştirildi'],
     ['api_key.create', 'API key created', 'API anahtarı oluşturuldu'],
     ['api_key.revoke', 'API key revoked', 'API anahtarı iptal edildi'],
+    [
+        'assistant.file_download',
+        'File Ora prepared downloaded',
+        'Ora’nın hazırladığı dosya indirildi',
+    ],
+    [
+        'assistant.file_export',
+        'File prepared with Ora',
+        'Ora ile dosya hazırlandı',
+    ],
     ['assistant.tool_call', 'Ora used a tool', 'Ora bir araç kullandı'],
     [
         'assistant.tool_denied',

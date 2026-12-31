@@ -98,6 +98,26 @@ Ask for a chart or a table ("Show the read rates of the last campaigns as a char
 
 The figures come straight from your workspace's data, not from Ora's own words. When there are more records than shown, the chart or table says so. A choice never approves a change: every change still waits on its own approval card.
 
+## Asking about a file
+
+Add files with the paperclip, drag them onto the chat or paste a screenshot (in the mobile app: camera, photos or files), then ask: "Which orders on this list are above 1,000?" Ora reads **pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files**: up to 5 with a message, 20 MB each.
+
+- The answer names the page or the row it comes from.
+- Of a very long file only the beginning is read; the file says **Only its beginning was read**.
+- A damaged file, one with a password or a scan without text cannot be read. You see the reason on the file. For a scan, add a photo of the page.
+- If the AI model in use cannot see pictures, you are told before you send.
+
+Only you can open the files you add. They are deleted with the chat.
+
+## Preparing Excel and PDF files
+
+Ask for a file: "Prepare an Excel file of the contacts added this month." Ora chooses the title, the columns and the filter. **The rows, sums and averages come from your workspace's data**, not from Ora's words. The file carries your company's logo (its name if there is no logo), the date, who prepared it and page numbers.
+
+- An Excel file holds up to 20,000 rows, a PDF up to 2,000. If there are more records, the card says so.
+- A large file is prepared in the background. You can close the chat; a notification tells you when it is ready.
+- **Download** works for 7 days, and only for you.
+- You need the permission to export contacts; campaign data needs the permission to view campaigns. Every file is written to the audit log.
+
 ## Approval cards for changes
 
 Tools that read (listing, searching, fetching details) run at once; each appears as a short step with its name and how it went. Every tool that changes data is shown as an **approval card** before it runs:
@@ -121,9 +141,9 @@ Critical actions are not available to Ora at all, not even with approval:
 - managing API keys and sessions,
 - payments, invoices and the plan, buying credits, installing paid extensions,
 - security and two-factor settings, two-factor rules for the team,
-- exporting and importing data.
+- importing data, and exporting data without the export permission.
 
-You do these yourself in the panel. For now Ora does not accept attachments or voice messages and does not answer from the help center's articles.
+You do these yourself in the panel. For now Ora does not accept voice messages and does not answer from the help center's articles.
 
 ## AI credits and availability
 

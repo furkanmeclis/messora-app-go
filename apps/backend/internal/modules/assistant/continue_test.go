@@ -187,6 +187,8 @@ type streamThenFail struct {
 	stop  func()
 }
 
+func (*streamThenFail) AssistantSees(context.Context) *bool { return nil }
+
 func (s *streamThenFail) AssistantReady(ctx context.Context) (string, error) {
 	return s.first.AssistantReady(ctx)
 }

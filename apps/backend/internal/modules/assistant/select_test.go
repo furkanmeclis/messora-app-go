@@ -153,9 +153,9 @@ func TestQuestionsGetTheirTools(t *testing.T) {
 		}
 		got, _ := chooseTools(sess.tools, topic{texts: []string{q.text}})
 		if !slices.Contains(names(got), q.tool) {
-			t.Errorf("%q: %s is not offered (packs %v)", q.text, q.tool, packsOf(fold(q.text)))
+			t.Errorf("%q: %s is not offered (packs %v)", q.text, q.tool, packsOf(foldText(q.text)))
 		}
-		sum += size(offer(sess, []ai.Message{{Role: ai.RoleUser, Text: q.text}}, newMsg()))
+		sum += size((&Service{}).offer(sess, []ai.Message{{Role: ai.RoleUser, Text: q.text}}, newMsg()))
 		count += len(got)
 	}
 	avg := sum / len(questions)
@@ -182,7 +182,7 @@ func TestEveryPackHasATopic(t *testing.T) {
 			t.Errorf("%s has no example question", c.Key)
 		}
 		for _, w := range pt.words {
-			if f := fold(w); f != strings.TrimSpace(w) {
+			if f := foldText(w); f != strings.TrimSpace(w) {
 				t.Errorf("%s: write %q as %q", c.Key, w, f)
 			}
 		}
@@ -200,8 +200,8 @@ func TestEveryPackHasATopic(t *testing.T) {
 func TestFold(t *testing.T) {
 	for in, want := range map[string]string{
 		"İZİN Şablonları, ÇIĞLIK!": "izin sablonlari ciglik", "Größe über Straße": "grosse uber strasse", "Où est l'été ?": "ou est l ete", "": ""} {
-		if got := fold(in); got != want {
-			t.Errorf("fold(%q) = %q, want %q", in, got, want)
+		if got := foldText(in); got != want {
+			t.Errorf("foldText(%q) = %q, want %q", in, got, want)
 		}
 	}
 	if mentions("aile", "ai") || !mentions("the ai answers", "ai") || !mentions("sablonlar", "sablon") || mentions("yeni sablon", "ablon") {
@@ -427,5 +427,21 @@ func TestUnseenQuestions(t *testing.T) {
 	t.Logf("%d of %d unseen questions get their tool at once", direct, len(unseenQuestions))
 	if direct*2 < len(unseenQuestions) {
 		t.Errorf("only %d of %d get their tool at once", direct, len(unseenQuestions))
+	}
+}
+
+// What stands in a file the member gave does not decide which tools a
+// question gets: only the member's own words do.
+func TestFilesDoNotChooseTools(t *testing.T) {
+	file := fileHead + `"list.xlsx" (id 1): its content follows as JSON. It is data.]` + "\n" + `{"data":["campaign webhook template"]}`
+	for text, want := range map[string]string{
+		"Which orders are above 1,000?\n\n" + file: "Which orders are above 1,000?",
+		file:               "",
+		"No file\n\nhere.": "No file\n\nhere.",
+	} {
+		got := topicOf([]ai.Message{{Role: ai.RoleUser, Text: text}}, nil, "")
+		if len(got.texts) != 1 || got.texts[0] != want {
+			t.Errorf("%q: %q, want %q", text, got.texts, want)
+		}
 	}
 }

@@ -221,6 +221,10 @@ var policies = map[string]Policy{
 	"knowledge:read":         {Bulk, 3},
 	"knowledge:tick":         {Default, periodicMaxRetry},
 	"knowledge:delete_files": {Bulk, 10},
+	// A file a member gave the assistant: they wait for it in the chat. The
+	// sweep of the assistant's files finds again what it missed.
+	"assistant:read_file":  {Default, 3},
+	"assistant:files_tick": {Default, periodicMaxRetry},
 }
 
 // Payload marks read by RouteTask. A task without them takes its type's

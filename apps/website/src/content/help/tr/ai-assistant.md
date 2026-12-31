@@ -98,6 +98,26 @@ Grafik ya da tablo isteyebilirsiniz ("Son kampanyaların okunma oranlarını gra
 
 Rakamlar Ora'nın kendi sözlerinden değil, doğrudan çalışma alanınızın verisinden gelir. Gösterilenden fazla kayıt varsa grafik ya da tablo bunu belirtir. Seçim yapmak bir değişikliği onaylamaz: her değişiklik yine kendi onay kartını bekler.
 
+## Dosya hakkında soru sorma
+
+Dosyayı ataç düğmesiyle ekleyin, sohbetin üzerine sürükleyin ya da ekran görüntüsünü yapıştırın (mobil uygulamada: kamera, fotoğraflar ya da dosyalar), sonra sorun: "Bu listede 1.000'in üzerindeki siparişler hangileri?" Ora **resim, PDF, Word (.docx), Excel (.xlsx), CSV ve metin dosyalarını** okur: bir mesajda en çok 5 dosya, her biri en çok 20 MB.
+
+- Yanıt, bilginin hangi sayfada ya da satırda olduğunu söyler.
+- Çok uzun bir dosyanın yalnızca baş tarafı okunur; dosyada **Yalnızca baş tarafı okundu** yazar.
+- Bozuk, parolalı ya da yazısı olmayan taranmış dosya okunamaz. Nedeni dosyanın üzerinde görünür. Taranmış bir belge için sayfanın fotoğrafını ekleyin.
+- Kullanılan AI modeli resimleri göremiyorsa göndermeden önce uyarılırsınız.
+
+Eklediğiniz dosyaları yalnızca siz açabilirsiniz. Sohbetle birlikte silinirler.
+
+## Excel ve PDF hazırlatma
+
+Dosya isteyin: "Bu ay eklenen kişileri Excel olarak hazırla." Başlığı, sütunları ve filtreyi Ora seçer. **Satırlar, toplamlar ve ortalamalar çalışma alanınızın verisinden gelir**, Ora'nın sözlerinden değil. Dosyada firmanızın logosu (logo yoksa adı), tarih, hazırlayan kişi ve sayfa numaraları bulunur.
+
+- Excel dosyası en çok 20.000, PDF en çok 2.000 satır alır. Daha fazla kayıt varsa kart bunu söyler.
+- Büyük dosya arka planda hazırlanır. Sohbeti kapatabilirsiniz; hazır olunca bildirim gelir.
+- **İndir** 7 gün boyunca ve yalnızca sizde çalışır.
+- Kişileri dışa aktarma izni gerekir; kampanya verileri için kampanyaları görme izni yeterlidir. Her dosya denetim kaydına yazılır.
+
 ## Değişiklikler için onay kartı
 
 Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır; her biri adı ve durumuyla kısa bir adım olarak görünür. Veri değiştiren her araç ise çalıştırılmadan önce bir **onay kartı** olarak gösterilir:
@@ -121,9 +141,9 @@ Kritik işlemler Ora ile hiç yapılamaz, onay verseniz bile:
 - API anahtarı ve oturum yönetimi,
 - ödeme, fatura ve plan işlemleri, kredi satın alma, ücretli eklenti kurma,
 - güvenlik ve iki adımlı doğrulama ayarları, ekibin iki adımlı doğrulama kuralları,
-- veri dışa ve içe aktarma.
+- veri içe aktarma ve izniniz yoksa dışa aktarma.
 
-Bunları panelden kendiniz yaparsınız. Ora şimdilik dosya eki ve sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.
+Bunları panelden kendiniz yaparsınız. Ora şimdilik sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.
 
 ## AI kredisi ve kullanılabilirlik
 

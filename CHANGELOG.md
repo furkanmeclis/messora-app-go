@@ -74,6 +74,22 @@ All notable changes to this project are documented here. The format follows
 - **The assistant gets the tools that fit the question** (docs/ASSISTANT.md
   "Which tools a question gets") instead of the whole catalogue, which costs
   fewer AI credits; it loads the others itself when it needs them.
+- **Ora: files** (docs/ASSISTANT.md): give Ora pictures, PDF, Word,
+  Excel, CSV and text files (choose, drag and drop, or paste) and ask about them; it
+  names the page or row, and says when a file or a part of it was not read. API:
+  `/assistant/files`, `file_ids` of a message, the part type `file`,
+  `AssistantInfo.reads_images`.
+- **Ora: Excel and PDF files** with your company's logo and name. The rows,
+  sums and averages come from your workspace's data, never from the model's text.
+  Large files are finished in the background with a notification; each can be
+  downloaded for 7 days, only by who asked for it, and needs the usual export
+  permission.
+- **Ora’s files in the mobile app**: add files from the camera, the photo library
+  or the phone's files, and open or save the Excel and PDF files the assistant
+  prepared.
+- **AI profiles: read customers' files** (docs/AI.md), off by default. Payment
+  receipts, identity and health documents always go to a person, and so does a
+  file the AI could not read. API: `AIProfile.read_files`.
 - **Assistant: charts, tables and questions** (docs/ASSISTANT.md), in the panel
   and the app: the assistant draws line, bar, stacked bar and donut charts and
   tables you sort, search and page, and asks with choices (one, several or

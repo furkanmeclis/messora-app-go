@@ -1195,6 +1195,22 @@ func (q *Queries) PlansUpdatedAt(ctx context.Context) (time.Time, error) {
 	return updated_at, err
 }
 
+const platformAIModelCapabilities = `-- name: PlatformAIModelCapabilities :one
+SELECT capabilities FROM platform_ai_models WHERE provider_id = $1 AND model_id = $2
+`
+
+type PlatformAIModelCapabilitiesParams struct {
+	ProviderID uuid.UUID
+	ModelID    string
+}
+
+func (q *Queries) PlatformAIModelCapabilities(ctx context.Context, arg PlatformAIModelCapabilitiesParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, platformAIModelCapabilities, arg.ProviderID, arg.ModelID)
+	var capabilities []byte
+	err := row.Scan(&capabilities)
+	return capabilities, err
+}
+
 const resolvePlanChangeRequest = `-- name: ResolvePlanChangeRequest :one
 UPDATE plan_change_requests SET status = $1, resolution_note = $2, resolved_by = $3, resolved_at = now()
 WHERE id = $4 AND status = 'open'
@@ -1364,12 +1380,13 @@ SELECT (coalesce((SELECT sum(size_bytes) FROM media_files WHERE status = 'stored
       + coalesce((SELECT sum(size_bytes) FROM campaign_exports WHERE status = 'done'), 0)
       + coalesce((SELECT sum(size_bytes) FROM campaign_comparison_exports WHERE status = 'done'), 0)
       + coalesce((SELECT sum(size_bytes) FROM knowledge_sources), 0)
+      + coalesce((SELECT sum(size_bytes) FROM assistant_files), 0)
       + coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
                     FROM media_assets ORDER BY storage_key) o), 0))::bigint
 `
 
 // Bytes of the files the tenant keeps: received media, contact import
-// files (kept 30 days), finished campaign exports, the files of the AI
+// files (kept 30 days), finished campaign exports, the assistant's files, the files of the AI
 // knowledge base and the media library (each stored object once, with its
 // preview). Logos and template samples
 // are small and not counted.
