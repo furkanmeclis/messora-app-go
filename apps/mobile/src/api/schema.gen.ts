@@ -280,9 +280,29 @@ export interface paths {
         put?: never;
         /**
          * Ask the assistant (server-sent events)
-         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
+         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `updated` ({"message"}: the assistant's previous message, when this one closed what waited in it), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `part` (a chart, table or question part), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides; a question ends the run until the member answers it (answerAssistantQuestion) or writes on, which closes it. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
          */
         post: operations["sendAssistantMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/threads/{threadId}/questions/{questionId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a question of the assistant (server-sent events)
+         * @description Stores the choice as the member's own message, locks the question and runs the assistant on it, with the same events as sendAssistantMessage. Only the open question of the chat's newest answer takes one, once; otherwise 409 ASSISTANT_QUESTION_CLOSED. A choice never approves a tool call: a tool that changes something still waits for decideAssistantToolCall.
+         */
+        post: operations["answerAssistantQuestion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2396,6 +2416,46 @@ export interface paths {
          * @description Tells WhatsApp an agent is writing in this conversation: the customer sees "typing..." for up to 25 seconds and the latest customer message is marked read. Fire-and-forget: at most one request per conversation is forwarded every 20 seconds (others are accepted and ignored), nothing is sent when the workspace turned read receipts off, the latest customer message is older than 30 days, or the conversation has no customer message. Failures at WhatsApp are logged, never returned. Needs the permission to reply in the conversation.
          */
         post: operations["typeInConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/no-reply-needed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark that the customers of many conversations need no answer
+         * @description `PUT /conversations/{conversationId}/no-reply-needed` for the chosen conversations (`conversation_ids`) or for every waiting one that matches a filter (`filter`, the same as `GET /conversations`): exactly one of them. Nothing is sent to the customers. Conversations the caller may not act on, those that do not wait and those whose customer wrote after `as_of` are left alone without an error. One that was handed over to the team and that nobody has taken is left out unless `include_handed_over` is true; `handed_over` says how many there are. With `dry_run` nothing changes: show the numbers first, then send `as_of` back. `batch_id` takes the action back (`POST /conversations/no-reply-needed/{batchId}/undo`).
+         */
+        post: operations["markConversationsNoReplyNeeded"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/no-reply-needed/{batchId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back "no reply needed" for many conversations
+         * @description The conversations this action of the caller marked wait again, since when they did. Those that changed since (the customer wrote, somebody answered, closed them or took the mark back) stay as they are. Doing it twice is fine. 404 when the action is not the caller's.
+         */
+        post: operations["undoConversationsNoReplyNeeded"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6381,6 +6441,38 @@ export interface components {
              */
             assignee_id: string | null;
         };
+        AssistantAnswerInput: {
+            /** @enum {string} */
+            locale?: "tr" | "en";
+            option_ids: string[];
+            other?: string;
+            page?: string;
+        };
+        /** @description A chart with one scale. The server fills in the values from the answers of tools that ran in the chat; the titles and labels are the model's (plain text). */
+        AssistantChart: {
+            /** @description At most 120. */
+            categories: string[];
+            /** @enum {string} */
+            category_kind: "text" | "status" | "date" | "datetime";
+            /** @description ISO 4217 code of a money unit. */
+            currency?: string;
+            description?: string;
+            /** @description The tool had more items than it returned; say so. */
+            partial: boolean;
+            /** @description At most 5; a value per category (null is a gap). */
+            series: {
+                label: string;
+                values: (number | null)[];
+            }[];
+            title: string;
+            /** @enum {string} */
+            type: "line" | "bar" | "stacked_bar" | "donut";
+            /**
+             * @description ratio: 0–1, shown as a percentage.
+             * @enum {string}
+             */
+            unit: "number" | "ratio" | "money";
+        };
         /** @description The extension a call waiting for approval installs (install_extension), with its privacy declaration in the call's language. Show it on the approval card: approving accepts it. */
         AssistantExtensionNotice: {
             key: string;
@@ -6453,23 +6545,91 @@ export interface components {
             page?: string;
             text: string;
         };
-        /** @description A piece of a message: text (markdown, rendered sanitised), or a tool call with its arguments, state and result. result is the tool's answer (the API operation's data) or {"error":{…}}. */
+        /** @description A piece of a message: text (markdown, rendered sanitised), a tool call with its state, or a chart, a table or a question. What a tool was given and what it answered are not sent, but for the arguments of a call that waits for approval. Skip a type you do not know, or show its text. */
         AssistantPart: {
+            /** @description Only while state is pending: what the member approves. Show every field by a readable name. */
             args?: {
                 [key: string]: unknown;
             };
+            chart?: components["schemas"]["AssistantChart"];
             extension?: components["schemas"]["AssistantExtensionNotice"];
-            /** @description The tool call's id (tool parts). */
+            /** @description The id of the tool call, chart, table or question. */
             id?: string;
             name?: string;
+            question?: components["schemas"]["AssistantQuestion"];
+            /** @description Only while state is pending: names of the records whose ids are in args, as far as the member may read them. */
+            records?: components["schemas"]["AssistantRecord"][];
+            /**
+             * @deprecated
+             * @description Never sent any more; see summary.
+             */
             result?: unknown;
             /** @enum {string} */
             state?: "running" | "done" | "error" | "pending" | "denied" | "cancelled";
+            summary?: components["schemas"]["AssistantStepSummary"];
+            table?: components["schemas"]["AssistantTable"];
+            /** @description The text; of a chart, table or question the same in markdown, for apps that cannot draw it (at most 20 rows). */
             text?: string;
+            /** @description The tool's English title; show your own by name. */
             title?: string;
             /** @enum {string} */
-            type: "text" | "tool";
+            type: "text" | "tool" | "chart" | "table" | "question";
             write?: boolean;
+        };
+        /** @description A question with choices. single and buttons take one choice, multiple any number; allow_other lets the member write something else (instead, or beside with multiple). */
+        AssistantQuestion: {
+            allow_other: boolean;
+            /** @enum {string} */
+            kind: "single" | "multiple" | "buttons";
+            options: {
+                description?: string;
+                id: string;
+                label: string;
+            }[];
+            /** @description What the member wrote instead. */
+            other?: string;
+            /** @description The chosen options' ids. */
+            selected: string[];
+            /**
+             * @description closed: the member wrote on without answering.
+             * @enum {string}
+             */
+            state: "open" | "answered" | "closed";
+            text: string;
+        };
+        AssistantRecord: {
+            id: string;
+            name: string;
+        };
+        /** @description How a finished tool call went. */
+        AssistantStepSummary: {
+            /** @description The API's error code when it failed. */
+            code?: string;
+            /**
+             * Format: int64
+             * @description Items it found.
+             */
+            count?: number;
+        };
+        /** @description A table to sort, search and page, filled like a chart. */
+        AssistantTable: {
+            /** @description At most 8. */
+            columns: {
+                currency?: string;
+                /** @enum {string} */
+                kind: "text" | "status" | "date" | "datetime" | "boolean" | "number" | "ratio" | "money";
+                label: string;
+            }[];
+            description?: string;
+            partial: boolean;
+            /** @description At most 200. */
+            rows: {
+                /** @description A string, number, boolean or null per column. */
+                cells: unknown[];
+                /** @description The record's page in the panel (a relative path). */
+                href?: string;
+            }[];
+            title: string;
         };
         AssistantThread: {
             /** Format: date-time */
@@ -10707,6 +10867,35 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         /**
+         * @description The filters of `GET /conversations`; an empty object is every conversation the caller sees.
+         * @example {
+         *       "assignee": "me",
+         *       "status": "open"
+         *     }
+         */
+        ConversationFilter: {
+            /** @enum {string} */
+            ai?: "ai" | "waiting_human";
+            /** @description `me`, `unassigned` or a user ID. */
+            assignee?: string;
+            auto_replies?: boolean;
+            /** Format: uuid */
+            contact_id?: string;
+            /** Format: uuid */
+            department_id?: string;
+            overdue?: boolean;
+            /** Format: uuid */
+            phone_number_id?: string;
+            q?: string;
+            routing?: boolean;
+            /** @enum {string} */
+            status?: "open" | "closed";
+            unread?: boolean;
+            waiting?: boolean;
+            /** @enum {string} */
+            window?: "open" | "closing" | "closed";
+        };
+        /**
          * @example {
          *       "accepted_at": null,
          *       "accepted_by": null,
@@ -12739,6 +12928,65 @@ export interface components {
         MCPToolsTogether: {
             needs: components["schemas"]["MCPCategory"][];
             tools: number;
+        };
+        /**
+         * @example {
+         *       "as_of": "2026-12-01T09:30:00Z",
+         *       "filter": {
+         *         "auto_replies": true
+         *       }
+         *     }
+         */
+        MarkNoReplyNeededRequest: {
+            /**
+             * Format: date-time
+             * @description Conversations whose customer wrote after this stay. Default: now.
+             */
+            as_of?: string;
+            /** @description These conversations. Not together with `filter`. */
+            conversation_ids?: string[];
+            /** @description Only count; nothing changes. */
+            dry_run?: boolean;
+            filter?: components["schemas"]["ConversationFilter"];
+            /** @description Also those handed over to the team that nobody has taken. Default: false. */
+            include_handed_over?: boolean;
+        };
+        MarkNoReplyNeededResponse: {
+            data: components["schemas"]["MarkNoReplyNeededResult"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "as_of": "2026-12-01T09:30:00Z",
+         *       "batch_id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000011",
+         *       "handed_over": 3,
+         *       "marked": 42,
+         *       "skipped": 3
+         *     }
+         */
+        MarkNoReplyNeededResult: {
+            /** Format: date-time */
+            as_of: string;
+            /**
+             * Format: uuid
+             * @description Takes the action back; null when nothing was marked.
+             */
+            batch_id: string | null;
+            /**
+             * Format: int64
+             * @description Of the chosen waiting ones those that were handed over to the team and that nobody has taken.
+             */
+            handed_over: number;
+            /**
+             * Format: int64
+             * @description Conversations marked (with `dry_run` the ones that would be).
+             */
+            marked: number;
+            /**
+             * Format: int64
+             * @description The other chosen ones, whatever the reason; `handed_over` is part of it unless `include_handed_over` is true.
+             */
+            skipped: number;
         };
         Me: {
             /** @description The user's role requires two-factor authentication but it is not enabled yet. */
@@ -17141,6 +17389,28 @@ export interface components {
             };
             meta: components["schemas"]["Meta"];
         };
+        UndoNoReplyNeededResponse: {
+            data: components["schemas"]["UndoNoReplyNeededResult"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "restored": 41,
+         *       "skipped": 1
+         *     }
+         */
+        UndoNoReplyNeededResult: {
+            /**
+             * Format: int64
+             * @description Conversations that wait again.
+             */
+            restored: number;
+            /**
+             * Format: int64
+             * @description Those that changed since and stay as they are.
+             */
+            skipped: number;
+        };
         UninstallExtensionResponse: {
             data: components["schemas"]["UninstallExtensionResult"];
             meta: components["schemas"]["Meta"];
@@ -17745,6 +18015,8 @@ export interface components {
         Limit: number;
         MediaId: string;
         MessageId: string;
+        /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
+        NoReplyBatchId: string;
         NoteId: string;
         OAuthProvider: components["schemas"]["OAuthProviderName"];
         OfferId: string;
@@ -17752,6 +18024,8 @@ export interface components {
         PasskeyId: string;
         PhoneNumberId: string;
         ProfileId: string;
+        /** @description The question part's id. */
+        QuestionId: string;
         QueuePath: components["schemas"]["QueueName"];
         QuickReplyId: string;
         RecognizedDeviceId: string;
@@ -18285,6 +18559,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssistantMessageInput"];
+            };
+        };
+        responses: {
+            /** @description The run's events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    answerAssistantQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components["parameters"]["ThreadId"];
+                /** @description The question part's id. */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantAnswerInput"];
             };
         };
         responses: {
@@ -21244,6 +21552,8 @@ export interface operations {
                 waiting?: boolean;
                 /** @description Only open conversations whose customer has waited too long: past the department's response target where one applies, otherwise longer than the company's waiting time (`GET /settings/waiting-alerts`). */
                 overdue?: boolean;
+                /** @description Only conversations waiting for an answer whose customer wrote nothing but automatic replies (greeting or away messages) since they wait; like `waiting`, the longest wait first. */
+                auto_replies?: boolean;
                 phone_number_id?: string;
                 /** @description Only the conversations with this contact. */
                 contact_id?: string;
@@ -22173,6 +22483,64 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    markConversationsNoReplyNeeded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkNoReplyNeededRequest"];
+            };
+        };
+        responses: {
+            /** @description Done, or with `dry_run` what would be done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkNoReplyNeededResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    undoConversationsNoReplyNeeded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
+                batchId: components["parameters"]["NoReplyBatchId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taken back */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoNoReplyNeededResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };

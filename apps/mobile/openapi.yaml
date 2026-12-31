@@ -223,6 +223,14 @@ components:
       schema:
         format: uuid
         type: string
+    NoReplyBatchId:
+      description: The `batch_id` of `POST /conversations/no-reply-needed`.
+      in: path
+      name: batchId
+      required: true
+      schema:
+        format: uuid
+        type: string
     NoteId:
       in: path
       name: noteId
@@ -270,6 +278,15 @@ components:
       required: true
       schema:
         format: uuid
+        type: string
+    QuestionId:
+      description: The question part's id.
+      in: path
+      name: questionId
+      required: true
+      schema:
+        maxLength: 200
+        minLength: 1
         type: string
     QueuePath:
       in: path
@@ -1688,6 +1705,97 @@ components:
       required:
         - assignee_id
       type: object
+    AssistantAnswerInput:
+      additionalProperties: false
+      properties:
+        locale:
+          enum:
+            - tr
+            - en
+          type: string
+        option_ids:
+          items:
+            maxLength: 20
+            type: string
+          maxItems: 8
+          type: array
+        other:
+          maxLength: 1000
+          type: string
+        page:
+          maxLength: 200
+          type: string
+      required:
+        - option_ids
+      type: object
+    AssistantChart:
+      description: A chart with one scale. The server fills in the values from the
+        answers of tools that ran in the chat; the titles and labels are the model's
+        (plain text).
+      properties:
+        categories:
+          description: At most 120.
+          items:
+            type: string
+          type: array
+        category_kind:
+          enum:
+            - text
+            - status
+            - date
+            - datetime
+          type: string
+        currency:
+          description: ISO 4217 code of a money unit.
+          type: string
+        description:
+          type: string
+        partial:
+          description: The tool had more items than it returned; say so.
+          type: boolean
+        series:
+          description: At most 5; a value per category (null is a gap).
+          items:
+            properties:
+              label:
+                type: string
+              values:
+                items:
+                  format: double
+                  type:
+                    - number
+                    - "null"
+                type: array
+            required:
+              - label
+              - values
+            type: object
+          type: array
+        title:
+          type: string
+        type:
+          enum:
+            - line
+            - bar
+            - stacked_bar
+            - donut
+          type: string
+        unit:
+          description: 'ratio: 0–1, shown as a percentage.'
+          enum:
+            - number
+            - ratio
+            - money
+          type: string
+      required:
+        - type
+        - title
+        - unit
+        - category_kind
+        - categories
+        - series
+        - partial
+      type: object
     AssistantExtensionNotice:
       description: 'The extension a call waiting for approval installs (install_extension),
         with its privacy declaration in the call''s language. Show it on the approval
@@ -1858,21 +1966,36 @@ components:
         - text
       type: object
     AssistantPart:
-      description: 'A piece of a message: text (markdown, rendered sanitised), or
-        a tool call with its arguments, state and result. result is the tool''s answer
-        (the API operation''s data) or {"error":{…}}.'
+      description: 'A piece of a message: text (markdown, rendered sanitised), a tool
+        call with its state, or a chart, a table or a question. What a tool was given
+        and what it answered are not sent, but for the arguments of a call that waits
+        for approval. Skip a type you do not know, or show its text.'
       properties:
         args:
           additionalProperties: true
+          description: 'Only while state is pending: what the member approves. Show
+            every field by a readable name.'
           type: object
+        chart:
+          $ref: '#/components/schemas/AssistantChart'
         extension:
           $ref: '#/components/schemas/AssistantExtensionNotice'
         id:
-          description: The tool call's id (tool parts).
+          description: The id of the tool call, chart, table or question.
           type: string
         name:
           type: string
-        result: {}
+        question:
+          $ref: '#/components/schemas/AssistantQuestion'
+        records:
+          description: 'Only while state is pending: names of the records whose ids
+            are in args, as far as the member may read them.'
+          items:
+            $ref: '#/components/schemas/AssistantRecord'
+          type: array
+        result:
+          deprecated: true
+          description: Never sent any more; see summary.
         state:
           enum:
             - running
@@ -1882,19 +2005,156 @@ components:
             - denied
             - cancelled
           type: string
+        summary:
+          $ref: '#/components/schemas/AssistantStepSummary'
+        table:
+          $ref: '#/components/schemas/AssistantTable'
         text:
+          description: The text; of a chart, table or question the same in markdown,
+            for apps that cannot draw it (at most 20 rows).
           type: string
         title:
+          description: The tool's English title; show your own by name.
           type: string
         type:
           enum:
             - text
             - tool
+            - chart
+            - table
+            - question
           type: string
         write:
           type: boolean
       required:
         - type
+      type: object
+    AssistantQuestion:
+      description: A question with choices. single and buttons take one choice, multiple
+        any number; allow_other lets the member write something else (instead, or
+        beside with multiple).
+      properties:
+        allow_other:
+          type: boolean
+        kind:
+          enum:
+            - single
+            - multiple
+            - buttons
+          type: string
+        options:
+          items:
+            properties:
+              description:
+                type: string
+              id:
+                type: string
+              label:
+                type: string
+            required:
+              - id
+              - label
+            type: object
+          type: array
+        other:
+          description: What the member wrote instead.
+          type: string
+        selected:
+          description: The chosen options' ids.
+          items:
+            type: string
+          type: array
+        state:
+          description: 'closed: the member wrote on without answering.'
+          enum:
+            - open
+            - answered
+            - closed
+          type: string
+        text:
+          type: string
+      required:
+        - kind
+        - text
+        - options
+        - allow_other
+        - state
+        - selected
+      type: object
+    AssistantRecord:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    AssistantStepSummary:
+      description: How a finished tool call went.
+      properties:
+        code:
+          description: The API's error code when it failed.
+          type: string
+        count:
+          description: Items it found.
+          format: int64
+          type: integer
+      type: object
+    AssistantTable:
+      description: A table to sort, search and page, filled like a chart.
+      properties:
+        columns:
+          description: At most 8.
+          items:
+            properties:
+              currency:
+                type: string
+              kind:
+                enum:
+                  - text
+                  - status
+                  - date
+                  - datetime
+                  - boolean
+                  - number
+                  - ratio
+                  - money
+                type: string
+              label:
+                type: string
+            required:
+              - label
+              - kind
+            type: object
+          type: array
+        description:
+          type: string
+        partial:
+          type: boolean
+        rows:
+          description: At most 200.
+          items:
+            properties:
+              cells:
+                description: A string, number, boolean or null per column.
+                items: {}
+                type: array
+              href:
+                description: The record's page in the panel (a relative path).
+                type: string
+            required:
+              - cells
+            type: object
+          type: array
+        title:
+          type: string
+      required:
+        - title
+        - columns
+        - rows
+        - partial
       type: object
     AssistantThread:
       properties:
@@ -9440,6 +9700,57 @@ components:
         - data
         - meta
       type: object
+    ConversationFilter:
+      additionalProperties: false
+      description: The filters of `GET /conversations`; an empty object is every conversation
+        the caller sees.
+      example:
+        assignee: me
+        status: open
+      properties:
+        ai:
+          enum:
+            - ai
+            - waiting_human
+          type: string
+        assignee:
+          description: '`me`, `unassigned` or a user ID.'
+          maxLength: 36
+          type: string
+        auto_replies:
+          type: boolean
+        contact_id:
+          format: uuid
+          type: string
+        department_id:
+          format: uuid
+          type: string
+        overdue:
+          type: boolean
+        phone_number_id:
+          format: uuid
+          type: string
+        q:
+          maxLength: 100
+          type: string
+        routing:
+          type: boolean
+        status:
+          enum:
+            - open
+            - closed
+          type: string
+        unread:
+          type: boolean
+        waiting:
+          type: boolean
+        window:
+          enum:
+            - open
+            - closing
+            - closed
+          type: string
+      type: object
     ConversationHandoff:
       example:
         accepted_at: null
@@ -13863,6 +14174,84 @@ components:
       required:
         - needs
         - tools
+      type: object
+    MarkNoReplyNeededRequest:
+      additionalProperties: false
+      example:
+        as_of: "2026-12-01T09:30:00Z"
+        filter:
+          auto_replies: true
+      properties:
+        as_of:
+          description: 'Conversations whose customer wrote after this stay. Default:
+            now.'
+          format: date-time
+          type: string
+        conversation_ids:
+          description: These conversations. Not together with `filter`.
+          items:
+            format: uuid
+            type: string
+          maxItems: 500
+          minItems: 1
+          type: array
+        dry_run:
+          description: Only count; nothing changes.
+          type: boolean
+        filter:
+          $ref: '#/components/schemas/ConversationFilter'
+        include_handed_over:
+          description: 'Also those handed over to the team that nobody has taken.
+            Default: false.'
+          type: boolean
+      type: object
+    MarkNoReplyNeededResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/MarkNoReplyNeededResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    MarkNoReplyNeededResult:
+      example:
+        as_of: "2026-12-01T09:30:00Z"
+        batch_id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000011
+        handed_over: 3
+        marked: 42
+        skipped: 3
+      properties:
+        as_of:
+          format: date-time
+          type: string
+        batch_id:
+          description: Takes the action back; null when nothing was marked.
+          format: uuid
+          type:
+            - string
+            - "null"
+        handed_over:
+          description: Of the chosen waiting ones those that were handed over to the
+            team and that nobody has taken.
+          format: int64
+          type: integer
+        marked:
+          description: Conversations marked (with `dry_run` the ones that would be).
+          format: int64
+          type: integer
+        skipped:
+          description: The other chosen ones, whatever the reason; `handed_over` is
+            part of it unless `include_handed_over` is true.
+          format: int64
+          type: integer
+      required:
+        - marked
+        - skipped
+        - handed_over
+        - as_of
+        - batch_id
       type: object
     Me:
       properties:
@@ -22782,6 +23171,33 @@ components:
         - data
         - meta
       type: object
+    UndoNoReplyNeededResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/UndoNoReplyNeededResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    UndoNoReplyNeededResult:
+      example:
+        restored: 41
+        skipped: 1
+      properties:
+        restored:
+          description: Conversations that wait again.
+          format: int64
+          type: integer
+        skipped:
+          description: Those that changed since and stay as they are.
+          format: int64
+          type: integer
+      required:
+        - restored
+        - skipped
+      type: object
     UninstallExtensionResponse:
       properties:
         data:
@@ -24199,12 +24615,15 @@ paths:
     post:
       description: 'Stores the member''s message and runs the assistant: the answer
         arrives as server-sent events (text/event-stream) — `message` (the stored
-        user message), `start` (the assistant message''s id), `text` ({"delta"}),
-        `tool` (a tool call part as it runs or waits for approval), `done` ({"message"}:
+        user message), `updated` ({"message"}: the assistant''s previous message,
+        when this one closed what waited in it), `start` (the assistant message''s
+        id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for
+        approval), `part` (a chart, table or question part), `done` ({"message"}:
         the stored assistant message) and `error` ({"code","message"}). A write tool
         stops the run with the call pending (status pending_approval) until the member
-        decides. Closing the connection cancels the run; what was produced is kept.
-        Errors before the stream starts are the usual JSON errors.'
+        decides; a question ends the run until the member answers it (answerAssistantQuestion)
+        or writes on, which closes it. Closing the connection cancels the run; what
+        was produced is kept. Errors before the stream starts are the usual JSON errors.'
       operationId: sendAssistantMessage
       parameters:
         - $ref: '#/components/parameters/ThreadId'
@@ -24236,6 +24655,49 @@ paths:
       security:
         - session: []
       summary: Ask the assistant (server-sent events)
+      tags:
+        - assistant
+      x-messora-feature: ai_assistant
+      x-mobile: true
+  /assistant/threads/{threadId}/questions/{questionId}/answer:
+    post:
+      description: 'Stores the choice as the member''s own message, locks the question
+        and runs the assistant on it, with the same events as sendAssistantMessage.
+        Only the open question of the chat''s newest answer takes one, once; otherwise
+        409 ASSISTANT_QUESTION_CLOSED. A choice never approves a tool call: a tool
+        that changes something still waits for decideAssistantToolCall.'
+      operationId: answerAssistantQuestion
+      parameters:
+        - $ref: '#/components/parameters/ThreadId'
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantAnswerInput'
+        required: true
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                type: string
+          description: The run's events
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Answer a question of the assistant (server-sent events)
       tags:
         - assistant
       x-messora-feature: ai_assistant
@@ -28045,6 +28507,13 @@ paths:
           name: overdue
           schema:
             type: boolean
+        - description: Only conversations waiting for an answer whose customer wrote
+            nothing but automatic replies (greeting or away messages) since they wait;
+            like `waiting`, the longest wait first.
+          in: query
+          name: auto_replies
+          schema:
+            type: boolean
         - in: query
           name: phone_number_id
           schema:
@@ -29349,6 +29818,85 @@ paths:
       summary: Show "typing..." to the customer
       tags:
         - conversations
+      x-mobile: true
+  /conversations/no-reply-needed:
+    post:
+      description: '`PUT /conversations/{conversationId}/no-reply-needed` for the
+        chosen conversations (`conversation_ids`) or for every waiting one that matches
+        a filter (`filter`, the same as `GET /conversations`): exactly one of them.
+        Nothing is sent to the customers. Conversations the caller may not act on,
+        those that do not wait and those whose customer wrote after `as_of` are left
+        alone without an error. One that was handed over to the team and that nobody
+        has taken is left out unless `include_handed_over` is true; `handed_over`
+        says how many there are. With `dry_run` nothing changes: show the numbers
+        first, then send `as_of` back. `batch_id` takes the action back (`POST /conversations/no-reply-needed/{batchId}/undo`).'
+      operationId: markConversationsNoReplyNeeded
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkNoReplyNeededRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkNoReplyNeededResponse'
+          description: Done, or with `dry_run` what would be done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Mark that the customers of many conversations need no answer
+      tags:
+        - conversations
+      x-messora-read-only: allow
+      x-mobile: true
+  /conversations/no-reply-needed/{batchId}/undo:
+    post:
+      description: The conversations this action of the caller marked wait again,
+        since when they did. Those that changed since (the customer wrote, somebody
+        answered, closed them or took the mark back) stay as they are. Doing it twice
+        is fine. 404 when the action is not the caller's.
+      operationId: undoConversationsNoReplyNeeded
+      parameters:
+        - $ref: '#/components/parameters/NoReplyBatchId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UndoNoReplyNeededResponse'
+          description: Taken back
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Take back "no reply needed" for many conversations
+      tags:
+        - conversations
+      x-messora-read-only: allow
       x-mobile: true
   /departments:
     get:

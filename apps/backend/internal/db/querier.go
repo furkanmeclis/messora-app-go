@@ -82,6 +82,9 @@ type Querier interface {
 	// ── Usage ───────────────────────────────────────────────────────────────────
 	// @counts is {"module": openings}.
 	AddModuleUsage(ctx context.Context, arg AddModuleUsageParams) error
+	// Notes what a batch just marked.
+	AddNoReplyItems(ctx context.Context, arg AddNoReplyItemsParams) error
+	AddNoReplyRestored(ctx context.Context, arg AddNoReplyRestoredParams) error
 	// An identity named by old information: added behind the ones of its kind
 	// the contact has, so it is not the one shown or sent to. Returns the
 	// contact that has it.
@@ -162,6 +165,13 @@ type Querier interface {
 	// place: since the customer's last message before it, or for a follow-up
 	// after a delay step since it was written. No row: it is no such answer.
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
+	// "No reply needed" for many conversations at once (docs/INBOX.md "Waiting
+	// customers"). Each change locks the conversations in a statement of its
+	// own: what it checks afterwards is what a message that was just arriving
+	// left behind.
+	// Open conversations whose customer waits because of automatic messages only
+	// (of ids, when given).
+	AutomaticWaitIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	AutomationChoices(ctx context.Context) ([]AutomationChoicesRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
 	AutomationStates(ctx context.Context, ids []uuid.UUID) ([]AutomationStatesRow, error)
@@ -347,6 +357,10 @@ type Querier interface {
 	// @open_until (opened reports it, the count starts again).
 	ClassifierFailed(ctx context.Context, arg ClassifierFailedParams) (bool, error)
 	ClassifierSucceeded(ctx context.Context) error
+	// Conversations CleanUpWaits would let go now, a page after the id before.
+	CleanUpWaitIDs(ctx context.Context, arg CleanUpWaitIDsParams) ([]uuid.UUID, error)
+	// SetNoReplyNeeded for the locked conversations wait_cleanup lets go.
+	CleanUpWaits(ctx context.Context, ids []uuid.UUID) ([]Conversation, error)
 	ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Campaign, error)
 	// A newer attempt took over (or the proforma no longer needs one).
 	ClearCardRetry(ctx context.Context, proformaID uuid.UUID) error
@@ -527,6 +541,8 @@ type Querier interface {
 	CountCampaignTestsSince(ctx context.Context, arg CountCampaignTestsSinceParams) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
+	// What tidying up would do with the waiting conversations (wait_cleanup).
+	CountCleanup(ctx context.Context) ([]CountCleanupRow, error)
 	CountClickfixEndpoints(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	// An error that is not about the event's data undid its batch.
 	CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
@@ -1248,6 +1264,7 @@ type Querier interface {
 	GetMobilePreviews(ctx context.Context, userID uuid.UUID) (bool, error)
 	GetMobileRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetMobileRefreshTokenForUpdateRow, error)
 	GetMobileSession(ctx context.Context, id uuid.UUID) (UserSession, error)
+	GetNoReplyBatch(ctx context.Context, id uuid.UUID) (NoReplyBatch, error)
 	GetNotification(ctx context.Context, id uuid.UUID) (Notification, error)
 	GetNotificationDefaults(ctx context.Context) (NotificationWorkspaceDefault, error)
 	// ── Preferences ────────────────────────────────────────────────────────────
@@ -1622,6 +1639,7 @@ type Querier interface {
 	InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error)
 	// ── User preferences ────────────────────────────────────────────────────────
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
+	InsertNoReplyBatch(ctx context.Context, arg InsertNoReplyBatchParams) (NoReplyBatch, error)
 	InsertNoteMention(ctx context.Context, arg InsertNoteMentionParams) error
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) (Notification, error)
 	InsertNotificationReceipt(ctx context.Context, arg InsertNotificationReceiptParams) (int64, error)
@@ -2716,6 +2734,11 @@ type Querier interface {
 	// The company's next ticket number (#1001 first), under the counter's row
 	// lock until the transaction ends.
 	NextTicketNumber(ctx context.Context) (int64, error)
+	// What a batch marked and nothing changed since: no message, no answer, not
+	// taken back by hand, not closed. A merge of contacts may leave a
+	// conversation in it twice.
+	NoReplyBatchConversations(ctx context.Context, batchID uuid.UUID) ([]uuid.UUID, error)
+	NoReplyBatchUndone(ctx context.Context, id uuid.UUID) error
 	// Conversations whose latest message (reactions, system notices and failed
 	// sends aside) went in @direction between @after and @before: outbound =
 	// the customer has not answered us, inbound = the team has not answered
@@ -2745,6 +2768,8 @@ type Querier interface {
 	// held, is somebody to go on for.
 	OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
+	// Runs of the tidying up that were not taken back, newest first.
+	OpenCleanups(ctx context.Context) ([]NoReplyBatch, error)
 	// The numbers an active connection may see.
 	OpenClickfixNumbers(ctx context.Context, connectionID uuid.UUID) ([]uuid.UUID, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
@@ -3064,7 +3089,8 @@ type Querier interface {
 	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
 	// Since when the customer waits, after a message began or stopped to count:
 	// since their first counted message after our last one and after a member
-	// said that no answer is needed.
+	// said that no answer is needed. One that was handed over and that nobody has
+	// taken goes on waiting: a person was asked for.
 	RefreshWaiting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// Card refunds made in the period (from @since) and in the one before it.
 	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
@@ -3159,6 +3185,9 @@ type Querier interface {
 	RestoreContacts(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	RestoreConversationsOf(ctx context.Context, contactIds []uuid.UUID) error
 	RestoreDepartment(ctx context.Context, id uuid.UUID) (Department, error)
+	// ClearNoReplyNeeded for the locked ones of these conversations a batch
+	// marked: they wait again, since when they did.
+	RestoreNoReplyBatch(ctx context.Context, arg RestoreNoReplyBatchParams) ([]Conversation, error)
 	RestoreTicketsOf(ctx context.Context, contactIds []uuid.UUID) error
 	// An answer that did not reach the customer is none: they wait again, since
 	// their last message, unless another message of ours after it went through
@@ -3378,6 +3407,10 @@ type Querier interface {
 	// The customer's last message needs no answer: they wait no longer. Since
 	// when they had waited is kept, to take it back.
 	SetNoReplyNeeded(ctx context.Context, id uuid.UUID) (Conversation, error)
+	// SetNoReplyNeeded for locked conversations: those that still wait and whose
+	// customer wrote nothing after as_of; one handed over that nobody has taken
+	// only with handed_over.
+	SetNoReplyNeededMany(ctx context.Context, arg SetNoReplyNeededManyParams) ([]Conversation, error)
 	SetNotificationEmailPending(ctx context.Context, id uuid.UUID) error
 	SetNumberOnBizApp(ctx context.Context, arg SetNumberOnBizAppParams) error
 	SetPartnerCreditLot(ctx context.Context, arg SetPartnerCreditLotParams) error
@@ -3700,6 +3733,9 @@ type Querier interface {
 	// Whether the context company ever had a trial of the extension (one per
 	// company and extension, even after it ended).
 	TrialUsed(ctx context.Context, extensionKey string) (bool, error)
+	// LockConversation for several: those that nobody else holds. Waiting for one
+	// with others locked is how deadlocks come about.
+	TryLockConversations(ctx context.Context, ids []uuid.UUID) ([]Conversation, error)
 	// Of these conversations, the ones still unread without a message newer than
 	// as_of. One that somebody else holds, for example because a message is just
 	// arriving, is left out: waiting for it with others locked is how deadlocks

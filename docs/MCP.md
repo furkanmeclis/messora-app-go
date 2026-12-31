@@ -511,16 +511,15 @@ assistant, or say why not. Go through this list:
 4. **MCP pack:** add tools to a pack in `tools.go` for the operations the
    assistant may use. Never tools: deletes, members and roles, API keys and
    sessions, billing and payments, security, workspace settings writes,
-   exports. A tag with tenant operations and no tool goes into
-   `mcpExcludedTags` in `apps/backend/internal/modules/mcp/coverage_test.go`,
-   with the reason. The guard sees new tags only: a new operation in an
-   existing tag is not caught, so check the tag's pack yourself.
+   exports. Every new operation a member can call, with a tool or without,
+   gets a row in docs/ASSISTANT.md, "Every panel operation": its tool, the
+   tool that is planned, or the reason it stays with a person.
 5. **Docs:** this page's tool list, the help article about search, and
    `docs/FEATURE_MATRIX.md`.
 
-Two tests keep the list honest: `TestEveryTenantTagHasAPackOrAReason` (Go)
-and `palette-guard.test.ts` (web). They fail when a tag or a page is neither
-covered nor excluded with a reason.
+Two tests keep the list honest: `TestEveryPanelOperationIsInTheInventory`
+(Go) and `palette-guard.test.ts` (web). They fail when an operation or a page
+is neither covered nor excluded with a reason.
 
 ## Not (yet)
 

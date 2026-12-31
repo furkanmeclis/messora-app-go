@@ -1239,6 +1239,12 @@ const apiTexts: ApiTexts = {
         'conversation.bulk_handover': 'Unterhaltungen gesammelt übergeben',
         'conversation.bulk_read':
             'Unterhaltungen gesammelt als gelesen markiert',
+        'conversation.bulk_no_reply':
+            'Unterhaltungen gesammelt als „Keine Antwort nötig“ markiert',
+        'conversation.bulk_no_reply_undo':
+            '„Keine Antwort nötig“ gesammelt zurückgenommen',
+        'conversation.no_reply_cleanup':
+            'Ältere automatische Antworten von der Warteliste genommen',
         'contact.export': 'Kontakte exportiert',
         'contact.import_upload': 'Kontaktdatei hochgeladen',
         'contact.opt_in': 'Einwilligung eines Kontakts erfasst',

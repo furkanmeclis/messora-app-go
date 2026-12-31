@@ -36,6 +36,8 @@ Commands:
   purge company       Delete a suspended or deleted company for good (--company <id or slug>,
                       --accounts, --execute; only counts without --execute)
   purge account       Delete an account for good (--account <id or e-mail>, --execute)
+  waiting-cleanup     Take conversations off the waiting list in which only automatic replies wait
+                      (--tenant <id or slug>, --undo, --execute; only counts without --execute)
   status-page         Serve the public status page (status.<base domain>; STATUS_* variables)
   fake-meta           Serve a fake Meta Graph API (E2E stack only; not in production)
   healthcheck <url>   Exit 0 if GET <url> returns 200 (for container healthchecks)
@@ -87,6 +89,8 @@ func main() {
 		err = app.RunSearch(ctx, os.Args[2:])
 	case "purge":
 		err = app.RunPurge(ctx, os.Args[2:])
+	case "waiting-cleanup":
+		err = app.RunWaitingCleanup(ctx, os.Args[2:])
 	case "status-page":
 		err = statuspage.Run(ctx, statuspage.ConfigFromEnv())
 		if err != nil {

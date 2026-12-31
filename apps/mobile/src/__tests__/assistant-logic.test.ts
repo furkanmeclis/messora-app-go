@@ -5,13 +5,24 @@ import {
     localUserMessage,
     messageText,
     parseEvents,
-    resultSummary,
     suggestionsFor,
     type AssistantMessage,
     type RunEvent,
 } from '@/features/assistant/logic';
 import { streamAssistant } from '@/features/assistant/stream';
-import { privacyLines, toolFacts, toolTitle } from '@/features/assistant/tools';
+import {
+    approvalFacts,
+    stepProblem,
+    toolTitle,
+} from '@/features/assistant/facts';
+import { privacyLines } from '@/features/assistant/tools';
+import {
+    canAnswer,
+    chartTable,
+    recordHref,
+    toggle,
+    type AssistantQuestion,
+} from '@/features/assistant/view';
 import { ApiError } from '@/api/errors';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
@@ -122,25 +133,81 @@ test('a run folds into the thread: user message, streamed text, tool, done', () 
     expect(s.error?.code).toBe('AI_BUSY');
 });
 
-test('tool card summaries', () => {
-    expect(
-        resultSummary({ type: 'tool', result: { data: [1, 2], total: 7 } }),
-    ).toEqual({
-        kind: 'ok',
-        count: 7,
-    });
-    expect(
-        resultSummary({ type: 'tool', result: { error: { message: 'No' } } }),
-    ).toMatchObject({ kind: 'error', message: 'No' });
-    expect(resultSummary({ type: 'tool' })).toEqual({ kind: 'none' });
+test('the suggestions follow the tools', () => {
     expect(
         suggestionsFor([{ category: 'contacts' }, { category: 'inbox' }]),
     ).toEqual(['unread', 'contacts']);
 });
 
+test('charts and questions join the message; a new message closes the old', () => {
+    let s = { ...emptyLive, messages: [msg('a1', 'Hi')], streaming: 'a1' };
+    const { events } = parseEvents(
+        'event: part\ndata: {"type":"chart","id":"c1"}\n\nevent: part\ndata: {"type":"question","id":"c1"}\n\n',
+    );
+    s = events.reduce(applyEvent, s) as typeof s;
+    expect(s.messages[0]!.parts.map((p) => p.type)).toEqual([
+        'text',
+        'chart',
+        'question',
+    ]);
+    const closed = parseEvents(
+        `event: updated\ndata: ${JSON.stringify({ message: msg('a1', 'Closed') })}\n\n`,
+    ).events;
+    s = closed.reduce(applyEvent, s) as typeof s;
+    expect(messageText(s.messages[0]!)).toBe('Closed');
+});
+
+test('choices, record links and a chart read as a table', () => {
+    const q: AssistantQuestion = {
+        kind: 'single',
+        text: '?',
+        options: [],
+        allow_other: false,
+        state: 'open',
+        selected: [],
+    };
+    expect(toggle(q, ['1'], '2')).toEqual(['2']);
+    expect(toggle({ ...q, kind: 'multiple' }, ['1'], '2')).toEqual(['1', '2']);
+    expect(canAnswer(q, [], 'x')).toBe(false);
+    expect(canAnswer({ ...q, allow_other: true }, [], 'x')).toBe(true);
+    expect(recordHref('/contacts/1')).toBe('/contacts/1');
+    expect(recordHref('//evil.example')).toBeNull();
+    expect(recordHref('https://evil.example')).toBeNull();
+    expect(
+        chartTable(
+            {
+                type: 'line',
+                title: 'T',
+                unit: 'number',
+                category_kind: 'text',
+                categories: ['A'],
+                series: [{ label: 'S', values: [null] }],
+                partial: false,
+            },
+            'Item',
+        ).rows,
+    ).toEqual([{ cells: ['A', null] }]);
+});
+
 // ── Tools in the reader's words ─────────────────────────────────────────
 
 const tr = createTranslator(dictionaries.tr, 'tr');
+const facts = (
+    args: Record<string, unknown>,
+    records: { id: string; name: string }[] = [],
+    tool = 'x',
+) =>
+    approvalFacts(
+        {
+            t: tr,
+            date: (iso) => iso,
+            step: (s) => s,
+            trigger: (s) => s,
+            records,
+        },
+        tool,
+        args,
+    );
 
 test('the market, AI profiles and support packs bring their suggestions and titles', () => {
     expect(
@@ -219,22 +286,20 @@ test('a tool call reads in the language of the app', () => {
         'New',
     );
     expect(
-        toolFacts(
-            tr,
-            {
-                name: 'kargo',
-                category: 'UTILITY',
-                components: [{ type: 'BODY', text: 'Kargonuz yolda.' }],
-                limit: 5,
-                idempotency_key: 'k',
-            },
-            'tr-TR',
-        ),
+        facts({
+            name: 'kargo',
+            category: 'UTILITY',
+            components: [{ type: 'BODY', text: 'Kargonuz yolda.' }],
+            idempotency_key: 'k',
+        }),
     ).toEqual([
         { label: 'Ad', value: 'kargo' },
         { label: 'Kategori', value: 'Hizmet' },
         { label: 'Metin', value: 'Kargonuz yolda.' },
     ]);
+    // A failed step never shows the API's own message.
+    expect(stepProblem(tr, 'NOT_FOUND')).toBe('Kayıt bulunamadı.');
+    expect(stepProblem(tr, 'NEW_CODE')).toBe('Bu adım yapılamadı.');
 });
 
 test('a call that waits for approval hides nothing it would change', () => {
@@ -244,51 +309,49 @@ test('a call that waits for approval hides nothing it would change', () => {
         action: 'add_tag',
         max_mps: 10,
         active: false,
+        odd: 1,
     };
-    expect(toolFacts(tr, args, 'tr-TR').map((f) => f.label)).not.toContain(
-        'Kayıt',
-    );
-    expect(toolFacts(tr, args, 'tr-TR', true)).toEqual([
-        { label: 'Kayıt', value: '…10000001' },
-        { label: 'Kişiler', value: '1 kayıt' },
+    expect(
+        facts(args, [{ id: args.contactId, name: 'Ayşe (+905321110001)' }]),
+    ).toEqual([
+        { label: 'Kişi', value: 'Ayşe (+905321110001)' },
+        { label: 'Kişiler', value: 'Ayşe (+905321110001)' },
         { label: 'İşlem', value: 'Etiketi ekle' },
-        { label: 'Max mps', value: '10' },
+        { label: 'Saniyedeki mesaj', value: '10' },
         { label: 'Açık', value: 'Hayır' },
+        { label: 'Diğer alan (odd)', value: '1' },
     ]);
+    // An API from before the names: the end of the id.
+    expect(facts(args)[0]).toEqual({ label: 'Kişi', value: '…10000001' });
 });
 
 test('a segment waiting for approval shows its rules', () => {
-    const facts = toolFacts(
-        tr,
-        {
-            name: 'VIP',
-            definition: {
-                op: 'and',
-                rules: [
-                    {
-                        field: 'tag',
-                        operator: 'has_any',
-                        value: ['vip', 'b2b'],
-                    },
-                    {
-                        op: 'or',
-                        not: true,
-                        rules: [
-                            { field: 'opted_out', operator: 'is_true' },
-                            {
-                                field: 'last_inbound_at',
-                                operator: 'older_than_days',
-                                value: 30,
-                            },
-                        ],
-                    },
-                ],
-            },
+    const rules = facts({
+        name: 'VIP',
+        definition: {
+            op: 'and',
+            rules: [
+                {
+                    field: 'tag',
+                    operator: 'has_any',
+                    value: ['vip', 'b2b'],
+                },
+                {
+                    op: 'or',
+                    not: true,
+                    rules: [
+                        { field: 'opted_out', operator: 'is_true' },
+                        {
+                            field: 'last_inbound_at',
+                            operator: 'older_than_days',
+                            value: 30,
+                        },
+                    ],
+                },
+            ],
         },
-        'tr-TR',
-        true,
-    );
-    expect(facts).toEqual([
+    });
+    expect(rules).toEqual([
         { label: 'Ad', value: 'VIP' },
         {
             label: 'Kurallar',
@@ -304,87 +367,79 @@ test('a value the approval would clear is shown as cleared', () => {
         media_asset_id: '',
         assignee_id: null,
         tags: [],
-        cursor: '',
     };
-    expect(toolFacts(tr, args, 'tr-TR', true)).toEqual([
-        { label: 'Kayıt', value: '…10000001' },
+    expect(facts(args)).toEqual([
+        { label: 'Teklif', value: '…10000001' },
         { label: 'Açıklama', value: 'Boşaltılacak' },
         { label: 'Dosya', value: 'Boşaltılacak' },
         { label: 'Atanan', value: 'Boşaltılacak' },
         { label: 'Etiket', value: 'Boşaltılacak' },
     ]);
-    // A call that already ran says only what it was given.
-    expect(toolFacts(tr, args, 'tr-TR')).toEqual([]);
     for (const d of Object.values(dictionaries))
         expect(d.assistant.tool.cleared).toBeTruthy();
 });
 
 test('a template waiting for approval shows headers, buttons and cards', () => {
-    const value = toolFacts(
-        tr,
-        {
-            components: [
-                {
-                    type: 'HEADER',
-                    format: 'IMAGE',
-                    example: {
-                        header_handle: ['https://cdn.example.com/kis.jpg'],
+    const value = facts({
+        components: [
+            {
+                type: 'HEADER',
+                format: 'IMAGE',
+                example: {
+                    header_handle: ['https://cdn.example.com/kis.jpg'],
+                },
+            },
+            {
+                type: 'BODY',
+                text: 'Merhaba {{1}}',
+                example: { body_text: [['Ayşe']] },
+            },
+            { type: 'FOOTER', text: 'Messora Moda' },
+            {
+                type: 'BUTTONS',
+                buttons: [
+                    {
+                        type: 'URL',
+                        text: 'Satın al',
+                        url: 'https://shop.example.com/{{1}}',
                     },
-                },
-                {
-                    type: 'BODY',
-                    text: 'Merhaba {{1}}',
-                    example: { body_text: [['Ayşe']] },
-                },
-                { type: 'FOOTER', text: 'Messora Moda' },
-                {
-                    type: 'BUTTONS',
-                    buttons: [
-                        {
-                            type: 'URL',
-                            text: 'Satın al',
-                            url: 'https://shop.example.com/{{1}}',
-                        },
-                        {
-                            type: 'PHONE_NUMBER',
-                            text: 'Ara',
-                            phone_number: '+902125550123',
-                        },
-                        { type: 'QUICK_REPLY', text: 'İlgilenmiyorum' },
-                        { type: 'COPY_CODE', example: 'KIS25' },
-                    ],
-                },
-                {
-                    type: 'CAROUSEL',
-                    cards: [
-                        {
-                            components: [
-                                {
-                                    type: 'HEADER',
-                                    format: 'VIDEO',
-                                    example: { header_handle: ['4::aW1hZ2U'] },
-                                },
-                                { type: 'BODY', text: 'Mont' },
-                                {
-                                    type: 'BUTTONS',
-                                    buttons: [
-                                        {
-                                            type: 'URL',
-                                            text: 'Gör',
-                                            url: 'https://evil.example/x',
-                                        },
-                                    ],
-                                },
-                            ],
-                        },
-                    ],
-                },
-                { type: 'LIMITED_TIME_OFFER', has_expiration: true },
-            ],
-        },
-        'tr-TR',
-        true,
-    )[0]!.value;
+                    {
+                        type: 'PHONE_NUMBER',
+                        text: 'Ara',
+                        phone_number: '+902125550123',
+                    },
+                    { type: 'QUICK_REPLY', text: 'İlgilenmiyorum' },
+                    { type: 'COPY_CODE', example: 'KIS25' },
+                ],
+            },
+            {
+                type: 'CAROUSEL',
+                cards: [
+                    {
+                        components: [
+                            {
+                                type: 'HEADER',
+                                format: 'VIDEO',
+                                example: { header_handle: ['4::aW1hZ2U'] },
+                            },
+                            { type: 'BODY', text: 'Mont' },
+                            {
+                                type: 'BUTTONS',
+                                buttons: [
+                                    {
+                                        type: 'URL',
+                                        text: 'Gör',
+                                        url: 'https://evil.example/x',
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+            { type: 'LIMITED_TIME_OFFER', has_expiration: true },
+        ],
+    })[0]!.value;
     expect(value.split('\n')).toEqual([
         'Başlık: Görsel, https://cdn.example.com/kis.jpg',
         'Merhaba {{1}}',
@@ -397,7 +452,7 @@ test('a template waiting for approval shows headers, buttons and cards', () => {
         'Başlık: Video, 4::aW1hZ2U',
         'Mont',
         'Düğme (Bağlantı): Gör → https://evil.example/x',
-        'Limited time offer: Has expiration: Evet',
+        'Diğer alan (limited_time_offer): Diğer alan (has_expiration): Evet',
     ]);
 });
 

@@ -18,6 +18,19 @@ All notable changes to this project are documented here. The format follows
   answers. Admin panel: answers with averages, texts for the website, question
   texts; three read tools for the admin MCP gate. In the panel and the app. API:
   `/feedback*`, `/platform/feedback/*`; `POST /support/feedback` is unchanged.
+- **Assistant: charts, tables and questions** (docs/ASSISTANT.md), in the panel
+  and the app: the assistant draws line, bar, stacked bar and donut charts and
+  tables you sort, search and page, and asks with choices (one, several or
+  buttons). The figures come from the tools it ran in the chat, never from the
+  model's text; a choice never approves a change. API:
+  `AssistantPart.chart`, `table`, `question`,
+  `POST /assistant/threads/{threadId}/questions/{questionId}/answer`, the stream
+  events `part` and `updated`.
+- **Assistant: plain steps.** A step shows its name in your language and how it
+  went. What a tool was given and answered is no longer sent to the panel or the
+  app (`AssistantPart.args` only while a call waits for approval, `result` never;
+  `summary` instead). The approval card names every field and the records it
+  touches.
 - **ClickFix connection** (docs/CLICKFIX.md): the free ClickFix extension opens the
   WhatsApp numbers you choose to one ClickFix organisation, connected with an
   authorization code and PKCE. Conversations are shared; the connection's key and
@@ -32,6 +45,17 @@ All notable changes to this project are documented here. The format follows
   writer: "ClickFix · Ali". Messages through a connection carry a `sender`.
   The platform admin opens the extension for workspaces. Server settings:
   `CLICKFIX_CLIENT_SECRET`, `CLICKFIX_DEV_CLIENT_SECRET`, `CLICKFIX_DEV_WORKSPACES`.
+- **"No reply needed" for many conversations at once** (docs/INBOX.md): for the chosen
+  ones or every waiting one that matches the filters, after their number was shown, with
+  **Undo** in the notification. Conversations handed over to the team that nobody has
+  taken are named and left out unless ticked. API: `POST /conversations/no-reply-needed`
+  and `/conversations/no-reply-needed/{batchId}/undo`; migration `00407`.
+- **Automatic replies only**, a filter of the waiting list: customers who wrote nothing but
+  automatic greetings or away messages since they wait. API: `auto_replies` in
+  `GET /conversations`; the filter of the bulk actions also takes `unread`.
+- **`messora waiting-cleanup`** (docs/AUTO_REPLIES.md "Older automatic replies") takes
+  conversations off the waiting list that only old automatic replies hold there. It counts
+  without `--execute`, and `--undo` takes it back.
 - **A warning when somebody else answered in the meantime**: a reply can name the
   newest message its writer saw (`if_last_message_id`); it is refused with
   `409 CONVERSATION_ADVANCED` when the customer has been answered since. The inbox
@@ -443,6 +467,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A message labelled as an automatic reply afterwards no longer takes a poll or GIF that
+  waits for an answer, or a conversation handed over to the team, off the waiting list.
 - **Long requests to stop:** a message of more than 200 bytes could be cut inside
   a letter such as "ş" when its reason was stored; the message was then refused
   and never reached the inbox.

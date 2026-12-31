@@ -4,14 +4,14 @@ seoTitle: "How to use the in-panel AI assistant | Messora"
 description: "Open the Messora AI assistant from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
 category: "ai"
 order: 2
-updated: 2026-12-16
+updated: 2026-12-31
 howto:
   name: "How to use the Messora AI assistant"
   steps:
     - "Click the assistant button in the top bar or press ⌘J (Ctrl+J on Windows)."
     - "Type your question or the task you want done and send it."
-    - "Review the information the assistant found and the tools it used in the answer."
-    - "When a change is proposed, check the parameters on the approval card."
+    - "Read the answer; steps show what the assistant did, and charts and tables show the figures it found."
+    - "When a change is proposed, check what it would do on the approval card."
     - "Click Approve and run if it is right, or Decline if it is not."
 faq:
   - q: "Can the assistant change anything without my approval?"
@@ -64,17 +64,27 @@ The tools you get are limited by two things:
 - **Your role**: the assistant acts as you, with the permissions you have in the panel. If you may not start campaigns, for example, neither can the assistant. See [Roles and permissions](/en/help/roles-and-permissions).
 - **Your plan**: tool groups depend on the plan. Growth has no campaign, automation or webhook tools; Pro and Enterprise have all of them.
 
+## Charts, tables and questions
+
+Ask for a chart or a table ("Show the read rates of the last campaigns as a chart"), or let the assistant choose one:
+
+- **Charts**: line, bar, stacked bar and donut. Point at the chart, or tap it on a phone, to read a value; **Show as a table** gives the same numbers as a table.
+- **Tables**: click a heading to sort, search in long tables and turn the pages. A linked row opens its record.
+- **Questions**: when your answer decides what comes next, the assistant asks with choices: one, several, or buttons, sometimes with **Write something else**. Your choice appears as your message and the question locks. You can also ignore it and write on; the question then closes.
+
+The figures come straight from your workspace's data, not from the assistant's own words. When there are more records than shown, the chart or table says so. A choice never approves a change: every change still waits on its own approval card.
+
 ## Approval cards for changes
 
-Tools that read (listing, searching, fetching details) run at once, and their results appear in the answer. Every tool that changes data is shown as an **approval card** before it runs:
+Tools that read (listing, searching, fetching details) run at once; each appears as a short step with its name and how it went. Every tool that changes data is shown as an **approval card** before it runs:
 
-1. The card shows **Approve this action?**, the tool's name and the parameters it will send.
-2. Check the parameters.
+1. The card shows **Approve this action?** and everything the action would do, field by field: who it is for, which text, which record.
+2. Check the fields. A value shown as **Will be cleared** is emptied.
 3. **Approve and run** runs the action as you; **Decline** cancels it and tells the assistant you declined.
 
 When the assistant offers to install an extension, the card also shows the extension's privacy declaration: approving installs it and accepts the declaration for the workspace, as the Market's install button does. The card links to the full declaration in the Market. The assistant installs free extensions only; for a paid one it gives you the Market's link instead of a card. The mobile app approves installs from version 1.0.2; older versions ask you to update or to install in the Market.
 
-Every approved change is written to the audit log in your name, marked "via the AI assistant". If you write a new message while a card is waiting, the waiting action never runs. To change a parameter, decline and ask the assistant to correct it.
+Every approved change is written to the audit log in your name, marked "via the AI assistant". If you write a new message while a card is waiting, the waiting action never runs. To change something, decline and ask the assistant to correct it.
 
 > **Important:** The assistant can make mistakes; check important answers and never approve a card without reading it.
 

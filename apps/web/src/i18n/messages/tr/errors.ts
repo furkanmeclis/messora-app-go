@@ -324,6 +324,7 @@ const errors: Messages['errors'] = {
     AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık AI bütçesi doldu.',
     ASSISTANT_BUSY: 'Asistan bu sohbette hâlâ yanıt veriyor.',
     ASSISTANT_NOT_CONFIGURED: 'Asistan için henüz bir AI modeli seçilmedi.',
+    ASSISTANT_QUESTION_CLOSED: 'Bu soru artık yanıtlanamıyor.',
     ASSISTANT_NOT_PENDING: 'Bu işlem için zaten karar verildi.',
     ASSISTANT_RATE_LIMITED:
         'Bir dakikada çok fazla soru soruldu. Biraz bekleyin.',

@@ -356,6 +356,7 @@ const errors: Messages['errors'] = {
         'Il budget IA mensile dello spazio di lavoro è esaurito.',
     ASSISTANT_BUSY: 'L’assistente sta ancora rispondendo in questa chat.',
     ASSISTANT_NOT_CONFIGURED: 'L’assistente non ha ancora un modello IA.',
+    ASSISTANT_QUESTION_CLOSED: 'Questa domanda non accetta più risposte.',
     ASSISTANT_NOT_PENDING: 'Questa azione è già stata decisa.',
     ASSISTANT_RATE_LIMITED: 'Troppe domande in un minuto. Attenda un momento.',
     ASSISTANT_SUPPORT_SESSION:
