@@ -70,6 +70,9 @@ func partToAPI(p Part) (out api.AssistantPart, ok bool) {
 			if p.People != nil {
 				out.People = &api.AssistantPeople{Count: p.People.Count}
 			}
+			if p.Cost != nil {
+				out.Cost = &api.AssistantCost{Amount: p.Cost.Amount, Currency: p.Cost.Currency, Unpriced: p.Cost.Unpriced}
+			}
 		}
 		if len(p.Extension) > 0 {
 			var ext api.AssistantExtensionNotice

@@ -88,6 +88,7 @@ const assistant: Messages['assistant'] = {
         unknown: 'Arbeit im Workspace',
         entries: '{count} Eintrag|{count} Einträge',
         cleared: 'Wird geleert',
+        costAtLeast: 'Mindestens {amount}',
         peopleUnknown: 'Nicht bekannt',
     },
     approval: {
@@ -546,6 +547,7 @@ const assistant: Messages['assistant'] = {
         options: 'Optionen',
         pageLimit: 'Höchstens Seiten',
         paused: 'Angehalten',
+        estimatedCost: 'Geschätzte Meta-Kosten',
         people: 'Betroffene Personen',
         policies: 'Ziele',
         previews: 'Nachrichtentext auf dem Telefon',

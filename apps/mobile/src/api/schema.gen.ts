@@ -7273,6 +7273,18 @@ export interface components {
              */
             unit: "number" | "ratio" | "money";
         };
+        /** @description Only while state is pending, for a call that starts or schedules a campaign: what Meta is estimated to charge, the figure of POST /campaigns/forecast as far as the member may read it. */
+        AssistantCost: {
+            /** @description A decimal amount; null when it is not known: say so, never 0. */
+            amount: string | null;
+            /** @description ISO 4217; empty when nothing has a price. */
+            currency: string;
+            /**
+             * Format: int64
+             * @description Messages without a price; above 0 the amount is "at least".
+             */
+            unpriced: number;
+        };
         /** @description The extension a call waiting for approval installs (install_extension), with its privacy declaration in the call's language. Show it on the approval card: approving accepts it. */
         AssistantExtensionNotice: {
             key: string;
@@ -7352,6 +7364,7 @@ export interface components {
                 [key: string]: unknown;
             };
             chart?: components["schemas"]["AssistantChart"];
+            cost?: components["schemas"]["AssistantCost"];
             extension?: components["schemas"]["AssistantExtensionNotice"];
             /** @description The id of the tool call, chart, table or question. */
             id?: string;

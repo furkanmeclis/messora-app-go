@@ -17585,6 +17585,7 @@ export interface components {
             /** @description Only while state is pending: names of the records whose ids are in args, as far as the member may read them. */
             records?: components['schemas']['AssistantRecord'][];
             people?: components['schemas']['AssistantPeople'];
+            cost?: components['schemas']['AssistantCost'];
             /** @enum {string} */
             state?:
                 | 'running'
@@ -17611,6 +17612,18 @@ export interface components {
              * @description Null when it could not be counted; say so.
              */
             count: number | null;
+        };
+        /** @description Only while state is pending, for a call that starts or schedules a campaign: what Meta is estimated to charge, the figure of POST /campaigns/forecast as far as the member may read it. */
+        AssistantCost: {
+            /** @description A decimal amount; null when it is not known: say so, never 0. */
+            amount: string | null;
+            /** @description ISO 4217; empty when nothing has a price. */
+            currency: string;
+            /**
+             * Format: int64
+             * @description Messages without a price; above 0 the amount is "at least".
+             */
+            unpriced: number;
         };
         AssistantRecord: {
             id: string;

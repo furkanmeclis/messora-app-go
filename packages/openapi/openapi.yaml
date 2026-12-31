@@ -24156,6 +24156,7 @@ components:
           description: "Only while state is pending: names of the records whose ids are in args, as far as the member may read them."
           items: { $ref: "#/components/schemas/AssistantRecord" }
         people: { $ref: "#/components/schemas/AssistantPeople" }
+        cost: { $ref: "#/components/schemas/AssistantCost" }
         state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
         result: { deprecated: true, description: Never sent any more; see summary. }
         summary: { $ref: "#/components/schemas/AssistantStepSummary" }
@@ -24172,6 +24173,16 @@ components:
       required: [count]
       properties:
         count: { type: [integer, "null"], format: int64, description: Null when it could not be counted; say so. }
+    AssistantCost:
+      type: object
+      description: >-
+        Only while state is pending, for a call that starts or schedules a campaign: what Meta is
+        estimated to charge, the figure of POST /campaigns/forecast as far as the member may read it.
+      required: [amount, currency, unpriced]
+      properties:
+        amount: { type: [string, "null"], description: "A decimal amount; null when it is not known: say so, never 0." }
+        currency: { type: string, description: ISO 4217; empty when nothing has a price. }
+        unpriced: { type: integer, format: int64, description: "Messages without a price; above 0 the amount is \"at least\"." }
     AssistantRecord:
       type: object
       required: [id, name]

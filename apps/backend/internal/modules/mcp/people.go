@@ -19,7 +19,9 @@ type People struct {
 var (
 	campaignTool  = &Tool{Method: "GET", Path: "/campaigns/{campaignId}", pathParams: []string{"campaignId"}}
 	preflightTool = &Tool{Method: "POST", Path: "/campaigns/preflight", bodyProps: []string{"audience", "phone_number_id", "template_name", "template_language"}}
-	resumeTool    = &Tool{Method: "POST", Path: "/campaigns/{campaignId}/resume-preview", pathParams: []string{"campaignId"},
+	forecastTool  = &Tool{Method: "POST", Path: "/campaigns/forecast", bodyProps: []string{"audience", "phone_number_id", "template_name", "template_language",
+		"priority", "max_mps", "scheduled_at"}}
+	resumeTool = &Tool{Method: "POST", Path: "/campaigns/{campaignId}/resume-preview", pathParams: []string{"campaignId"},
 		bodyProps: []string{"priority", "max_mps", "clear_max_mps"}}
 	assigneesTool = &Tool{Method: "GET", Path: "/conversations/assignees", queryParams: []string{"include_inactive"}}
 )
@@ -79,6 +81,58 @@ func (s *Service) campaignStarts(ctx context.Context, args map[string]any) *int6
 	}
 	s.ask(ctx, preflightTool, c, &p)
 	return p.Eligible
+}
+
+// Cost is what Meta is estimated to charge for the campaign a call starts,
+// for the approval card: the figure the panel shows before the start
+// (POST /campaigns/forecast), read as the member, never one of its own.
+type Cost struct {
+	// Amount is nil when nothing has a price or it could not be read: the
+	// card says that it is not known, never 0.
+	Amount   *string `json:"amount"`
+	Currency string  `json:"currency"`
+	// Unpriced messages have no price: the amount is "at least".
+	Unpriced int64 `json:"unpriced"`
+}
+
+// costOf is the estimated cost of a call of t; nil for a tool that starts no
+// campaign.
+func (s *Service) costOf(ctx context.Context, t *Tool, args map[string]any) *Cost {
+	if !strings.EqualFold(t.Op, "startCampaign") {
+		return nil
+	}
+	var c map[string]any
+	if !s.ask(ctx, campaignTool, args, &c) {
+		return &Cost{}
+	}
+	in := map[string]any{}
+	for _, k := range forecastTool.bodyProps {
+		if v := c[k]; v != nil {
+			in[k] = v
+		}
+	}
+	// The prices of the day it is sent, as in the panel.
+	delete(in, "scheduled_at")
+	if v := args["scheduled_at"]; v != nil {
+		in["scheduled_at"] = v
+	}
+	var f struct {
+		Cost *struct {
+			Currency      string `json:"currency"`
+			Amount        string `json:"amount"`
+			Priced        int64  `json:"priced"`
+			Free          int64  `json:"free"`
+			NotInRateCard int64  `json:"not_in_rate_card"`
+		} `json:"cost"`
+	}
+	if !s.ask(ctx, forecastTool, in, &f) || f.Cost == nil {
+		return &Cost{}
+	}
+	out := &Cost{Currency: f.Cost.Currency, Unpriced: f.Cost.NotInRateCard}
+	if f.Cost.Amount != "" && f.Cost.Currency != "" && (f.Cost.Priced+f.Cost.Free > 0 || f.Cost.NotInRateCard == 0) {
+		out.Amount = &f.Cost.Amount
+	}
+	return out
 }
 
 // openConversations is how many open conversations member has.

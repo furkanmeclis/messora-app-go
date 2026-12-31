@@ -25,6 +25,9 @@ type Preparation struct {
 	// People is how many people the call reaches, nil for a tool that does
 	// not count them (people.go).
 	People *People
+	// Cost is what Meta is estimated to charge, nil for a tool that starts
+	// no campaign.
+	Cost *Cost
 }
 
 // extensionTool reads an extension as the member (GET /extensions/{key}).
@@ -49,7 +52,7 @@ const CodeRequiresInactive = "REQUIRES_INACTIVE"
 // their number.
 func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Preparation {
 	if !t.FreeOnly {
-		return Preparation{People: s.peopleOf(ctx, t, args)}
+		return Preparation{People: s.peopleOf(ctx, t, args), Cost: s.costOf(ctx, t, args)}
 	}
 	key, _ := args["extensionKey"].(string)
 	query := map[string]any{"extensionKey": key}

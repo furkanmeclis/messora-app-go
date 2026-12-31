@@ -656,7 +656,7 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 					part.Extension = prep.Extension
 					if part.State == StatePending {
 						part.Records = s.records(ctx, sess, tool, &part)
-						part.People = prep.People
+						part.People, part.Cost = prep.People, prep.Cost
 					}
 				}
 			}

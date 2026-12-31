@@ -56,6 +56,8 @@ type Part struct {
 	Records []Record `json:"records,omitempty"`
 	// People is how many people the call reaches (mcp.Preparation).
 	People *mcp.People `json:"people,omitempty"`
+	// Cost is what Meta is estimated to charge for it.
+	Cost *mcp.Cost `json:"cost,omitempty"`
 	// View is what a display tool shows the member (display.go).
 	View *View `json:"view,omitempty"`
 	// Signature travels back with the call (Gemini).

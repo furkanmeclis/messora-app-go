@@ -217,6 +217,59 @@ beforeEach(async () => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+test('starting a campaign shows the estimated cost; unknown fields are passed over', async () => {
+    mockWidth = 1194;
+    const part = {
+        type: 'tool',
+        id: 'call1',
+        name: 'schedule_campaign',
+        title: 'Start or schedule a campaign',
+        write: true,
+        state: 'pending',
+        args: {},
+        people: { count: 16 },
+        cost: { amount: '1.5', currency: 'USD', unpriced: 2 },
+        something_new: { a: [1] },
+    };
+    const user = {
+        id: 'u1',
+        role: 'user',
+        status: 'complete',
+        parts: [{ type: 'text', text: 'Start it' }],
+        created_at: thread.created_at,
+        error_code: null,
+        usage,
+    };
+    mockStream.mockImplementationOnce(async () => {
+        stored = [
+            user,
+            {
+                ...user,
+                id: 'a1',
+                role: 'assistant',
+                status: 'pending_approval',
+                parts: [part],
+            },
+        ];
+        return sse([
+            ['message', user],
+            ['start', { message_id: 'a1' }],
+            ['tool', part],
+        ]);
+    });
+    await render(wrap(<AssistantScreen />));
+    expect(
+        await screen.findByTestId('assistant-suggestion-contacts'),
+    ).toBeTruthy();
+    await fireEvent.changeText(
+        screen.getByTestId('assistant-input'),
+        'Start it',
+    );
+    await fireEvent.press(screen.getByTestId('assistant-send'));
+    expect(await screen.findByText(/Estimated Meta cost/)).toBeTruthy();
+    expect(screen.getByText(/At least .*1\.50/)).toBeTruthy();
+});
+
 test('asks a question, streams the answer and approves a write tool', async () => {
     mockWidth = 1194;
     const pendingTool = {

@@ -85,6 +85,7 @@ const assistant = {
         unknown: 'Work in the workspace',
         entries: '{count} entry|{count} entries',
         cleared: 'Will be cleared',
+        costAtLeast: 'At least {amount}',
         peopleUnknown: 'Not known',
     },
     approval: {
@@ -530,6 +531,7 @@ const assistant = {
         options: 'Options',
         pageLimit: 'Most pages',
         paused: 'Paused',
+        estimatedCost: 'Estimated Meta cost',
         people: 'People reached',
         policies: 'Targets',
         previews: 'Message text on the phone',

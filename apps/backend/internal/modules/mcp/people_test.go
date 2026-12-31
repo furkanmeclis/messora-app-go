@@ -30,6 +30,8 @@ func TestPeopleACallReaches(t *testing.T) {
 				t.Errorf("preflight asks with %s", body)
 			}
 			answer(`{"total":500,"eligible":480}`)
+		case p == "/campaigns/forecast": // stores nothing either
+			answer(`{"eligible":480}`)
 		case p == "/campaigns/c1/resume-preview":
 			answer(`{"remaining":380,"eligible":370}`)
 		case p == "/conversations/assignees":
@@ -76,5 +78,51 @@ func TestPeopleACallReaches(t *testing.T) {
 	}
 	if len(wrote) != 0 {
 		t.Errorf("counting changed something: %v", wrote)
+	}
+}
+
+// The estimate is asked for as the panel asks: the campaign's own settings
+// and the time it is sent. What is not known is nil, never 0.
+func TestCostOfStartingACampaign(t *testing.T) {
+	c := catalogue(t)
+	cost, asked := "", ""
+	svc := &Service{}
+	svc.SetAPI(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch p := strings.TrimPrefix(r.URL.Path, "/api/v1"); {
+		case p == "/campaigns/c1":
+			_, _ = w.Write([]byte(`{"data":{"id":"c1","name":"Örnek","template_name":"ornek","template_language":"tr","audience":{"group_id":"g1"},"priority":"high","max_mps":null,"scheduled_at":"2020-01-01T00:00:00Z"}}`))
+		case p == "/campaigns/forecast" && cost != "":
+			body, _ := io.ReadAll(r.Body)
+			asked = string(body)
+			_, _ = w.Write([]byte(`{"data":{"cost":` + cost + `}}`))
+		default:
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":{"code":"FORBIDDEN","message":"no"}}`))
+		}
+	}))
+	tool, _ := c.Tool("schedule_campaign")
+	for _, x := range []struct {
+		cost, amount string
+		unpriced     int64
+	}{
+		{"", "", 0},
+		{`{"currency":"USD","amount":"44.690000","priced":4100,"free":0,"not_in_rate_card":0}`, "44.690000", 0},
+		{`{"currency":"USD","amount":"44.690000","priced":4100,"free":0,"not_in_rate_card":65}`, "44.690000", 65},
+		{`{"currency":"USD","amount":"0","priced":0,"free":0,"not_in_rate_card":65}`, "", 65},
+		{`{"currency":"","amount":"0","priced":0,"free":0,"not_in_rate_card":0}`, "", 0},
+		{`{"currency":"USD","amount":"0","priced":0,"free":12,"not_in_rate_card":0}`, "0", 0},
+	} {
+		cost = x.cost
+		got := svc.Prepare(t.Context(), tool, map[string]any{"campaignId": "c1", "scheduled_at": "2027-01-02T10:00:00Z"}).Cost
+		if got == nil || (got.Amount == nil) != (x.amount == "") || got.Amount != nil && *got.Amount != x.amount || got.Unpriced != x.unpriced {
+			t.Errorf("%s: %+v", x.cost, got)
+		}
+	}
+	if !strings.Contains(asked, `"priority":"high"`) || !strings.Contains(asked, "2027-01-02") || strings.Contains(asked, "max_mps") || strings.Contains(asked, "name\":\"Ö") {
+		t.Errorf("asked with %s", asked)
+	}
+	other, _ := c.Tool("pause_campaign")
+	if got := svc.Prepare(t.Context(), other, map[string]any{"campaignId": "c1"}).Cost; got != nil {
+		t.Errorf("pause_campaign has a cost: %+v", got)
 	}
 }

@@ -87,6 +87,7 @@ const assistant: Messages['assistant'] = {
         unknown: 'Çalışma alanında işlem',
         entries: '{count} kayıt|{count} kayıt',
         cleared: 'Boşaltılacak',
+        costAtLeast: 'En az {amount}',
         peopleUnknown: 'Bilinmiyor',
     },
     approval: {
@@ -535,6 +536,7 @@ const assistant: Messages['assistant'] = {
         options: 'Seçenekler',
         pageLimit: 'En çok sayfa',
         paused: 'Duraklatıldı',
+        estimatedCost: 'Tahmini Meta maliyeti',
         people: 'Etkilenen kişi',
         policies: 'Hedefler',
         previews: 'Telefonda mesaj metni',

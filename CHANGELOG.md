@@ -31,7 +31,8 @@ All notable changes to this project are documented here. The format follows
   "What cannot be undone"): sending an AI draft shows its whole text, records are
   named instead of shown by id, fixed words ("opted_out") are said in six
   languages, and cancelling a campaign that has not started says how many people
-  it would have reached. The consent screen for connected apps names what the
+  it would have reached. Starting or scheduling a campaign shows the panel's
+  estimate of what Meta charges. The consent screen for connected apps names what the
   packs can change.
 - **MCP's privacy declarations name everything a connected app can read**, in six
   languages: orders, members and roles, İYS, the knowledge base, workspace

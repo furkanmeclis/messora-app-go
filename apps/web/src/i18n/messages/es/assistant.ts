@@ -88,6 +88,7 @@ const assistant: Messages['assistant'] = {
         unknown: 'Acción en el espacio de trabajo',
         entries: '{count} elemento|{count} elementos',
         cleared: 'Se vaciará',
+        costAtLeast: 'Al menos {amount}',
         peopleUnknown: 'No se sabe',
     },
     approval: {
@@ -556,6 +557,7 @@ const assistant: Messages['assistant'] = {
         options: 'Opciones',
         pageLimit: 'Máximo de páginas',
         paused: 'En pausa',
+        estimatedCost: 'Coste estimado de Meta',
         people: 'Personas afectadas',
         policies: 'Objetivos',
         previews: 'Texto del mensaje en el teléfono',

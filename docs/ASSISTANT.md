@@ -276,7 +276,7 @@ every argument of the call and the names behind its ids (`card.go`,
 | `reply_to_conversation`, `send_ticket_message` | a customer gets a message | the customer, the whole text or template |
 | `send_message` | a customer gets a message; Meta charges templates | the number, the template with its values |
 | `accept_ai_draft` | the AI's draft goes to the customer | the customer, the draft's whole text (`recordReader.Whole`), and the edited text when there is one |
-| `schedule_campaign` | many people get a message; Meta charges each | the campaign, the time, **how many people** |
+| `schedule_campaign` | many people get a message; Meta charges each | the campaign, the time, **how many people**, **the estimated Meta cost** |
 | `resume_campaign` | the rest of the audience gets it | the campaign, **how many people are left** |
 | `cancel_campaign` | cannot go on again | the campaign, **how many people will not get it** |
 | `send_campaign_test` | one number gets a message; Meta charges it | the number, the template with its values |
@@ -291,8 +291,15 @@ every argument of the call and the names behind its ids (`card.go`,
 | `cancel_approval_request`, `reject_ai_draft` | the request or the draft is gone | the request's summary, the draft's text |
 | `create_support_ticket`, `reply_to_support_ticket` | Messora's support reads it | the whole text |
 
-**Known gaps:** no card shows what a campaign or a template will cost, only how
-many people it reaches (`forecast_campaign` tells the cost when asked). A webhook
+**The estimated cost** (`mcp.Cost`, `AssistantPart.cost`) is the panel's own
+figure: `POST /campaigns/forecast` asked as the member with the campaign's
+settings and the time it is sent, so it needs `campaigns.create` as in the panel.
+"At least" when some messages have no price; "not known", never 0, when none has
+one or the member may not see it. It never holds the card up as an error.
+
+**Known gaps:** only starting a campaign shows a cost; resuming one, a single
+template and a test message do not (`forecast_campaign` and
+`estimate_template_fee` tell it when asked). A webhook
 delivery, a log entry and a failed job are shown by id: they have no name.
 
 ## Every panel operation

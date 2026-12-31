@@ -189,6 +189,33 @@ test('what a button means and a template’s language are said in words', () => 
     );
 });
 
+test('starting a campaign shows the estimated cost, and never 0 for an unknown one', async () => {
+    const app = (await import(
+        '../../../mobile/src/features/assistant/facts.ts' as string
+    )) as { approvalFacts: typeof approvalFacts };
+    for (const facts of [approvalFacts, app.approvalFacts]) {
+        const said = (cost?: Words['cost']) =>
+            facts(
+                { ...words(), cost, money: (a, c) => `${a} ${c}` },
+                'schedule_campaign',
+                {},
+            ).map((f) => `${f.label}: ${f.value}`);
+        assert.deepEqual(
+            said({ amount: '44.69', currency: 'USD', unpriced: 0 }),
+            ['Tahmini Meta maliyeti: 44.69 USD'],
+        );
+        assert.deepEqual(
+            said({ amount: '44.69', currency: 'USD', unpriced: 3 }),
+            ['Tahmini Meta maliyeti: En az 44.69 USD'],
+        );
+        assert.deepEqual(said({ amount: null, currency: '', unpriced: 9 }), [
+            'Tahmini Meta maliyeti: Bilinmiyor',
+        ]);
+        // A server that does not send it: no line.
+        assert.deepEqual(said(), []);
+    }
+});
+
 test('nothing is left out: unnamed fields, cleared values, nested parts', () => {
     assert.deepEqual(
         approvalFacts(words(), 'update_campaign_draft', {

@@ -21,6 +21,10 @@ export type Words = {
     records?: readonly { id: string; name: string }[];
     /** How many people the call reaches; count is null when not known. */
     people?: { count: number | null };
+    /** What Meta is estimated to charge; amount is null when not known. */
+    cost?: { amount: string | null; currency: string; unpriced: number };
+    /** An amount of money as the member reads it. */
+    money?: (amount: string, currency: string) => string;
 };
 
 type Obj = Record<string, unknown>;
@@ -454,6 +458,17 @@ function describe(w: Words, key: string, v: unknown): string {
     return scalar(w, v);
 }
 
+/** The estimated cost: never 0 for one that is not known. */
+function costValue(w: Words, c: NonNullable<Words['cost']>): string {
+    if (c.amount === null || !c.currency)
+        return w.t('assistant.tool.peopleUnknown');
+    const amount =
+        w.money?.(c.amount, c.currency) ?? `${c.amount} ${c.currency}`;
+    return c.unpriced > 0
+        ? w.t('assistant.tool.costAtLeast', { amount })
+        : amount;
+}
+
 /** What a waiting call would do, as label and value. */
 export function approvalFacts(
     w: Words,
@@ -468,6 +483,11 @@ export function approvalFacts(
                 w.people.count === null
                     ? w.t('assistant.tool.peopleUnknown')
                     : String(w.people.count),
+        });
+    if (w.cost)
+        out.push({
+            label: w.t('assistant.args.estimatedCost'),
+            value: costValue(w, w.cost),
         });
     for (const [key, v] of Object.entries(args ?? {})) {
         // Only guards a retry; it changes nothing.

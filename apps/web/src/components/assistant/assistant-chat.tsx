@@ -72,7 +72,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { useLocale, useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
     applyEvent,
@@ -270,6 +270,7 @@ function ToolCard({ part }: { part: AssistantPart }) {
     const t = useT();
     const { decide, running } = useContext(Ctx);
     const formatDateTime = useFormatDateTime();
+    const numbers = useNumbers();
     const state = part.state ?? 'running';
     const title = toolTitle(t, part);
     const callId = part.id ?? '';
@@ -284,6 +285,8 @@ function ToolCard({ part }: { part: AssistantPart }) {
                       trigger: (type) => triggerLabel(type, t),
                       records: part.records,
                       people: part.people,
+                      cost: part.cost,
+                      money: numbers.amount,
                   },
                   part.name ?? '',
                   part.args,
