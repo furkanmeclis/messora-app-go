@@ -488,7 +488,10 @@ conversation the caller cannot see answers 404.
    conversation the AI owns or drafts in schedules `ai:reply` (queue `ai`)
    **3 seconds** later. When the task runs and a newer customer message
    exists, it does nothing: the newer message's task answers the whole
-   burst once.
+   burst once. The same holds for a message that arrives **while the model
+   answers**: the finished reply is dropped and the newer message's turn
+   answers both, unless the oldest unanswered message is a minute old (then
+   it is sent, so that a customer who keeps writing is not left waiting).
 2. Guards, each handing the conversation to a person when the AI owns it
    (a suggestion turn only shows `ai_status: error`): AI off / contact
    disabled / no active profile (`ai_error`), more AI requests in the last
@@ -500,12 +503,19 @@ conversation the caller cannot see answers 404.
    the business knows about the customer (name, e-mail, var1–5, custom
    attributes), the last `context_messages` messages (default 20; customer
    messages as user content, the business's as assistant content) and the
-   **notes for the AI** as operator notes in time order. The answer is the
+   **notes for the AI** as operator notes in time order. The customer
+   messages still to answer always stand **last**, also when a message of the
+   business was stored after them (the reply to the message before, an
+   automation, a campaign): providers refuse a request that ends with the
+   business's own message. The answer is the
    structured reply (`reply`, `confidence`, `intent`, `escalate`,
    `escalate_reason`, `extracted_fields`, `actions`). With lookups on, the
    model may call read-only tools first ("Lookups" above).
 4. Provider errors (any `ai.Error` kind) and unreadable answers hand over
-   with `ai_error` and the error kind.
+   with `ai_error` and the error kind. The log line `messora ai call failed`
+   has the kind, the HTTP status, the provider's code (`max_tokens` when the
+   answer was cut off) and its message, shortened and without conversation
+   text, contact data or keys.
 5. The handoff rules (`conversations.Decide`), in this order: the customer
    asked for a person — the model's intent `human_request` **or** a
    deterministic Turkish/English check (`WantsHuman`: *temsilci…*, *insan*,
@@ -530,7 +540,12 @@ conversation the caller cannot see answers 404.
 
 The turn claims the customer message (`ai_handled_message_id`) in the
 transaction that sends, drafts or escalates, so a retried or redelivered
-task never sends twice.
+task never sends twice. Whoever answers in the AI's place without taking the
+conversation over calls `conversations.CancelPendingReply` in their
+transaction (`CancelPendingRepliesOfNumber` for every conversation of a
+number): a turn that waits or is being composed then neither sends nor
+drafts, and the customer's next message gets a turn again. A change of owner
+stops the AI by itself.
 
 **Disclosure.** With the profile's disclosure mode *first message*,
 Messora puts the company's disclosure text (Settings → AI) in front of the
