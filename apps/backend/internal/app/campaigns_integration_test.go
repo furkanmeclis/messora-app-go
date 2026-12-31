@@ -100,6 +100,8 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.automation.Run(ctx, id("run_id"))
 		case "task:" + conversations.TypeAIReply:
 			err = h.svc.inbox.HandleAIReply(ctx, id("conversation_id"), id("message_id"))
+		case "task:" + conversations.TypeTellTeam:
+			err = h.svc.inbox.TellTeam(ctx, conversations.TeamNotice{ConversationID: id("conversation_id"), Kind: e.payload["kind"].(string)})
 		case "task:" + conversations.TypeHeldReply:
 			err = h.svc.inbox.HandleHeldReply(ctx, id("message_id"))
 		case "task:" + autoreply.TypeRecheck:

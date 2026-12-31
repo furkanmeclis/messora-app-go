@@ -131,6 +131,11 @@ const inbox = {
         next: 'Next conversation',
         previous: 'Previous conversation',
         shown: '{count} conversation listed|{count} conversations listed',
+        left: {
+            minutes: '{count} min left',
+            hours: '{count} h left',
+            hint: 'After the 24-hour window only approved templates can be sent',
+        },
         waiting: {
             minutes: 'waiting {count} min',
             hours: 'waiting {count} h',
@@ -404,6 +409,8 @@ const inbox = {
             label: 'AI',
             ai: 'With AI',
             waiting: 'Waiting for a person',
+            waitingHint:
+                'Open conversations handed over by the AI or a colleague that nobody has taken yet, longest wait first',
         },
         waiting: 'waiting',
         banner: {

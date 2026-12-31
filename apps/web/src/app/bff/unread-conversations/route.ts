@@ -19,6 +19,7 @@ export const GET = (req: NextRequest) =>
         // take the page down.
         return {
             unread: r.data.unread ?? 0,
+            waiting_human: r.data.waiting_human ?? 0,
             department_ids: r.data.department_ids ?? [],
         };
     });

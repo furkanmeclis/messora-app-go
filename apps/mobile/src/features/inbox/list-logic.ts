@@ -11,7 +11,8 @@ import { plainWhatsApp } from './wa-format';
 type Conversation = Schemas['Conversation'];
 
 /** The inbox's quick filters, one at a time (as WhatsApp's chips). */
-export type InboxChip = 'all' | 'unread' | 'mine' | 'unassigned' | 'closing';
+export type InboxChip =
+    'all' | 'unread' | 'mine' | 'waitingHuman' | 'unassigned' | 'closing';
 
 /**
  * The list query for the chips, the status menu, a label and the search.
@@ -34,9 +35,14 @@ export function chipFilters(
                 ? 'me'
                 : chip === 'unassigned'
                   ? 'unassigned'
-                  : everyone,
-        status: opts.status,
+                  : // Whoever may take one: the server knows.
+                    chip === 'waitingHuman'
+                    ? 'all'
+                    : everyone,
+        // Only open conversations wait.
+        status: chip === 'waitingHuman' ? 'open' : opts.status,
         ...(chip === 'unread' ? { unread: true } : {}),
+        ...(chip === 'waitingHuman' ? { ai: 'waiting_human' as const } : {}),
         ...(chip === 'closing' ? { window: 'closing' as const } : {}),
         ...(opts.tagId ? { tagId: opts.tagId } : {}),
         ...(opts.q?.trim() ? { q: opts.q.trim() } : {}),
@@ -46,8 +52,8 @@ export function chipFilters(
 /** The chips a member sees ("All" and "Unread" span the whole team). */
 export function chipsFor(readAll: boolean): InboxChip[] {
     return readAll
-        ? ['all', 'unread', 'mine', 'unassigned', 'closing']
-        : ['mine', 'unread', 'unassigned', 'closing'];
+        ? ['all', 'unread', 'waitingHuman', 'mine', 'unassigned', 'closing']
+        : ['mine', 'unread', 'waitingHuman', 'unassigned', 'closing'];
 }
 
 /** The icon kind shown before a last-message preview. */

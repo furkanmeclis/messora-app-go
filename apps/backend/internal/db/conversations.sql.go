@@ -73,6 +73,126 @@ func (q *Queries) AssignUnowned(ctx context.Context, arg AssignUnownedParams) (C
 	return i, err
 }
 
+const claimHandoffsToAnnounce = `-- name: ClaimHandoffsToAnnounce :many
+WITH news AS (
+    SELECT c.id, h.id AS handoff_id, NOT (h.announced_at IS NULL OR coalesce(c.waiting_since > h.announced_at, false)) AS reminder
+    FROM conversations c JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
+    JOIN phone_numbers pn ON pn.id = c.phone_number_id
+    WHERE c.status = 'open' AND c.pending_handoff_id IS NOT NULL AND c.assignee_id IS NULL AND c.no_reply_at IS NULL
+      AND h.actor_type = 'ai' AND c.owner_type <> 'ai' AND c.routing_state <> 'pending' AND NOT pn.notification_only
+      AND ((h.announced_at IS NULL AND h.created_at > $1::timestamptz)
+        OR (c.waiting_since > h.announced_at AND c.waiting_since <= $2::timestamptz AND c.waiting_since > $1::timestamptz)
+        OR (h.reminded_at IS NULL AND h.announced_at <= $3::timestamptz AND h.announced_at > $1::timestamptz))
+    ORDER BY h.id LIMIT $4 FOR UPDATE OF c SKIP LOCKED
+), told AS (
+    UPDATE conversation_handoffs h SET announced_at = CASE WHEN n.reminder THEN h.announced_at ELSE $5::timestamptz END,
+        reminded_at = CASE WHEN n.reminder THEN $5::timestamptz END
+    FROM news n WHERE h.id = n.handoff_id
+)
+UPDATE conversations c SET pool_alerted_for = c.waiting_since FROM news n WHERE c.id = n.id
+RETURNING c.id, c.department_id, n.reminder::bool AS reminder
+`
+
+type ClaimHandoffsToAnnounceParams struct {
+	Floor        time.Time
+	WaitBefore   time.Time
+	RemindBefore time.Time
+	Lim          int32
+	At           time.Time
+}
+
+type ClaimHandoffsToAnnounceRow struct {
+	ID           uuid.UUID
+	DepartmentID *uuid.UUID
+	Reminder     bool
+}
+
+// Conversations the AI handed over that nobody has taken and the team was
+// not told about: a new handoff, a customer who waits anew since (before
+// wait_before), or one announced before remind_before and not yet reminded of
+// (reminder). They are marked as told. A handoff or wait before floor is not
+// news.
+func (q *Queries) ClaimHandoffsToAnnounce(ctx context.Context, arg ClaimHandoffsToAnnounceParams) ([]ClaimHandoffsToAnnounceRow, error) {
+	rows, err := q.db.Query(ctx, claimHandoffsToAnnounce,
+		arg.Floor,
+		arg.WaitBefore,
+		arg.RemindBefore,
+		arg.Lim,
+		arg.At,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimHandoffsToAnnounceRow{}
+	for rows.Next() {
+		var i ClaimHandoffsToAnnounceRow
+		if err := rows.Scan(&i.ID, &i.DepartmentID, &i.Reminder); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const claimWindowsClosing = `-- name: ClaimWindowsClosing :many
+WITH closing AS (
+    SELECT c.id FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
+    WHERE c.status = 'open' AND (c.waiting_since IS NOT NULL OR c.pending_handoff_id IS NOT NULL) AND c.no_reply_at IS NULL
+      AND c.last_inbound_at <= $2::timestamptz AND c.last_inbound_at > $3::timestamptz
+      AND (c.window_warned_at IS NULL OR c.window_warned_at < c.last_inbound_at)
+      AND c.owner_type <> 'ai' AND c.routing_state <> 'pending' AND NOT pn.notification_only
+    ORDER BY c.last_inbound_at, c.id LIMIT $4 FOR UPDATE OF c SKIP LOCKED
+)
+UPDATE conversations c SET window_warned_at = $1::timestamptz FROM closing x WHERE c.id = x.id
+RETURNING c.id, c.department_id, c.assignee_id
+`
+
+type ClaimWindowsClosingParams struct {
+	At            time.Time
+	ClosingFrom   time.Time
+	ExpiredBefore time.Time
+	Lim           int32
+}
+
+type ClaimWindowsClosingRow struct {
+	ID           uuid.UUID
+	DepartmentID *uuid.UUID
+	AssigneeID   *uuid.UUID
+}
+
+// Customers who wait for an answer and whose 24-hour window closes soon
+// (their last message between expired_before and closing_from), once per
+// message; also those of departments-sla (WindowsClosing). They are marked
+// as told.
+func (q *Queries) ClaimWindowsClosing(ctx context.Context, arg ClaimWindowsClosingParams) ([]ClaimWindowsClosingRow, error) {
+	rows, err := q.db.Query(ctx, claimWindowsClosing,
+		arg.At,
+		arg.ClosingFrom,
+		arg.ExpiredBefore,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimWindowsClosingRow{}
+	for rows.Next() {
+		var i ClaimWindowsClosingRow
+		if err := rows.Scan(&i.ID, &i.DepartmentID, &i.AssigneeID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const clearNoReplyNeeded = `-- name: ClearNoReplyNeeded :one
 UPDATE conversations SET waiting_since = coalesce(no_reply_from, last_inbound_at), no_reply_at = NULL, no_reply_from = NULL, updated_at = now()
 WHERE id = $1 AND no_reply_at IS NOT NULL
@@ -132,7 +252,8 @@ FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
 WHERE c.status = 'open' AND c.waiting_since IS NOT NULL AND c.waiting_since > $1::timestamptz
   AND c.waiting_since <= greatest($2::timestamptz, $3::timestamptz)
   AND NOT pn.notification_only AND c.owner_type <> 'ai' AND c.routing_state <> 'pending'
-  AND ((c.assignee_id IS NULL AND c.waiting_since <= $3::timestamptz AND c.pool_alerted_for IS DISTINCT FROM c.waiting_since)
+  AND ((c.assignee_id IS NULL AND c.waiting_since <= $3::timestamptz AND c.pool_alerted_for IS DISTINCT FROM c.waiting_since
+        AND NOT EXISTS (SELECT 1 FROM conversation_handoffs h WHERE h.id = c.pending_handoff_id AND h.actor_type = 'ai'))
     OR (c.assignee_id IS NOT NULL AND c.waiting_since <= $2::timestamptz AND c.wait_alerted_for IS DISTINCT FROM c.waiting_since
         AND NOT ($4::bool AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'conversation' AND k.subject_id = c.id
             AND k.kind IN ('first_response', 'next_response') AND k.met_at IS NULL AND k.state IN ('running', 'breached')))))
@@ -193,8 +314,8 @@ type ConversationsToAnnounceRow struct {
 // Customers who wait too long and whom nobody was told about for this wait:
 // those with a responsible person (late_before) and those nobody has taken
 // (pool_before). One a department's response target covers is announced by
-// that target (sla: departments-sla is active). An old wait (floor) is not
-// news.
+// that target (sla: departments-sla is active), one the AI handed over by
+// ClaimHandoffsToAnnounce. An old wait (floor) is not news.
 func (q *Queries) ConversationsToAnnounce(ctx context.Context, arg ConversationsToAnnounceParams) ([]ConversationsToAnnounceRow, error) {
 	rows, err := q.db.Query(ctx, conversationsToAnnounce,
 		arg.Floor,
@@ -261,6 +382,42 @@ func (q *Queries) ConversationsToAnnounce(ctx context.Context, arg Conversations
 	return items, nil
 }
 
+const countHandedOverConversations = `-- name: CountHandedOverConversations :one
+SELECT count(*) FROM (
+    SELECT 1 FROM conversations c
+    WHERE c.status = 'open' AND c.pending_handoff_id IS NOT NULL AND c.no_reply_at IS NULL
+      AND ($1::bool OR c.assignee_id = $2::uuid
+           OR (NOT $3::bool AND c.assignee_id IS NULL)
+           OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+               OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+    LIMIT $5
+) handed_over
+`
+
+type CountHandedOverConversationsParams struct {
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Lim           int32
+}
+
+// The rows of ListHandedOverConversations the viewer may read, up to lim.
+func (q *Queries) CountHandedOverConversations(ctx context.Context, arg CountHandedOverConversationsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countHandedOverConversations,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Lim,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUnreadConversations = `-- name: CountUnreadConversations :one
 SELECT count(*) FROM (
     SELECT 1 FROM conversations c
@@ -297,6 +454,87 @@ func (q *Queries) CountUnreadConversations(ctx context.Context, arg CountUnreadC
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const countWaits = `-- name: CountWaits :many
+SELECT w.assignee_id, w.department_id, w.handed_over::bool AS handed_over, w.untaken::bool AS untaken, w.late::bool AS late,
+    w.closing::bool AS closing, count(*)::bigint AS n, ((array_agg(w.id))[1])::uuid AS one
+FROM (
+    SELECT c.id, c.assignee_id, c.department_id,
+        (c.assignee_id IS NULL AND c.pending_handoff_id IS NOT NULL) AS handed_over,
+        (c.assignee_id IS NULL AND coalesce(c.waiting_since <= $1::timestamptz, false)
+            AND NOT EXISTS (SELECT 1 FROM conversation_handoffs h WHERE h.id = c.pending_handoff_id AND h.actor_type = 'ai')) AS untaken,
+        (c.assignee_id IS NOT NULL AND coalesce(c.waiting_since <= $2::timestamptz, false)
+            AND NOT ($3::bool AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'conversation' AND k.subject_id = c.id
+                AND k.kind IN ('first_response', 'next_response') AND k.met_at IS NULL AND k.state IN ('running', 'breached')))) AS late,
+        coalesce(c.window_warned_at >= c.last_inbound_at AND c.last_inbound_at <= $4::timestamptz
+            AND c.last_inbound_at > $5::timestamptz, false) AS closing
+    FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
+    WHERE c.status = 'open' AND (c.waiting_since IS NOT NULL OR c.pending_handoff_id IS NOT NULL) AND c.no_reply_at IS NULL
+      AND c.owner_type <> 'ai' AND c.routing_state <> 'pending' AND NOT pn.notification_only
+) w
+WHERE w.handed_over OR w.untaken OR w.late OR w.closing
+GROUP BY 1, 2, 3, 4, 5, 6
+`
+
+type CountWaitsParams struct {
+	PoolBefore    time.Time
+	LateBefore    time.Time
+	Sla           bool
+	ClosingFrom   time.Time
+	ExpiredBefore time.Time
+}
+
+type CountWaitsRow struct {
+	AssigneeID   *uuid.UUID
+	DepartmentID *uuid.UUID
+	HandedOver   bool
+	Untaken      bool
+	Late         bool
+	Closing      bool
+	N            int64
+	One          uuid.UUID
+}
+
+// Who waits now, counted by who may answer (assignee, else department) and
+// by what the team was told about them: handed_over (waits for somebody to
+// take it over), untaken (nobody has taken it, longer than pool_before),
+// late (the assignee's, longer than late_before, unless a response target
+// covers it) and closing (told that the 24-hour window ends). one is any of
+// the conversations.
+func (q *Queries) CountWaits(ctx context.Context, arg CountWaitsParams) ([]CountWaitsRow, error) {
+	rows, err := q.db.Query(ctx, countWaits,
+		arg.PoolBefore,
+		arg.LateBefore,
+		arg.Sla,
+		arg.ClosingFrom,
+		arg.ExpiredBefore,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountWaitsRow{}
+	for rows.Next() {
+		var i CountWaitsRow
+		if err := rows.Scan(
+			&i.AssigneeID,
+			&i.DepartmentID,
+			&i.HandedOver,
+			&i.Untaken,
+			&i.Late,
+			&i.Closing,
+			&i.N,
+			&i.One,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const databaseNow = `-- name: DatabaseNow :one
@@ -594,6 +832,26 @@ func (q *Queries) GetConversationRow(ctx context.Context, arg GetConversationRow
 	return i, err
 }
 
+const getWait = `-- name: GetWait :one
+SELECT c.contact_id, c.last_inbound_at, coalesce(h.reason, '')::text AS reason
+FROM conversations c LEFT JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
+WHERE c.id = $1
+`
+
+type GetWaitRow struct {
+	ContactID     uuid.UUID
+	LastInboundAt *time.Time
+	Reason        string
+}
+
+// What a notification about one customer who waits says.
+func (q *Queries) GetWait(ctx context.Context, id uuid.UUID) (GetWaitRow, error) {
+	row := q.db.QueryRow(ctx, getWait, id)
+	var i GetWaitRow
+	err := row.Scan(&i.ContactID, &i.LastInboundAt, &i.Reason)
+	return i, err
+}
+
 const insertConversationEvent = `-- name: InsertConversationEvent :one
 INSERT INTO conversation_events (conversation_id, kind, actor_type, actor_id, assignee_id)
 VALUES ($1, $2, $3, $4, $5)
@@ -881,7 +1139,7 @@ WHERE ($3::bool OR c.assignee_id = $4::uuid
   AND ($15::uuid[] IS NULL OR c.phone_number_id = ANY ($15::uuid[]))
   AND (NOT $16::bool OR c.unread_count > 0)
   AND ($17::text IS NULL OR c.owner_type = $17::text)
-  AND (NOT $18::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT $18::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
   AND (NOT $19::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
        AND conversation_overdue(c.id, c.waiting_since, $1::timestamptz, $2::bool)))
   AND ($20::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text($20::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text($20::text))
@@ -1004,7 +1262,8 @@ type ListConversationsRow struct {
 }
 
 // What the viewer may read: the one visibility rule (migration 00183).
-// ListWaitingConversations and ListUnreadConversationIDs repeat its filters:
+// ListWaitingConversations, ListHandedOverConversations and
+// ListUnreadConversationIDs repeat its filters:
 // change them together.
 func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listConversations,
@@ -1211,6 +1470,280 @@ func (q *Queries) ListConversationsChangedSince(ctx context.Context, arg ListCon
 			&i.PoolAlertedFor,
 			&i.AiAskedBack,
 			&i.AutomaticRepliesPausedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHandedOverConversations = `-- name: ListHandedOverConversations :many
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
+       pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
+       (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, $1::timestamptz, $2::bool))::bool AS overdue
+FROM conversations c
+JOIN contacts ct ON ct.id = c.contact_id
+JOIN phone_numbers pn ON pn.id = c.phone_number_id
+JOIN whatsapp_accounts wa ON wa.id = pn.account_id
+LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
+LEFT JOIN users u ON u.id = c.assignee_id
+LEFT JOIN departments d ON d.id = c.department_id
+WHERE ($3::bool OR c.assignee_id = $4::uuid
+       OR (NOT $5::bool AND c.assignee_id IS NULL)
+       OR ($5::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($6::uuid[])
+           OR (cardinality($6::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $4::uuid, $6::uuid[]))))
+  -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
+  AND NOT pn.notification_only
+  AND ($7::text IS NULL OR c.status = $7::text)
+  AND (NOT $8::bool OR c.assignee_id IS NULL)
+  AND ($9::uuid IS NULL OR c.assignee_id = $9::uuid)
+  AND ($10::uuid IS NULL OR c.phone_number_id = $10::uuid)
+  AND ($11::uuid IS NULL OR c.department_id = $11::uuid)
+  AND (NOT $12::bool OR c.routing_state = 'pending')
+  AND ($13::uuid IS NULL OR c.contact_id = $13::uuid)
+  -- ids: only those of these which the list would show (live updates).
+  AND ($14::uuid[] IS NULL OR c.id = ANY ($14::uuid[]))
+  -- numbers: the only ones the viewer sees (a ClickFix connection's key).
+  AND ($15::uuid[] IS NULL OR c.phone_number_id = ANY ($15::uuid[]))
+  AND (NOT $16::bool OR c.unread_count > 0)
+  AND ($17::text IS NULL OR c.owner_type = $17::text)
+  AND (NOT $18::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
+  AND (NOT $19::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
+       AND conversation_overdue(c.id, c.waiting_since, $1::timestamptz, $2::bool)))
+  AND ($20::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text($20::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text($20::text))
+       OR ct.phone_e164 LIKE $21::text
+       -- username_q is the search without "@" ('' matches nobody).
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $22::text))
+  -- Customer service window (all bounds computed in Go from one "now"):
+  -- open = window_floor < last_inbound_at; closing = open and it ends within
+  -- the closing threshold (last_inbound_at <= window_closing_ceil);
+  -- closed = never wrote or window_floor >= last_inbound_at.
+  AND ($23::text IS NULL
+       OR ($23::text = 'open' AND c.last_inbound_at > $24::timestamptz)
+       OR ($23::text = 'closing' AND c.last_inbound_at > $24::timestamptz
+           AND c.last_inbound_at <= $25::timestamptz)
+       OR ($23::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $24::timestamptz)))
+  -- A thread with nothing but campaign messages is not a conversation yet;
+  -- a search, a contact's own list and the closed window still find it.
+  AND ($26::bool OR c.last_inbound_at IS NOT NULL OR m.campaign_id IS NULL)
+  AND c.status = 'open' AND c.pending_handoff_id IS NOT NULL AND c.no_reply_at IS NULL
+  AND ($27::timestamptz IS NULL
+       OR (coalesce(c.waiting_since, c.last_inbound_at, c.last_message_at), c.id) > ($27::timestamptz, $28::uuid))
+ORDER BY coalesce(c.waiting_since, c.last_inbound_at, c.last_message_at), c.id
+LIMIT $29
+`
+
+type ListHandedOverConversationsParams struct {
+	LateBefore         time.Time
+	Sla                bool
+	SeeAll             bool
+	ViewerID           uuid.UUID
+	DeptMode           bool
+	MyDepartments      []uuid.UUID
+	Status             *string
+	OnlyUnassigned     bool
+	AssigneeID         *uuid.UUID
+	PhoneNumberID      *uuid.UUID
+	DepartmentID       *uuid.UUID
+	OnlyRouting        bool
+	ContactID          *uuid.UUID
+	Ids                []uuid.UUID
+	Numbers            []uuid.UUID
+	OnlyUnread         bool
+	OwnerType          *string
+	OnlyPendingHandoff bool
+	OnlyOverdue        bool
+	Q                  *string
+	PhoneQ             *string
+	UsernameQ          string
+	ServiceWindow      *string
+	WindowFloor        time.Time
+	WindowClosingCeil  time.Time
+	WithCampaignOnly   bool
+	BeforeAt           *time.Time
+	BeforeID           *uuid.UUID
+	Lim                int32
+}
+
+type ListHandedOverConversationsRow struct {
+	ID                       uuid.UUID
+	ContactID                uuid.UUID
+	PhoneNumberID            uuid.UUID
+	Status                   string
+	AssigneeID               *uuid.UUID
+	LastMessageID            *uuid.UUID
+	LastMessageAt            time.Time
+	LastInboundAt            *time.Time
+	UnreadCount              int32
+	ClosedAt                 *time.Time
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	OwnerType                string
+	AiMode                   string
+	AiProfileID              *uuid.UUID
+	AiPausedReason           *string
+	AiStatus                 string
+	AiStatusDetail           *string
+	AiModeSetAt              *time.Time
+	AiHandledMessageID       *uuid.UUID
+	AiDisclosedAt            *time.Time
+	PendingHandoffID         *uuid.UUID
+	TenantID                 uuid.UUID
+	DepartmentID             *uuid.UUID
+	RoutingState             string
+	RoutingReason            *string
+	RoutingStartedAt         *time.Time
+	RoutedAt                 *time.Time
+	RoutingResumedAt         *time.Time
+	WindowWarnedAt           *time.Time
+	WaitingSince             *time.Time
+	TrashedAt                *time.Time
+	NoReplyAt                *time.Time
+	NoReplyFrom              *time.Time
+	WaitAlertedFor           *time.Time
+	PoolAlertedFor           *time.Time
+	AiAskedBack              bool
+	AutomaticRepliesPausedAt *time.Time
+	PhoneE164                string
+	WaUserID                 string
+	WaUsername               string
+	ContactName              string
+	ProfileName              string
+	OptedOutAt               *time.Time
+	ContactAiDisabled        bool
+	DisplayPhoneNumber       string
+	VerifiedName             string
+	PhoneAccountID           uuid.UUID
+	PhoneDisconnected        bool
+	LastDirection            *string
+	LastType                 *string
+	LastUnsupportedKind      string
+	LastBody                 *string
+	LastStatus               *string
+	LastSource               *string
+	LastSentBy               *string
+	LastAuthorID             *uuid.UUID
+	LastAuthorName           *string
+	AssigneeName             *string
+	DepartmentName           *string
+	DepartmentCode           *string
+	Overdue                  bool
+}
+
+// ListConversations, only those handed over that nobody has taken
+// (only_pending_handoff), longest wait first. Not all of them have a
+// customer who waits for an answer: the AI may have given one and handed
+// over after it. Same columns, same filters.
+func (q *Queries) ListHandedOverConversations(ctx context.Context, arg ListHandedOverConversationsParams) ([]ListHandedOverConversationsRow, error) {
+	rows, err := q.db.Query(ctx, listHandedOverConversations,
+		arg.LateBefore,
+		arg.Sla,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Status,
+		arg.OnlyUnassigned,
+		arg.AssigneeID,
+		arg.PhoneNumberID,
+		arg.DepartmentID,
+		arg.OnlyRouting,
+		arg.ContactID,
+		arg.Ids,
+		arg.Numbers,
+		arg.OnlyUnread,
+		arg.OwnerType,
+		arg.OnlyPendingHandoff,
+		arg.OnlyOverdue,
+		arg.Q,
+		arg.PhoneQ,
+		arg.UsernameQ,
+		arg.ServiceWindow,
+		arg.WindowFloor,
+		arg.WindowClosingCeil,
+		arg.WithCampaignOnly,
+		arg.BeforeAt,
+		arg.BeforeID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListHandedOverConversationsRow{}
+	for rows.Next() {
+		var i ListHandedOverConversationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContactID,
+			&i.PhoneNumberID,
+			&i.Status,
+			&i.AssigneeID,
+			&i.LastMessageID,
+			&i.LastMessageAt,
+			&i.LastInboundAt,
+			&i.UnreadCount,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.OwnerType,
+			&i.AiMode,
+			&i.AiProfileID,
+			&i.AiPausedReason,
+			&i.AiStatus,
+			&i.AiStatusDetail,
+			&i.AiModeSetAt,
+			&i.AiHandledMessageID,
+			&i.AiDisclosedAt,
+			&i.PendingHandoffID,
+			&i.TenantID,
+			&i.DepartmentID,
+			&i.RoutingState,
+			&i.RoutingReason,
+			&i.RoutingStartedAt,
+			&i.RoutedAt,
+			&i.RoutingResumedAt,
+			&i.WindowWarnedAt,
+			&i.WaitingSince,
+			&i.TrashedAt,
+			&i.NoReplyAt,
+			&i.NoReplyFrom,
+			&i.WaitAlertedFor,
+			&i.PoolAlertedFor,
+			&i.AiAskedBack,
+			&i.AutomaticRepliesPausedAt,
+			&i.PhoneE164,
+			&i.WaUserID,
+			&i.WaUsername,
+			&i.ContactName,
+			&i.ProfileName,
+			&i.OptedOutAt,
+			&i.ContactAiDisabled,
+			&i.DisplayPhoneNumber,
+			&i.VerifiedName,
+			&i.PhoneAccountID,
+			&i.PhoneDisconnected,
+			&i.LastDirection,
+			&i.LastType,
+			&i.LastUnsupportedKind,
+			&i.LastBody,
+			&i.LastStatus,
+			&i.LastSource,
+			&i.LastSentBy,
+			&i.LastAuthorID,
+			&i.LastAuthorName,
+			&i.AssigneeName,
+			&i.DepartmentName,
+			&i.DepartmentCode,
+			&i.Overdue,
 		); err != nil {
 			return nil, err
 		}
@@ -1497,7 +2030,7 @@ WHERE ($1::bool OR c.assignee_id = $2::uuid
   -- ids: only those of these which the list would show (live updates).
   AND ($12::uuid[] IS NULL OR c.id = ANY ($12::uuid[]))
   AND ($13::text IS NULL OR c.owner_type = $13::text)
-  AND (NOT $14::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT $14::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
   AND (NOT $15::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
        AND conversation_overdue(c.id, c.waiting_since, $16::timestamptz, $17::bool)))
   AND ($18::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text($18::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text($18::text))
@@ -1635,7 +2168,7 @@ WHERE ($3::bool OR c.assignee_id = $4::uuid
   AND ($15::uuid[] IS NULL OR c.phone_number_id = ANY ($15::uuid[]))
   AND (NOT $16::bool OR c.unread_count > 0)
   AND ($17::text IS NULL OR c.owner_type = $17::text)
-  AND (NOT $18::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT $18::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
   AND (NOT $19::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
        AND conversation_overdue(c.id, c.waiting_since, $1::timestamptz, $2::bool)))
   AND ($20::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text($20::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text($20::text))
@@ -2076,6 +2609,16 @@ func (q *Queries) LockUnreadConversation(ctx context.Context, arg LockUnreadConv
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockWaitNotices = `-- name: LockWaitNotices :exec
+SELECT pg_advisory_xact_lock(hashtextextended('messora.waits:' || app_tenant_id()::text, 0))
+`
+
+// One run at a time tells a workspace who waits (Service.tellWaiting).
+func (q *Queries) LockWaitNotices(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockWaitNotices)
+	return err
 }
 
 const markConversationRead = `-- name: MarkConversationRead :one

@@ -21,6 +21,12 @@ describe('deep links', () => {
         ['/inbox?unread=true', '/inbox?filter=unread', true],
         ['/inbox?assignee=me', '/inbox?filter=mine', true],
         ['/inbox?assignee=unassigned', '/inbox?filter=unassigned', true],
+        [
+            '/inbox?assignee=unassigned&ai=waiting_human',
+            '/inbox?filter=waitingHuman',
+            true,
+        ],
+        ['/inbox?waiting=1&window=closing', '/inbox?filter=closing', true],
         ['/inbox?assignee=someone', '/inbox', true],
         [`/contacts/${ID}`, `/contacts/${ID}`, true],
         ['/contacts', '/contacts', true],

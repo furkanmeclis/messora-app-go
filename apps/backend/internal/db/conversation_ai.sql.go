@@ -15,7 +15,7 @@ import (
 const acceptConversationHandoff = `-- name: AcceptConversationHandoff :one
 UPDATE conversation_handoffs SET accepted_by = $1, accepted_at = now()
 WHERE id = $2 AND accepted_at IS NULL
-RETURNING id, conversation_id, from_type, from_user_id, to_type, to_user_id, reason, reason_detail, summary, summary_source, detected_need, suggested_next_action, collected_fields, actor_type, actor_id, created_at, accepted_by, accepted_at, tenant_id
+RETURNING id, conversation_id, from_type, from_user_id, to_type, to_user_id, reason, reason_detail, summary, summary_source, detected_need, suggested_next_action, collected_fields, actor_type, actor_id, created_at, accepted_by, accepted_at, tenant_id, announced_at, reminded_at
 `
 
 type AcceptConversationHandoffParams struct {
@@ -46,6 +46,8 @@ func (q *Queries) AcceptConversationHandoff(ctx context.Context, arg AcceptConve
 		&i.AcceptedBy,
 		&i.AcceptedAt,
 		&i.TenantID,
+		&i.AnnouncedAt,
+		&i.RemindedAt,
 	)
 	return i, err
 }
@@ -300,7 +302,7 @@ INSERT INTO conversation_handoffs (conversation_id, from_type, from_user_id, to_
 VALUES ($1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $11, $12, $13, $14,
     $15, $16)
-RETURNING id, conversation_id, from_type, from_user_id, to_type, to_user_id, reason, reason_detail, summary, summary_source, detected_need, suggested_next_action, collected_fields, actor_type, actor_id, created_at, accepted_by, accepted_at, tenant_id
+RETURNING id, conversation_id, from_type, from_user_id, to_type, to_user_id, reason, reason_detail, summary, summary_source, detected_need, suggested_next_action, collected_fields, actor_type, actor_id, created_at, accepted_by, accepted_at, tenant_id, announced_at, reminded_at
 `
 
 type InsertConversationHandoffParams struct {
@@ -363,6 +365,8 @@ func (q *Queries) InsertConversationHandoff(ctx context.Context, arg InsertConve
 		&i.AcceptedBy,
 		&i.AcceptedAt,
 		&i.TenantID,
+		&i.AnnouncedAt,
+		&i.RemindedAt,
 	)
 	return i, err
 }
@@ -767,7 +771,7 @@ func (q *Queries) ListConversationAutomationRuns(ctx context.Context, arg ListCo
 }
 
 const listConversationHandoffs = `-- name: ListConversationHandoffs :many
-SELECT h.id, h.conversation_id, h.from_type, h.from_user_id, h.to_type, h.to_user_id, h.reason, h.reason_detail, h.summary, h.summary_source, h.detected_need, h.suggested_next_action, h.collected_fields, h.actor_type, h.actor_id, h.created_at, h.accepted_by, h.accepted_at, h.tenant_id, fu.name AS from_user_name, tu.name AS to_user_name, au.name AS accepted_by_name
+SELECT h.id, h.conversation_id, h.from_type, h.from_user_id, h.to_type, h.to_user_id, h.reason, h.reason_detail, h.summary, h.summary_source, h.detected_need, h.suggested_next_action, h.collected_fields, h.actor_type, h.actor_id, h.created_at, h.accepted_by, h.accepted_at, h.tenant_id, h.announced_at, h.reminded_at, fu.name AS from_user_name, tu.name AS to_user_name, au.name AS accepted_by_name
 FROM conversation_handoffs h
 LEFT JOIN users fu ON fu.id = h.from_user_id
 LEFT JOIN users tu ON tu.id = h.to_user_id
@@ -802,6 +806,8 @@ type ListConversationHandoffsRow struct {
 	AcceptedBy          *uuid.UUID
 	AcceptedAt          *time.Time
 	TenantID            uuid.UUID
+	AnnouncedAt         *time.Time
+	RemindedAt          *time.Time
 	FromUserName        *string
 	ToUserName          *string
 	AcceptedByName      *string
@@ -836,6 +842,8 @@ func (q *Queries) ListConversationHandoffs(ctx context.Context, arg ListConversa
 			&i.AcceptedBy,
 			&i.AcceptedAt,
 			&i.TenantID,
+			&i.AnnouncedAt,
+			&i.RemindedAt,
 			&i.FromUserName,
 			&i.ToUserName,
 			&i.AcceptedByName,
@@ -907,39 +915,6 @@ func (q *Queries) ListConversationNotes(ctx context.Context, arg ListConversatio
 			&i.DepartmentCode,
 			&i.DepartmentName,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listConversationReaders = `-- name: ListConversationReaders :many
-SELECT DISTINCT u.id, rp.permission_key = 'conversations.read_all' AS reads_all FROM users u
-JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
-JOIN role_permissions rp ON rp.role_id = m.role_id
-WHERE u.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all')
-`
-
-type ListConversationReadersRow struct {
-	ID       uuid.UUID
-	ReadsAll bool
-}
-
-// Active users who can read conversations (escalation notices).
-func (q *Queries) ListConversationReaders(ctx context.Context) ([]ListConversationReadersRow, error) {
-	rows, err := q.db.Query(ctx, listConversationReaders)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListConversationReadersRow{}
-	for rows.Next() {
-		var i ListConversationReadersRow
-		if err := rows.Scan(&i.ID, &i.ReadsAll); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

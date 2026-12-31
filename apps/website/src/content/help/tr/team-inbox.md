@@ -28,6 +28,7 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 |---|---|
 | **Durum** | **Açık**, **Kapalı**, **Tümü** |
 | **Atanan kişi** | **Herkes**, **Bana atananlar**, **Atanmamış**; bütün konuşmaları görüyorsanız tek bir ekip arkadaşınız da |
+| **İnsan bekleyen** | Yapay zekânın ya da bir ekip arkadaşınızın devrettiği, henüz kimsenin almadığı açık konuşmalar; en uzun bekleyen en üstte. Düğmede sayıları, satırda 24 saatlik sürenin ne kadarının kaldığı yazar |
 | **Yanıt bekleyen** | Son mesajı müşterinin yazdığı açık konuşmalar; en uzun bekleyen en üstte |
 | **Geciken** | Müşterinin, çalışma alanınızda belirlenen süreden uzun beklediği açık konuşmalar |
 | **Okunmamış** | Yalnızca okunmamış mesajı olan konuşmalar |

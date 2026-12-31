@@ -90,7 +90,8 @@ WHERE c.id = @id;
 
 -- name: ListConversations :many
 -- What the viewer may read: the one visibility rule (migration 00183).
--- ListWaitingConversations and ListUnreadConversationIDs repeat its filters:
+-- ListWaitingConversations, ListHandedOverConversations and
+-- ListUnreadConversationIDs repeat its filters:
 -- change them together.
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
@@ -125,7 +126,7 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
-  AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT @only_pending_handoff::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
   AND (NOT @only_overdue::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
        AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)))
   AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text(sqlc.narg(q)::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text(sqlc.narg(q)::text))
@@ -185,7 +186,7 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
-  AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT @only_pending_handoff::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
   AND (NOT @only_overdue::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
        AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)))
   AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text(sqlc.narg(q)::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text(sqlc.narg(q)::text))
@@ -208,6 +209,69 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(before_at)::timestamptz IS NULL
        OR (c.waiting_since, c.id) > (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
 ORDER BY c.waiting_since, c.id
+LIMIT @lim;
+
+-- name: ListHandedOverConversations :many
+-- ListConversations, only those handed over that nobody has taken
+-- (only_pending_handoff), longest wait first. Not all of them have a
+-- customer who waits for an answer: the AI may have given one and handed
+-- over after it. Same columns, same filters.
+SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
+       pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
+       m.direction AS last_direction, m.type AS last_type, coalesce(message_unsupported_kind(m.type, m.payload), '')::text AS last_unsupported_kind, m.body AS last_body, m.status AS last_status, m.source AS last_source, m.sent_by AS last_sent_by, m.created_by AS last_author_id, mu.name AS last_author_name,
+       u.name AS assignee_name, d.name AS department_name, d.code AS department_code,
+       (c.status = 'open' AND c.waiting_since IS NOT NULL AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool))::bool AS overdue
+FROM conversations c
+JOIN contacts ct ON ct.id = c.contact_id
+JOIN phone_numbers pn ON pn.id = c.phone_number_id
+JOIN whatsapp_accounts wa ON wa.id = pn.account_id
+LEFT JOIN messages m ON m.id = c.last_message_id
+LEFT JOIN users mu ON mu.id = m.created_by
+LEFT JOIN users u ON u.id = c.assignee_id
+LEFT JOIN departments d ON d.id = c.department_id
+WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+  -- Numbers in notification mode have no inbox (docs/PARTNERS.md).
+  AND NOT pn.notification_only
+  AND (sqlc.narg(status)::text IS NULL OR c.status = sqlc.narg(status)::text)
+  AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
+  AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
+  AND (sqlc.narg(phone_number_id)::uuid IS NULL OR c.phone_number_id = sqlc.narg(phone_number_id)::uuid)
+  AND (sqlc.narg(department_id)::uuid IS NULL OR c.department_id = sqlc.narg(department_id)::uuid)
+  AND (NOT @only_routing::bool OR c.routing_state = 'pending')
+  AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
+  -- ids: only those of these which the list would show (live updates).
+  AND (sqlc.narg(ids)::uuid[] IS NULL OR c.id = ANY (sqlc.narg(ids)::uuid[]))
+  -- numbers: the only ones the viewer sees (a ClickFix connection's key).
+  AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
+  AND (NOT @only_unread::bool OR c.unread_count > 0)
+  AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
+  AND (NOT @only_pending_handoff::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
+  AND (NOT @only_overdue::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
+       AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)))
+  AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text(sqlc.narg(q)::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text(sqlc.narg(q)::text))
+       OR ct.phone_e164 LIKE sqlc.narg(phone_q)::text
+       -- username_q is the search without "@" ('' matches nobody).
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE @username_q::text))
+  -- Customer service window (all bounds computed in Go from one "now"):
+  -- open = window_floor < last_inbound_at; closing = open and it ends within
+  -- the closing threshold (last_inbound_at <= window_closing_ceil);
+  -- closed = never wrote or window_floor >= last_inbound_at.
+  AND (sqlc.narg(service_window)::text IS NULL
+       OR (sqlc.narg(service_window)::text = 'open' AND c.last_inbound_at > @window_floor::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closing' AND c.last_inbound_at > @window_floor::timestamptz
+           AND c.last_inbound_at <= @window_closing_ceil::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= @window_floor::timestamptz)))
+  -- A thread with nothing but campaign messages is not a conversation yet;
+  -- a search, a contact's own list and the closed window still find it.
+  AND (@with_campaign_only::bool OR c.last_inbound_at IS NOT NULL OR m.campaign_id IS NULL)
+  AND c.status = 'open' AND c.pending_handoff_id IS NOT NULL AND c.no_reply_at IS NULL
+  AND (sqlc.narg(before_at)::timestamptz IS NULL
+       OR (coalesce(c.waiting_since, c.last_inbound_at, c.last_message_at), c.id) > (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
+ORDER BY coalesce(c.waiting_since, c.last_inbound_at, c.last_message_at), c.id
 LIMIT @lim;
 
 -- name: ListUnreadConversationIDs :many
@@ -235,7 +299,7 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   -- ids: only those of these which the list would show (live updates).
   AND (sqlc.narg(ids)::uuid[] IS NULL OR c.id = ANY (sqlc.narg(ids)::uuid[]))
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
-  AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
+  AND (NOT @only_pending_handoff::bool OR (c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL))
   AND (NOT @only_overdue::bool OR (c.status = 'open' AND c.waiting_since IS NOT NULL
        AND conversation_overdue(c.id, c.waiting_since, @late_before::timestamptz, @sla::bool)))
   AND (sqlc.narg(q)::text IS NULL OR fold_text(ct.name) LIKE (SELECT fold_text(sqlc.narg(q)::text)) OR fold_text(ct.profile_name) LIKE (SELECT fold_text(sqlc.narg(q)::text))
@@ -274,6 +338,20 @@ SELECT count(*) FROM (
       AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
     LIMIT @lim
 ) unread;
+
+-- name: CountHandedOverConversations :one
+-- The rows of ListHandedOverConversations the viewer may read, up to lim.
+SELECT count(*) FROM (
+    SELECT 1 FROM conversations c
+    WHERE c.status = 'open' AND c.pending_handoff_id IS NOT NULL AND c.no_reply_at IS NULL
+      AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+           OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+           OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+               OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+    LIMIT @lim
+) handed_over;
 
 -- name: SetConversationAssignee :one
 UPDATE conversations SET assignee_id = sqlc.narg(assignee_id), updated_at = now()
@@ -322,14 +400,15 @@ LIMIT @lim;
 -- Customers who wait too long and whom nobody was told about for this wait:
 -- those with a responsible person (late_before) and those nobody has taken
 -- (pool_before). One a department's response target covers is announced by
--- that target (sla: departments-sla is active). An old wait (floor) is not
--- news.
+-- that target (sla: departments-sla is active), one the AI handed over by
+-- ClaimHandoffsToAnnounce. An old wait (floor) is not news.
 SELECT c.*, (c.assignee_id IS NULL)::bool AS untaken
 FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
 WHERE c.status = 'open' AND c.waiting_since IS NOT NULL AND c.waiting_since > @floor::timestamptz
   AND c.waiting_since <= greatest(sqlc.narg(late_before)::timestamptz, sqlc.narg(pool_before)::timestamptz)
   AND NOT pn.notification_only AND c.owner_type <> 'ai' AND c.routing_state <> 'pending'
-  AND ((c.assignee_id IS NULL AND c.waiting_since <= sqlc.narg(pool_before)::timestamptz AND c.pool_alerted_for IS DISTINCT FROM c.waiting_since)
+  AND ((c.assignee_id IS NULL AND c.waiting_since <= sqlc.narg(pool_before)::timestamptz AND c.pool_alerted_for IS DISTINCT FROM c.waiting_since
+        AND NOT EXISTS (SELECT 1 FROM conversation_handoffs h WHERE h.id = c.pending_handoff_id AND h.actor_type = 'ai'))
     OR (c.assignee_id IS NOT NULL AND c.waiting_since <= sqlc.narg(late_before)::timestamptz AND c.wait_alerted_for IS DISTINCT FROM c.waiting_since
         AND NOT (@sla::bool AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'conversation' AND k.subject_id = c.id
             AND k.kind IN ('first_response', 'next_response') AND k.met_at IS NULL AND k.state IN ('running', 'breached')))))
@@ -340,6 +419,82 @@ LIMIT @lim FOR UPDATE OF c SKIP LOCKED;
 UPDATE conversations SET wait_alerted_for = CASE WHEN assignee_id IS NOT NULL THEN waiting_since ELSE wait_alerted_for END,
     pool_alerted_for = CASE WHEN assignee_id IS NULL THEN waiting_since ELSE pool_alerted_for END
 WHERE id = ANY (@ids::uuid[]);
+
+-- name: ClaimHandoffsToAnnounce :many
+-- Conversations the AI handed over that nobody has taken and the team was
+-- not told about: a new handoff, a customer who waits anew since (before
+-- wait_before), or one announced before remind_before and not yet reminded of
+-- (reminder). They are marked as told. A handoff or wait before floor is not
+-- news.
+WITH news AS (
+    SELECT c.id, h.id AS handoff_id, NOT (h.announced_at IS NULL OR coalesce(c.waiting_since > h.announced_at, false)) AS reminder
+    FROM conversations c JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
+    JOIN phone_numbers pn ON pn.id = c.phone_number_id
+    WHERE c.status = 'open' AND c.pending_handoff_id IS NOT NULL AND c.assignee_id IS NULL AND c.no_reply_at IS NULL
+      AND h.actor_type = 'ai' AND c.owner_type <> 'ai' AND c.routing_state <> 'pending' AND NOT pn.notification_only
+      AND ((h.announced_at IS NULL AND h.created_at > @floor::timestamptz)
+        OR (c.waiting_since > h.announced_at AND c.waiting_since <= @wait_before::timestamptz AND c.waiting_since > @floor::timestamptz)
+        OR (h.reminded_at IS NULL AND h.announced_at <= @remind_before::timestamptz AND h.announced_at > @floor::timestamptz))
+    ORDER BY h.id LIMIT @lim FOR UPDATE OF c SKIP LOCKED
+), told AS (
+    UPDATE conversation_handoffs h SET announced_at = CASE WHEN n.reminder THEN h.announced_at ELSE @at::timestamptz END,
+        reminded_at = CASE WHEN n.reminder THEN @at::timestamptz END
+    FROM news n WHERE h.id = n.handoff_id
+)
+UPDATE conversations c SET pool_alerted_for = c.waiting_since FROM news n WHERE c.id = n.id
+RETURNING c.id, c.department_id, n.reminder::bool AS reminder;
+
+-- name: ClaimWindowsClosing :many
+-- Customers who wait for an answer and whose 24-hour window closes soon
+-- (their last message between expired_before and closing_from), once per
+-- message; also those of departments-sla (WindowsClosing). They are marked
+-- as told.
+WITH closing AS (
+    SELECT c.id FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
+    WHERE c.status = 'open' AND (c.waiting_since IS NOT NULL OR c.pending_handoff_id IS NOT NULL) AND c.no_reply_at IS NULL
+      AND c.last_inbound_at <= @closing_from::timestamptz AND c.last_inbound_at > @expired_before::timestamptz
+      AND (c.window_warned_at IS NULL OR c.window_warned_at < c.last_inbound_at)
+      AND c.owner_type <> 'ai' AND c.routing_state <> 'pending' AND NOT pn.notification_only
+    ORDER BY c.last_inbound_at, c.id LIMIT @lim FOR UPDATE OF c SKIP LOCKED
+)
+UPDATE conversations c SET window_warned_at = @at::timestamptz FROM closing x WHERE c.id = x.id
+RETURNING c.id, c.department_id, c.assignee_id;
+
+-- name: CountWaits :many
+-- Who waits now, counted by who may answer (assignee, else department) and
+-- by what the team was told about them: handed_over (waits for somebody to
+-- take it over), untaken (nobody has taken it, longer than pool_before),
+-- late (the assignee's, longer than late_before, unless a response target
+-- covers it) and closing (told that the 24-hour window ends). one is any of
+-- the conversations.
+SELECT w.assignee_id, w.department_id, w.handed_over::bool AS handed_over, w.untaken::bool AS untaken, w.late::bool AS late,
+    w.closing::bool AS closing, count(*)::bigint AS n, ((array_agg(w.id))[1])::uuid AS one
+FROM (
+    SELECT c.id, c.assignee_id, c.department_id,
+        (c.assignee_id IS NULL AND c.pending_handoff_id IS NOT NULL) AS handed_over,
+        (c.assignee_id IS NULL AND coalesce(c.waiting_since <= @pool_before::timestamptz, false)
+            AND NOT EXISTS (SELECT 1 FROM conversation_handoffs h WHERE h.id = c.pending_handoff_id AND h.actor_type = 'ai')) AS untaken,
+        (c.assignee_id IS NOT NULL AND coalesce(c.waiting_since <= @late_before::timestamptz, false)
+            AND NOT (@sla::bool AND EXISTS (SELECT 1 FROM sla_clocks k WHERE k.subject_kind = 'conversation' AND k.subject_id = c.id
+                AND k.kind IN ('first_response', 'next_response') AND k.met_at IS NULL AND k.state IN ('running', 'breached')))) AS late,
+        coalesce(c.window_warned_at >= c.last_inbound_at AND c.last_inbound_at <= @closing_from::timestamptz
+            AND c.last_inbound_at > @expired_before::timestamptz, false) AS closing
+    FROM conversations c JOIN phone_numbers pn ON pn.id = c.phone_number_id
+    WHERE c.status = 'open' AND (c.waiting_since IS NOT NULL OR c.pending_handoff_id IS NOT NULL) AND c.no_reply_at IS NULL
+      AND c.owner_type <> 'ai' AND c.routing_state <> 'pending' AND NOT pn.notification_only
+) w
+WHERE w.handed_over OR w.untaken OR w.late OR w.closing
+GROUP BY 1, 2, 3, 4, 5, 6;
+
+-- name: GetWait :one
+-- What a notification about one customer who waits says.
+SELECT c.contact_id, c.last_inbound_at, coalesce(h.reason, '')::text AS reason
+FROM conversations c LEFT JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
+WHERE c.id = @id;
+
+-- name: LockWaitNotices :exec
+-- One run at a time tells a workspace who waits (Service.tellWaiting).
+SELECT pg_advisory_xact_lock(hashtextextended('messora.waits:' || app_tenant_id()::text, 0));
 
 -- name: SetConversationStatus :one
 UPDATE conversations SET status = @status,

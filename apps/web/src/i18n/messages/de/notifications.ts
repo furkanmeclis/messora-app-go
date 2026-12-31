@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Geht an die zuständige Person. Diese Zeit bestimmt auch, was der Posteingang als überfällig markiert.',
         untaken: 'Niemand hat die Unterhaltung übernommen',
         untakenHint:
-            'Geht an die Mitglieder der Abteilung, ohne Abteilung an alle, die antworten können.',
+            'Geht an die Mitglieder der Abteilung, ohne Abteilung an alle, die antworten können. Übergibt die KI einen Kunden, geht diese Benachrichtigung sofort hinaus und wird nach einer Stunde einmal wiederholt. Zwei Stunden bevor das 24-Stunden-Fenster eines wartenden Kunden endet, folgt eine letzte Warnung.',
         after: 'Nach wie vielen Minuten',
         minutes: 'Minuten',
     },
@@ -69,6 +69,7 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'Die İYS-Verbindung funktioniert nicht mehr',
         'conversation.assigned': 'Mir wird eine Unterhaltung zugewiesen',
         'conversation.waiting': 'Mein Kunde wartet zu lange',
+        'conversation.ai_handoff': 'Die KI übergibt einen Kunden an das Team',
         'conversation.unassigned': 'Niemand hat eine Unterhaltung übernommen',
         'conversation.bulk_handover':
             'Unterhaltungen eines Teammitglieds werden mir übergeben',

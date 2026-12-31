@@ -38,7 +38,14 @@ type Service struct {
 	active func(ctx context.Context) (bool, error)
 	zone   func(ctx context.Context) string
 	now    func() time.Time
+	// inboxWarns reports whether the inbox itself warns about the closing
+	// window of customers who wait (SetInboxWarnings).
+	inboxWarns func(ctx context.Context) (bool, error)
 }
+
+// SetInboxWarnings installs whether the inbox warns before the window of a
+// customer who waits closes: then only the others are left to the tick.
+func (s *Service) SetInboxWarnings(fn func(ctx context.Context) (bool, error)) { s.inboxWarns = fn }
 
 // New returns the service; active reports whether departments-sla is
 // active, zone is the workspace time zone (IANA name).

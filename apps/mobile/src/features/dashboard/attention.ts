@@ -103,7 +103,7 @@ export function attentionOf(
             }),
             ...(oldest && { note: longest(oldest), at: oldest }),
             to: 'inbox',
-            path: '/inbox',
+            path: '/inbox?filter=waitingHuman',
         });
     }
     if (c && c.unassigned_total > 0) {

@@ -9,8 +9,21 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - **Feedback in Ora's chat** (docs/SUPPORT.md): once Ora finished something, the
-  feedback invitation may come as a small card under the
-  answer, in the panel and the app, by the same rules and without AI credits.
+  feedback invitation may come as a small card under the answer, in the panel and
+  the app, by the same rules and without AI credits.
+- **The team hears at once when the AI hands a customer over** (docs/NOTIFICATIONS.md
+  "Customers who wait"): a lasting notification with the reason, also as push, to
+  everybody who can see and answer the conversation; a reminder after an hour, and a
+  last warning two hours before the 24-hour window of a waiting customer closes, now
+  without an extension. On a busy day they are one notification that rings at most
+  every 15 minutes with the number of customers who wait at that moment, also for
+  "nobody has taken it" and "waited too long"; it corrects itself when somebody takes
+  or answers one. After a person's quiet hours one push sums up who still waits. All
+  of it follows the company's "nobody has taken the conversation" switch. New kind
+  `conversation.ai_handoff`; migrations `00430` and `00431`.
+- **"Waiting for a person" one click away** in the panel's inbox and the app, with its
+  number, the longest wait first and what is left of the 24-hour window. API:
+  `waiting_human` in `GET /conversations/unread-count`.
 - **Feedback engine** (docs/SUPPORT.md "Feedback engine"), off until the platform
   admin turns it on: short forms about a feature, about what a member used and did
   not use lately, and about Messora as a whole, in six languages. A small
@@ -470,6 +483,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `ai=waiting_human` no longer lists closed conversations, those marked as needing no
+  reply, and those another system answered through the API.
+- In Departments mode the toast about a handover reached members of other departments.
 - A message labelled as an automatic reply afterwards no longer takes a poll or GIF that
   waits for an answer, or a conversation handed over to the team, off the waiting list.
 - **Long requests to stop:** a message of more than 200 bytes could be cut inside

@@ -301,6 +301,7 @@ const inbox = {
         unread: 'Unread',
         mine: 'Mine',
         unassigned: 'Unassigned',
+        waitingHuman: 'Waiting for a person',
         closing: 'Window closing',
         labels: 'Labels',
         filters: 'Filter conversations',

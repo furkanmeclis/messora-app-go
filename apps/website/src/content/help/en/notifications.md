@@ -4,7 +4,7 @@ seoTitle: "Notification centre and notification settings | Messora"
 description: "Use the Messora notification centre; set the panel, push and e-mail channels, e-mail summaries, quiet hours and the workspace's notification defaults."
 category: "workspace"
 order: 3
-updated: 2026-12-28
+updated: 2026-12-31
 howto:
   name: "How to set your notification preferences in Messora"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Does Messora need to be open to receive push notifications?"
     a: "No. Once push notifications are on for a device, you get them while the browser runs even if no Messora tab is open. They work in Chrome, Edge, Firefox and Safari (macOS, and iOS when added to the home screen)."
   - q: "Do I lose notifications during quiet hours?"
-    a: "No. During quiet hours no push notifications or immediate e-mails are sent; the e-mails arrive when the quiet hours end. The panel keeps showing everything."
+    a: "No. During quiet hours no push notifications or immediate e-mails are sent; the e-mails arrive when the quiet hours end. If customers are still waiting for a reply then, one push notification says how many. The panel keeps showing everything."
   - q: "Can I turn off security notifications?"
     a: "The notification for a new sign-in to your account is always on in the panel and cannot be switched off. A security e-mail is also sent for that sign-in."
 ---
@@ -59,9 +59,11 @@ Messora's defaults are below (In the panel / Push / E-mail). Your workspace's ad
 | **A conversation is assigned to me** | on / on / on |
 | **A new message in my conversation** | on / on / off |
 | **My customer has waited too long** | on / on / off |
+| **The AI hands a customer over to the team** | on / on / off |
 | **Nobody has taken a conversation** | on / on / off |
 | **A colleague’s conversations are handed over to me** | on / on / on |
 | **Someone mentions me in a note** | on / on / on |
+| **A customer's 24-hour window is closing** | on / on / off |
 | **A conversation is handed over to me** | on / on / on |
 | **A campaign finishes** | on / off / on |
 | **A campaign stops with an error** | on / on / on |
@@ -89,7 +91,12 @@ Messora tells your team when a reply takes too long, once for each wait:
 - **A customer has waited too long** (30 minutes to begin with) goes to the person responsible for the conversation.
 - **Nobody has taken the conversation** (10 minutes to begin with) goes to the members of the department, or to everyone who can reply when there is none.
 
-Several at the same time merge into one notification. Conversations the AI is handling do not count, and where a department has response targets (SLA), its own warnings apply instead. Admins change the times or switch the alerts off under **Settings → Notification defaults → Waiting customers**; everyone can turn them off for themselves in the **Events** table.
+With the second one on, the team hears in two more cases:
+
+- **When the AI hands a customer over**, the notification goes out at once and says why. If nobody takes the conversation within an hour, it is repeated once.
+- **Two hours before the 24-hour window closes** there is a last warning: to the person responsible, or to everyone who can reply when there is none.
+
+When several customers wait, one notification says how many are waiting at that moment, for example "12 customers are waiting for the team". As new ones come in it is sent again, every 15 minutes at most. The number goes down by itself when somebody takes or answers a conversation. Conversations the AI is handling do not count, and where a department has response targets (SLA), its own warnings apply instead. Admins change the times or switch the alerts off under **Settings → Notification defaults → Waiting customers**; everyone can turn them off for themselves in the **Events** table.
 
 ### Template changes
 

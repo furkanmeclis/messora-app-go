@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Prévient la personne responsable de la conversation. Ce délai détermine aussi ce que la boîte de réception marque en retard.',
         untaken: 'Personne n’a pris la conversation',
         untakenHint:
-            'Prévient les membres du département ou, sans département, tous ceux qui peuvent répondre.',
+            'Prévient les membres du département ou, sans département, tous ceux qui peuvent répondre. Quand l’IA transmet un client, cette notification part aussitôt et est répétée une fois après une heure. Un dernier avertissement arrive deux heures avant la fin de la fenêtre de 24 heures d’un client en attente.',
         after: 'Après combien de minutes',
         minutes: 'minutes',
     },
@@ -69,6 +69,7 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'La connexion İYS ne fonctionne plus',
         'conversation.assigned': 'Une conversation m’est attribuée',
         'conversation.waiting': 'Mon client attend depuis trop longtemps',
+        'conversation.ai_handoff': 'L’IA transmet un client à l’équipe',
         'conversation.unassigned': 'Personne n’a pris une conversation',
         'conversation.bulk_handover':
             'Les conversations d’un collègue me sont transférées',

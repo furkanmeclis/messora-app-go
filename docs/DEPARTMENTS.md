@@ -230,7 +230,9 @@ department's target. Waiting for the customer pauses a ticket's
 resolution clock. The minute task warns the assignee before the target
 (`warn_before_minutes`), the leads 5 minutes later, flags breaches
 (`sla.breached`) and warns the assignee 2 hours before the customer's
-24-hour window closes (`conversation.window_closing`).
+24-hour window closes (`conversation.window_closing`). A customer who waits
+for an answer is left to the inbox's own warning, unless the company switched it
+off ([INBOX.md](INBOX.md#waiting-customers)).
 
 ## Setup
 

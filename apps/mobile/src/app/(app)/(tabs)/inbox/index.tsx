@@ -3,7 +3,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { InboxScreen } from '@/features/inbox/inbox-screen';
 import type { InboxChip } from '@/features/inbox/list-logic';
 
-const FILTERS: readonly InboxChip[] = ['unread', 'mine', 'unassigned'];
+const FILTERS: readonly InboxChip[] = [
+    'unread',
+    'mine',
+    'waitingHuman',
+    'unassigned',
+    'closing',
+];
 
 /**
  * The inbox; `?c=` selects a conversation beside the list on tablets,

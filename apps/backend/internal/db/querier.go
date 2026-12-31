@@ -315,6 +315,12 @@ type Querier interface {
 	// that goes on, and not running already (a run started before @stale was
 	// lost).
 	ClaimGoogleSync(ctx context.Context, arg ClaimGoogleSyncParams) (GoogleSyncState, error)
+	// Conversations the AI handed over that nobody has taken and the team was
+	// not told about: a new handoff, a customer who waits anew since (before
+	// wait_before), or one announced before remind_before and not yet reminded of
+	// (reminder). They are marked as told. A handoff or wait before floor is not
+	// news.
+	ClaimHandoffsToAnnounce(ctx context.Context, arg ClaimHandoffsToAnnounceParams) ([]ClaimHandoffsToAnnounceRow, error)
 	// ── Idempotency ─────────────────────────────────────────────────────────────
 	// Returns inserted=true for a new key; otherwise the stored row.
 	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (ClaimIdempotencyKeyRow, error)
@@ -353,6 +359,11 @@ type Querier interface {
 	// no widget_refresh push within the interval; claimed (widget_push_at) so
 	// the next change in the interval sends nothing to them.
 	ClaimWidgetRefreshTargets(ctx context.Context, intervalSeconds float64) ([]ClaimWidgetRefreshTargetsRow, error)
+	// Customers who wait for an answer and whose 24-hour window closes soon
+	// (their last message between expired_before and closing_from), once per
+	// message; also those of departments-sla (WindowsClosing). They are marked
+	// as told.
+	ClaimWindowsClosing(ctx context.Context, arg ClaimWindowsClosingParams) ([]ClaimWindowsClosingRow, error)
 	// One more consecutive failure; the fifth opens the breaker until
 	// @open_until (opened reports it, the count starts again).
 	ClassifierFailed(ctx context.Context, arg ClassifierFailedParams) (bool, error)
@@ -506,8 +517,8 @@ type Querier interface {
 	// Customers who wait too long and whom nobody was told about for this wait:
 	// those with a responsible person (late_before) and those nobody has taken
 	// (pool_before). One a department's response target covers is announced by
-	// that target (sla: departments-sla is active). An old wait (floor) is not
-	// news.
+	// that target (sla: departments-sla is active), one the AI handed over by
+	// ClaimHandoffsToAnnounce. An old wait (floor) is not news.
 	ConversationsToAnnounce(ctx context.Context, arg ConversationsToAnnounceParams) ([]ConversationsToAnnounceRow, error)
 	// A disconnected Tech Provider account switches back to the company's own app.
 	ConvertAccountToOwnApp(ctx context.Context, arg ConvertAccountToOwnAppParams) (WhatsappAccount, error)
@@ -567,6 +578,8 @@ type Querier interface {
 	// The provider's sends since a time that failed.
 	CountFailedPartnerSends(ctx context.Context, since time.Time) (int64, error)
 	CountGroupMembers(ctx context.Context, groupID uuid.UUID) (int64, error)
+	// The rows of ListHandedOverConversations the viewer may read, up to lim.
+	CountHandedOverConversations(ctx context.Context, arg CountHandedOverConversationsParams) (int64, error)
 	CountHeld(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountInFlight(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountIysExemptions(ctx context.Context) (int64, error)
@@ -648,6 +661,13 @@ type Querier interface {
 	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountUsageDays(ctx context.Context, arg CountUsageDaysParams) (int64, error)
+	// Who waits now, counted by who may answer (assignee, else department) and
+	// by what the team was told about them: handed_over (waits for somebody to
+	// take it over), untaken (nobody has taken it, longer than pool_before),
+	// late (the assignee's, longer than late_before, unless a response target
+	// covers it) and closing (told that the 24-hour window ends). one is any of
+	// the conversations.
+	CountWaits(ctx context.Context, arg CountWaitsParams) ([]CountWaitsRow, error)
 	// A ClickFix connection's endpoint does not count for the plan: the
 	// connection is free and replacing it needs a second one for a moment.
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
@@ -941,6 +961,9 @@ type Querier interface {
 	// it: the unused days became account credit).
 	EndRightAt(ctx context.Context, arg EndRightAtParams) error
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
+	// Read, because nobody waits any more or a newer one takes its place (see
+	// UpdateWaitNotification about the lock).
+	EndWaitNotification(ctx context.Context, id uuid.UUID) ([]Notification, error)
 	// Whether the workspace can be deleted now: it was warned about this end,
 	// its date passed and nothing was bought since ('deleted' is an approved
 	// deletion that did not finish).
@@ -1408,6 +1431,8 @@ type Querier interface {
 	GetUserForUpdate(ctx context.Context, id uuid.UUID) (User, error)
 	// The user's membership in the connection's tenant.
 	GetUserRole(ctx context.Context, userID uuid.UUID) (GetUserRoleRow, error)
+	// What a notification about one customer who waits says.
+	GetWait(ctx context.Context, id uuid.UUID) (GetWaitRow, error)
 	GetWebhookDelivery(ctx context.Context, id uuid.UUID) (WebhookDelivery, error)
 	GetWebhookEndpoint(ctx context.Context, id uuid.UUID) (WebhookEndpoint, error)
 	GetWebhookEvent(ctx context.Context, id uuid.UUID) (WebhookEvent, error)
@@ -1773,6 +1798,7 @@ type Querier interface {
 	InsertTryContact(ctx context.Context, arg InsertTryContactParams) error
 	InsertTryPriceRate(ctx context.Context, arg InsertTryPriceRateParams) (uuid.UUID, error)
 	InsertTryRun(ctx context.Context, arg InsertTryRunParams) error
+	InsertWaitNotification(ctx context.Context, arg InsertWaitNotificationParams) (Notification, error)
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
 	// An endpoint registered with the key of an extension's connection belongs
 	// to that connection (it is removed with it).
@@ -2036,12 +2062,11 @@ type Querier interface {
 	ListConversationEvents(ctx context.Context, arg ListConversationEventsParams) ([]ListConversationEventsRow, error)
 	ListConversationHandoffs(ctx context.Context, arg ListConversationHandoffsParams) ([]ListConversationHandoffsRow, error)
 	ListConversationNotes(ctx context.Context, arg ListConversationNotesParams) ([]ListConversationNotesRow, error)
-	// Active users who can read conversations (escalation notices).
-	ListConversationReaders(ctx context.Context) ([]ListConversationReadersRow, error)
 	ListConversationTransfers(ctx context.Context, conversationID uuid.UUID) ([]ConversationTransfer, error)
 	ListConversationTransfersNamed(ctx context.Context, conversationID uuid.UUID) ([]ListConversationTransfersNamedRow, error)
 	// What the viewer may read: the one visibility rule (migration 00183).
-	// ListWaitingConversations and ListUnreadConversationIDs repeat its filters:
+	// ListWaitingConversations, ListHandedOverConversations and
+	// ListUnreadConversationIDs repeat its filters:
 	// change them together.
 	ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error)
 	// Realtime re-sync after missed events: conversations changed at or after
@@ -2105,6 +2130,11 @@ type Querier interface {
 	// Who holds live read-only access: users of user grants and the members
 	// of department grants.
 	ListGrantUserIDs(ctx context.Context, conversationID uuid.UUID) ([]uuid.UUID, error)
+	// ListConversations, only those handed over that nobody has taken
+	// (only_pending_handoff), longest wait first. Not all of them have a
+	// customer who waits for an answer: the AI may have given one and handed
+	// over after it. Same columns, same filters.
+	ListHandedOverConversations(ctx context.Context, arg ListHandedOverConversationsParams) ([]ListHandedOverConversationsRow, error)
 	// The history import of every coexistence number whose history was asked
 	// for or arrived: waiting until Meta sends the first part (finished_at is
 	// of an earlier import then).
@@ -2195,6 +2225,11 @@ type Querier interface {
 	// What the member used since a day: days and openings per module.
 	ListModuleUsage(ctx context.Context, arg ListModuleUsageParams) ([]ListModuleUsageRow, error)
 	ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, error)
+	// ── Customers who wait (waits.go, migration 00430) ─────────────────────────
+	// What everybody was told about customers who wait. live: the notification
+	// with the number (shown, and the conversation when it is about one) is
+	// unread.
+	ListNotificationWaits(ctx context.Context) ([]ListNotificationWaitsRow, error)
 	// A person's notifications, newest first (cursor: older than before).
 	// categories, when not NULL, keeps only those (an empty list: none).
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
@@ -2459,6 +2494,9 @@ type Querier interface {
 	// connected with the tenant's own app. A Tech Provider WABA is accepted
 	// only at the platform address (a WABA never receives events in two places).
 	ListWABAIDs(ctx context.Context) ([]string, error)
+	// Every active member with what decides whether they can answer a customer
+	// who waits (their permissions and active departments) and how they are told.
+	ListWaitMembers(ctx context.Context) ([]ListWaitMembersRow, error)
 	// ListConversations, only those waiting for an answer (waiting_since),
 	// longest wait first. Same columns, same filters.
 	ListWaitingConversations(ctx context.Context, arg ListWaitingConversationsParams) ([]ListWaitingConversationsRow, error)
@@ -2577,6 +2615,8 @@ type Querier interface {
 	LockTrashedContacts(ctx context.Context, ids []uuid.UUID) ([]Contact, error)
 	// TryLockUnreadConversations for one conversation, waiting for it.
 	LockUnreadConversation(ctx context.Context, arg LockUnreadConversationParams) ([]Conversation, error)
+	// One run at a time tells a workspace who waits (Service.tellWaiting).
+	LockWaitNotices(ctx context.Context) error
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	// A customer's stored order, for reading it again.
@@ -2779,6 +2819,8 @@ type Querier interface {
 	// The open conversations of a department being archived, locked.
 	OpenConversationsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Conversation, error)
 	OpenMemberStatusHistory(ctx context.Context, arg OpenMemberStatusHistoryParams) error
+	// Whether there is something to bring up to date.
+	OpenNotificationWaits(ctx context.Context) (bool, error)
 	// Open proformas of every company still owing exactly amount (matching a
 	// transfer without a reference) in its currency.
 	OpenProformasByAmount(ctx context.Context, arg OpenProformasByAmountParams) ([]Proforma, error)
@@ -2797,7 +2839,8 @@ type Querier interface {
 	OpsActiveCampaigns(ctx context.Context, lim int32) ([]OpsActiveCampaignsRow, error)
 	// Automation runs in progress, newest first.
 	OpsActiveRuns(ctx context.Context, lim int32) ([]OpsActiveRunsRow, error)
-	// Conversations whose escalation no person accepted yet, oldest first.
+	// Open conversations whose escalation no person accepted yet and that need an
+	// answer, oldest first: the inbox's filter ai=waiting_human.
 	OpsAwaitingHuman(ctx context.Context, arg OpsAwaitingHumanParams) ([]OpsAwaitingHumanRow, error)
 	// Operations center (GET /ops/overview): campaigns by state; completed and
 	// failed since day_start (the viewer's midnight). Every ops list is bounded;
@@ -3269,6 +3312,7 @@ type Querier interface {
 	// goes on from there.
 	SaveGoogleSyncProgress(ctx context.Context, arg SaveGoogleSyncProgressParams) error
 	SaveKnowledgeDocument(ctx context.Context, arg SaveKnowledgeDocumentParams) error
+	SaveNotificationWait(ctx context.Context, arg SaveNotificationWaitParams) error
 	SaveSLAClock(ctx context.Context, arg SaveSLAClockParams) (SlaClock, error)
 	// After a page (or a failure): the lock is given back.
 	SaveStoreSync(ctx context.Context, arg SaveStoreSyncParams) error
@@ -3412,6 +3456,7 @@ type Querier interface {
 	// only with handed_over.
 	SetNoReplyNeededMany(ctx context.Context, arg SetNoReplyNeededManyParams) ([]Conversation, error)
 	SetNotificationEmailPending(ctx context.Context, id uuid.UUID) error
+	SetNotificationWaitsDue(ctx context.Context, arg SetNotificationWaitsDueParams) error
 	SetNumberOnBizApp(ctx context.Context, arg SetNumberOnBizAppParams) error
 	SetPartnerCreditLot(ctx context.Context, arg SetPartnerCreditLotParams) error
 	// ── Sending (Phase 20 P2) ──────────────────────────────────────────────────
@@ -3814,6 +3859,9 @@ type Querier interface {
 	UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Tenant, error)
 	UpdateTicket(ctx context.Context, arg UpdateTicketParams) (Ticket, error)
 	UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) error
+	// Another number in an unread notification. One that its reader is marking
+	// read at the moment is left alone: waiting for it could deadlock.
+	UpdateWaitNotification(ctx context.Context, arg UpdateWaitNotificationParams) ([]Notification, error)
 	UpdateWebhookEndpoint(ctx context.Context, arg UpdateWebhookEndpointParams) (WebhookEndpoint, error)
 	UpdateWhatsAppAccount(ctx context.Context, arg UpdateWhatsAppAccountParams) (WhatsappAccount, error)
 	UpsertAIPrice(ctx context.Context, arg UpsertAIPriceParams) (UpsertAIPriceRow, error)
@@ -3951,7 +3999,8 @@ type Querier interface {
 	WindowClosingCandidates(ctx context.Context, arg WindowClosingCandidatesParams) ([]WindowClosingCandidatesRow, error)
 	// Open, assigned conversations whose customer's 24-hour window closes
 	// within two hours and whose assignee was not told yet since the
-	// customer's last message.
+	// customer's last message. With inbox, those whose customer waits for an
+	// answer are left to the inbox's own warning (ClaimWindowsClosing).
 	WindowsClosing(ctx context.Context, arg WindowsClosingParams) ([]Conversation, error)
 	WithdrawFeedbackPublication(ctx context.Context, arg WithdrawFeedbackPublicationParams) (FeedbackPublication, error)
 }

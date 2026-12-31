@@ -13,6 +13,8 @@ export type ConversationFilters = {
     unread?: boolean;
     /** Customer service window: only the ones that end within 4 hours. */
     window?: 'closing';
+    /** Handed over to a person and not taken yet, longest wait first. */
+    ai?: 'waiting_human';
     q?: string;
     tagId?: string;
     /** Departments mode: only this department's conversations. */

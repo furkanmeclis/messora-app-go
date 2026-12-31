@@ -10,7 +10,6 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/activity"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -22,14 +21,6 @@ import (
 
 // TypeWaitingTick is the per-workspace minute task (AnnounceWaiting).
 const TypeWaitingTick = "conversations:waiting"
-
-const (
-	// waitingFloor: a wait older than this is no news any more (the job was
-	// down, the notification was just switched on).
-	waitingFloor = 24 * time.Hour
-	// waitingBatch bounds one run; the next minute continues.
-	waitingBatch = 200
-)
 
 // SetWaiting installs the company's waiting times and whether response
 // targets of departments (departments-sla) are active.
@@ -107,91 +98,4 @@ func (s *Service) SetNoReplyNeeded(ctx context.Context, p *principal.Principal, 
 		}
 		return realtime.PublishConversationChange(ctx, tx, before, after)
 	})
-}
-
-// AnnounceWaiting tells the person responsible that a customer has waited
-// too long, and the team that nobody has taken a conversation: once per
-// wait, and more within the hour are gathered in one notification
-// (notify.Def.Coalesce). It returns how many it announced.
-func (s *Service) AnnounceWaiting(ctx context.Context) (int, error) {
-	if s.waitingAlerts == nil {
-		return 0, nil
-	}
-	a, err := s.waitingAlerts(ctx)
-	if err != nil || (!a.WaitingEnabled && !a.UnassignedEnabled) {
-		return 0, err
-	}
-	now := time.Now()
-	p := db.ConversationsToAnnounceParams{Floor: now.Add(-waitingFloor), Lim: waitingBatch}
-	if a.WaitingEnabled {
-		t := now.Add(-a.Waiting())
-		p.LateBefore = &t
-	}
-	if a.UnassignedEnabled {
-		t := now.Add(-a.Unassigned())
-		p.PoolBefore = &t
-	}
-	if s.slaActive != nil {
-		if p.Sla, err = s.slaActive(ctx); err != nil {
-			return 0, err
-		}
-	}
-	mode, err := s.DepartmentsMode(ctx)
-	if err != nil {
-		return 0, err
-	}
-	n := 0
-	err = s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		rows, err := q.ConversationsToAnnounce(ctx, p)
-		if err != nil || len(rows) == 0 {
-			return err
-		}
-		ids := make([]uuid.UUID, len(rows))
-		members := map[uuid.UUID][]uuid.UUID{}
-		for i, c := range rows {
-			ids[i] = c.ID
-			if err := announceWait(ctx, tx, q, c, mode, members); err != nil {
-				return err
-			}
-		}
-		n = len(rows)
-		return q.SetWaitAnnounced(ctx, ids)
-	})
-	return n, err
-}
-
-// announceWait queues the notification of one wait; members caches who is in
-// a department.
-func announceWait(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.ConversationsToAnnounceRow, mode bool, members map[uuid.UUID][]uuid.UUID) error {
-	e := notify.Event{Kind: notify.ConversationWaiting, GroupKey: "waiting",
-		Params: map[string]string{"contact": ContactLabel(ctx, q, c.ContactID)}, Link: "/inbox?assignee=me&waiting=1&c=" + c.ID.String(),
-		Key:  "wait:" + c.ID.String() + ":" + c.WaitingSince.UTC().Format(time.RFC3339Nano),
-		Data: map[string]string{"conversation_id": c.ID.String()}}
-	switch {
-	case !c.Untaken:
-		e.Users = []uuid.UUID{*c.AssigneeID}
-	case mode && c.DepartmentID != nil:
-		ids, ok := members[*c.DepartmentID]
-		if !ok {
-			var err error
-			if ids, err = q.DepartmentMemberIDs(ctx, *c.DepartmentID); err != nil {
-				return err
-			}
-			members[*c.DepartmentID] = ids
-		}
-		if len(ids) == 0 {
-			e.Permission = PermReadAll
-		}
-		e.Users = ids
-	case mode:
-		// Outside every department only who sees everything finds it.
-		e.Permission = PermReadAll
-	default:
-		e.Permission = PermReply
-	}
-	if c.Untaken {
-		e.Kind, e.GroupKey, e.Key = notify.ConversationUnassigned, "unassigned", "un"+e.Key
-		e.Link = "/inbox?assignee=unassigned&waiting=1&c=" + c.ID.String()
-	}
-	return notify.Send(ctx, tx, e)
 }

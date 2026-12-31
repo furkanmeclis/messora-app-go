@@ -291,12 +291,12 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 
 // CountUnreadConversations implements api.ServerInterface.
 func (h *Handler) CountUnreadConversations(w http.ResponseWriter, r *http.Request) {
-	n, v, err := h.svc.UnreadCount(r.Context(), principal.From(r.Context()))
+	n, handedOver, v, err := h.svc.Counts(r.Context(), principal.From(r.Context()))
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, api.UnreadConversations{Unread: int(n), DepartmentIds: v.SQLDepartments()})
+	httpx.JSON(w, r, http.StatusOK, api.UnreadConversations{Unread: int(n), WaitingHuman: int(handedOver), DepartmentIds: v.SQLDepartments()})
 }
 
 // ListConversationAssignees implements api.ServerInterface.

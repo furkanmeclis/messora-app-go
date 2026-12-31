@@ -132,6 +132,11 @@ const inbox: Messages['inbox'] = {
         next: 'Sonraki konuşma',
         previous: 'Önceki konuşma',
         shown: '{count} konuşma listeleniyor',
+        left: {
+            minutes: '{count} dk kaldı',
+            hours: '{count} sa kaldı',
+            hint: '24 saatlik süre dolunca yalnızca onaylı şablon gönderilebilir',
+        },
         waiting: {
             minutes: '{count} dk bekliyor',
             hours: '{count} sa bekliyor',
@@ -403,6 +408,8 @@ const inbox: Messages['inbox'] = {
             label: 'AI',
             ai: 'AI’da',
             waiting: 'İnsan bekleyen',
+            waitingHint:
+                'Yapay zekânın veya bir ekip arkadaşınızın devrettiği, henüz kimsenin almadığı açık konuşmalar; en uzun bekleyen en üstte',
         },
         waiting: 'bekliyor',
         banner: {

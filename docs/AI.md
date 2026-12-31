@@ -602,11 +602,13 @@ and the fields the AI collected. The summary is one extra request
 (purpose `summarize`, structured: `summary`, `detected_need`,
 `suggested_next_action`); when the AI failed or cannot write it, a
 deterministic summary of the customer's last messages is used
-(`summary_source: fallback`). People who may take it are told
-(`notification.created`, kind `conversation.escalated`): the assignee, or
-everyone who can read conversations. The inbox shows the banner and lists
+(`summary_source: fallback`). The assignee is told, or without one at once
+everybody who can see and answer the conversation, and once more an hour later
+when nobody has taken it (`conversation.ai_handoff`,
+[NOTIFICATIONS.md](NOTIFICATIONS.md#customers-who-wait)); open panels show a
+toast to the same people. The inbox shows the banner and lists
 the conversation under **İnsan bekleyen** (`?ai=waiting_human`) until
-someone takes it over.
+someone takes it over or answers it.
 
 ### Handoff options
 

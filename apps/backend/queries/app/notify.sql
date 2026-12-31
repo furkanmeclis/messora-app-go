@@ -25,6 +25,21 @@ GROUP BY u.id, u.name, u.email;
 INSERT INTO notification_receipts (event_key, user_id) VALUES (@event_key, @user_id)
 ON CONFLICT DO NOTHING;
 
+-- name: ListWaitMembers :many
+-- Every active member with what decides whether they can answer a customer
+-- who waits (their permissions and active departments) and how they are told.
+SELECT u.id, u.locale, u.timezone,
+    (SELECT coalesce(array_agg(rp.permission_key), '{}') FROM role_permissions rp WHERE rp.role_id = m.role_id
+        AND rp.permission_key IN ('conversations.read', 'conversations.read_all', 'conversations.reply'))::text[] AS permissions,
+    (SELECT coalesce(array_agg(dm.department_id), '{}') FROM department_members dm JOIN departments d ON d.id = dm.department_id
+        WHERE dm.user_id = u.id AND d.status = 'active')::uuid[] AS departments,
+    p.events, p.email_digest, p.quiet_enabled, p.quiet_start, p.quiet_end
+FROM users u
+JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
+LEFT JOIN notification_preferences p ON p.user_id = u.id
+WHERE u.status = 'active'
+ORDER BY u.id;
+
 -- ── Notifications ──────────────────────────────────────────────────────────
 
 -- name: FindCoalescibleNotification :one
@@ -93,6 +108,50 @@ WHERE id IN (
     WHERE n.user_id = @user_id AND n.kind = ANY(@gathering::text[]) AND n.group_key = ANY(@gathering_groups::text[]) AND n.group_key <> ''
       AND n.count = 1 AND n.data->>'conversation_id' = ANY (@group_keys::text[]) AND n.in_app AND n.read_at IS NULL)
 RETURNING id;
+
+-- ── Customers who wait (waits.go, migration 00430) ─────────────────────────
+
+-- name: ListNotificationWaits :many
+-- What everybody was told about customers who wait. live: the notification
+-- with the number (shown, and the conversation when it is about one) is
+-- unread.
+SELECT w.user_id, w.kind, w.notification_id, w.announced_at, w.due_at, n.read_at, w.held, (n.id IS NOT NULL AND n.read_at IS NULL)::bool AS live,
+    coalesce(n.count, 0)::int AS shown, coalesce(n.data->>'conversation_id', '')::text AS conversation
+FROM notification_waits w LEFT JOIN notifications n ON n.id = w.notification_id;
+
+-- name: OpenNotificationWaits :one
+-- Whether there is something to bring up to date.
+SELECT EXISTS (
+    SELECT 1 FROM notification_waits w LEFT JOIN notifications n ON n.id = w.notification_id
+    WHERE w.due_at IS NOT NULL OR w.held OR (n.id IS NOT NULL AND n.read_at IS NULL));
+
+-- name: SaveNotificationWait :exec
+INSERT INTO notification_waits (user_id, kind, notification_id, announced_at, due_at, held)
+VALUES (@user_id, @kind, sqlc.narg(notification_id), sqlc.narg(announced_at), sqlc.narg(due_at), @held)
+ON CONFLICT (tenant_id, user_id, kind) DO UPDATE SET notification_id = excluded.notification_id,
+    announced_at = excluded.announced_at, due_at = excluded.due_at, held = excluded.held;
+
+-- name: SetNotificationWaitsDue :exec
+UPDATE notification_waits SET due_at = @at::timestamptz WHERE kind = @kind AND user_id = ANY (@users::uuid[]);
+
+-- name: InsertWaitNotification :one
+INSERT INTO notifications (user_id, kind, category, group_key, title, body, link, data, in_app, count)
+VALUES (@user_id, @kind, @category, @group_key, @title, @body, @link, @data, @in_app, @count)
+RETURNING *;
+
+-- name: UpdateWaitNotification :many
+-- Another number in an unread notification. One that its reader is marking
+-- read at the moment is left alone: waiting for it could deadlock.
+UPDATE notifications SET count = @count, title = @title, body = @body, link = @link, data = @data, updated_at = now()
+WHERE id = (SELECT n.id FROM notifications n WHERE n.id = @id AND n.read_at IS NULL FOR UPDATE SKIP LOCKED)
+RETURNING *;
+
+-- name: EndWaitNotification :many
+-- Read, because nobody waits any more or a newer one takes its place (see
+-- UpdateWaitNotification about the lock).
+UPDATE notifications SET read_at = now()
+WHERE id = (SELECT n.id FROM notifications n WHERE n.id = @id AND n.read_at IS NULL FOR UPDATE SKIP LOCKED)
+RETURNING *;
 
 -- name: SetNotificationEmailPending :exec
 UPDATE notifications SET email_pending = true WHERE id = @id;

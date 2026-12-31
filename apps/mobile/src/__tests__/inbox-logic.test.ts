@@ -1,5 +1,6 @@
 import type { Schemas } from '@/api/client';
 import { conversationQuery, matchesFilters } from '@/features/inbox/api';
+import { chipFilters, chipsFor } from '@/features/inbox/list-logic';
 import {
     buildTimeline,
     eventText,
@@ -149,6 +150,27 @@ describe('conversation list helpers', () => {
         expect(ticks('pending')).toBe('clock');
         expect(ticks('received')).toBeNull();
     });
+});
+
+test('waiting for a person: everybody the member may see, open ones only', () => {
+    for (const readAll of [true, false]) {
+        expect(chipsFor(readAll)).toContain('waitingHuman');
+        const f = chipFilters('waitingHuman', { readAll, status: 'closed' });
+        expect(conversationQuery(f)).toEqual({
+            status: 'open',
+            ai: 'waiting_human',
+        });
+        const c = {
+            status: 'open',
+            pending_handoff_id: 'h',
+            contact: { id: 'c' },
+        } as Schemas['Conversation'];
+        expect(matchesFilters(c, f, 'me')).toBe(true);
+        // A colleague took it.
+        expect(
+            matchesFilters({ ...c, pending_handoff_id: null }, f, 'me'),
+        ).toBe(false);
+    }
 });
 
 describe('thread timeline', () => {

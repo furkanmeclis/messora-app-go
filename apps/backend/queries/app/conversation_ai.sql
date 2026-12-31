@@ -85,13 +85,6 @@ UPDATE contacts SET ai_disabled = @ai_disabled, updated_at = now() WHERE id = @i
 UPDATE contacts SET attributes = attributes || jsonb_build_object(@key::text, @value::text), updated_at = now()
 WHERE id = @id;
 
--- name: ListConversationReaders :many
--- Active users who can read conversations (escalation notices).
-SELECT DISTINCT u.id, rp.permission_key = 'conversations.read_all' AS reads_all FROM users u
-JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
-JOIN role_permissions rp ON rp.role_id = m.role_id
-WHERE u.status = 'active' AND rp.permission_key IN ('conversations.read', 'conversations.read_all');
-
 -- ── Notes ──────────────────────────────────────────────────────────────────
 
 -- name: InsertConversationNote :one
