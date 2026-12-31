@@ -67,7 +67,7 @@ const gates: Messages['gates'] = {
         b3: 'Automatisierungen, Vorlagen und Nachrichten aus Ihrem KI-Tool',
     },
     ai_assistant: {
-        title: 'KI-Assistent',
+        title: 'Ora',
         body: 'Ein Assistent im Panel, der mit Ihnen Kampagnen, Automatisierungen und Berichte vorbereitet.',
         b1: 'In einfacher Sprache fragen, erledigt bekommen',
         b2: 'Arbeitet mit Ihren Daten und den Rechten Ihrer Rolle',

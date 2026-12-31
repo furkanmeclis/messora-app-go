@@ -2,7 +2,7 @@
 
 ## Che cosa fa
 
-Le app IA leggono le conversazioni, rispondono e assegnano. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP.
+Le app IA leggono le conversazioni, rispondono e assegnano. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP.
 
 ## Installazione
 
@@ -10,7 +10,7 @@ La installi dal Market. Il Suo piano stabilisce se è inclusa o acquistabile. Pr
 
 ## Quando è in pausa
 
-Le app IA collegate e l’assistente IA non ricevono più gli strumenti di questo pacchetto; i collegamenti vengono conservati.
+Le app IA collegate e Ora non ricevono più gli strumenti di questo pacchetto; i collegamenti vengono conservati.
 
 ## Rimozione
 

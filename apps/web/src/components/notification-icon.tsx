@@ -15,6 +15,7 @@ import {
     Sparkles,
     type LucideIcon,
 } from 'lucide-react';
+import { OraMono } from '@/components/ora/ora-icon';
 
 const ICONS: Record<string, LucideIcon> = {
     inbox: Inbox,
@@ -28,6 +29,7 @@ const ICONS: Record<string, LucideIcon> = {
     approvals: CircleCheckBig,
     templates: FileText,
     ai: Sparkles,
+    assistant: OraMono,
     departments: Building2,
     compliance: Scale,
 };

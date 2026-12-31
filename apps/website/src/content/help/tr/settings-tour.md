@@ -96,7 +96,7 @@ Planınıza dahil olmayan bir modülün yanında kilit simgesi görürsünüz. K
 - **Planı yükselt** (sizi **Plan ve kullanım** sayfasına götürür),
 - **Daha fazla bilgi** (messora.tech'teki özellik sayfası) ve **Şimdi değil**.
 
-Kilitli olabilen modüller arasında API anahtarları, webhook'lar, yapay zekâ ajanları, MCP sunucusu ve yapay zekâ asistanı bulunur.
+Kilitli olabilen modüller arasında API anahtarları, webhook'lar, yapay zekâ ajanları, MCP sunucusu ve Ora bulunur.
 
 > **Not:** Planınızı düşürdüyseniz daha önce kurduğunuz kayıtlar (API anahtarları, webhook uç noktaları, ajanlar) silinmez. Sayfanın üstünde bir uyarı görünür; kayıtları inceleyip silebilirsiniz, ama değiştiremez ya da yenisini ekleyemezsiniz.
 

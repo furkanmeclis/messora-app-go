@@ -29,10 +29,10 @@ const search: Messages['search'] = {
         actions: 'Hızlı işlemler',
         pages: 'Sayfalar',
         settings: 'Ayarlar',
-        assistant: 'AI asistanı',
+        assistant: 'Ora',
     },
     quick: {
-        askAssistant: 'Asistana sor: “{q}”',
+        askAssistant: 'Ora ile sor: “{q}”',
         campaign_create: 'Yeni kampanya',
         contact_create: 'Kişi ekle',
         contact_import: 'Kişileri içe aktar',
@@ -55,6 +55,7 @@ const search: Messages['search'] = {
         logout: 'Çıkış yap',
     },
     keywords: {
+        assistant: 'yapay zeka asistanı ai asistan sohbet assistant',
         theme: 'tema karanlık koyu açık mod theme dark light',
         language: 'dil lisan language',
         logout: 'çıkış oturumu kapat logout sign out',

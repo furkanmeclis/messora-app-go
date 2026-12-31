@@ -31,10 +31,10 @@ const search: Messages['search'] = {
         actions: 'Schnellaktionen',
         pages: 'Seiten',
         settings: 'Einstellungen',
-        assistant: 'KI-Assistent',
+        assistant: 'Ora',
     },
     quick: {
-        askAssistant: 'Assistenten fragen: „{q}“',
+        askAssistant: 'Ora fragen: „{q}“',
         campaign_create: 'Neue Kampagne',
         contact_create: 'Kontakt hinzufügen',
         contact_import: 'Kontakte importieren',
@@ -57,6 +57,7 @@ const search: Messages['search'] = {
         logout: 'Abmelden',
     },
     keywords: {
+        assistant: 'ki-assistent ki assistent chat ai assistant',
         theme: 'theme dark light mode design dunkel hell modus',
         language: 'language locale sprache',
         logout: 'logout sign out exit abmelden ausloggen',

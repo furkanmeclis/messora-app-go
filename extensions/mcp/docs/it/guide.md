@@ -2,7 +2,7 @@
 
 ## Che cosa fa
 
-I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno.
+I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e Ora si installano accanto, uno per uno.
 
 ## Installazione
 
@@ -14,7 +14,7 @@ Le app IA collegate vengono rifiutate; i loro collegamenti vengono conservati e 
 
 ## Rimozione
 
-La rimozione non elimina mai dati: i collegamenti delle app restano. Reinstallandola torna tutto com’era. Finché è installato un pacchetto di strumenti MCP o l’assistente IA, MCP non può essere rimosso: li rimuova prima.
+La rimozione non elimina mai dati: i collegamenti delle app restano. Reinstallandola torna tutto com’era. Finché è installato un pacchetto di strumenti MCP o Ora, MCP non può essere rimosso: li rimuova prima.
 
 ## I Suoi dati
 

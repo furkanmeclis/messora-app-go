@@ -155,6 +155,11 @@ export default async function PanelLayout({
                                 restricted={me.mfa_required}
                                 features={features}
                                 extensions={me.tenant?.plan?.extensions}
+                                oraOff={
+                                    lockOf(me, 'ai-assistant') !== null ||
+                                    !!me.tenant?.plan?.ai_credits_exhausted ||
+                                    !!me.support
+                                }
                             />
                             <MemberProvider id={me.user.id}>
                                 <ReauthProvider

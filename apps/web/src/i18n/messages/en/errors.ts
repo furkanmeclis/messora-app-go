@@ -329,13 +329,12 @@ const errors = {
     ACCESS_TOKEN_EXPIRED: 'Your session has ended. Sign in again.',
     API_UNREACHABLE: 'The Messora API is not reachable. Try again in a moment.',
     AI_BUDGET_EXCEEDED: 'The workspace’s monthly AI budget is used up.',
-    ASSISTANT_BUSY: 'The assistant is still answering in this chat.',
-    ASSISTANT_NOT_CONFIGURED: 'The assistant has no AI model yet.',
+    ASSISTANT_BUSY: 'Ora is still answering in this chat.',
+    ASSISTANT_NOT_CONFIGURED: 'Ora has no AI model yet.',
     ASSISTANT_QUESTION_CLOSED: 'This question no longer takes an answer.',
     ASSISTANT_NOT_PENDING: 'This action was already decided.',
     ASSISTANT_RATE_LIMITED: 'Too many questions in a minute. Wait a moment.',
-    ASSISTANT_SUPPORT_SESSION:
-        'The assistant is not available in support sessions.',
+    ASSISTANT_SUPPORT_SESSION: 'Ora is not available in support sessions.',
     BATCH_FAILED: 'Unique codes could not be generated. Try another prefix.',
     BOOTSTRAP_COMPLETE: 'The platform already has an admin.',
     BOOTSTRAP_TOKEN_INVALID:

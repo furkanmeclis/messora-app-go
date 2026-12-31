@@ -12,15 +12,9 @@ import {
     Moon,
     Search,
     Send,
-    Sparkles,
     Sun,
 } from 'lucide-react';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import {
     useRealtimeEvents,
     useRealtimeState,
@@ -33,7 +27,7 @@ import { activeNav } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { CommandPalette } from './command-palette';
 import { NotificationCenter } from '@/components/notification-center';
-import { toggleAssistant } from '@/components/assistant/events';
+import { OraButton } from '@/components/ora/ora-button';
 import { LanguageMenu } from './language-menu';
 import { pressedKey } from '@/lib/pressed-key';
 
@@ -124,6 +118,7 @@ export function Topbar({
     restricted,
     features,
     extensions,
+    oraOff,
 }: {
     userId: string;
     permissions: string[];
@@ -132,6 +127,8 @@ export function Topbar({
     /** The built-in extensions' states (/me tenant.plan.extensions):
      * pages of an extension that is not installed are left out. */
     extensions?: Readonly<Record<string, string>>;
+    /** Ora cannot be used now: not in the plan, or no AI credits. */
+    oraOff: boolean;
 }) {
     const t = useT();
     const pathname = usePathname();
@@ -309,22 +306,7 @@ export function Topbar({
                     </button>
 
                     {!restricted && (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <button
-                                    type="button"
-                                    aria-label={t('assistant.open')}
-                                    onClick={() => toggleAssistant()}
-                                    className={cn(iconButton, 'text-primary')}
-                                    data-testid="topbar-assistant"
-                                >
-                                    <Sparkles className="size-4" />
-                                </button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                {t('assistant.open')} · {mod('J')}
-                            </TooltipContent>
-                        </Tooltip>
+                        <OraButton off={oraOff} className={iconButton} />
                     )}
 
                     {!restricted && (

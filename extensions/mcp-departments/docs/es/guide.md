@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-Las aplicaciones de IA leen sus departamentos y sus miembros, ven dónde está una conversación y la transfieren a otro departamento. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Necesita MCP y Departamentos.
+Las aplicaciones de IA leen sus departamentos y sus miembros, ven dónde está una conversación y la transfieren a otro departamento. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Necesita MCP y Departamentos.
 
 ## Instalación
 

@@ -97,11 +97,11 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 | **Webhook'lar** | Webhook uç noktalarını yapılandırma ve test etme. |
 | **Medya kütüphanesi** | Çalışma alanının dosyalarını listeleme. |
 | **Arama ve analiz** | Çalışma alanında arama, genel bakış ve içgörüler, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları, davet programı, veri taleplerinizin durumu (Veri ve gizlilik; talep etmek, iptal etmek ve indirmek panelde sizde kalır) ve sağlayıcılar için müşterilerinizin kullanım raporu. Etiket, segment ve grup içgörüleri kampanyaları ve kişileri gösterdiği için yalnızca Kişiler ve Kampanyalar paketleriyle birlikte gelir. |
-| **Market** | Market'teki eklentileri, kurulu eklentileri ve bağlantılarını görme. Uygulama size gizlilik beyanını gösteremediği için hiçbir zaman eklenti kurmaz: eklentiyi Market'ten ya da paneldeki AI asistanından kurun. |
+| **Market** | Market'teki eklentileri, kurulu eklentileri ve bağlantılarını görme. Uygulama size gizlilik beyanını gösteremediği için hiçbir zaman eklenti kurmaz: eklentiyi Market'ten ya da panelde Ora ile kurun. |
 | **AI profilleri** | AI profillerini görme ve değiştirme (planınızda AI ajanları varsa); bir konuşmayı yapay zekâya devretme veya geri alma, bunun için Gelen kutusu paketi de gerekir. |
 | **Destek** | Çalışma alanınızın Messora'ya açtığı destek talepleri: okuma, açma ve yanıtlama. |
 
-Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir. Market ve Destek paketleri AI asistanını içeren her planda, AI profilleri paketi AI ajanlarını içeren her planda vardır.
+Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir. Market ve Destek paketleri Ora'yı içeren her planda, AI profilleri paketi AI ajanlarını içeren her planda vardır.
 
 ### Arama neleri bulur?
 
@@ -127,4 +127,4 @@ Bir uygulamanın erişimini kaldırmak için satırındaki **Bağlantıyı kes**
 
 - [API anahtarları ve webhook'lar](/help/api-keys-and-webhooks)
 - [Roller ve yetkiler](/help/roles-and-permissions)
-- [Yapay zekâ asistanı](/help/ai-assistant): panelin içinde aynı araçlarla çalışan asistan.
+- [Ora](/help/ai-assistant): panelin içinde aynı araçlarla çalışan asistan.

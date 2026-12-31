@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Maximize2, Sparkles, X } from 'lucide-react';
+import { Maximize2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SidePanel, useOnlySidePanel } from '@/components/side-panel';
+import { OraLive } from '@/components/ora/ora-icon';
+import { useOraState } from '@/components/ora/ora-live';
 import { useBeside } from '@/hooks/use-dock';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
 import { useT } from '@/i18n/client';
@@ -28,6 +30,7 @@ export function AssistantSheet({
     locked: boolean;
 }) {
     const t = useT();
+    const ora = useOraState(false);
     const router = useRouter();
     const path = usePathname();
     const onPage = path === '/assistant';
@@ -84,8 +87,11 @@ export function AssistantSheet({
             onPromptUsed={() => setPrompt(null)}
             header={(threads) => (
                 <div className="flex h-14 shrink-0 items-center gap-1 border-b px-3">
-                    <span className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-chart-5 text-primary-foreground">
-                        <Sparkles className="size-4" />
+                    <span
+                        className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted"
+                        title={t('assistant.titleExperimental')}
+                    >
+                        <OraLive state={ora} />
                     </span>
                     {threads}
                     <Button

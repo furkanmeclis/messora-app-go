@@ -2,7 +2,7 @@
 
 ## Ce que fait l’extension
 
-Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et l’assistant IA s’installent à côté, un par un.
+Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et Ora s’installent à côté, un par un.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Les applications IA connectées sont refusées ; leurs connexions sont conservé
 
 ## La retirer
 
-La retirer ne supprime jamais de données : les connexions des applications restent. La réinstaller rétablit tout. Tant qu’un pack du pack MCP ou l’assistant IA est installé, MCP ne peut pas être retiré : retirez-les d’abord.
+La retirer ne supprime jamais de données : les connexions des applications restent. La réinstaller rétablit tout. Tant qu’un pack du pack MCP ou Ora est installé, MCP ne peut pas être retiré : retirez-les d’abord.
 
 ## Vos données
 

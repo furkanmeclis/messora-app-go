@@ -1,8 +1,8 @@
-# Assistant IA
+# Ora – l’assistant IA de Messora
 
 ## Ce que fait l’extension
 
-Posez vos questions dans le panneau ou l’application mobile : l’assistant recherche, résume et prépare le travail avec les outils de MCP et des packs installés dans votre espace de travail, dans les limites de votre rôle. Chaque modification qu’il propose attend votre approbation. Fait partie du pack MCP : installez d’abord MCP. L’usage est payé avec des crédits IA ou votre propre clé IA.
+Posez vos questions dans le panneau ou l’application mobile : Ora recherche, résume et prépare le travail avec les outils de MCP et des packs installés dans votre espace de travail, dans les limites de votre rôle. Chaque modification qu’il propose attend votre approbation. Fait partie du pack MCP : installez d’abord MCP. L’usage est payé avec des crédits IA ou votre propre clé IA.
 
 ## Installation
 
@@ -10,11 +10,11 @@ Installez-la depuis le Market. Votre plan détermine si elle est incluse ou disp
 
 ## Quand elle est en pause
 
-Les discussions de l’assistant restent lisibles, mais il ne répond à aucun nouveau message.
+Les discussions d’Ora restent lisibles, mais il ne répond à aucun nouveau message.
 
 ## La retirer
 
-La retirer ne supprime jamais de données : les discussions de l’assistant restent. La réinstaller rétablit tout.
+La retirer ne supprime jamais de données : les discussions d’Ora restent. La réinstaller rétablit tout.
 
 ## Vos données
 

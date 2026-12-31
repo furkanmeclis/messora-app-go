@@ -84,7 +84,7 @@ Bir işlemin adını yazarak doğrudan başlatabilirsiniz:
 - **Webhook ekle**, **Ekip arkadaşı davet et**, **Ayarlara git**
 - **Temayı değiştir (açık / koyu)**, **Dili değiştir**, **Çıkış yap**
 
-İşlemler de izinlerinize göre süzülür. Planınızda olmayan bir işlem **Planınızda yok** etiketiyle görünür. Herhangi bir metin yazıp **Asistana sor** satırını seçerseniz soru doğrudan [AI asistanına](/help/ai-assistant) gider.
+İşlemler de izinlerinize göre süzülür. Planınızda olmayan bir işlem **Planınızda yok** etiketiyle görünür. Herhangi bir metin yazıp **Ora ile sor** satırını seçerseniz soru hemen [Ora ile sohbetinizde](/help/ai-assistant) sorulur.
 
 ## Paletin içinde klavye
 
@@ -111,7 +111,7 @@ Panelin her yerinde çalışan kısayollar vardır. Tam listeyi görmek için bi
 | Kısayol | Ne yapar |
 |---|---|
 | ⌘K / Ctrl+K | Komut paletini açar |
-| ⌘J / Ctrl+J | AI asistanını açar ya da kapatır |
+| ⌘J / Ctrl+J | Ora'yı açar ya da kapatır |
 | ? | Kısayol listesini gösterir |
 | / | Sayfadaki arama alanına odaklanır |
 | N | Liste sayfalarında "yeni" işlemini başlatır |
@@ -130,7 +130,7 @@ Panelin her yerinde çalışan kısayollar vardır. Tam listeyi görmek için bi
 | E | Market | D | Destek |
 | O | Bildirimler | | |
 | A | Otomasyonlar | S | Ayarlar |
-| J | AI asistanı | M | Profil |
+| J | Ora | M | Profil |
 | G | Güvenlik | | |
 
 Yalnızca görme izniniz olan bölümlerin kısayolları çalışır. Bir metin alanına yazarken kısayollar devre dışıdır.

@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-Las aplicaciones de IA crean borradores de plantilla y ofertas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP.
+Las aplicaciones de IA crean borradores de plantilla y ofertas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP.
 
 ## Instalación
 
@@ -10,7 +10,7 @@ Instálela desde el Market. Su plan decide si está incluida o disponible para c
 
 ## Cuando está en pausa
 
-Las aplicaciones de IA conectadas y el asistente de IA ya no reciben las herramientas de este paquete; las conexiones se conservan.
+Las aplicaciones de IA conectadas y Ora ya no reciben las herramientas de este paquete; las conexiones se conservan.
 
 ## Quitarla
 

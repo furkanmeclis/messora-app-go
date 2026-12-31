@@ -81,69 +81,69 @@
    "tr": {
     "name": "MCP sunucusu",
     "summary": "Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile çalışma alanında çalışır.",
-    "description": "Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve AI asistanı yanına tek tek kurulur."
+    "description": "Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve Ora yanına tek tek kurulur."
    },
    "en": {
     "name": "MCP server",
     "summary": "Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.",
-    "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and the AI assistant are installed next to it, one by one."
+    "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and Ora are installed next to it, one by one."
    },
    "de": {
     "name": "MCP-Server",
     "summary": "Claude, ChatGPT, Cursor und andere KI-Apps arbeiten über MCP im Workspace.",
-    "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und der KI-Assistent werden einzeln daneben installiert."
+    "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und Ora werden einzeln daneben installiert."
    },
    "fr": {
     "name": "Serveur MCP",
     "summary": "Claude, ChatGPT, Cursor et d’autres applications IA travaillent dans l’espace de travail via MCP.",
-    "description": "Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et l’assistant IA s’installent à côté, un par un."
+    "description": "Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et Ora s’installent à côté, un par un."
    },
    "it": {
     "name": "Server MCP",
     "summary": "Claude, ChatGPT, Cursor e altre app IA lavorano nello spazio di lavoro tramite MCP.",
-    "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno."
+    "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e Ora si installano accanto, uno per uno."
    },
    "es": {
     "name": "Servidor MCP",
     "summary": "Claude, ChatGPT, Cursor y otras aplicaciones de IA trabajan en el espacio de trabajo mediante MCP.",
-    "description": "Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y el asistente de IA se instalan a su lado, uno a uno."
+    "description": "Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y Ora se instalan a su lado, uno a uno."
    }
   }
  },
  "ai-assistant": {
   "package": "mcp",
   "free": false,
-  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#DB2777\"/><g fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 18h36a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H30l-10 8v-8h-6a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z\"/><path d=\"M32 24l2.5 6.5L41 33l-6.5 2.5L32 42l-2.5-6.5L23 33l6.5-2.5z\"/></g></svg>",
+  "icon": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#3B4CCA\"/><g transform=\"translate(11 11) scale(1.75)\" fill=\"none\" stroke-width=\"3.2\" stroke-linecap=\"round\"><path d=\"M19.518 9.264A8 8 0 0 1 8.849 19.353\" stroke=\"#FFFFFF\"/><path d=\"M4.482 14.736A8 8 0 0 1 15.151 4.647\" stroke=\"#B4BDF7\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\" fill=\"#2DD4A7\"/></g></svg>",
   "text": {
    "tr": {
-    "name": "AI asistanı",
+    "name": "Ora – Messora'nın AI asistanı",
     "summary": "Panelde verilerinizle çalışan asistan; değişiklikler onayınızla yapılır.",
-    "description": "Panelde veya mobil uygulamada sorun: asistan, MCP'nin ve çalışma alanınızın kurduğu paketlerin araçlarıyla rolünüz içinde arar, özetler ve iş hazırlar. Önerdiği her değişiklik onayınızı bekler. MCP paketinin parçasıdır: önce MCP'yi kurun. Kullanım AI kredileriyle ödenir."
+    "description": "Panelde veya mobil uygulamada sorun: Ora, MCP'nin ve çalışma alanınızın kurduğu paketlerin araçlarıyla rolünüz içinde arar, özetler ve iş hazırlar. Önerdiği her değişiklik onayınızı bekler. MCP paketinin parçasıdır: önce MCP'yi kurun. Kullanım AI kredileriyle ödenir."
    },
    "en": {
-    "name": "AI assistant",
+    "name": "Ora – Messora’s AI assistant",
     "summary": "An assistant in the panel that works with your data; changes need your approval.",
-    "description": "Ask in the panel or the mobile app: the assistant searches, summarises and prepares work with the tools of MCP and of the packs your workspace installed, within your role. Every change it proposes waits for your approval. Part of the MCP package: install MCP first. Usage is paid with AI credits."
+    "description": "Ask in the panel or the mobile app: Ora searches, summarises and prepares work with the tools of MCP and of the packs your workspace installed, within your role. Every change it proposes waits for your approval. Part of the MCP package: install MCP first. Usage is paid with AI credits."
    },
    "de": {
-    "name": "KI-Assistent",
+    "name": "Ora – der KI-Assistent von Messora",
     "summary": "Ein Assistent im Panel, der mit Ihren Daten arbeitet; Änderungen erfordern Ihre Genehmigung.",
-    "description": "Fragen Sie im Panel oder in der mobilen App: Der Assistent sucht, fasst zusammen und bereitet Arbeit vor, mit den Werkzeugen von MCP und der Pakete, die Ihr Workspace installiert hat, im Rahmen Ihrer Rolle. Jede vorgeschlagene Änderung wartet auf Ihre Genehmigung. Teil des MCP-Pakets: Installieren Sie zuerst MCP. Die Nutzung wird mit KI-Guthaben bezahlt."
+    "description": "Fragen Sie im Panel oder in der mobilen App: Ora sucht, fasst zusammen und bereitet Arbeit vor, mit den Werkzeugen von MCP und der Pakete, die Ihr Workspace installiert hat, im Rahmen Ihrer Rolle. Jede vorgeschlagene Änderung wartet auf Ihre Genehmigung. Teil des MCP-Pakets: Installieren Sie zuerst MCP. Die Nutzung wird mit KI-Guthaben bezahlt."
    },
    "fr": {
-    "name": "Assistant IA",
+    "name": "Ora – l’assistant IA de Messora",
     "summary": "Un assistant dans le panneau qui travaille avec vos données ; les modifications nécessitent votre approbation.",
-    "description": "Posez vos questions dans le panneau ou l’application mobile : l’assistant recherche, résume et prépare le travail avec les outils de MCP et des packs installés dans votre espace de travail, dans les limites de votre rôle. Chaque modification qu’il propose attend votre approbation. Fait partie du pack MCP : installez d’abord MCP. L’usage est payé avec des crédits IA."
+    "description": "Posez vos questions dans le panneau ou l’application mobile : Ora recherche, résume et prépare le travail avec les outils de MCP et des packs installés dans votre espace de travail, dans les limites de votre rôle. Chaque modification qu’il propose attend votre approbation. Fait partie du pack MCP : installez d’abord MCP. L’usage est payé avec des crédits IA."
    },
    "it": {
-    "name": "Assistente IA",
+    "name": "Ora – l’assistente IA di Messora",
     "summary": "Un assistente nel pannello che lavora con i Suoi dati; le modifiche richiedono la Sua approvazione.",
-    "description": "Chieda nel pannello o nell’app mobile: l’assistente cerca, riassume e prepara il lavoro con gli strumenti di MCP e dei pacchetti installati nel Suo spazio di lavoro, entro il Suo ruolo. Ogni modifica che propone attende la Sua approvazione. Fa parte del pacchetto MCP: installi prima MCP. L’uso si paga con crediti IA."
+    "description": "Chieda nel pannello o nell’app mobile: l’assistente Ora cerca, riassume e prepara il lavoro con gli strumenti di MCP e dei pacchetti installati nel Suo spazio di lavoro, entro il Suo ruolo. Ogni modifica che propone attende la Sua approvazione. Fa parte del pacchetto MCP: installi prima MCP. L’uso si paga con crediti IA."
    },
    "es": {
-    "name": "Asistente de IA",
+    "name": "Ora – el asistente de IA de Messora",
     "summary": "Un asistente en el panel que trabaja con sus datos; los cambios requieren su aprobación.",
-    "description": "Pregunte en el panel o en la aplicación móvil: el asistente busca, resume y prepara trabajo con las herramientas de MCP y de los paquetes instalados en su espacio de trabajo, dentro de su rol. Cada cambio que propone espera su aprobación. Forma parte del paquete MCP: instale primero MCP. El uso se paga con créditos de IA."
+    "description": "Pregunte en el panel o en la aplicación móvil: Ora busca, resume y prepara trabajo con las herramientas de MCP y de los paquetes instalados en su espacio de trabajo, dentro de su rol. Cada cambio que propone espera su aprobación. Forma parte del paquete MCP: instale primero MCP. El uso se paga con créditos de IA."
    }
   }
  },
@@ -155,32 +155,32 @@
    "tr": {
     "name": "MCP: kişiler",
     "summary": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler.",
-    "description": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: contacts",
     "summary": "AI apps search and edit contacts, tags and groups.",
-    "description": "AI apps search and edit contacts, tags and groups. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps search and edit contacts, tags and groups. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Kontakte",
     "summary": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen.",
-    "description": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps suchen und bearbeiten Kontakte, Tags und Gruppen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : contacts",
     "summary": "Les applications IA recherchent et modifient les contacts, étiquettes et groupes.",
-    "description": "Les applications IA recherchent et modifient les contacts, étiquettes et groupes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA recherchent et modifient les contacts, étiquettes et groupes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: contatti",
     "summary": "Le app IA cercano e modificano contatti, tag e gruppi.",
-    "description": "Le app IA cercano e modificano contatti, tag e gruppi. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA cercano e modificano contatti, tag e gruppi. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: contactos",
     "summary": "Las aplicaciones de IA buscan y editan contactos, etiquetas y grupos.",
-    "description": "Las aplicaciones de IA buscan y editan contactos, etiquetas y grupos. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA buscan y editan contactos, etiquetas y grupos. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -192,32 +192,32 @@
    "tr": {
     "name": "MCP: gelen kutusu",
     "summary": "Yapay zekâ uygulamaları konuşmaları okur, yanıtlar ve atar.",
-    "description": "Yapay zekâ uygulamaları konuşmaları okur, yanıtlar ve atar. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları konuşmaları okur, yanıtlar ve atar. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: inbox",
     "summary": "AI apps read conversations, reply and assign.",
-    "description": "AI apps read conversations, reply and assign. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps read conversations, reply and assign. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Posteingang",
     "summary": "KI-Apps lesen Unterhaltungen, antworten und weisen zu.",
-    "description": "KI-Apps lesen Unterhaltungen, antworten und weisen zu. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps lesen Unterhaltungen, antworten und weisen zu. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : boîte de réception",
     "summary": "Les applications IA lisent les conversations, répondent et les attribuent.",
-    "description": "Les applications IA lisent les conversations, répondent et les attribuent. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA lisent les conversations, répondent et les attribuent. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: posta in arrivo",
     "summary": "Le app IA leggono le conversazioni, rispondono e assegnano.",
-    "description": "Le app IA leggono le conversazioni, rispondono e assegnano. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA leggono le conversazioni, rispondono e assegnano. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: bandeja de entrada",
     "summary": "Las aplicaciones de IA leen conversaciones, responden y asignan.",
-    "description": "Las aplicaciones de IA leen conversaciones, responden y asignan. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA leen conversaciones, responden y asignan. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -229,32 +229,32 @@
    "tr": {
     "name": "MCP: mesajlar",
     "summary": "Yapay zekâ uygulamaları mesaj ve şablon gönderir.",
-    "description": "Yapay zekâ uygulamaları mesaj ve şablon gönderir. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları mesaj ve şablon gönderir. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: messages",
     "summary": "AI apps send messages and templates.",
-    "description": "AI apps send messages and templates. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps send messages and templates. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Nachrichten",
     "summary": "KI-Apps senden Nachrichten und Vorlagen.",
-    "description": "KI-Apps senden Nachrichten und Vorlagen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps senden Nachrichten und Vorlagen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : messages",
     "summary": "Les applications IA envoient des messages et des modèles.",
-    "description": "Les applications IA envoient des messages et des modèles. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA envoient des messages et des modèles. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: messaggi",
     "summary": "Le app IA inviano messaggi e modelli.",
-    "description": "Le app IA inviano messaggi e modelli. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA inviano messaggi e modelli. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: mensajes",
     "summary": "Las aplicaciones de IA envían mensajes y plantillas.",
-    "description": "Las aplicaciones de IA envían mensajes y plantillas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA envían mensajes y plantillas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -266,32 +266,32 @@
    "tr": {
     "name": "MCP: şablonlar ve teklifler",
     "summary": "Yapay zekâ uygulamaları şablon taslağı ve teklif oluşturur.",
-    "description": "Yapay zekâ uygulamaları şablon taslağı ve teklif oluşturur. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları şablon taslağı ve teklif oluşturur. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: templates and offers",
     "summary": "AI apps create template drafts and offers.",
-    "description": "AI apps create template drafts and offers. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps create template drafts and offers. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Vorlagen und Angebote",
     "summary": "KI-Apps erstellen Vorlagenentwürfe und Angebote.",
-    "description": "KI-Apps erstellen Vorlagenentwürfe und Angebote. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps erstellen Vorlagenentwürfe und Angebote. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : modèles et offres",
     "summary": "Les applications IA créent des brouillons de modèles et des offres.",
-    "description": "Les applications IA créent des brouillons de modèles et des offres. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA créent des brouillons de modèles et des offres. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: modelli e offerte",
     "summary": "Le app IA creano bozze di modelli e offerte.",
-    "description": "Le app IA creano bozze di modelli e offerte. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA creano bozze di modelli e offerte. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: plantillas y ofertas",
     "summary": "Las aplicaciones de IA crean borradores de plantilla y ofertas.",
-    "description": "Las aplicaciones de IA crean borradores de plantilla y ofertas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA crean borradores de plantilla y ofertas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -303,32 +303,32 @@
    "tr": {
     "name": "MCP: kampanyalar",
     "summary": "Yapay zekâ uygulamaları kampanya taslağı hazırlar, zamanlar ve analiz eder.",
-    "description": "Yapay zekâ uygulamaları kampanya taslağı hazırlar, zamanlar ve analiz eder. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları kampanya taslağı hazırlar, zamanlar ve analiz eder. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: campaigns",
     "summary": "AI apps draft, schedule and analyse campaigns.",
-    "description": "AI apps draft, schedule and analyse campaigns. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps draft, schedule and analyse campaigns. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Kampagnen",
     "summary": "KI-Apps entwerfen, planen und analysieren Kampagnen.",
-    "description": "KI-Apps entwerfen, planen und analysieren Kampagnen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps entwerfen, planen und analysieren Kampagnen. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : campagnes",
     "summary": "Les applications IA préparent, planifient et analysent les campagnes.",
-    "description": "Les applications IA préparent, planifient et analysent les campagnes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA préparent, planifient et analysent les campagnes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: campagne",
     "summary": "Le app IA preparano, pianificano e analizzano campagne.",
-    "description": "Le app IA preparano, pianificano e analizzano campagne. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA preparano, pianificano e analizzano campagne. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: campañas",
     "summary": "Las aplicaciones de IA preparan, programan y analizan campañas.",
-    "description": "Las aplicaciones de IA preparan, programan y analizan campañas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA preparan, programan y analizan campañas. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -340,32 +340,32 @@
    "tr": {
     "name": "MCP: otomasyonlar",
     "summary": "Yapay zekâ uygulamaları otomasyon oluşturur, açıp kapatır.",
-    "description": "Yapay zekâ uygulamaları otomasyon oluşturur, açıp kapatır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları otomasyon oluşturur, açıp kapatır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: automations",
     "summary": "AI apps create automations and switch them on or off.",
-    "description": "AI apps create automations and switch them on or off. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps create automations and switch them on or off. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Automatisierungen",
     "summary": "KI-Apps erstellen Automatisierungen und schalten sie um.",
-    "description": "KI-Apps erstellen Automatisierungen und schalten sie um. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps erstellen Automatisierungen und schalten sie um. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : automatisations",
     "summary": "Les applications IA créent et activent ou désactivent des automatisations.",
-    "description": "Les applications IA créent et activent ou désactivent des automatisations. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA créent et activent ou désactivent des automatisations. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: automazioni",
     "summary": "Le app IA creano e attivano o disattivano automazioni.",
-    "description": "Le app IA creano e attivano o disattivano automazioni. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA creano e attivano o disattivano automazioni. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: automatizaciones",
     "summary": "Las aplicaciones de IA crean, activan y desactivan automatizaciones.",
-    "description": "Las aplicaciones de IA crean, activan y desactivan automatizaciones. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA crean, activan y desactivan automatizaciones. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -377,32 +377,32 @@
    "tr": {
     "name": "MCP: departmanlar",
     "summary": "Yapay zekâ uygulamaları departmanları görür ve konuşma aktarır.",
-    "description": "Yapay zekâ uygulamaları departmanlarınızı ve üyelerini okur, bir konuşmanın nerede olduğunu görür ve onu başka bir departmana aktarır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar gerekir."
+    "description": "Yapay zekâ uygulamaları departmanlarınızı ve üyelerini okur, bir konuşmanın nerede olduğunu görür ve onu başka bir departmana aktarır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar gerekir."
    },
    "en": {
     "name": "MCP: departments",
     "summary": "AI apps see departments and transfer conversations.",
-    "description": "AI apps read your departments and their members, see where a conversation is and transfer it to another department. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Needs MCP and Departments."
+    "description": "AI apps read your departments and their members, see where a conversation is and transfer it to another department. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Needs MCP and Departments."
    },
    "de": {
     "name": "MCP: Abteilungen",
     "summary": "KI-Apps sehen Abteilungen und übergeben Gespräche.",
-    "description": "KI-Apps lesen Ihre Abteilungen und deren Mitglieder, sehen, wo ein Gespräch liegt, und übergeben es an eine andere Abteilung. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen."
+    "description": "KI-Apps lesen Ihre Abteilungen und deren Mitglieder, sehen, wo ein Gespräch liegt, und übergeben es an eine andere Abteilung. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen."
    },
    "fr": {
     "name": "MCP : départements",
     "summary": "Les applications IA voient les départements et transfèrent les conversations.",
-    "description": "Les applications IA lisent vos départements et leurs membres, voient où se trouve une conversation et la transfèrent vers un autre département. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Nécessite MCP et Départements."
+    "description": "Les applications IA lisent vos départements et leurs membres, voient où se trouve une conversation et la transfèrent vers un autre département. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Nécessite MCP et Départements."
    },
    "it": {
     "name": "MCP: reparti",
     "summary": "Le app IA vedono i reparti e trasferiscono le conversazioni.",
-    "description": "Le app IA leggono i Suoi reparti e i loro membri, vedono dove si trova una conversazione e la trasferiscono a un altro reparto. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Richiede MCP e Reparti."
+    "description": "Le app IA leggono i Suoi reparti e i loro membri, vedono dove si trova una conversazione e la trasferiscono a un altro reparto. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Richiede MCP e Reparti."
    },
    "es": {
     "name": "MCP: departamentos",
     "summary": "Las aplicaciones de IA ven los departamentos y transfieren conversaciones.",
-    "description": "Las aplicaciones de IA leen sus departamentos y sus miembros, ven dónde está una conversación y la transfieren a otro departamento. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Necesita MCP y Departamentos."
+    "description": "Las aplicaciones de IA leen sus departamentos y sus miembros, ven dónde está una conversación y la transfieren a otro departamento. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Necesita MCP y Departamentos."
    }
   }
  },
@@ -414,32 +414,32 @@
    "tr": {
     "name": "MCP: talepler",
     "summary": "Yapay zekâ uygulamaları talepleri okur ve günceller.",
-    "description": "Yapay zekâ uygulamaları talepleri listeler, okur, açar ve günceller. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar: talepler gerekir."
+    "description": "Yapay zekâ uygulamaları talepleri listeler, okur, açar ve günceller. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar: talepler gerekir."
    },
    "en": {
     "name": "MCP: tickets",
     "summary": "AI apps read and update tickets.",
-    "description": "AI apps list, read, open and update tickets. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Needs MCP and Departments: tickets."
+    "description": "AI apps list, read, open and update tickets. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Needs MCP and Departments: tickets."
    },
    "de": {
     "name": "MCP: Tickets",
     "summary": "KI-Apps lesen und aktualisieren Tickets.",
-    "description": "KI-Apps listen, lesen, eröffnen und aktualisieren Tickets. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen: Tickets."
+    "description": "KI-Apps listen, lesen, eröffnen und aktualisieren Tickets. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen: Tickets."
    },
    "fr": {
     "name": "MCP : tickets",
     "summary": "Les applications IA lisent et mettent à jour les tickets.",
-    "description": "Les applications IA listent, lisent, ouvrent et mettent à jour les tickets. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Nécessite MCP et Départements : tickets."
+    "description": "Les applications IA listent, lisent, ouvrent et mettent à jour les tickets. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Nécessite MCP et Départements : tickets."
    },
    "it": {
     "name": "MCP: ticket",
     "summary": "Le app IA leggono e aggiornano i ticket.",
-    "description": "Le app IA elencano, leggono, aprono e aggiornano i ticket. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Richiede MCP e Reparti: ticket."
+    "description": "Le app IA elencano, leggono, aprono e aggiornano i ticket. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Richiede MCP e Reparti: ticket."
    },
    "es": {
     "name": "MCP: tickets",
     "summary": "Las aplicaciones de IA leen y actualizan tickets.",
-    "description": "Las aplicaciones de IA listan, leen, abren y actualizan tickets. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Necesita MCP y Departamentos: tickets."
+    "description": "Las aplicaciones de IA listan, leen, abren y actualizan tickets. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Necesita MCP y Departamentos: tickets."
    }
   }
  },
@@ -451,32 +451,32 @@
    "tr": {
     "name": "MCP: AI profilleri",
     "summary": "Yapay zekâ uygulamaları AI profillerini okur ve değiştirir; araçlar AI ajanlarını da gerektirir.",
-    "description": "Yapay zekâ uygulamaları AI profillerini okur ve değiştirir; araçlar AI ajanlarını da gerektirir. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları AI profillerini okur ve değiştirir; araçlar AI ajanlarını da gerektirir. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: AI profiles",
     "summary": "AI apps read and change AI profiles; the tools also need AI agents.",
-    "description": "AI apps read and change AI profiles; the tools also need AI agents. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps read and change AI profiles; the tools also need AI agents. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: KI-Profile",
     "summary": "KI-Apps lesen und ändern KI-Profile; die Werkzeuge benötigen auch KI-Agenten.",
-    "description": "KI-Apps lesen und ändern KI-Profile; die Werkzeuge benötigen auch KI-Agenten. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps lesen und ändern KI-Profile; die Werkzeuge benötigen auch KI-Agenten. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : profils IA",
     "summary": "Les applications IA lisent et modifient les profils IA ; les outils nécessitent aussi les agents IA.",
-    "description": "Les applications IA lisent et modifient les profils IA ; les outils nécessitent aussi les agents IA. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA lisent et modifient les profils IA ; les outils nécessitent aussi les agents IA. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: profili IA",
     "summary": "Le app IA leggono e modificano i profili IA; gli strumenti richiedono anche gli agenti IA.",
-    "description": "Le app IA leggono e modificano i profili IA; gli strumenti richiedono anche gli agenti IA. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA leggono e modificano i profili IA; gli strumenti richiedono anche gli agenti IA. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: perfiles de IA",
     "summary": "Las aplicaciones de IA leen y cambian los perfiles de IA; las herramientas también necesitan agentes de IA.",
-    "description": "Las aplicaciones de IA leen y cambian los perfiles de IA; las herramientas también necesitan agentes de IA. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA leen y cambian los perfiles de IA; las herramientas también necesitan agentes de IA. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -488,32 +488,32 @@
    "tr": {
     "name": "MCP: medya kütüphanesi",
     "summary": "Yapay zekâ uygulamaları medya kütüphanesini listeler.",
-    "description": "Yapay zekâ uygulamaları medya kütüphanesini listeler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları medya kütüphanesini listeler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: media library",
     "summary": "AI apps list the media library.",
-    "description": "AI apps list the media library. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps list the media library. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Medienbibliothek",
     "summary": "KI-Apps listen die Medienbibliothek auf.",
-    "description": "KI-Apps listen die Medienbibliothek auf. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps listen die Medienbibliothek auf. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : médiathèque",
     "summary": "Les applications IA listent la médiathèque.",
-    "description": "Les applications IA listent la médiathèque. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA listent la médiathèque. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: libreria multimediale",
     "summary": "Le app IA elencano la libreria multimediale.",
-    "description": "Le app IA elencano la libreria multimediale. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA elencano la libreria multimediale. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: biblioteca multimedia",
     "summary": "Las aplicaciones de IA consultan la biblioteca multimedia.",
-    "description": "Las aplicaciones de IA consultan la biblioteca multimedia. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA consultan la biblioteca multimedia. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },
@@ -525,32 +525,32 @@
    "tr": {
     "name": "MCP: webhook’lar",
     "summary": "Yapay zekâ uygulamaları webhook uç noktalarını yapılandırır.",
-    "description": "Yapay zekâ uygulamaları webhook uç noktalarını yapılandırır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
+    "description": "Yapay zekâ uygulamaları webhook uç noktalarını yapılandırır. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun."
    },
    "en": {
     "name": "MCP: webhooks",
     "summary": "AI apps configure webhook endpoints.",
-    "description": "AI apps configure webhook endpoints. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first."
+    "description": "AI apps configure webhook endpoints. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first."
    },
    "de": {
     "name": "MCP: Webhooks",
     "summary": "KI-Apps konfigurieren Webhook-Endpunkte.",
-    "description": "KI-Apps konfigurieren Webhook-Endpunkte. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
+    "description": "KI-Apps konfigurieren Webhook-Endpunkte. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP."
    },
    "fr": {
     "name": "MCP : webhooks",
     "summary": "Les applications IA configurent les endpoints de webhook.",
-    "description": "Les applications IA configurent les endpoints de webhook. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
+    "description": "Les applications IA configurent les endpoints de webhook. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP."
    },
    "it": {
     "name": "MCP: webhook",
     "summary": "Le app IA configurano gli endpoint webhook.",
-    "description": "Le app IA configurano gli endpoint webhook. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
+    "description": "Le app IA configurano gli endpoint webhook. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP."
    },
    "es": {
     "name": "MCP: webhooks",
     "summary": "Las aplicaciones de IA configuran endpoints de webhook.",
-    "description": "Las aplicaciones de IA configuran endpoints de webhook. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en el asistente de IA, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
+    "description": "Las aplicaciones de IA configuran endpoints de webhook. Las herramientas funcionan en Claude, ChatGPT, Cursor y las demás aplicaciones de IA que sus miembros conectan mediante MCP, y en Ora, siempre dentro del rol del miembro. Forma parte del paquete MCP: instale primero MCP."
    }
   }
  },

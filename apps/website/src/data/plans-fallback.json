@@ -10,7 +10,7 @@
       "features": { "custom_smtp": false, "custom_domain": false, "public_api": false, "webhooks": true, "ai_agents": true },
       "extensions": [
         {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
-        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "purchasable"},
+        {"key": "ai-assistant", "name": {"tr": "Ora – Messora'nın AI asistanı", "en": "Ora – Messora’s AI assistant", "de": "Ora – der KI-Assistent von Messora", "fr": "Ora – l’assistant IA de Messora", "it": "Ora – l’assistente IA di Messora", "es": "Ora – el asistente de IA de Messora"}, "package": "mcp", "state": "purchasable"},
         {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "purchasable"},
         {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "purchasable"},
         {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "purchasable"},
@@ -34,7 +34,7 @@
       "features": { "custom_smtp": false, "custom_domain": false, "public_api": true, "webhooks": true, "ai_agents": true },
       "extensions": [
         {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
-        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "included"},
+        {"key": "ai-assistant", "name": {"tr": "Ora – Messora'nın AI asistanı", "en": "Ora – Messora’s AI assistant", "de": "Ora – der KI-Assistent von Messora", "fr": "Ora – l’assistant IA de Messora", "it": "Ora – l’assistente IA di Messora", "es": "Ora – el asistente de IA de Messora"}, "package": "mcp", "state": "included"},
         {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "included"},
         {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "included"},
         {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "purchasable"},
@@ -58,7 +58,7 @@
       "features": { "custom_smtp": false, "custom_domain": false, "public_api": true, "webhooks": true, "ai_agents": true },
       "extensions": [
         {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
-        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "included"},
+        {"key": "ai-assistant", "name": {"tr": "Ora – Messora'nın AI asistanı", "en": "Ora – Messora’s AI assistant", "de": "Ora – der KI-Assistent von Messora", "fr": "Ora – l’assistant IA de Messora", "it": "Ora – l’assistente IA di Messora", "es": "Ora – el asistente de IA de Messora"}, "package": "mcp", "state": "included"},
         {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "included"},
         {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "included"},
         {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "included"},
@@ -82,7 +82,7 @@
       "features": { "custom_smtp": true, "custom_domain": true, "public_api": true, "webhooks": true, "ai_agents": true },
       "extensions": [
         {"key": "ai-agents", "name": {"tr": "AI ajanları", "en": "AI agents", "de": "KI-Agenten", "fr": "Agents IA", "it": "Agenti IA", "es": "Agentes de IA"}, "package": null, "state": "included"},
-        {"key": "ai-assistant", "name": {"tr": "AI asistanı", "en": "AI assistant", "de": "KI-Assistent", "fr": "Assistant IA", "it": "Assistente IA", "es": "Asistente de IA"}, "package": "mcp", "state": "included"},
+        {"key": "ai-assistant", "name": {"tr": "Ora – Messora'nın AI asistanı", "en": "Ora – Messora’s AI assistant", "de": "Ora – der KI-Assistent von Messora", "fr": "Ora – l’assistant IA de Messora", "it": "Ora – l’assistente IA di Messora", "es": "Ora – el asistente de IA de Messora"}, "package": "mcp", "state": "included"},
         {"key": "mcp", "name": {"tr": "MCP sunucusu", "en": "MCP server", "de": "MCP-Server", "fr": "Serveur MCP", "it": "Server MCP", "es": "Servidor MCP"}, "package": null, "state": "included"},
         {"key": "mcp-ai-profiles", "name": {"tr": "MCP: AI profilleri", "en": "MCP: AI profiles", "de": "MCP: KI-Profile", "fr": "MCP : profils IA", "it": "MCP: profili IA", "es": "MCP: perfiles de IA"}, "package": "mcp", "state": "included"},
         {"key": "mcp-automations", "name": {"tr": "MCP: otomasyonlar", "en": "MCP: automations", "de": "MCP: Automatisierungen", "fr": "MCP : automatisations", "it": "MCP: automazioni", "es": "MCP: automatizaciones"}, "package": "mcp", "state": "included"},

@@ -96,7 +96,7 @@ A module your plan does not include shows a lock icon. Clicking a locked item in
 - **Upgrade plan** (takes you to **Plan and usage**),
 - **Learn more** (the feature page on messora.tech) and **Not now**.
 
-Modules that can be locked include API keys, webhooks, AI agents, the MCP server and the AI assistant.
+Modules that can be locked include API keys, webhooks, AI agents, the MCP server and Ora.
 
 > **Note:** If you moved to a lower plan, what you set up earlier (API keys, webhook endpoints, agents) is not deleted. A notice appears at the top of the page; you can review and delete those items, but not change them or add new ones.
 

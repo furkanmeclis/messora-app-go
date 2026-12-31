@@ -100,7 +100,7 @@ const ai: Messages['ai'] = {
             summarize: 'Özet',
             automation: 'Otomasyon',
             test: 'Test',
-            assistant: 'AI asistanı',
+            assistant: 'Ora',
             route: 'Yönlendirme',
             auto_reply: 'Otomatik yanıt tanıma',
         },

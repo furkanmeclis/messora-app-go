@@ -232,13 +232,13 @@ const admin: Messages['admin'] = {
         marketExtension: 'Market eklentisi: {key}',
         featureNames: {
             mcp_server: 'MCP sunucusu',
-            ai_assistant: 'AI asistanı',
+            ai_assistant: 'Ora',
         },
         featureHints: {
             mcp_server:
                 'Claude, ChatGPT, Cursor gibi AI istemcileri çalışma alanında MCP ile çalışır (araç paketleri plana göre).',
             ai_assistant:
-                'Aynı araçları Messora’nın AI anahtarları ve kredisiyle çalıştıran panel içi asistan.',
+                'Panel içinde Ora: aynı araçlar, Messora’nın AI anahtarları ve kredisiyle.',
         },
         units: {
             count: 'adet',

@@ -1,7 +1,7 @@
 {
   "name": "MCP : tickets",
   "summary": "Les applications IA lisent et mettent à jour les tickets.",
-  "description": "Les applications IA listent, lisent, ouvrent et mettent à jour les tickets. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Nécessite MCP et Départements : tickets.",
+  "description": "Les applications IA listent, lisent, ouvrent et mettent à jour les tickets. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Nécessite MCP et Départements : tickets.",
   "privacy.purpose.to_app": "L’application IA qu’un membre connecte reçoit les tickets et leurs commentaires quand elle appelle les outils de ce pack ; ce qu’elle modifie, elle le modifie en tant que ce membre.",
   "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
   "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",

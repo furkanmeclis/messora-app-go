@@ -375,15 +375,14 @@ const errors: Messages['errors'] = {
         'Die Messora-API ist nicht erreichbar. Versuchen Sie es gleich erneut.',
     AI_BUDGET_EXCEEDED:
         'Das monatliche KI-Budget des Workspace ist aufgebraucht.',
-    ASSISTANT_BUSY: 'Der Assistent antwortet in diesem Chat noch.',
-    ASSISTANT_NOT_CONFIGURED: 'Der Assistent hat noch kein KI-Modell.',
+    ASSISTANT_BUSY: 'Ora antwortet in diesem Chat noch.',
+    ASSISTANT_NOT_CONFIGURED: 'Ora hat noch kein KI-Modell.',
     ASSISTANT_QUESTION_CLOSED:
         'Diese Frage kann nicht mehr beantwortet werden.',
     ASSISTANT_NOT_PENDING: 'Über diese Aktion wurde bereits entschieden.',
     ASSISTANT_RATE_LIMITED:
         'Zu viele Fragen in einer Minute. Bitte warten Sie einen Moment.',
-    ASSISTANT_SUPPORT_SESSION:
-        'Der Assistent ist in Support-Sitzungen nicht verfügbar.',
+    ASSISTANT_SUPPORT_SESSION: 'Ora ist in Support-Sitzungen nicht verfügbar.',
     BATCH_FAILED:
         'Eindeutige Codes konnten nicht erzeugt werden. Versuchen Sie ein anderes Präfix.',
     BOOTSTRAP_COMPLETE: 'Die Plattform hat bereits einen Admin.',

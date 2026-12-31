@@ -368,14 +368,14 @@ const errors: Messages['errors'] = {
     AI_BUDGET_EXCEEDED:
         'Le budget IA mensuel de l’espace de travail est épuisé.',
     ASSISTANT_BUSY:
-        'L’assistant est encore en train de répondre dans cette discussion.',
-    ASSISTANT_NOT_CONFIGURED: 'L’assistant n’a pas encore de modèle d’IA.',
+        'Ora est encore en train de répondre dans cette discussion.',
+    ASSISTANT_NOT_CONFIGURED: 'Ora n’a pas encore de modèle d’IA.',
     ASSISTANT_QUESTION_CLOSED: 'Cette question n’accepte plus de réponse.',
     ASSISTANT_NOT_PENDING: 'Une décision a déjà été prise pour cette action.',
     ASSISTANT_RATE_LIMITED:
         'Trop de questions en une minute. Patientez un instant.',
     ASSISTANT_SUPPORT_SESSION:
-        'L’assistant n’est pas disponible en session d’assistance.',
+        'Ora n’est pas disponible en session d’assistance.',
     BATCH_FAILED:
         'Impossible de générer des codes uniques. Essayez un autre préfixe.',
     BOOTSTRAP_COMPLETE: 'La plateforme a déjà un administrateur.',

@@ -16,7 +16,6 @@ import {
     MessageSquare,
     Puzzle,
     Server,
-    Sparkles,
     Store,
     Ticket,
     UserCog,
@@ -24,6 +23,7 @@ import {
     Workflow,
     type LucideIcon,
 } from 'lucide-react';
+import { OraMono } from '@/components/ora/ora-icon';
 import { cn } from '@/lib/utils';
 
 /** The icon of each plan feature (the API's feature keys). */
@@ -34,7 +34,7 @@ export const FEATURE_ICONS: Record<string, LucideIcon> = {
     public_api: Cable,
     webhooks: Webhook,
     ai_agents: Bot,
-    ai_assistant: Sparkles,
+    ai_assistant: OraMono,
     partner: Handshake,
     mcp_server: Server,
     mcp_contacts: Contact,

@@ -1,51 +1,70 @@
 ---
-title: "AI asistanı: çalışma alanınıza doğal dille sorun"
-seoTitle: "Panel içi AI asistanı nasıl kullanılır | Messora"
-description: "Messora AI asistanını üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
+title: "Ora, Messora'nın AI asistanı: çalışma alanınıza doğal dille sorun"
+seoTitle: "Ora nasıl kullanılır: paneldeki AI asistanı | Messora"
+description: "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
 category: "ai"
 order: 2
 updated: 2026-12-31
 howto:
-  name: "Messora AI asistanı nasıl kullanılır"
+  name: "Ora nasıl kullanılır"
   steps:
-    - "Üst çubuktaki asistan düğmesine tıklayın ya da ⌘J (Windows'ta Ctrl+J) tuşlarına basın."
+    - "Üst çubuktaki Ora düğmesine tıklayın ya da ⌘J (Windows'ta Ctrl+J) tuşlarına basın."
     - "Sorunuzu ya da yapmak istediğiniz işi yazıp gönderin."
-    - "Yanıtı okuyun; adımlar asistanın ne yaptığını, grafik ve tablolar bulduğu rakamları gösterir."
+    - "Yanıtı okuyun; adımlar Ora'nın ne yaptığını, grafik ve tablolar bulduğu rakamları gösterir."
     - "Bir değişiklik önerildiğinde onay kartında ne yapılacağını kontrol edin."
     - "Uygunsa Onayla ve çalıştır'a, değilse Reddet'e tıklayın."
 faq:
-  - q: "Asistan benim onayım olmadan bir şey değiştirebilir mi?"
+  - q: "Ora benim onayım olmadan bir şey değiştirebilir mi?"
     a: "Hayır. Okuma yapan araçlar hemen çalışır, ama veri değiştiren her işlem önce bir onay kartı olarak gösterilir ve yalnızca Onayla ve çalıştır'a tıkladığınızda yapılır."
-  - q: "Asistan hangi planlarda var?"
-    a: "AI asistanı Büyüme, Pro ve Kurumsal planlarla gelir; Başlangıç planında yoktur. Büyüme planında kampanya, otomasyon ve webhook araçları bulunmaz."
+  - q: "Ora hangi planlarda var?"
+    a: "Ora Büyüme, Pro ve Kurumsal planlarla gelir; Başlangıç planında yoktur. Büyüme planında kampanya, otomasyon ve webhook araçları bulunmaz."
   - q: "Sohbetlerimi yöneticiler görebilir mi?"
-    a: "Hayır. Asistan sohbetleri kişiye özeldir; çalışma alanının yöneticileri de dahil kimse başkasının sohbetini göremez."
+    a: "Hayır. Ora ile sohbetler kişiye özeldir; çalışma alanının yöneticileri de dahil kimse başkasının sohbetini göremez."
 ---
 
-AI asistanı, panelin içinde çalışan bir yardımcıdır: ona doğal dille sorarsınız, o çalışma alanınızda bilgileri bulur ve sizin onayınıza sunulacak değişiklikler hazırlar. Sizin rolünüzün yetkileriyle çalışır; hiçbir değişiklik onayınız olmadan yapılmaz.
+Ora, Messora'nın panelin içinde çalışan AI asistanıdır; henüz deneyseldir. Kullanımı kolaydır: ona doğal dille sorarsınız, o çalışma alanınızda bilgileri bulur ve sizin onayınıza sunulacak değişiklikler hazırlar. Sizin rolünüzün yetkileriyle çalışır; hiçbir değişiklik onayınız olmadan yapılmaz.
 
-## Asistanı açma
+## Ora'yı açma
 
-Asistana dört yoldan ulaşırsınız:
+Ora'yı dört yoldan açarsınız:
 
-- **Üst çubuk**: ✨ (**Asistana sor**) düğmesi asistanı yan panelde açar. Telefonda panel tam ekran açılır.
+- **Üst çubuk**: Ora simgesi (**Ora ile sor**) Ora'yı yan panelde açar. Telefonda panel tam ekran açılır.
 - **⌘J** (Windows ve Linux'ta **Ctrl+J**): yan paneli açar ya da kapatır.
-- **⌘K / Ctrl+K komut paleti**: bir şey yazıp **Asistana sor: “…”** satırını seçerseniz yazdığınız soru doğrudan asistana sorulur. Bkz. [Arama ve komut paleti](/help/search-command-palette).
-- **Tam sayfa**: kenar çubuğundaki **AI asistanı** (ya da **G** ardından **J**) sohbetlerinizi yan yana gösteren `/assistant` sayfasını açar. Yan paneldeki **Sayfada aç** da aynı sayfaya götürür.
+- **⌘K / Ctrl+K komut paleti**: bir şey yazıp **Ora ile sor: “…”** satırını seçerseniz sorunuz hemen sorulur. Bkz. [Arama ve komut paleti](/help/search-command-palette).
+- **Tam sayfa**: kenar çubuğundaki **Ora** (ya da **G** ardından **J**) sohbetlerinizi yan yana gösteren `/assistant` sayfasını açar. Yan paneldeki **Sayfada aç** da aynı sayfaya götürür.
 
-{{shot:assistant|AI asistanı yan paneli: bir soru, asistanın kullandığı araçlar ve tablo halinde yanıt.}}
+{{shot:assistant|Ora yan paneli: bir soru, Ora'nın kullandığı araçlar ve tablo halinde yanıt.}}
 
 İlk açılışta, rolünüzün kullanabildiği araçlara göre önerilen sorular görünür: **Bekleyen konuşmalar**, **Yeni kişiler**, **Onaylı şablonlar**, **Kampanya sonuçları**, **Eklentiler**, **AI profilleri**, **Destek talepleri** gibi.
+
+## Simge ne gösterir?
+
+Üst çubuktaki Ora simgesi o anda ne olduğunu gösterir; üzerine gelince yazıyla da okursunuz. Aynı anda birden çok durum varsa en önemlisi görünür.
+
+| Simge | Anlamı |
+|---|---|
+| Gri nokta | Hazır, işi yok |
+| Dönen yaylar, yeşil nokta | Çalışıyor |
+| Turuncu üzerinde soru işareti | Bir sorusu yanıtınızı bekliyor |
+| Turuncu üzerinde ünlem | Bir değişiklik onayınızı bekliyor |
+| Çevresinde halka olan yeşil nokta | Size bir haberi var |
+| Yeşil onay işareti | Halledildi; kısa süre görünür |
+| Kırmızı çarpı | Bir sorun oldu ya da bağlantı koptu |
+| Soluk yaylar, boş nokta | Kapalı: planınızda yok, yapay zekâ kapalı ya da kredi bitti |
+
+Cihazınızda hareketi azaltma ayarı açıksa simge hareket etmez.
+
+> **Not:** Ora'nın soruları ve haberleri henüz simgede görünmez; sorular sohbetin içinde bekler.
 
 ## Sohbetler
 
 Her sohbet yalnızca size aittir; çalışma alanının yöneticileri de başkasının sohbetini göremez. **Yeni sohbet** ile yeni bir konu açın; ilk mesajınız sohbetin başlığı olur. Sohbetleri **Yeniden adlandır** ve **Sil** ile düzenleyebilirsiniz. Kişi başına en fazla 200 sohbet saklanır; daha fazlası olunca en eskiler silinir.
 
-Asistan çalışırken **Durdur** ile yanıtı kesebilirsiniz; o ana kadar yazılan kısım saklanır.
+Ora çalışırken **Durdur** ile yanıtı kesebilirsiniz; o ana kadar yazılan kısım saklanır.
 
-## Asistan neler yapabilir?
+## Ora neler yapabilir?
 
-Asistan, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **aynı araçları** kullanır ([MCP ve bağlı uygulamalar](/help/mcp-connected-apps)). Araçlar konulara göre gruplanmıştır:
+Ora, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **aynı araçları** kullanır ([MCP ve bağlı uygulamalar](/help/mcp-connected-apps)). Araçlar konulara göre gruplanmıştır:
 
 | Konu | Örnekler |
 |---|---|
@@ -61,18 +80,18 @@ Asistan, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **ay
 
 Size sunulan araçlar iki şeyle sınırlıdır:
 
-- **Rolünüz**: asistan sizin adınıza, panelde sahip olduğunuz izinlerle çalışır. Örneğin kampanya başlatma izniniz yoksa asistan da kampanya başlatamaz. Bkz. [Roller ve izinler](/help/roles-and-permissions).
+- **Rolünüz**: Ora sizin adınıza, panelde sahip olduğunuz izinlerle çalışır. Örneğin kampanya başlatma izniniz yoksa Ora da kampanya başlatamaz. Bkz. [Roller ve izinler](/help/roles-and-permissions).
 - **Planınız**: araç grupları plana bağlıdır. Büyüme planında kampanya, otomasyon ve webhook araçları yoktur; Pro ve Kurumsal planlarda hepsi vardır.
 
 ## Grafik, tablo ve seçenekli soru
 
-Grafik ya da tablo isteyebilirsiniz ("Son kampanyaların okunma oranlarını grafikle göster"); asistan uygun gördüğünde kendisi de kullanır:
+Grafik ya da tablo isteyebilirsiniz ("Son kampanyaların okunma oranlarını grafikle göster"); Ora uygun gördüğünde kendisi de kullanır:
 
 - **Grafik**: çizgi, sütun, yığılmış sütun ve halka. Değeri görmek için grafiğin üzerine gelin, telefonda dokunun; **Tablo olarak göster** aynı sayıları tablo olarak verir.
 - **Tablo**: sıralamak için sütun başlığına tıklayın, uzun tabloda arama yapın ve sayfaları çevirin. Bağlantılı satır ilgili kaydı açar.
-- **Seçenekli soru**: devamı yanıtınıza bağlıysa asistan seçenek sunar: tek seçim, çok seçim ya da düğmeler, bazen **Başka bir şey yaz** alanıyla. Seçiminiz sizin mesajınız olarak görünür ve soru kilitlenir. Soruyu yok sayıp yazmaya devam da edebilirsiniz; soru o zaman kapanır.
+- **Seçenekli soru**: devamı yanıtınıza bağlıysa Ora seçenek sunar: tek seçim, çok seçim ya da düğmeler, bazen **Başka bir şey yaz** alanıyla. Seçiminiz sizin mesajınız olarak görünür ve soru kilitlenir. Soruyu yok sayıp yazmaya devam da edebilirsiniz; soru o zaman kapanır.
 
-Rakamlar asistanın kendi sözlerinden değil, doğrudan çalışma alanınızın verisinden gelir. Gösterilenden fazla kayıt varsa grafik ya da tablo bunu belirtir. Seçim yapmak bir değişikliği onaylamaz: her değişiklik yine kendi onay kartını bekler.
+Rakamlar Ora'nın kendi sözlerinden değil, doğrudan çalışma alanınızın verisinden gelir. Gösterilenden fazla kayıt varsa grafik ya da tablo bunu belirtir. Seçim yapmak bir değişikliği onaylamaz: her değişiklik yine kendi onay kartını bekler.
 
 ## Değişiklikler için onay kartı
 
@@ -80,17 +99,17 @@ Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır; he
 
 1. Kartta **Bu işlem onaylansın mı?** başlığı ve işlemin yapacağı her şey alan alan yer alır: kime, hangi metin, hangi kayıt.
 2. Alanları kontrol edin. **Boşaltılacak** yazan değer silinir.
-3. **Onayla ve çalıştır** işlemi sizin adınıza yapar; **Reddet** işlemi iptal eder ve asistana reddettiğinizi bildirir.
+3. **Onayla ve çalıştır** işlemi sizin adınıza yapar; **Reddet** işlemi iptal eder; Ora reddettiğinizi görür.
 
-Asistan bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da görünür: onaylarsanız eklenti kurulur ve beyan, Market'teki kur düğmesinde olduğu gibi çalışma alanı adına kabul edilir. Kartta beyanın tamamına giden Market bağlantısı da vardır. Asistan yalnızca ücretsiz eklentileri kurar; ücretli bir eklenti için kart yerine Market bağlantısını verir. Mobil uygulama eklenti kurulumunu 1.0.2 sürümünden itibaren onaylar; eski sürümler güncellemenizi ya da eklentiyi Market'ten kurmanızı ister.
+Ora bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da görünür: onaylarsanız eklenti kurulur ve beyan, Market'teki kur düğmesinde olduğu gibi çalışma alanı adına kabul edilir. Kartta beyanın tamamına giden Market bağlantısı da vardır. Ora yalnızca ücretsiz eklentileri kurar; ücretli bir eklenti için kart yerine Market bağlantısını verir. Mobil uygulama eklenti kurulumunu 1.0.2 sürümünden itibaren onaylar; eski sürümler güncellemenizi ya da eklentiyi Market'ten kurmanızı ister.
 
-Onaylanan her değişiklik denetim kaydına sizin adınıza ve "AI asistanı üzerinden" notuyla yazılır. Onay beklerken yeni bir mesaj yazarsanız bekleyen işlem hiç çalıştırılmaz. Bir şeyi değiştirmek istiyorsanız reddedip asistana düzeltmesini söyleyin.
+Onaylanan her değişiklik denetim kaydına sizin adınıza ve "Ora üzerinden" notuyla yazılır. Onay beklerken yeni bir mesaj yazarsanız bekleyen işlem hiç çalıştırılmaz. Bir şeyi değiştirmek istiyorsanız reddedip Ora'dan düzeltmesini isteyin.
 
-> **Önemli:** Asistan bir hata yapabilir; önemli yanıtları kontrol edin ve onay kartını okumadan onaylamayın.
+> **Önemli:** Ora bir hata yapabilir; önemli yanıtları kontrol edin ve onay kartını okumadan onaylamayın.
 
-## Asistanın yapamadıkları
+## Ora'nın yapamadıkları
 
-Kritik işlemler asistanda hiç yoktur, onayla bile yapılamaz:
+Kritik işlemler Ora ile hiç yapılamaz, onay verseniz bile:
 
 - herhangi bir şeyi silmek (kişi, kampanya, çalışma alanı…),
 - üye, rol ve davet işlemleri ile sahiplik devri,
@@ -99,18 +118,18 @@ Kritik işlemler asistanda hiç yoktur, onayla bile yapılamaz:
 - güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarlarını değiştirme,
 - veri dışa ve içe aktarma.
 
-Bunları panelden kendiniz yaparsınız. Asistan şimdilik dosya eki ve sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.
+Bunları panelden kendiniz yaparsınız. Ora şimdilik dosya eki ve sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.
 
 ## AI kredisi ve kullanılabilirlik
 
-Asistan Messora'nın AI anahtarlarıyla çalışır; her yanıt çalışma alanınızın **AI kredisinden** düşer ve harcanan kredi yanıtın altında görünür. Kullanımı **Ayarlar → Kullanım** sayfasında "AI asistanı" olarak izleyebilirsiniz. Asistan şu durumlarda kullanılamaz ve panel sizi ilgili ayara yönlendirir:
+Ora, Messora'nın AI anahtarlarıyla çalışır; her yanıt çalışma alanınızın **AI kredisinden** düşer ve harcanan kredi yanıtın altında görünür. Kullanımı **Ayarlar → Kullanım** sayfasında "Ora" olarak izleyebilirsiniz. Ora şu durumlarda kullanılamaz ve panel sizi ilgili ayara yönlendirir:
 
 - çalışma alanında yapay zekâ kapalıysa (**Ayarlar → Yapay zekâ ayarları**),
 - ayın AI kredisi bittiyse (**Plan ve kredi**),
 - aylık AI bütçesi dolduysa.
 
-Kişi başına dakikada 10 soru sınırı vardır. Messora destek ekibi, destek erişimiyle panelinize girdiğinde asistanı kullanamaz.
+Kişi başına dakikada 10 soru sınırı vardır. Messora destek ekibi, destek erişimiyle panelinize girdiğinde Ora'yı kullanamaz.
 
 ## Hangi planlarda var?
 
-AI asistanı **Büyüme**, **Pro** ve **Kurumsal** planlarla gelir; **Başlangıç** planında yoktur. Planınızda yoksa kenar çubuğunda kilitli görünür ve **Planları gör** ile seçenekleri inceleyebilirsiniz. Daha önceki sohbetleriniz okunabilir ve silinebilir kalır. Bkz. [Plan ve faturalama](/help/billing-and-plans) ve [Fiyatlandırma](/pricing).
+Ora **Büyüme**, **Pro** ve **Kurumsal** planlarla gelir; **Başlangıç** planında yoktur. Planınızda yoksa kenar çubuğunda kilitli görünür ve **Planları gör** ile seçenekleri inceleyebilirsiniz. Daha önceki sohbetleriniz okunabilir ve silinebilir kalır. Bkz. [Plan ve faturalama](/help/billing-and-plans) ve [Fiyatlandırma](/pricing).

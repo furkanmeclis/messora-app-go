@@ -2,7 +2,7 @@
 
 ## Che cosa fa
 
-Le app IA elencano, leggono, aprono e aggiornano i ticket. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Richiede MCP e Reparti: ticket.
+Le app IA elencano, leggono, aprono e aggiornano i ticket. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Richiede MCP e Reparti: ticket.
 
 ## Installazione
 

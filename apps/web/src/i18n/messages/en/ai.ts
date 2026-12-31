@@ -100,7 +100,7 @@ const ai = {
             summarize: 'Summary',
             automation: 'Automation',
             test: 'Test',
-            assistant: 'AI assistant',
+            assistant: 'Ora',
             route: 'Routing',
             auto_reply: 'Automatic reply check',
         },

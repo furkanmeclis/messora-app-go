@@ -234,13 +234,13 @@ const admin: Messages['admin'] = {
         marketExtension: 'Extensión del Market: {key}',
         featureNames: {
             mcp_server: 'Servidor MCP',
-            ai_assistant: 'Asistente de IA',
+            ai_assistant: 'Ora',
         },
         featureHints: {
             mcp_server:
                 'Claude, ChatGPT, Cursor y otros clientes de IA trabajan con el espacio de trabajo a través de MCP (paquetes de herramientas según el plan).',
             ai_assistant:
-                'El asistente del panel que usa las mismas herramientas con las claves y los créditos de IA de Messora.',
+                'Ora en el panel: las mismas herramientas con las claves y los créditos de IA de Messora.',
         },
         units: {
             count: 'elementos',

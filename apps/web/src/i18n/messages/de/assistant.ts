@@ -2,11 +2,24 @@ import type { Messages } from '../en';
 
 /** The in-panel AI assistant. */
 const assistant: Messages['assistant'] = {
-    title: 'KI-Assistent',
+    title: 'Ora',
+    titleExperimental: 'Ora · Experimentell',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Bereit',
+        working: 'Arbeitet',
+        question:
+            'Eine Frage wartet auf Ihre Antwort|{count} Fragen warten auf Ihre Antwort',
+        approval: 'Wartet auf Ihre Genehmigung',
+        news: 'Hat Neuigkeiten für Sie',
+        done: 'Erledigt',
+        problem: 'Es gibt ein Problem',
+        off: 'Derzeit aus',
+    },
     subtitle:
         'Fragen Sie zu Ihrem Workspace. Er arbeitet mit den Berechtigungen Ihrer Rolle; Änderungen werden erst ausgeführt, wenn Sie sie genehmigen.',
-    open: 'Assistent fragen',
-    openShort: 'Assistent',
+    open: 'Ora fragen',
+    openShort: 'Ora',
     fullPage: 'Als Seite öffnen',
     close: 'Schließen',
     newChat: 'Neuer Chat',
@@ -26,7 +39,7 @@ const assistant: Messages['assistant'] = {
     send: 'Senden',
     stop: 'Stoppen',
     disclaimer:
-        'Der Assistent kann Fehler machen; prüfen Sie wichtige Antworten. Jede Änderung wartet auf Ihre Genehmigung.',
+        'Ora kann Fehler machen; prüfen Sie wichtige Antworten. Jede Änderung wartet auf Ihre Genehmigung.',
     thinking: 'Denkt nach…',
     welcome: {
         title: 'Hallo {name}, wie kann ich helfen?',
@@ -91,7 +104,7 @@ const assistant: Messages['assistant'] = {
     },
     approval: {
         title: 'Diese Aktion genehmigen?',
-        body: 'Der Assistent möchte „{tool}“ in Ihrem Namen ausführen. Dies wird im Audit-Log festgehalten.',
+        body: 'Ora möchte „{tool}“ in Ihrem Namen ausführen. Dies wird im Audit-Log festgehalten.',
         approve: 'Genehmigen und ausführen',
         deny: 'Ablehnen',
         privacy: 'Datenschutzerklärung von „{name}“ (Version {version})',
@@ -372,7 +385,7 @@ const assistant: Messages['assistant'] = {
         VALIDATION_ERROR: 'Einige Angaben fehlten oder waren falsch.',
         NOT_FOUND: 'Der Eintrag wurde nicht gefunden.',
         FORBIDDEN: 'Ihre Rolle erlaubt das nicht.',
-        UNKNOWN_TOOL: 'Das kann der Assistent nicht.',
+        UNKNOWN_TOOL: 'Das kann Ora nicht.',
         RESULT_TOO_LARGE: 'Es waren zu viele Einträge auf einmal.',
         RATE_LIMITED: 'Zu viele Anfragen; versuchen Sie es gleich noch einmal.',
         PAID_EXTENSION:
@@ -418,21 +431,20 @@ const assistant: Messages['assistant'] = {
             'Der KI-Anbieter ist ausgelastet. Versuchen Sie es gleich noch einmal.',
         AI_REFUSED: 'Das Modell hat die Antwort verweigert.',
         AI_DISABLED: 'KI ist für den Workspace ausgeschaltet.',
-        ASSISTANT_BUSY: 'Der Assistent antwortet in diesem Chat noch.',
+        ASSISTANT_BUSY: 'Ora antwortet in diesem Chat noch.',
         ASSISTANT_RATE_LIMITED:
             'Zu viele Fragen in einer Minute. Bitte warten Sie einen Moment.',
-        ASSISTANT_NOT_CONFIGURED: 'Der Assistent hat noch kein KI-Modell.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora hat noch kein KI-Modell.',
         network: 'Die Verbindung wurde unterbrochen. Versuchen Sie es erneut.',
         gone: 'Diesen Chat gibt es nicht mehr.',
-        generic:
-            'Der Assistent konnte nicht antworten. Versuchen Sie es erneut.',
+        generic: 'Ora konnte nicht antworten. Versuchen Sie es erneut.',
         ASSISTANT_QUESTION_CLOSED:
             'Diese Frage kann nicht mehr beantwortet werden.',
     },
     unavailable: {
         ai_disabled: {
             title: 'KI ist ausgeschaltet',
-            body: 'Schalten Sie KI in den KI-Einstellungen des Workspace ein, um den Assistenten zu nutzen.',
+            body: 'Schalten Sie KI in den KI-Einstellungen des Workspace ein, um Ora zu nutzen.',
             action: 'KI-Einstellungen',
         },
         budget_exceeded: {
@@ -442,36 +454,36 @@ const assistant: Messages['assistant'] = {
         },
         credits_exhausted: {
             title: 'Die KI-Credits sind aufgebraucht',
-            body: 'Der Assistent pausiert, bis die Credits erneuert oder weitere hinzugefügt werden.',
+            body: 'Ora pausiert, bis die Credits erneuert oder weitere hinzugefügt werden.',
             action: 'Tarif und Credits',
         },
         not_configured: {
-            title: 'Der Assistent ist noch nicht eingerichtet',
-            body: 'Messora hat das KI-Modell des Assistenten noch nicht festgelegt. Versuchen Sie es später erneut.',
+            title: 'Ora ist noch nicht eingerichtet',
+            body: 'Messora hat das KI-Modell von Ora noch nicht festgelegt. Versuchen Sie es später erneut.',
             action: '',
         },
         support_session: {
             title: 'Nicht in Support-Sitzungen',
-            body: 'Der Assistent funktioniert nur in den eigenen Sitzungen der Mitglieder.',
+            body: 'Ora funktioniert nur in den eigenen Sitzungen der Mitglieder.',
             action: '',
         },
         not_in_plan: {
             title: 'Nicht in Ihrem Tarif',
-            body: 'Der KI-Assistent ist in den Tarifen Growth, Pro und Enterprise enthalten.',
+            body: 'Ora ist in den Tarifen Growth, Pro und Enterprise enthalten.',
             action: 'Tarife ansehen',
         },
     },
     usage: '{credits} Credits',
-    via: 'über den KI-Assistenten',
+    via: 'über Ora',
     copy: 'Kopieren',
     copied: 'Kopiert.',
     admin: {
-        title: 'Nutzung des Assistenten',
+        title: 'Nutzung von Ora',
         description:
-            'Wie stark jeder Workspace den KI-Assistenten im Panel nutzt: Antworten, Tool-Aufrufe, Tokens und die dafür verbrauchten KI-Credits (kein Nachrichtentext).',
+            'Wie stark jeder Workspace Ora im Panel nutzt: Antworten, Tool-Aufrufe, Tokens und die dafür verbrauchten KI-Credits (kein Nachrichtentext).',
         days: 'Letzte {count} Tage',
         search: 'Workspaces suchen',
-        empty: 'Kein Workspace hat den Assistenten in diesem Zeitraum genutzt.',
+        empty: 'Kein Workspace hat Ora in diesem Zeitraum genutzt.',
         cols: {
             tenant: 'Workspace',
             tenants: 'Workspaces',
@@ -484,13 +496,13 @@ const assistant: Messages['assistant'] = {
             errors: 'Fehler',
             lastUsed: 'Zuletzt genutzt',
         },
-        modelTitle: 'Modell des KI-Assistenten',
+        modelTitle: 'Modell von Ora',
         modelHint:
-            'Der Schlüssel und das Modell, mit denen der Assistent im Panel antwortet. Ohne Auswahl verwendet er das obige Standardmodell. Aufrufe werden mit den KI-Credits des Workspace bezahlt.',
+            'Der Schlüssel und das Modell, mit denen Ora im Panel antwortet. Ohne Auswahl verwendet Ora das obige Standardmodell. Aufrufe werden mit den KI-Credits des Workspace bezahlt.',
         model: 'Modell',
         useDefault: 'Standardmodell',
         toolsHint:
-            'Wählen Sie ein Modell, das Tools zuverlässig aufruft (z. B. Claude Sonnet, GPT-5): Der Assistent arbeitet über die MCP-Tools.',
+            'Wählen Sie ein Modell, das Tools zuverlässig aufruft (z. B. Claude Sonnet, GPT-5): Ora arbeitet über die MCP-Tools.',
     },
 };
 

@@ -216,7 +216,7 @@ func systemPrompt(c promptContext) string {
 		lang = "English"
 	}
 	var b strings.Builder
-	b.WriteString("You are the Messora assistant inside the panel of the workspace ")
+	b.WriteString("You are Ora, the Messora assistant inside the panel of the workspace ")
 	b.WriteString(quote(c.Workspace))
 	b.WriteString(". Messora is a WhatsApp Business platform: contacts, a shared inbox, message templates, campaigns, automations, webhooks and a media library.\n")
 	b.WriteString("You are talking with " + quote(c.Member) + " (role: " + quote(c.Role) + "). ")
