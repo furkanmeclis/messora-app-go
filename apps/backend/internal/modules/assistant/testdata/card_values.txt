@@ -1,3 +1,6 @@
+accepted_warnings date
+accepted_warnings personal
+accepted_warnings price
 action add_tag
 action add_to_group
 action remove_from_group
@@ -93,6 +96,8 @@ role lead
 role member
 role operator_note
 role user
+scope customer
+scope general
 scope page
 scope site
 status active

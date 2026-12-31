@@ -500,6 +500,13 @@ const assistant: Messages['assistant'] = {
             'Modificar sus preferencias de notificación',
         update_ai_settings: 'Modificar los ajustes de la IA',
         retry_failed_job: 'Volver a ejecutar una tarea fallida',
+        list_unanswered_questions: 'Consultar las preguntas sin respuesta',
+        suggest_question_groups: 'Buscar preguntas iguales',
+        merge_unanswered_questions: 'Unir dos preguntas',
+        split_unanswered_question: 'Separar preguntas unidas',
+        answer_unanswered_question:
+            'Añadir una respuesta a la base de conocimiento',
+        list_question_answers: 'Consultar las respuestas dadas',
     },
     args: {
         q: 'Búsqueda',
@@ -700,6 +707,7 @@ const assistant: Messages['assistant'] = {
         handRequest: 'Traspasar si lo piden',
         handForbidden: 'Traspasar si no puede actuar',
         handComplete: 'Traspasar cuando esté todo',
+        warnings: 'Avisos aceptados',
     },
     values: {
         marketing: 'Marketing',
@@ -844,6 +852,9 @@ const assistant: Messages['assistant'] = {
         date: 'Fecha',
         assistant: 'Asistente',
         operator_note: 'Nota del equipo',
+        general: 'Para todos los que pregunten',
+        price: 'Precio',
+        personal: 'Datos personales',
     },
     parts: {
         header: 'Encabezado',

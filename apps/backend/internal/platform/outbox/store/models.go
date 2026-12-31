@@ -2033,6 +2033,23 @@ type IysStatus struct {
 	CheckedAt     pgtype.Timestamptz
 }
 
+type KnowledgeAnswer struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	Status     string
+	TopicID    pgtype.UUID
+	DocumentID pgtype.UUID
+	Question   string
+	Answer     string
+	Via        string
+	Asked      int64
+	WrittenBy  pgtype.UUID
+	WrittenAt  pgtype.Timestamptz
+	DecidedBy  pgtype.UUID
+	DecidedAt  pgtype.Timestamptz
+	Reason     string
+}
+
 type KnowledgeCitation struct {
 	AiUsageID      pgtype.UUID
 	DocumentID     pgtype.UUID
@@ -2087,6 +2104,8 @@ type KnowledgeQuestion struct {
 	Question       string
 	Norm           string
 	AskedAt        pgtype.Timestamptz
+	TopicID        pgtype.UUID
+	ProfileID      pgtype.UUID
 }
 
 type KnowledgeSource struct {
@@ -2112,6 +2131,21 @@ type KnowledgeSource struct {
 	CreatedBy    pgtype.UUID
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+}
+
+type KnowledgeTopic struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	ClosedAt  pgtype.Timestamptz
+	ClosedBy  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type KnowledgeTopicsApart struct {
+	FirstID   pgtype.UUID
+	SecondID  pgtype.UUID
+	TenantID  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
 }
 
 type LinkPreview struct {

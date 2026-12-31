@@ -1297,6 +1297,14 @@ const apiTexts: ApiTexts = {
         'invitation.accept': 'Einladung angenommen',
         'invitation.create': 'Einladung gesendet',
         'invitation.revoke': 'Einladung zurückgezogen',
+        'knowledge.answer_approve':
+            'Antwort auf eine unbeantwortete Frage freigegeben',
+        'knowledge.answer_reject':
+            'Antwort auf eine unbeantwortete Frage abgelehnt',
+        'knowledge.answer_request':
+            'Antwort auf eine unbeantwortete Frage geschrieben, wartet auf Freigabe',
+        'knowledge.answer_withdraw':
+            'Antwort, die auf Freigabe wartete, zurückgezogen',
         'knowledge.entry_create': 'Frage zur Wissensdatenbank hinzugefügt',
         'knowledge.entry_delete': 'Frage der Wissensdatenbank gelöscht',
         'knowledge.entry_update': 'Frage der Wissensdatenbank geändert',
@@ -1305,6 +1313,11 @@ const apiTexts: ApiTexts = {
             'Quellen eines KI-Profils aus der Wissensdatenbank geändert',
         'knowledge.question_dismiss':
             'Unbeantwortete Frage von der Liste entfernt',
+        'knowledge.question_close':
+            'Unbeantwortete Frage als nicht nötig geschlossen',
+        'knowledge.question_merge': 'Unbeantwortete Fragen zusammengefasst',
+        'knowledge.question_reopen': 'Geschlossene Frage wieder geöffnet',
+        'knowledge.question_split': 'Zusammengefasste Fragen getrennt',
         'knowledge.source_create': 'Quelle zur Wissensdatenbank hinzugefügt',
         'knowledge.source_delete': 'Quelle der Wissensdatenbank gelöscht',
         'knowledge.source_refresh': 'Quelle der Wissensdatenbank aktualisiert',

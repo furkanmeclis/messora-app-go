@@ -1294,6 +1294,14 @@ const apiTexts: ApiTexts = {
         'invitation.accept': 'Invitación aceptada',
         'invitation.create': 'Invitación enviada',
         'invitation.revoke': 'Invitación retirada',
+        'knowledge.answer_approve':
+            'Respuesta a una pregunta sin respuesta aprobada',
+        'knowledge.answer_reject':
+            'Respuesta a una pregunta sin respuesta rechazada',
+        'knowledge.answer_request':
+            'Respuesta a una pregunta sin respuesta escrita, pendiente de aprobación',
+        'knowledge.answer_withdraw':
+            'Respuesta pendiente de aprobación retirada',
         'knowledge.entry_create': 'Pregunta añadida a la base de conocimiento',
         'knowledge.entry_delete':
             'Pregunta de la base de conocimiento eliminada',
@@ -1304,6 +1312,11 @@ const apiTexts: ApiTexts = {
             'Fuentes de la base de conocimiento de un perfil de IA modificadas',
         'knowledge.question_dismiss':
             'Pregunta sin respuesta quitada de la lista',
+        'knowledge.question_close':
+            'Pregunta sin respuesta cerrada por no hacer falta',
+        'knowledge.question_merge': 'Preguntas sin respuesta unidas',
+        'knowledge.question_reopen': 'Pregunta cerrada abierta de nuevo',
+        'knowledge.question_split': 'Preguntas unidas separadas',
         'knowledge.source_create': 'Fuente añadida a la base de conocimiento',
         'knowledge.source_delete':
             'Fuente de la base de conocimiento eliminada',

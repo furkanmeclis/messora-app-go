@@ -74,6 +74,36 @@ func TestNewPacks(t *testing.T) {
 	}
 }
 
+// questionTools are the assistant's tools for the questions the AI could not
+// answer.
+var questionTools = []string{"answer_unanswered_question", "list_question_answers", "list_unanswered_questions", "merge_unanswered_questions",
+	"split_unanswered_question", "suggest_question_groups"}
+
+// A member who only answers questions gets the tools for that; joining needs
+// knowledge.manage, and a connected app gets none of them.
+func TestQuestionToolsAreTheAssistants(t *testing.T) {
+	c := catalogue(t)
+	plan := entitlements.Default()
+	agent := &principal.Principal{Kind: principal.KindUser, Permissions: []string{"knowledge.answer"}}
+	manager := &principal.Principal{Kind: principal.KindUser, Permissions: []string{"knowledge.answer", "knowledge.manage", "knowledge.read"}}
+	for _, name := range questionTools {
+		tool, ok := c.Tool(name)
+		if !ok {
+			t.Fatalf("no tool %s", name)
+		}
+		if tool.Allowed(manager, &plan, CategoryKeys()) || !tool.Usable(manager, &plan) {
+			t.Errorf("%s: the assistant's, never a connected app's", name)
+		}
+		answers := name == "answer_unanswered_question" || strings.HasPrefix(name, "list_")
+		if tool.Usable(agent, &plan) != answers {
+			t.Errorf("%s with knowledge.answer alone: %v", name, !answers)
+		}
+		if tool.ReadOnly() != (strings.HasPrefix(name, "list_") || strings.HasPrefix(name, "suggest_")) {
+			t.Errorf("%s: read only %v", name, tool.ReadOnly())
+		}
+	}
+}
+
 // The packs follow the role and the plan: the market needs
 // extensions.manage, AI profiles ai.read or ai.manage and the plan's AI
 // agents, a conversation's AI mode also the inbox; support is every

@@ -601,5 +601,11 @@ const errors: Messages['errors'] = {
     SENDER_REQUIRED: 'Non è indicato chi ha scritto il messaggio.',
     CONVERSATION_ADVANCED:
         'Nel frattempo qualcun altro ha scritto al cliente. Il tuo messaggio non è stato inviato.',
+    ANSWER_WARNINGS:
+        'La risposta sembra contenere un prezzo, una data o dati personali. Controlla e conferma.',
+    ANSWER_WAITING:
+        'Una risposta a questa domanda è in attesa di approvazione. Prima va decisa quella.',
+    ANSWER_DECIDED: 'Su questa risposta è già stato deciso.',
+    QUESTION_CLOSED: 'Questa domanda è chiusa. Prima riaprila.',
 };
 export default errors;

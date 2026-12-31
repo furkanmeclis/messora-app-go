@@ -66,6 +66,7 @@ var recordReaders = map[string]recordReader{
 	"templatetag":     {"list_template_tags", "", []string{"name"}, "", false},
 	"source":          {"get_knowledge_source", "sourceId", []string{"name"}, "", false},
 	"document":        {"get_knowledge_document", "documentId", []string{"title"}, "", false},
+	"question":        {"list_unanswered_questions", "", []string{"question"}, "", false},
 	"store":           {"get_store", "storeId", []string{"name"}, "", false},
 	"aidraft":         {"list_conversation_ai_drafts", "", []string{"body"}, "", true},
 	"supportticket":   {"get_support_ticket", "ticketId", []string{"subject"}, "", false},

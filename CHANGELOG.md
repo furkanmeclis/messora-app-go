@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Unanswered questions as a team's list** (docs/KNOWLEDGE.md §11): questions that
+  may ask the same are suggested side by side; a person joins them and can undo it.
+  Closing as not needed and opening again, filters, and the AI profile that could not
+  answer. An answer is shown with a warning for prices, dates and personal data before
+  it is added. Agents can answer too (new permission `knowledge.answer`); without
+  `knowledge.manage` an answer waits for approval. The new tab "Answers given" says who
+  wrote and approved each answer and in how many conversations the AI used it. In the
+  panel, the mobile app (list, answer, approval) and as tools of the AI assistant. No
+  message goes to a customer. API: `GET /knowledge/questions` filters by `status`, `q`
+  and `profile_id` and tells more about each question.
 - **Feedback in Ora's chat** (docs/SUPPORT.md): once Ora finished something, the
   feedback invitation may come as a small card under the answer, in the panel and
   the app, by the same rules and without AI credits.
@@ -542,6 +552,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+
+- Two unanswered questions that differ only in a single digit or in a word's ending
+  ("3 taksit" and "6 taksit") were counted as one. Only the same question is now.
+- The anonymization of a company also deletes the questions the AI could not answer.
 - `ai=waiting_human` no longer lists closed conversations, those marked as needing no
   reply, and those another system answered through the API.
 - In Departments mode the toast about a handover reached members of other departments.

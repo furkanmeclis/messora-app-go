@@ -28,18 +28,25 @@ func (q *Queries) AbandonKnowledgePages(ctx context.Context, sourceID uuid.UUID)
 }
 
 const addKnowledgeQuestion = `-- name: AddKnowledgeQuestion :exec
-INSERT INTO knowledge_questions (conversation_id, question, norm) VALUES ($1, $2, $3)
-ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, asked_at = now()
+INSERT INTO knowledge_questions (conversation_id, question, norm, profile_id) VALUES ($1, $2, $3, $4)
+ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, profile_id = excluded.profile_id, asked_at = now()
 `
 
 type AddKnowledgeQuestionParams struct {
 	ConversationID uuid.UUID
 	Question       string
 	Norm           string
+	ProfileID      *uuid.UUID
 }
 
+// The line it belongs to is found by the table's trigger.
 func (q *Queries) AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) error {
-	_, err := q.db.Exec(ctx, addKnowledgeQuestion, arg.ConversationID, arg.Question, arg.Norm)
+	_, err := q.db.Exec(ctx, addKnowledgeQuestion,
+		arg.ConversationID,
+		arg.Question,
+		arg.Norm,
+		arg.ProfileID,
+	)
 	return err
 }
 
@@ -50,6 +57,31 @@ DELETE FROM knowledge_profiles WHERE profile_id = $1
 func (q *Queries) ClearKnowledgeProfileSources(ctx context.Context, profileID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, clearKnowledgeProfileSources, profileID)
 	return err
+}
+
+const closeKnowledgeTopic = `-- name: CloseKnowledgeTopic :exec
+UPDATE knowledge_topics SET closed_at = now(), closed_by = $1 WHERE id = $2
+`
+
+type CloseKnowledgeTopicParams struct {
+	ClosedBy *uuid.UUID
+	ID       uuid.UUID
+}
+
+func (q *Queries) CloseKnowledgeTopic(ctx context.Context, arg CloseKnowledgeTopicParams) error {
+	_, err := q.db.Exec(ctx, closeKnowledgeTopic, arg.ClosedBy, arg.ID)
+	return err
+}
+
+const countKnowledgeTopicConversations = `-- name: CountKnowledgeTopicConversations :one
+SELECT count(DISTINCT conversation_id) FROM knowledge_questions WHERE topic_id = $1
+`
+
+func (q *Queries) CountKnowledgeTopicConversations(ctx context.Context, topicID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countKnowledgeTopicConversations, topicID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const deleteAllKnowledgeQuestions = `-- name: DeleteAllKnowledgeQuestions :exec
@@ -87,6 +119,15 @@ func (q *Queries) DeleteAllKnowledgeSources(ctx context.Context) ([]*string, err
 	return items, nil
 }
 
+const deleteKnowledgeAnswer = `-- name: DeleteKnowledgeAnswer :exec
+DELETE FROM knowledge_answers WHERE id = $1
+`
+
+func (q *Queries) DeleteKnowledgeAnswer(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteKnowledgeAnswer, id)
+	return err
+}
+
 const deleteKnowledgeDocuments = `-- name: DeleteKnowledgeDocuments :exec
 DELETE FROM knowledge_documents WHERE source_id = $1
 `
@@ -122,15 +163,6 @@ func (q *Queries) DeleteKnowledgePassages(ctx context.Context, documentID uuid.U
 	return err
 }
 
-const deleteKnowledgeQuestions = `-- name: DeleteKnowledgeQuestions :exec
-DELETE FROM knowledge_questions WHERE norm = $1
-`
-
-func (q *Queries) DeleteKnowledgeQuestions(ctx context.Context, norm string) error {
-	_, err := q.db.Exec(ctx, deleteKnowledgeQuestions, norm)
-	return err
-}
-
 const deleteKnowledgeSource = `-- name: DeleteKnowledgeSource :one
 DELETE FROM knowledge_sources WHERE id = $1 RETURNING id, tenant_id, kind, name, status, problem, url, scope, page_limit, refresh_every, next_read_at, file_name, mime_type, storage_key, size_bytes, run_id, run_listed, run_seen_at, last_read_at, created_by, created_at, updated_at
 `
@@ -163,6 +195,26 @@ func (q *Queries) DeleteKnowledgeSource(ctx context.Context, id uuid.UUID) (Know
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const deleteKnowledgeTopicAnswers = `-- name: DeleteKnowledgeTopicAnswers :exec
+DELETE FROM knowledge_answers WHERE topic_id = $1
+`
+
+// A new answer replaces what the line had.
+func (q *Queries) DeleteKnowledgeTopicAnswers(ctx context.Context, topicID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteKnowledgeTopicAnswers, topicID)
+	return err
+}
+
+const deleteKnowledgeTopicQuestions = `-- name: DeleteKnowledgeTopicQuestions :exec
+DELETE FROM knowledge_questions WHERE topic_id = $1
+`
+
+// The line goes with its questions, by trigger.
+func (q *Queries) DeleteKnowledgeTopicQuestions(ctx context.Context, topicID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteKnowledgeTopicQuestions, topicID)
+	return err
 }
 
 const deleteOldKnowledgeQuestions = `-- name: DeleteOldKnowledgeQuestions :exec
@@ -356,7 +408,7 @@ func (q *Queries) GetKnowledgeProfileSources(ctx context.Context, profileID uuid
 }
 
 const getKnowledgeQuestion = `-- name: GetKnowledgeQuestion :one
-SELECT id, tenant_id, conversation_id, question, norm, asked_at FROM knowledge_questions WHERE id = $1
+SELECT id, tenant_id, conversation_id, question, norm, asked_at, topic_id, profile_id FROM knowledge_questions WHERE id = $1
 `
 
 func (q *Queries) GetKnowledgeQuestion(ctx context.Context, id uuid.UUID) (KnowledgeQuestion, error) {
@@ -369,6 +421,8 @@ func (q *Queries) GetKnowledgeQuestion(ctx context.Context, id uuid.UUID) (Knowl
 		&i.Question,
 		&i.Norm,
 		&i.AskedAt,
+		&i.TopicID,
+		&i.ProfileID,
 	)
 	return i, err
 }
@@ -407,6 +461,32 @@ func (q *Queries) GetKnowledgeSource(ctx context.Context, id uuid.UUID) (Knowled
 	return i, err
 }
 
+const getWaitingKnowledgeAnswer = `-- name: GetWaitingKnowledgeAnswer :one
+SELECT id, tenant_id, status, topic_id, document_id, question, answer, via, asked, written_by, written_at, decided_by, decided_at, reason FROM knowledge_answers WHERE topic_id = $1 AND status = 'pending' FOR UPDATE
+`
+
+func (q *Queries) GetWaitingKnowledgeAnswer(ctx context.Context, topicID *uuid.UUID) (KnowledgeAnswer, error) {
+	row := q.db.QueryRow(ctx, getWaitingKnowledgeAnswer, topicID)
+	var i KnowledgeAnswer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.TopicID,
+		&i.DocumentID,
+		&i.Question,
+		&i.Answer,
+		&i.Via,
+		&i.Asked,
+		&i.WrittenBy,
+		&i.WrittenAt,
+		&i.DecidedBy,
+		&i.DecidedAt,
+		&i.Reason,
+	)
+	return i, err
+}
+
 const hasKnowledgePassages = `-- name: HasKnowledgePassages :one
 SELECT EXISTS (SELECT 1 FROM knowledge_passages)
 `
@@ -416,6 +496,57 @@ func (q *Queries) HasKnowledgePassages(ctx context.Context) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const insertKnowledgeAnswer = `-- name: InsertKnowledgeAnswer :one
+INSERT INTO knowledge_answers (status, topic_id, document_id, question, answer, via, asked, written_by, decided_by, decided_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+    CASE WHEN $1::text = 'published' THEN now() END)
+RETURNING id, tenant_id, status, topic_id, document_id, question, answer, via, asked, written_by, written_at, decided_by, decided_at, reason
+`
+
+type InsertKnowledgeAnswerParams struct {
+	Status     string
+	TopicID    *uuid.UUID
+	DocumentID *uuid.UUID
+	Question   string
+	Answer     string
+	Via        string
+	Asked      int64
+	WrittenBy  *uuid.UUID
+	DecidedBy  *uuid.UUID
+}
+
+func (q *Queries) InsertKnowledgeAnswer(ctx context.Context, arg InsertKnowledgeAnswerParams) (KnowledgeAnswer, error) {
+	row := q.db.QueryRow(ctx, insertKnowledgeAnswer,
+		arg.Status,
+		arg.TopicID,
+		arg.DocumentID,
+		arg.Question,
+		arg.Answer,
+		arg.Via,
+		arg.Asked,
+		arg.WrittenBy,
+		arg.DecidedBy,
+	)
+	var i KnowledgeAnswer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.TopicID,
+		&i.DocumentID,
+		&i.Question,
+		&i.Answer,
+		&i.Via,
+		&i.Asked,
+		&i.WrittenBy,
+		&i.WrittenAt,
+		&i.DecidedBy,
+		&i.DecidedAt,
+		&i.Reason,
+	)
+	return i, err
 }
 
 const insertKnowledgeCitations = `-- name: InsertKnowledgeCitations :exec
@@ -579,6 +710,38 @@ func (q *Queries) InsertKnowledgeSource(ctx context.Context, arg InsertKnowledge
 	return i, err
 }
 
+const insertKnowledgeTopic = `-- name: InsertKnowledgeTopic :one
+INSERT INTO knowledge_topics DEFAULT VALUES RETURNING id, tenant_id, closed_at, closed_by, created_at
+`
+
+func (q *Queries) InsertKnowledgeTopic(ctx context.Context) (KnowledgeTopic, error) {
+	row := q.db.QueryRow(ctx, insertKnowledgeTopic)
+	var i KnowledgeTopic
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ClosedAt,
+		&i.ClosedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const keepKnowledgeTopicsApart = `-- name: KeepKnowledgeTopicsApart :exec
+INSERT INTO knowledge_topics_apart (first_id, second_id)
+VALUES (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) ON CONFLICT DO NOTHING
+`
+
+type KeepKnowledgeTopicsApartParams struct {
+	A uuid.UUID
+	B uuid.UUID
+}
+
+func (q *Queries) KeepKnowledgeTopicsApart(ctx context.Context, arg KeepKnowledgeTopicsApartParams) error {
+	_, err := q.db.Exec(ctx, keepKnowledgeTopicsApart, arg.A, arg.B)
+	return err
+}
+
 const knowledgeCorpus = `-- name: KnowledgeCorpus :one
 SELECT count(*) AS passages, coalesce(avg(word_count), 0)::float8 AS mean_words
 FROM knowledge_passages WHERE ($1::uuid[] IS NULL OR source_id = ANY ($1::uuid[]))
@@ -700,6 +863,138 @@ func (q *Queries) KnowledgeUsage(ctx context.Context) (KnowledgeUsageRow, error)
 	var i KnowledgeUsageRow
 	err := row.Scan(&i.Sources, &i.Pages, &i.TextBytes)
 	return i, err
+}
+
+const listKnowledgeAnswerLists = `-- name: ListKnowledgeAnswerLists :many
+SELECT s.id, s.name FROM knowledge_sources s
+LEFT JOIN knowledge_documents d ON d.source_id = s.id
+LEFT JOIN knowledge_answers a ON a.document_id = d.id
+WHERE s.kind = 'faq'
+GROUP BY s.id ORDER BY max(a.decided_at) DESC NULLS LAST, s.id DESC
+`
+
+type ListKnowledgeAnswerListsRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// The lists an answer can go into, the one that got an answer last first.
+func (q *Queries) ListKnowledgeAnswerLists(ctx context.Context) ([]ListKnowledgeAnswerListsRow, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeAnswerLists)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListKnowledgeAnswerListsRow{}
+	for rows.Next() {
+		var i ListKnowledgeAnswerListsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listKnowledgeAnswers = `-- name: ListKnowledgeAnswers :many
+SELECT a.id, a.status, a.via, a.asked, a.written_by, a.written_at, a.decided_by, a.decided_at, a.reason, a.document_id, a.topic_id,
+    coalesce(d.title, a.question)::text AS question, coalesce(d.content, a.answer)::text AS answer,
+    s.id AS source_id, s.name AS source_name, w.name AS writer_name, x.name AS decider_name,
+    (SELECT count(DISTINCT z.conversation_id) FROM knowledge_citations z WHERE z.document_id = a.document_id) AS used,
+    -- The line's question while the answer waits or was refused, else nil.
+    coalesce((SELECT k.id FROM knowledge_questions k WHERE k.topic_id = a.topic_id ORDER BY k.asked_at DESC, k.id DESC LIMIT 1),
+        '00000000-0000-0000-0000-000000000000')::uuid AS question_id
+FROM knowledge_answers a
+LEFT JOIN knowledge_documents d ON d.id = a.document_id
+LEFT JOIN knowledge_sources s ON s.id = d.source_id
+LEFT JOIN users w ON w.id = a.written_by
+LEFT JOIN users x ON x.id = a.decided_by
+WHERE ($1::text IS NULL OR a.status = $1)
+  AND ($2::uuid IS NULL OR a.written_by = $2)
+  AND ($3::uuid IS NULL OR a.id = $3)
+  AND (cardinality($4::uuid[]) = 0 OR a.topic_id = ANY ($4::uuid[]))
+ORDER BY (a.status = 'pending') DESC, coalesce(a.decided_at, a.written_at) DESC, a.id DESC LIMIT $5
+`
+
+type ListKnowledgeAnswersParams struct {
+	Status *string
+	Writer *uuid.UUID
+	ID     *uuid.UUID
+	Topics []uuid.UUID
+	Lim    int32
+}
+
+type ListKnowledgeAnswersRow struct {
+	ID          uuid.UUID
+	Status      string
+	Via         string
+	Asked       int64
+	WrittenBy   *uuid.UUID
+	WrittenAt   time.Time
+	DecidedBy   *uuid.UUID
+	DecidedAt   *time.Time
+	Reason      string
+	DocumentID  *uuid.UUID
+	TopicID     *uuid.UUID
+	Question    string
+	Answer      string
+	SourceID    *uuid.UUID
+	SourceName  *string
+	WriterName  *string
+	DeciderName *string
+	Used        int64
+	QuestionID  uuid.UUID
+}
+
+// The team's answers, those that wait first, then the newest. used is in how
+// many conversations the AI answered with a published one.
+func (q *Queries) ListKnowledgeAnswers(ctx context.Context, arg ListKnowledgeAnswersParams) ([]ListKnowledgeAnswersRow, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeAnswers,
+		arg.Status,
+		arg.Writer,
+		arg.ID,
+		arg.Topics,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListKnowledgeAnswersRow{}
+	for rows.Next() {
+		var i ListKnowledgeAnswersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.Via,
+			&i.Asked,
+			&i.WrittenBy,
+			&i.WrittenAt,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.Reason,
+			&i.DocumentID,
+			&i.TopicID,
+			&i.Question,
+			&i.Answer,
+			&i.SourceID,
+			&i.SourceName,
+			&i.WriterName,
+			&i.DeciderName,
+			&i.Used,
+			&i.QuestionID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listKnowledgeCitations = `-- name: ListKnowledgeCitations :many
@@ -989,36 +1284,111 @@ func (q *Queries) ListKnowledgeSources(ctx context.Context, id *uuid.UUID) ([]Li
 	return items, nil
 }
 
-const listUnansweredQuestions = `-- name: ListUnansweredQuestions :many
-SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id,
-    (array_agg(question ORDER BY asked_at DESC, id DESC))[1]::text AS question,
-    (array_agg(conversation_id ORDER BY asked_at DESC, id DESC))[1]::uuid AS conversation_id,
-    count(*) AS asked, max(asked_at)::timestamptz AS last_asked_at
-FROM knowledge_questions GROUP BY norm ORDER BY count(*) DESC, max(asked_at) DESC LIMIT 200
+const listKnowledgeTopicsApart = `-- name: ListKnowledgeTopicsApart :many
+SELECT first_id, second_id FROM knowledge_topics_apart
 `
 
-type ListUnansweredQuestionsRow struct {
-	ID             uuid.UUID
-	Question       string
-	ConversationID uuid.UUID
-	Asked          int64
-	LastAskedAt    time.Time
+type ListKnowledgeTopicsApartRow struct {
+	FirstID  uuid.UUID
+	SecondID uuid.UUID
 }
 
-// The same question of several conversations is one line, most asked first.
-func (q *Queries) ListUnansweredQuestions(ctx context.Context) ([]ListUnansweredQuestionsRow, error) {
-	rows, err := q.db.Query(ctx, listUnansweredQuestions)
+func (q *Queries) ListKnowledgeTopicsApart(ctx context.Context) ([]ListKnowledgeTopicsApartRow, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeTopicsApart)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListUnansweredQuestionsRow{}
+	items := []ListKnowledgeTopicsApartRow{}
 	for rows.Next() {
-		var i ListUnansweredQuestionsRow
+		var i ListKnowledgeTopicsApartRow
+		if err := rows.Scan(&i.FirstID, &i.SecondID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listKnowledgeWordingIDs = `-- name: ListKnowledgeWordingIDs :many
+SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id FROM knowledge_questions WHERE topic_id = $1 GROUP BY norm
+`
+
+// One question of every wording of a line, whoever sees it: what a merge
+// moves.
+func (q *Queries) ListKnowledgeWordingIDs(ctx context.Context, topicID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeWordingIDs, topicID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listKnowledgeWordings = `-- name: ListKnowledgeWordings :many
+SELECT (array_agg(k.id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS id,
+    (array_agg(k.question ORDER BY k.asked_at DESC, k.id DESC))[1]::text AS question,
+    count(*) AS asked, max(k.asked_at)::timestamptz AS last_asked_at
+FROM knowledge_questions k
+JOIN conversations c ON c.id = k.conversation_id
+WHERE k.topic_id = $1
+  AND ($2::bool OR c.assignee_id = $3::uuid
+       OR (NOT $4::bool AND c.assignee_id IS NULL)
+       OR ($4::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($5::uuid[])
+           OR (cardinality($5::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $3::uuid, $5::uuid[]))))
+GROUP BY k.norm ORDER BY count(*) DESC, max(k.asked_at) DESC LIMIT 200
+`
+
+type ListKnowledgeWordingsParams struct {
+	TopicID       uuid.UUID
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+}
+
+type ListKnowledgeWordingsRow struct {
+	ID          uuid.UUID
+	Question    string
+	Asked       int64
+	LastAskedAt time.Time
+}
+
+// The different wordings of a line, most asked first, from the
+// conversations that count for the viewer (as in ListUnansweredQuestions).
+func (q *Queries) ListKnowledgeWordings(ctx context.Context, arg ListKnowledgeWordingsParams) ([]ListKnowledgeWordingsRow, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeWordings,
+		arg.TopicID,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListKnowledgeWordingsRow{}
+	for rows.Next() {
+		var i ListKnowledgeWordingsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Question,
-			&i.ConversationID,
 			&i.Asked,
 			&i.LastAskedAt,
 		); err != nil {
@@ -1030,6 +1400,126 @@ func (q *Queries) ListUnansweredQuestions(ctx context.Context) ([]ListUnanswered
 		return nil, err
 	}
 	return items, nil
+}
+
+const listUnansweredQuestions = `-- name: ListUnansweredQuestions :many
+SELECT t.id AS topic_id, t.closed_at,
+    (array_agg(k.id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS id,
+    (array_agg(k.question ORDER BY k.asked_at DESC, k.id DESC))[1]::text AS question,
+    (array_agg(k.conversation_id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS conversation_id,
+    count(DISTINCT k.conversation_id) AS asked, max(k.asked_at)::timestamptz AS last_asked_at,
+    count(DISTINCT k.norm) AS wordings,
+    coalesce(array_agg(DISTINCT k.profile_id) FILTER (WHERE k.profile_id IS NOT NULL), '{}')::uuid[] AS profile_ids
+FROM knowledge_questions k
+JOIN conversations c ON c.id = k.conversation_id
+JOIN knowledge_topics t ON t.id = k.topic_id
+WHERE ($1::bool OR c.assignee_id = $2::uuid
+       OR (NOT $3::bool AND c.assignee_id IS NULL)
+       OR ($3::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($4::uuid[])
+           OR (cardinality($4::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $2::uuid, $4::uuid[]))))
+  AND ($5::uuid IS NULL OR t.id = $5)
+  AND ($6::bool IS NULL OR (t.closed_at IS NOT NULL) = $6::bool)
+  AND (NOT $7::bool OR EXISTS (SELECT 1 FROM knowledge_answers a WHERE a.topic_id = t.id AND a.status = 'pending'))
+GROUP BY t.id
+HAVING ($8::text = '' OR bool_or(k.question ILIKE '%' || $8 || '%'))
+   AND ($9::uuid IS NULL OR bool_or(k.profile_id = $9))
+ORDER BY count(DISTINCT k.conversation_id) DESC, max(k.asked_at) DESC LIMIT $10
+`
+
+type ListUnansweredQuestionsParams struct {
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	TopicID       *uuid.UUID
+	Closed        *bool
+	Waiting       bool
+	Q             string
+	ProfileID     *uuid.UUID
+	Lim           int32
+}
+
+type ListUnansweredQuestionsRow struct {
+	TopicID        uuid.UUID
+	ClosedAt       *time.Time
+	ID             uuid.UUID
+	Question       string
+	ConversationID uuid.UUID
+	Asked          int64
+	LastAskedAt    time.Time
+	Wordings       int64
+	ProfileIds     []uuid.UUID
+}
+
+// The lines of the list, most asked first. A line is shown with its latest
+// wording. see_all or the inbox's rule (migration 00183) decides which
+// conversations count; those in the trash hide themselves.
+func (q *Queries) ListUnansweredQuestions(ctx context.Context, arg ListUnansweredQuestionsParams) ([]ListUnansweredQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, listUnansweredQuestions,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.TopicID,
+		arg.Closed,
+		arg.Waiting,
+		arg.Q,
+		arg.ProfileID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnansweredQuestionsRow{}
+	for rows.Next() {
+		var i ListUnansweredQuestionsRow
+		if err := rows.Scan(
+			&i.TopicID,
+			&i.ClosedAt,
+			&i.ID,
+			&i.Question,
+			&i.ConversationID,
+			&i.Asked,
+			&i.LastAskedAt,
+			&i.Wordings,
+			&i.ProfileIds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockKnowledgeAnswer = `-- name: LockKnowledgeAnswer :one
+SELECT id, tenant_id, status, topic_id, document_id, question, answer, via, asked, written_by, written_at, decided_by, decided_at, reason FROM knowledge_answers WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockKnowledgeAnswer(ctx context.Context, id uuid.UUID) (KnowledgeAnswer, error) {
+	row := q.db.QueryRow(ctx, lockKnowledgeAnswer, id)
+	var i KnowledgeAnswer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.TopicID,
+		&i.DocumentID,
+		&i.Question,
+		&i.Answer,
+		&i.Via,
+		&i.Asked,
+		&i.WrittenBy,
+		&i.WrittenAt,
+		&i.DecidedBy,
+		&i.DecidedAt,
+		&i.Reason,
+	)
+	return i, err
 }
 
 const lockKnowledgeSource = `-- name: LockKnowledgeSource :one
@@ -1064,6 +1554,37 @@ func (q *Queries) LockKnowledgeSource(ctx context.Context, id uuid.UUID) (Knowle
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const lockKnowledgeTopics = `-- name: LockKnowledgeTopics :many
+SELECT id, tenant_id, closed_at, closed_by, created_at FROM knowledge_topics WHERE id = ANY ($1::uuid[]) ORDER BY id FOR UPDATE
+`
+
+// Locks lines in one order.
+func (q *Queries) LockKnowledgeTopics(ctx context.Context, ids []uuid.UUID) ([]KnowledgeTopic, error) {
+	rows, err := q.db.Query(ctx, lockKnowledgeTopics, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []KnowledgeTopic{}
+	for rows.Next() {
+		var i KnowledgeTopic
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ClosedAt,
+			&i.ClosedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const matchKnowledgePassages = `-- name: MatchKnowledgePassages :many
@@ -1106,6 +1627,41 @@ func (q *Queries) MatchKnowledgePassages(ctx context.Context, arg MatchKnowledge
 	return items, nil
 }
 
+const moveKnowledgeTopic = `-- name: MoveKnowledgeTopic :exec
+UPDATE knowledge_questions SET topic_id = $1 WHERE topic_id = $2
+`
+
+type MoveKnowledgeTopicParams struct {
+	IntoID  uuid.UUID
+	TopicID uuid.UUID
+}
+
+// Joins a line to another; the emptied line goes by trigger.
+func (q *Queries) MoveKnowledgeTopic(ctx context.Context, arg MoveKnowledgeTopicParams) error {
+	_, err := q.db.Exec(ctx, moveKnowledgeTopic, arg.IntoID, arg.TopicID)
+	return err
+}
+
+const moveKnowledgeWordings = `-- name: MoveKnowledgeWordings :execrows
+UPDATE knowledge_questions k SET topic_id = $1
+WHERE k.topic_id = $2 AND k.norm IN (SELECT w.norm FROM knowledge_questions w WHERE w.topic_id = $2 AND w.id = ANY ($3::uuid[]))
+`
+
+type MoveKnowledgeWordingsParams struct {
+	IntoID   uuid.UUID
+	TopicID  uuid.UUID
+	Wordings []uuid.UUID
+}
+
+// Takes wordings (known by one of their questions) to another line.
+func (q *Queries) MoveKnowledgeWordings(ctx context.Context, arg MoveKnowledgeWordingsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveKnowledgeWordings, arg.IntoID, arg.TopicID, arg.Wordings)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const nextKnowledgePage = `-- name: NextKnowledgePage :one
 SELECT id, tenant_id, source_id, position, url, title, content, text_bytes, content_hash, status, problem, listed_run, pending_run, read_at, created_at, updated_at, words_version FROM knowledge_documents WHERE source_id = $1 AND pending_run = $2::uuid ORDER BY position, id LIMIT 1
 `
@@ -1138,6 +1694,89 @@ func (q *Queries) NextKnowledgePage(ctx context.Context, arg NextKnowledgePagePa
 		&i.WordsVersion,
 	)
 	return i, err
+}
+
+const publishKnowledgeAnswer = `-- name: PublishKnowledgeAnswer :one
+UPDATE knowledge_answers SET status = 'published', topic_id = NULL, document_id = $1, question = '', answer = '', reason = '',
+    asked = $2, decided_by = $3, decided_at = now()
+WHERE id = $4 RETURNING id, tenant_id, status, topic_id, document_id, question, answer, via, asked, written_by, written_at, decided_by, decided_at, reason
+`
+
+type PublishKnowledgeAnswerParams struct {
+	DocumentID *uuid.UUID
+	Asked      int64
+	DecidedBy  *uuid.UUID
+	ID         uuid.UUID
+}
+
+// The words are in the knowledge base now; the row keeps who and when.
+func (q *Queries) PublishKnowledgeAnswer(ctx context.Context, arg PublishKnowledgeAnswerParams) (KnowledgeAnswer, error) {
+	row := q.db.QueryRow(ctx, publishKnowledgeAnswer,
+		arg.DocumentID,
+		arg.Asked,
+		arg.DecidedBy,
+		arg.ID,
+	)
+	var i KnowledgeAnswer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.TopicID,
+		&i.DocumentID,
+		&i.Question,
+		&i.Answer,
+		&i.Via,
+		&i.Asked,
+		&i.WrittenBy,
+		&i.WrittenAt,
+		&i.DecidedBy,
+		&i.DecidedAt,
+		&i.Reason,
+	)
+	return i, err
+}
+
+const rejectKnowledgeAnswer = `-- name: RejectKnowledgeAnswer :one
+UPDATE knowledge_answers SET status = 'rejected', reason = $1, decided_by = $2, decided_at = now()
+WHERE id = $3 RETURNING id, tenant_id, status, topic_id, document_id, question, answer, via, asked, written_by, written_at, decided_by, decided_at, reason
+`
+
+type RejectKnowledgeAnswerParams struct {
+	Reason    string
+	DecidedBy *uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) RejectKnowledgeAnswer(ctx context.Context, arg RejectKnowledgeAnswerParams) (KnowledgeAnswer, error) {
+	row := q.db.QueryRow(ctx, rejectKnowledgeAnswer, arg.Reason, arg.DecidedBy, arg.ID)
+	var i KnowledgeAnswer
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Status,
+		&i.TopicID,
+		&i.DocumentID,
+		&i.Question,
+		&i.Answer,
+		&i.Via,
+		&i.Asked,
+		&i.WrittenBy,
+		&i.WrittenAt,
+		&i.DecidedBy,
+		&i.DecidedAt,
+		&i.Reason,
+	)
+	return i, err
+}
+
+const reopenKnowledgeTopic = `-- name: ReopenKnowledgeTopic :exec
+UPDATE knowledge_topics SET closed_at = NULL, closed_by = NULL WHERE id = $1
+`
+
+func (q *Queries) ReopenKnowledgeTopic(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, reopenKnowledgeTopic, id)
+	return err
 }
 
 const saveKnowledgeDocument = `-- name: SaveKnowledgeDocument :exec

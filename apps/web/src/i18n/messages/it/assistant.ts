@@ -452,6 +452,13 @@ const assistant: Messages['assistant'] = {
             'Modifica le tue preferenze di notifica',
         update_ai_settings: 'Modifica le impostazioni dell’IA',
         retry_failed_job: 'Riesegui un’operazione non riuscita',
+        list_unanswered_questions: 'Consulta le domande senza risposta',
+        suggest_question_groups: 'Cerca domande uguali',
+        merge_unanswered_questions: 'Unisci due domande',
+        split_unanswered_question: 'Separa domande unite',
+        answer_unanswered_question:
+            'Aggiungi una risposta alla base di conoscenza',
+        list_question_answers: 'Consulta le risposte date',
     },
     args: {
         q: 'Ricerca',
@@ -652,6 +659,7 @@ const assistant: Messages['assistant'] = {
         handRequest: 'Passa su richiesta',
         handForbidden: 'Passa se non può agire',
         handComplete: 'Passa quando è tutto raccolto',
+        warnings: 'Avvisi accettati',
     },
     values: {
         marketing: 'Marketing',
@@ -796,6 +804,9 @@ const assistant: Messages['assistant'] = {
         date: 'Data',
         assistant: 'Assistente',
         operator_note: 'Nota del team',
+        general: 'Per chiunque lo chieda',
+        price: 'Prezzo',
+        personal: 'Dati personali',
     },
     parts: {
         header: 'Intestazione',

@@ -286,7 +286,9 @@ Code: `export.go`; the letterhead and both formats in `platform/paper`.
 Beside the assistant's own tools above, the tools are the MCP catalogue's
 (`apps/backend/internal/modules/mcp/tools.go`; packs and counts: docs/MCP.md).
 Which panel operation has a tool, will get one or stays with a person is in
-"Every panel operation" below.
+"Every panel operation" below. The questions the AI could not answer
+(docs/KNOWLEDGE.md §11) are tools of the assistant alone: connected apps do not
+get them.
 A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
 `mcp_support`), the operation's own feature and the tool's own (`toolDef.Needs`,
 `ai_agents` for the AI profile tools), and the member's role
@@ -329,9 +331,9 @@ something cannot be done. A member with 40 tools or fewer always gets all of
 them. The choice is no permission: what the member may do is decided as
 before, for every call.
 
-Measured in `select_test.go` with the catalogue of 275 tools: the tool
-definitions of a call shrink from 251,195 characters to 46,136 on average (82%
-less) over 104 example questions, all of which get their tool at once. Of 30
+Measured in `select_test.go` with the catalogue of 281 tools: the tool
+definitions of a call shrink from 256,249 characters to 47,889 on average (81%
+less) over 115 example questions, all of which get their tool at once. Of 30
 questions written without looking at the words, 19 get it at once and 11 after
 `open_tools`. A new pack needs a topic and example questions
 (`TestEveryPackHasATopic`).
@@ -752,8 +754,16 @@ operation to the API means adding its row**, under its tag.
 | `getKnowledgeDocument` | has a tool | `get_knowledge_document` |
 | `createKnowledgeEntry` | has a tool | `create_knowledge_entry` |
 | `updateKnowledgeEntry` | has a tool | `update_knowledge_entry` |
-| `listUnansweredQuestions` | planned | added with the unanswered questions work (#278) |
-| `answerUnansweredQuestion` | planned | added with the unanswered questions work (#278) |
+| `listUnansweredQuestions` | has a tool | `list_unanswered_questions` |
+| `listQuestionSuggestions` | has a tool | `suggest_question_groups` |
+| `mergeUnansweredQuestions` | has a tool | `merge_unanswered_questions` |
+| `splitUnansweredQuestion` | has a tool | `split_unanswered_question` |
+| `addQuestionAnswer` | has a tool | `answer_unanswered_question` |
+| `listQuestionAnswers` | has a tool | `list_question_answers` |
+| `answerUnansweredQuestion` | outside | the older way for other systems, without warnings and approval; `answer_unanswered_question` does it |
+| `getUnansweredQuestion`, `checkQuestionAnswer` | outside | the panel's form for `answer_unanswered_question`, which answers with the same warnings |
+| `keepUnansweredQuestionsApart`, `closeUnansweredQuestion`, `reopenUnansweredQuestion` | outside | which questions need no answer or are different is decided by a person on the list |
+| `withdrawQuestionAnswer`, `approveQuestionAnswer`, `rejectQuestionAnswer` | outside | the approval is a second person's own decision |
 | `uploadKnowledgeFile`, `importKnowledgeEntries` | outside | works on a file: a person uploads or downloads it in the panel |
 | `dismissUnansweredQuestion`, `deleteKnowledgeSource`, `deleteKnowledgeEntry` | outside | deleting stays with a person in the panel |
 

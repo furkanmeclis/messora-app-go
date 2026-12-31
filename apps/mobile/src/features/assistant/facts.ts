@@ -36,6 +36,7 @@ const text = (t: Translate, key: string): string | null => {
 
 /** Which words an argument gets (`assistant.args.*`). */
 const ARGS: Record<string, string> = {
+    accepted_warnings: 'warnings',
     tag_name: 'tag',
     tags: 'tag',
     body: 'text',
@@ -255,6 +256,7 @@ function scalar(w: Words, v: unknown): string {
 
 /** Free text is shown as written; only a kind or state is translated. */
 const KINDS = new Set([
+    'accepted_warnings',
     'action',
     'assignment_mode',
     'audience',

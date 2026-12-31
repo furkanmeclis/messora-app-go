@@ -225,22 +225,154 @@ FROM knowledge_citations c JOIN knowledge_documents d ON d.id = c.document_id JO
 WHERE c.conversation_id = @conversation_id ORDER BY c.created_at DESC, d.position, d.id LIMIT 500;
 
 -- name: AddKnowledgeQuestion :exec
-INSERT INTO knowledge_questions (conversation_id, question, norm) VALUES (@conversation_id, @question, @norm)
-ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, asked_at = now();
+-- The line it belongs to is found by the table's trigger.
+INSERT INTO knowledge_questions (conversation_id, question, norm, profile_id) VALUES (@conversation_id, @question, @norm, sqlc.narg(profile_id))
+ON CONFLICT (conversation_id, norm) DO UPDATE SET question = excluded.question, profile_id = excluded.profile_id, asked_at = now();
 
 -- name: ListUnansweredQuestions :many
--- The same question of several conversations is one line, most asked first.
-SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id,
-    (array_agg(question ORDER BY asked_at DESC, id DESC))[1]::text AS question,
-    (array_agg(conversation_id ORDER BY asked_at DESC, id DESC))[1]::uuid AS conversation_id,
-    count(*) AS asked, max(asked_at)::timestamptz AS last_asked_at
-FROM knowledge_questions GROUP BY norm ORDER BY count(*) DESC, max(asked_at) DESC LIMIT 200;
+-- The lines of the list, most asked first. A line is shown with its latest
+-- wording. see_all or the inbox's rule (migration 00183) decides which
+-- conversations count; those in the trash hide themselves.
+SELECT t.id AS topic_id, t.closed_at,
+    (array_agg(k.id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS id,
+    (array_agg(k.question ORDER BY k.asked_at DESC, k.id DESC))[1]::text AS question,
+    (array_agg(k.conversation_id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS conversation_id,
+    count(DISTINCT k.conversation_id) AS asked, max(k.asked_at)::timestamptz AS last_asked_at,
+    count(DISTINCT k.norm) AS wordings,
+    coalesce(array_agg(DISTINCT k.profile_id) FILTER (WHERE k.profile_id IS NOT NULL), '{}')::uuid[] AS profile_ids
+FROM knowledge_questions k
+JOIN conversations c ON c.id = k.conversation_id
+JOIN knowledge_topics t ON t.id = k.topic_id
+WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+  AND (sqlc.narg(topic_id)::uuid IS NULL OR t.id = sqlc.narg(topic_id))
+  AND (sqlc.narg(closed)::bool IS NULL OR (t.closed_at IS NOT NULL) = sqlc.narg(closed)::bool)
+  AND (NOT @waiting::bool OR EXISTS (SELECT 1 FROM knowledge_answers a WHERE a.topic_id = t.id AND a.status = 'pending'))
+GROUP BY t.id
+HAVING (@q::text = '' OR bool_or(k.question ILIKE '%' || @q || '%'))
+   AND (sqlc.narg(profile_id)::uuid IS NULL OR bool_or(k.profile_id = sqlc.narg(profile_id)))
+ORDER BY count(DISTINCT k.conversation_id) DESC, max(k.asked_at) DESC LIMIT @lim;
+
+-- name: ListKnowledgeWordings :many
+-- The different wordings of a line, most asked first, from the
+-- conversations that count for the viewer (as in ListUnansweredQuestions).
+SELECT (array_agg(k.id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS id,
+    (array_agg(k.question ORDER BY k.asked_at DESC, k.id DESC))[1]::text AS question,
+    count(*) AS asked, max(k.asked_at)::timestamptz AS last_asked_at
+FROM knowledge_questions k
+JOIN conversations c ON c.id = k.conversation_id
+WHERE k.topic_id = @topic_id
+  AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+GROUP BY k.norm ORDER BY count(*) DESC, max(k.asked_at) DESC LIMIT 200;
+
+-- name: ListKnowledgeWordingIDs :many
+-- One question of every wording of a line, whoever sees it: what a merge
+-- moves.
+SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id FROM knowledge_questions WHERE topic_id = @topic_id GROUP BY norm;
 
 -- name: GetKnowledgeQuestion :one
 SELECT * FROM knowledge_questions WHERE id = @id;
 
--- name: DeleteKnowledgeQuestions :exec
-DELETE FROM knowledge_questions WHERE norm = @norm;
+-- name: LockKnowledgeTopics :many
+-- Locks lines in one order.
+SELECT * FROM knowledge_topics WHERE id = ANY (@ids::uuid[]) ORDER BY id FOR UPDATE;
+
+-- name: MoveKnowledgeTopic :exec
+-- Joins a line to another; the emptied line goes by trigger.
+UPDATE knowledge_questions SET topic_id = @into_id WHERE topic_id = @topic_id;
+
+-- name: InsertKnowledgeTopic :one
+INSERT INTO knowledge_topics DEFAULT VALUES RETURNING *;
+
+-- name: MoveKnowledgeWordings :execrows
+-- Takes wordings (known by one of their questions) to another line.
+UPDATE knowledge_questions k SET topic_id = @into_id
+WHERE k.topic_id = @topic_id AND k.norm IN (SELECT w.norm FROM knowledge_questions w WHERE w.topic_id = @topic_id AND w.id = ANY (@wordings::uuid[]));
+
+-- name: KeepKnowledgeTopicsApart :exec
+INSERT INTO knowledge_topics_apart (first_id, second_id)
+VALUES (least(@a::uuid, @b::uuid), greatest(@a::uuid, @b::uuid)) ON CONFLICT DO NOTHING;
+
+-- name: ListKnowledgeTopicsApart :many
+SELECT first_id, second_id FROM knowledge_topics_apart;
+
+-- name: CloseKnowledgeTopic :exec
+UPDATE knowledge_topics SET closed_at = now(), closed_by = sqlc.narg(closed_by) WHERE id = @id;
+
+-- name: ReopenKnowledgeTopic :exec
+UPDATE knowledge_topics SET closed_at = NULL, closed_by = NULL WHERE id = @id;
+
+-- name: DeleteKnowledgeTopicQuestions :exec
+-- The line goes with its questions, by trigger.
+DELETE FROM knowledge_questions WHERE topic_id = @topic_id;
+
+-- name: CountKnowledgeTopicConversations :one
+SELECT count(DISTINCT conversation_id) FROM knowledge_questions WHERE topic_id = @topic_id;
+
+-- name: InsertKnowledgeAnswer :one
+INSERT INTO knowledge_answers (status, topic_id, document_id, question, answer, via, asked, written_by, decided_by, decided_at)
+VALUES (@status, sqlc.narg(topic_id), sqlc.narg(document_id), @question, @answer, @via, @asked, sqlc.narg(written_by), sqlc.narg(decided_by),
+    CASE WHEN @status::text = 'published' THEN now() END)
+RETURNING *;
+
+-- name: PublishKnowledgeAnswer :one
+-- The words are in the knowledge base now; the row keeps who and when.
+UPDATE knowledge_answers SET status = 'published', topic_id = NULL, document_id = @document_id, question = '', answer = '', reason = '',
+    asked = @asked, decided_by = sqlc.narg(decided_by), decided_at = now()
+WHERE id = @id RETURNING *;
+
+-- name: RejectKnowledgeAnswer :one
+UPDATE knowledge_answers SET status = 'rejected', reason = @reason, decided_by = sqlc.narg(decided_by), decided_at = now()
+WHERE id = @id RETURNING *;
+
+-- name: LockKnowledgeAnswer :one
+SELECT * FROM knowledge_answers WHERE id = @id FOR UPDATE;
+
+-- name: GetWaitingKnowledgeAnswer :one
+SELECT * FROM knowledge_answers WHERE topic_id = @topic_id AND status = 'pending' FOR UPDATE;
+
+-- name: DeleteKnowledgeAnswer :exec
+DELETE FROM knowledge_answers WHERE id = @id;
+
+-- name: DeleteKnowledgeTopicAnswers :exec
+-- A new answer replaces what the line had.
+DELETE FROM knowledge_answers WHERE topic_id = @topic_id;
+
+-- name: ListKnowledgeAnswers :many
+-- The team's answers, those that wait first, then the newest. used is in how
+-- many conversations the AI answered with a published one.
+SELECT a.id, a.status, a.via, a.asked, a.written_by, a.written_at, a.decided_by, a.decided_at, a.reason, a.document_id, a.topic_id,
+    coalesce(d.title, a.question)::text AS question, coalesce(d.content, a.answer)::text AS answer,
+    s.id AS source_id, s.name AS source_name, w.name AS writer_name, x.name AS decider_name,
+    (SELECT count(DISTINCT z.conversation_id) FROM knowledge_citations z WHERE z.document_id = a.document_id) AS used,
+    -- The line's question while the answer waits or was refused, else nil.
+    coalesce((SELECT k.id FROM knowledge_questions k WHERE k.topic_id = a.topic_id ORDER BY k.asked_at DESC, k.id DESC LIMIT 1),
+        '00000000-0000-0000-0000-000000000000')::uuid AS question_id
+FROM knowledge_answers a
+LEFT JOIN knowledge_documents d ON d.id = a.document_id
+LEFT JOIN knowledge_sources s ON s.id = d.source_id
+LEFT JOIN users w ON w.id = a.written_by
+LEFT JOIN users x ON x.id = a.decided_by
+WHERE (sqlc.narg(status)::text IS NULL OR a.status = sqlc.narg(status))
+  AND (sqlc.narg(writer)::uuid IS NULL OR a.written_by = sqlc.narg(writer))
+  AND (sqlc.narg(id)::uuid IS NULL OR a.id = sqlc.narg(id))
+  AND (cardinality(@topics::uuid[]) = 0 OR a.topic_id = ANY (@topics::uuid[]))
+ORDER BY (a.status = 'pending') DESC, coalesce(a.decided_at, a.written_at) DESC, a.id DESC LIMIT @lim;
+
+-- name: ListKnowledgeAnswerLists :many
+-- The lists an answer can go into, the one that got an answer last first.
+SELECT s.id, s.name FROM knowledge_sources s
+LEFT JOIN knowledge_documents d ON d.source_id = s.id
+LEFT JOIN knowledge_answers a ON a.document_id = d.id
+WHERE s.kind = 'faq'
+GROUP BY s.id ORDER BY max(a.decided_at) DESC NULLS LAST, s.id DESC;
 
 -- name: DeleteOldKnowledgeQuestions :exec
 DELETE FROM knowledge_questions WHERE asked_at < now() - interval '180 days';

@@ -204,7 +204,8 @@ var packTopics = map[string]packTopic{
 	},
 	"knowledge": {
 		about: "the knowledge base the company's AI answers from: sources, pages, questions with answers",
-		words: []string{"bilgi banka", "bilgi taban", "kaynak", "sss", "sikca sorulan",
+		words: []string{"cevapsiz", "yanitsiz", "cevaplayama", "yanitlayama", "cevaplanama", "yanitlanama", "bilemedi", "bilmedigi", "unanswered", "could not answer", "couldn t answer", "unbeantwortet", "nicht beantwort", "sans reponse", "pas su repondre", "sin respuesta", "sin responder", "no supo", "senza risposta", "non ha saputo",
+			"bilgi banka", "bilgi taban", "kaynak", "sss", "sikca sorulan",
 			"knowledge", "faq", "source", "wissen", "quelle", "base de connaissance", "connaissances", "source", "base de conocimiento", "conocimiento", "fuente",
 			"base di conoscenza", "conoscenz", "fonte", "fonti"},
 		pages: []string{"/ai-knowledge"},

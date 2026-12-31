@@ -517,6 +517,7 @@ func TestCardNamesEveryID(t *testing.T) {
 		"entry":         "a log entry has no name; its extension is named",
 		"connection":    "a connection of a connected system; its action is named",
 		"provider":      "the platform's AI key; it has no name members see",
+		"wording":       "a wording of a joined question; the question is named",
 		"job":           "a failed job has no name; its queue is named",
 		"attachment":    "a file uploaded to the ticket just before",
 		"iflastmessage": "guards against a newer message; it changes nothing",

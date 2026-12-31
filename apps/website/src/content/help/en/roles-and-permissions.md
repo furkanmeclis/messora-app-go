@@ -85,6 +85,8 @@ The table below shows which permissions each role has. The keys in brackets are 
 | Market | Install and remove extensions (`extensions.manage`) | Yes | – | – |
 | AI | View (`ai.read`) | Yes | Yes | – |
 | AI | Manage settings and profiles (`ai.manage`) | Yes | – | – |
+| AI knowledge base | View and manage (`knowledge.read`, `knowledge.manage`) | Yes | Yes | – |
+| AI knowledge base | Answer unanswered questions (`knowledge.answer`); an agent's answer waits for approval | Yes | Yes | Yes |
 | Search | Search the workspace (`search.read`) | Yes | Yes | Yes |
 | Settings | View (`settings.read`) | Yes | Yes | – |
 | Settings | Change (`settings.update`) | Yes | – | – |

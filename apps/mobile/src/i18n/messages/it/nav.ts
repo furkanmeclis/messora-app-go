@@ -28,5 +28,6 @@ const nav: Messages['nav'] = {
     more: 'Altro',
     tabHint: 'Scheda {index} di {count}',
     aiApps: 'App IA',
+    questions: 'Domande senza risposta',
 };
 export default nav;

@@ -10,6 +10,7 @@ import {
     LayoutTemplate,
     LifeBuoy,
     Megaphone,
+    MessageCircleQuestion,
     Puzzle,
     Search,
     Send,
@@ -27,6 +28,7 @@ import type { AssistantPart } from './logic';
 
 const ICONS: [RegExp, LucideIcon][] = [
     [/^search$/, Search],
+    [/question/, MessageCircleQuestion],
     [/extension/, Puzzle],
     [/ai_profile|ai_mode/, Bot],
     [/support/, LifeBuoy],

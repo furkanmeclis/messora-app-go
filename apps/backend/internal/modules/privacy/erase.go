@@ -73,6 +73,9 @@ var personalTables = []string{
 	"auto_reply_corrections",
 	// Replies of the AI that wait to be sent.
 	"ai_held_replies",
+	// What customers asked and the AI could not answer, with the team's
+	// answers that wait (docs/KNOWLEDGE.md §11).
+	"knowledge_questions", "knowledge_topics",
 	// What erased contacts had refused, by a digest of their number.
 	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and

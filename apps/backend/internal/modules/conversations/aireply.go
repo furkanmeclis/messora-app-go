@@ -457,7 +457,7 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	}
 	t.usageID = usageID
 	if s.citer != nil && strings.TrimSpace(reply.Unanswered) != "" {
-		if err := s.citer.Unanswered(ctx, c.ID, reply.Unanswered); err != nil {
+		if err := s.citer.Unanswered(ctx, c.ID, prof.ID, reply.Unanswered); err != nil {
 			s.log.WarnContext(ctx, "unanswered question not kept", "conversation_id", c.ID, "err", err)
 		}
 	}
@@ -585,8 +585,8 @@ func (s *Service) summarize(ctx context.Context, t *turn, reason Reason) Summary
 // the inbox can see them (the knowledge base).
 type Citer interface {
 	Cite(ctx context.Context, q *db.Queries, conversation, usage uuid.UUID, records []uuid.UUID) error
-	// Unanswered keeps a question the AI could not answer.
-	Unanswered(ctx context.Context, conversation uuid.UUID, question string) error
+	// Unanswered keeps a question the AI, with this profile, could not answer.
+	Unanswered(ctx context.Context, conversation, profile uuid.UUID, question string) error
 }
 
 // SetCiter connects the knowledge base.

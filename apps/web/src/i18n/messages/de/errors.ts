@@ -639,5 +639,12 @@ const errors: Messages['errors'] = {
     SENDER_REQUIRED: 'Es fehlt die Angabe, wer die Nachricht geschrieben hat.',
     CONVERSATION_ADVANCED:
         'Inzwischen hat jemand anderes dem Kunden geschrieben. Ihre Nachricht wurde nicht gesendet.',
+    ANSWER_WARNINGS:
+        'Die Antwort enthält offenbar einen Preis, ein Datum oder persönliche Daten. Bitte prüfen und bestätigen.',
+    ANSWER_WAITING:
+        'Eine Antwort auf diese Frage wartet auf Freigabe. Darüber muss zuerst entschieden werden.',
+    ANSWER_DECIDED: 'Über diese Antwort wurde bereits entschieden.',
+    QUESTION_CLOSED:
+        'Diese Frage ist geschlossen. Öffnen Sie sie zuerst wieder.',
 };
 export default errors;

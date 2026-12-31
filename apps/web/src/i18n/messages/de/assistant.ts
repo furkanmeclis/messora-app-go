@@ -448,6 +448,12 @@ const assistant: Messages['assistant'] = {
             'Ihre Benachrichtigungseinstellungen ändern',
         update_ai_settings: 'KI-Einstellungen ändern',
         retry_failed_job: 'Fehlgeschlagene Aufgabe erneut ausführen',
+        list_unanswered_questions: 'Unbeantwortete Fragen ansehen',
+        suggest_question_groups: 'Nach gleichen Fragen suchen',
+        merge_unanswered_questions: 'Zwei Fragen zusammenfassen',
+        split_unanswered_question: 'Zusammengefasste Fragen trennen',
+        answer_unanswered_question: 'Antwort zur Wissensdatenbank hinzufügen',
+        list_question_answers: 'Gegebene Antworten ansehen',
     },
     args: {
         q: 'Suche nach',
@@ -648,6 +654,7 @@ const assistant: Messages['assistant'] = {
         handRequest: 'Auf Wunsch übergeben',
         handForbidden: 'Übergeben, wenn sie nicht handeln darf',
         handComplete: 'Übergeben, wenn alles erfasst ist',
+        warnings: 'Akzeptierte Hinweise',
     },
     values: {
         marketing: 'Marketing',
@@ -792,6 +799,9 @@ const assistant: Messages['assistant'] = {
         date: 'Datum',
         assistant: 'Assistent',
         operator_note: 'Notiz des Teams',
+        general: 'Für alle, die fragen',
+        price: 'Preis',
+        personal: 'Persönliche Daten',
     },
     parts: {
         header: 'Kopfzeile',
