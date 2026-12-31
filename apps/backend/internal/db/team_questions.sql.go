@@ -463,6 +463,8 @@ WHERE me.id = $1 AND c.status = 'open' AND c.last_inbound_at > $2::timestamptz
   AND ($3::uuid IS NULL OR c.id = $3::uuid)
   AND NOT EXISTS (SELECT 1 FROM messages a WHERE a.contact_id = c.contact_id AND a.phone_number_id = c.phone_number_id AND a.direction = 'outbound'
       AND a.source IN ('panel', 'phone', 'api') AND a.created_at > q.asked_at)
+  AND NOT EXISTS (SELECT 1 FROM team_questions t WHERE t.conversation_id = c.id AND t.status = 'claimed'
+      AND t.claimed_by <> $4::uuid AND t.release_at > $5::timestamptz)
 ORDER BY q.asked_at DESC, c.id
 LIMIT 200
 `
@@ -471,6 +473,8 @@ type ListSameQuestionsParams struct {
 	KnowledgeQuestionID uuid.UUID
 	WindowFloor         time.Time
 	ConversationID      *uuid.UUID
+	Member              uuid.UUID
+	Now                 time.Time
 }
 
 type ListSameQuestionsRow struct {
@@ -481,10 +485,17 @@ type ListSameQuestionsRow struct {
 }
 
 // Other customers who asked the same (one line of the knowledge base's list),
-// who may be written to now and whom no person answered since. words is what
-// they wrote themselves then. The caller checks who may see each.
+// who may be written to now and whom no person answered since, without those
+// another member is looking into. words is what they wrote themselves then.
+// The caller checks who may see each.
 func (q *Queries) ListSameQuestions(ctx context.Context, arg ListSameQuestionsParams) ([]ListSameQuestionsRow, error) {
-	rows, err := q.db.Query(ctx, listSameQuestions, arg.KnowledgeQuestionID, arg.WindowFloor, arg.ConversationID)
+	rows, err := q.db.Query(ctx, listSameQuestions,
+		arg.KnowledgeQuestionID,
+		arg.WindowFloor,
+		arg.ConversationID,
+		arg.Member,
+		arg.Now,
+	)
 	if err != nil {
 		return nil, err
 	}

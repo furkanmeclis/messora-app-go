@@ -2458,8 +2458,9 @@ type Querier interface {
 	ListRoutingMethods(ctx context.Context) ([]ListRoutingMethodsRow, error)
 	ListSLAPolicies(ctx context.Context, departmentID uuid.UUID) ([]SlaPolicy, error)
 	// Other customers who asked the same (one line of the knowledge base's list),
-	// who may be written to now and whom no person answered since. words is what
-	// they wrote themselves then. The caller checks who may see each.
+	// who may be written to now and whom no person answered since, without those
+	// another member is looking into. words is what they wrote themselves then.
+	// The caller checks who may see each.
 	ListSameQuestions(ctx context.Context, arg ListSameQuestionsParams) ([]ListSameQuestionsRow, error)
 	// ── Stored cards ────────────────────────────────────────────────────────────
 	ListSavedCards(ctx context.Context) ([]SavedCard, error)

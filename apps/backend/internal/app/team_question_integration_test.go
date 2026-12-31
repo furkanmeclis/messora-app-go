@@ -586,3 +586,66 @@ func TestTeamQuestionSameAnswer(t *testing.T) {
 		t.Fatalf("%d questions answered", n)
 	}
 }
+
+// Whoever another member is looking into right now is theirs to answer.
+func TestTeamQuestionSameAnswerLeavesClaimed(t *testing.T) {
+	h := newHarness(t)
+	a := asked{harness: h, env: h.setupAI(askTeamOn(""))}
+	a.ali, a.aliID = h.invite(a.env.owner, "ali@example.com", "agent")
+	ayse, _ := h.invite(a.env.owner, "ayse@example.com", "agent")
+	ask := aiReply("", 0.2, "delivery", map[string]any{"escalate": true, "escalate_reason": "x", "unanswered": "Teslim süresi nedir?"})
+	others := []string{"905550000011", "905550000012"}
+	for i, from := range others {
+		a.env.script.answer(ask)
+		h.inbound(from, fmt.Sprintf("wamid.claimed%d", i), "Ne zaman gelir", time.Now())
+		h.drain()
+	}
+	a.env.script.answer(ask)
+	h.say("wamid.claimed9", "Teslim süresi ne kadar?")
+	a.conv = h.conversationOf(testCustomer)
+	ids := map[string]string{}
+	for _, q := range h.questions(a.ali) {
+		ids[q["conversation_id"].(string)] = q["id"].(string)
+	}
+	a.id = ids[a.conv]
+	a.expect(a.act(a.ali, "answer", map[string]any{"text": "Üç gün", "seen_message_id": a.get(a.ali)["last_message_id"]}), 200, "")
+	path := "/api/v1/team-questions/" + a.id + "/same"
+	list := func() []any {
+		t.Helper()
+		r := a.do(call{method: "GET", path: path, token: a.ali})
+		a.expect(r, 200, "")
+		return r.list()
+	}
+	all := list()
+	if len(all) != 2 {
+		t.Fatalf("same: %v", all)
+	}
+	var to []map[string]any
+	for _, x := range all {
+		m := x.(map[string]any)
+		to = append(to, map[string]any{"conversation_id": m["conversation_id"], "seen_message_id": m["last_message_id"]})
+	}
+	taken := h.conversationOf(others[0])
+	a.expect(a.do(call{method: "POST", path: "/api/v1/team-questions/" + ids[taken] + "/claim", token: ayse}), 200, "")
+	if got := list(); len(got) != 1 || got[0].(map[string]any)["conversation_id"] == taken {
+		t.Fatalf("a claimed one is listed: %v", got)
+	}
+	// Ali had the list open before Ayşe took it.
+	r := a.do(call{method: "POST", path: path, token: a.ali, body: map[string]any{"text": "Üç gün", "conversations": to}})
+	a.expect(r, 200, "")
+	for _, x := range r.list() {
+		m := x.(map[string]any)
+		want := "true"
+		if m["conversation_id"] == taken {
+			want = "falsegone"
+		}
+		if g := fmt.Sprint(m["sent"], m["reason"]); g != want && g != want+"<nil>" {
+			t.Errorf("%v: %s, want %s", m["conversation_id"], g, want)
+		}
+	}
+	// Her claim ran out: the customer is anybody's again.
+	h.ownerExec("UPDATE team_questions SET claim_until = now() - interval '2 minutes', release_at = now() - interval '1 minute' WHERE id = '" + ids[taken] + "'")
+	if got := list(); len(got) != 1 || got[0].(map[string]any)["conversation_id"] != taken {
+		t.Fatalf("after the claim: %v", got)
+	}
+}

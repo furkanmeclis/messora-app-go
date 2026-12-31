@@ -125,8 +125,9 @@ WHERE NOT answer_saved AND knowledge_question_id IN (SELECT q.id FROM knowledge_
 
 -- name: ListSameQuestions :many
 -- Other customers who asked the same (one line of the knowledge base's list),
--- who may be written to now and whom no person answered since. words is what
--- they wrote themselves then. The caller checks who may see each.
+-- who may be written to now and whom no person answered since, without those
+-- another member is looking into. words is what they wrote themselves then.
+-- The caller checks who may see each.
 SELECT sqlc.embed(c), w.body::text AS words, l.id::uuid AS last_message_id, q.asked_at
 FROM knowledge_questions me
 JOIN knowledge_questions q ON q.topic_id = me.topic_id AND q.conversation_id <> me.conversation_id
@@ -140,5 +141,7 @@ WHERE me.id = @knowledge_question_id AND c.status = 'open' AND c.last_inbound_at
   AND (sqlc.narg(conversation_id)::uuid IS NULL OR c.id = sqlc.narg(conversation_id)::uuid)
   AND NOT EXISTS (SELECT 1 FROM messages a WHERE a.contact_id = c.contact_id AND a.phone_number_id = c.phone_number_id AND a.direction = 'outbound'
       AND a.source IN ('panel', 'phone', 'api') AND a.created_at > q.asked_at)
+  AND NOT EXISTS (SELECT 1 FROM team_questions t WHERE t.conversation_id = c.id AND t.status = 'claimed'
+      AND t.claimed_by <> @member::uuid AND t.release_at > @now::timestamptz)
 ORDER BY q.asked_at DESC, c.id
 LIMIT 200;

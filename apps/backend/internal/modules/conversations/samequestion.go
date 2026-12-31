@@ -41,7 +41,7 @@ type SameTarget struct {
 
 // Why a customer did not get the answer (SameResult.Reason).
 const (
-	SameGone       = "gone"        // answered, closed, 24 hours over or not the member's to see
+	SameGone       = "gone"        // answered, closed, taken by a colleague, 24 hours over or not the member's to see
 	SameWroteAgain = "wrote_again" // since the member read it
 	SameRefused    = "refused"     // the send path said no (consent, the account)
 )
@@ -78,7 +78,7 @@ func (s *Service) same(ctx context.Context, q *db.Queries, p *principal.Principa
 		return nil, err
 	}
 	rows, err := q.ListSameQuestions(ctx, db.ListSameQuestionsParams{KnowledgeQuestionID: *tq.KnowledgeQuestionID,
-		WindowFloor: s.now().Add(-messaging.ServiceWindow), ConversationID: only})
+		WindowFloor: s.now().Add(-messaging.ServiceWindow), ConversationID: only, Member: p.ID, Now: s.now()})
 	if err != nil {
 		return nil, err
 	}
