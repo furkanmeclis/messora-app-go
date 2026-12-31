@@ -2,10 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     applyEvent,
-    argsSummary,
     parseEvents,
     pendingCalls,
-    resultSummary,
     safeHref,
     suggestionsFor,
     type AssistantMessage,
@@ -90,27 +88,41 @@ test('applyEvent streams text and tool calls into the message', () => {
     assert.equal(pendingCalls(s.messages[1]).length, 1);
 });
 
-test('summaries of tool cards', () => {
-    assert.equal(
-        argsSummary({ q: 'Ayşe', limit: 5, ids: [1, 2], idempotency_key: 'x' }),
-        'q: Ayşe · limit: 5 · ids: [2]',
+test('charts, tables and questions join the message once each', () => {
+    let s: LiveState = {
+        messages: [msg({ id: 'a1' })],
+        streaming: 'a1',
+        error: null,
+    };
+    const { events } = parseEvents(
+        'event: part\ndata: {"type":"chart","id":"c1"}\n\nevent: part\ndata: {"type":"question","id":"c1"}\n\nevent: part\ndata: {"type":"chart","id":"c1","text":"x"}\n\n',
     );
-    assert.ok(argsSummary({ text: 'x'.repeat(500) }).length <= 120);
+    s = events.reduce(applyEvent, s);
     assert.deepEqual(
-        resultSummary({
-            type: 'tool',
-            result: { data: [1, 2, 3], total: 40 },
-        }),
-        { kind: 'ok', count: 40 },
+        s.messages[0]?.parts.map((p) => [p.type, p.text]),
+        [
+            ['chart', 'x'],
+            ['question', undefined],
+        ],
     );
-    assert.deepEqual(
-        resultSummary({
-            type: 'tool',
-            result: { error: { code: 'FORBIDDEN', message: 'No' } },
-        }),
-        { kind: 'error', message: 'No' },
+});
+
+test('a new message closes what waited in the previous answer', () => {
+    const s: LiveState = {
+        messages: [
+            msg({
+                parts: [{ type: 'tool', id: 'c1', state: 'pending', args: {} }],
+            }),
+        ],
+        streaming: null,
+        error: null,
+    };
+    const { events } = parseEvents(
+        `event: updated\ndata: ${JSON.stringify({ message: msg({ parts: [{ type: 'tool', id: 'c1', state: 'cancelled' }] }) })}\n\n`,
     );
-    assert.deepEqual(resultSummary({ type: 'tool' }), { kind: 'none' });
+    const next = events.reduce(applyEvent, s);
+    assert.deepEqual(pendingCalls(next.messages[0]), []);
+    assert.equal(next.messages[0]?.parts[0]?.state, 'cancelled');
 });
 
 test('only safe links are followed', () => {
