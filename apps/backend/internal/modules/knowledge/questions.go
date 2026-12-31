@@ -71,6 +71,22 @@ type Viewer struct {
 	All, None   bool
 	DeptMode    bool
 	Departments []uuid.UUID
+	id          uuid.UUID
+}
+
+// viewer is whose conversations count for the caller: all of them for who
+// reads the knowledge base, those of their inbox for everybody else.
+func (s *Service) viewer(ctx context.Context) (Viewer, error) {
+	v := Viewer{All: true}
+	if p := principal.From(ctx); p != nil && p.Kind == principal.KindUser && !p.Has(PermRead) && !p.Has(PermManage) && s.o.Viewer != nil {
+		var err error
+		if v, err = s.o.Viewer(ctx, p); err != nil {
+			return v, err
+		}
+		v.id = p.ID
+	}
+	v.Departments = append([]uuid.UUID{}, v.Departments...) // never NULL
+	return v, nil
 }
 
 // QuestionFilter narrows the list.
@@ -102,16 +118,12 @@ func (s *Service) Questions(ctx context.Context, f QuestionFilter) ([]Line, erro
 }
 
 func (s *Service) lines(ctx context.Context, q *db.Queries, f QuestionFilter) ([]Line, error) {
-	in := db.ListUnansweredQuestionsParams{SeeAll: true, MyDepartments: []uuid.UUID{}, TopicID: f.topic, Closed: f.Closed, Waiting: f.Waiting,
-		Q: likeText(f.Query), ProfileID: f.Profile, Lim: maxLines}
-	if p := principal.From(ctx); p != nil && p.Kind == principal.KindUser && !p.Has(PermRead) && !p.Has(PermManage) && s.o.Viewer != nil {
-		v, err := s.o.Viewer(ctx, p)
-		if err != nil || v.None {
-			return nil, err
-		}
-		in.SeeAll, in.ViewerID, in.DeptMode = v.All, p.ID, v.DeptMode
-		in.MyDepartments = append(in.MyDepartments, v.Departments...)
+	v, err := s.viewer(ctx)
+	if err != nil || v.None {
+		return nil, err
 	}
+	in := db.ListUnansweredQuestionsParams{SeeAll: v.All, ViewerID: v.id, DeptMode: v.DeptMode, MyDepartments: v.Departments, TopicID: f.topic,
+		Closed: f.Closed, Waiting: f.Waiting, Q: likeText(f.Query), ProfileID: f.Profile, Lim: maxLines}
 	rows, err := q.ListUnansweredQuestions(ctx, in)
 	if err != nil || len(rows) == 0 {
 		return nil, err
@@ -128,7 +140,9 @@ func (s *Service) lines(ctx context.Context, q *db.Queries, f QuestionFilter) ([
 		return nil, err
 	}
 	for _, a := range answers {
-		out[at[*a.TopicID]].Answer = &a
+		l := &out[at[*a.TopicID]]
+		a.QuestionID = l.ID // not one of a conversation the caller does not see
+		l.Answer = &a
 	}
 	return out, nil
 }
@@ -178,7 +192,12 @@ func (s *Service) detail(ctx context.Context, q *db.Queries, id uuid.UUID) (Deta
 	if err != nil {
 		return Detail{}, err
 	}
-	all, err := q.ListKnowledgeWordings(ctx, l.TopicID)
+	v, err := s.viewer(ctx)
+	if err != nil {
+		return Detail{}, err
+	}
+	all, err := q.ListKnowledgeWordings(ctx, db.ListKnowledgeWordingsParams{TopicID: l.TopicID, SeeAll: v.All, ViewerID: v.id, DeptMode: v.DeptMode,
+		MyDepartments: v.Departments})
 	return Detail{Line: l, All: all}, err
 }
 
@@ -233,17 +252,13 @@ func (s *Service) Merge(ctx context.Context, id, other uuid.UUID) (Detail, []uui
 			}
 			into, from = from, into // the answer stays where it is
 		}
-		words, err := q.ListKnowledgeWordings(ctx, from.TopicID)
-		if err != nil {
+		if moved, err = q.ListKnowledgeWordingIDs(ctx, from.TopicID); err != nil {
 			return err
-		}
-		for _, w := range words {
-			moved = append(moved, w.ID)
 		}
 		if err := q.MoveKnowledgeTopic(ctx, db.MoveKnowledgeTopicParams{TopicID: from.TopicID, IntoID: into.TopicID}); err != nil {
 			return err
 		}
-		if err := recordQuestion(ctx, q, "knowledge.question_merge", into.ID, map[string]any{"wordings": len(words)}); err != nil {
+		if err := recordQuestion(ctx, q, "knowledge.question_merge", into.ID, map[string]any{"wordings": len(moved)}); err != nil {
 			return err
 		}
 		out, err = s.detail(ctx, q, into.ID)

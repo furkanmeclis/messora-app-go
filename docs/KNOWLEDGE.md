@@ -297,7 +297,11 @@ of the public API still deletes it, and it comes back when asked again.
 
 **Who sees what.** `knowledge.read` sees every line. `knowledge.answer` alone
 sees the questions of the conversations the member sees in the inbox (the
-rule of migration 00183) and only their own answers.
+rule of migration 00183); of a joined question only the wordings and counts
+from those. An answer that waits or was rejected is shown to everybody who
+sees its question, on purpose: it is general information, and nobody writes a
+second one. "Answers given" lists only the member's own; `asked` there is the
+number for the whole company.
 
 **What is kept.** A question goes with its conversation, with the extension,
 and after 180 days; its line goes with its last question (trigger

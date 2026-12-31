@@ -2119,8 +2119,12 @@ type Querier interface {
 	// Every source with what its documents add up to, newest first.
 	ListKnowledgeSources(ctx context.Context, id *uuid.UUID) ([]ListKnowledgeSourcesRow, error)
 	ListKnowledgeTopicsApart(ctx context.Context) ([]ListKnowledgeTopicsApartRow, error)
-	// The different wordings of a line, most asked first.
-	ListKnowledgeWordings(ctx context.Context, topicID uuid.UUID) ([]ListKnowledgeWordingsRow, error)
+	// One question of every wording of a line, whoever sees it: what a merge
+	// moves.
+	ListKnowledgeWordingIDs(ctx context.Context, topicID uuid.UUID) ([]uuid.UUID, error)
+	// The different wordings of a line, most asked first, from the
+	// conversations that count for the viewer (as in ListUnansweredQuestions).
+	ListKnowledgeWordings(ctx context.Context, arg ListKnowledgeWordingsParams) ([]ListKnowledgeWordingsRow, error)
 	// ── Limit templates (a company's own limits, reusable) ──────────────────────
 	ListLimitTemplates(ctx context.Context) ([]PlanLimitTemplate, error)
 	ListLinesOfOrders(ctx context.Context, orderIds []uuid.UUID) ([]ListLinesOfOrdersRow, error)

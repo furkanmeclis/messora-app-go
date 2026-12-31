@@ -272,3 +272,42 @@ func TestQuestionAnswers(t *testing.T) {
 		t.Error("answers after the conversation is deleted")
 	}
 }
+
+// TestJoinedQuestionShowsOnlyOnesOwnWordings: joining questions of two
+// agents' conversations shows neither agent the other's.
+func TestJoinedQuestionShowsOnlyOnesOwnWordings(t *testing.T) {
+	h := newHarness(t)
+	e := h.setupAI(nil)
+	h.kbList(e.owner, "Kargo", "Kargo ücreti ne kadar?", "Ücretsiz")
+	h.kb(e.owner, "PUT", "/profiles/"+e.profileID, map[string]any{"enabled": true, "all_sources": true}, 204, "")
+	first, _ := h.invite(e.owner, "first@example.com", "agent")
+	second, _ := h.invite(e.owner, "second@example.com", "agent")
+	texts := map[string]string{first: "Kapıda ödeme yapılıyor mu?", second: "Kapıda ödeme yapabiliyor muyum?"}
+	h.ask(e, 1, "wamid.V1", texts[first])
+	h.ask(e, 2, "wamid.V2", texts[second])
+	for token, email := range map[string]string{first: "first@example.com", second: "second@example.com"} {
+		h.ownerExec(`UPDATE conversations SET assignee_id = $1 WHERE id = (SELECT conversation_id FROM knowledge_questions WHERE question = $2)`,
+			h.userID(email), texts[token])
+	}
+	a, b := h.questionID(e, texts[first]), h.questionID(e, texts[second])
+	m := h.kb(e.owner, "POST", "/questions/"+a+"/merge", map[string]any{"question_id": b}, 200, "").data()
+	if n := len(m["moved_wording_ids"].([]any)); n != 1 {
+		t.Errorf("%d wordings moved", n)
+	}
+	h.kb(second, "POST", "/questions/"+b+"/answers", map[string]any{"question": "Kapıda ödeme var mı?", "answer": "Evet.", "scope": "general"}, 201, "")
+	for token, own := range map[string]string{first: a, second: b} {
+		for _, id := range []string{a, b} {
+			d := h.kb(token, "GET", "/questions/"+id, nil, 200, "").data()
+			q, words := d["question"].(map[string]any), d["wordings"].([]any)
+			if q["id"] != own || q["question"] != texts[token] || q["asked"] != float64(1) || q["wordings"] != float64(1) ||
+				q["answer"].(map[string]any)["question_id"] != own ||
+				len(words) != 1 || words[0].(map[string]any)["question"] != texts[token] || words[0].(map[string]any)["asked"] != float64(1) {
+				t.Errorf("an agent sees %v", d)
+			}
+		}
+	}
+	d := h.kb(e.owner, "GET", "/questions/"+a, nil, 200, "").data()
+	if d["question"].(map[string]any)["asked"] != float64(2) || len(d["wordings"].([]any)) != 2 {
+		t.Errorf("the owner sees %v", d)
+	}
+}

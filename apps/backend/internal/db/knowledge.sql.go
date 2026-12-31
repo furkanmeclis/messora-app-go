@@ -1313,13 +1313,54 @@ func (q *Queries) ListKnowledgeTopicsApart(ctx context.Context) ([]ListKnowledge
 	return items, nil
 }
 
+const listKnowledgeWordingIDs = `-- name: ListKnowledgeWordingIDs :many
+SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id FROM knowledge_questions WHERE topic_id = $1 GROUP BY norm
+`
+
+// One question of every wording of a line, whoever sees it: what a merge
+// moves.
+func (q *Queries) ListKnowledgeWordingIDs(ctx context.Context, topicID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeWordingIDs, topicID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listKnowledgeWordings = `-- name: ListKnowledgeWordings :many
 SELECT (array_agg(k.id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS id,
     (array_agg(k.question ORDER BY k.asked_at DESC, k.id DESC))[1]::text AS question,
     count(*) AS asked, max(k.asked_at)::timestamptz AS last_asked_at
-FROM knowledge_questions k WHERE k.topic_id = $1
+FROM knowledge_questions k
+JOIN conversations c ON c.id = k.conversation_id
+WHERE k.topic_id = $1
+  AND ($2::bool OR c.assignee_id = $3::uuid
+       OR (NOT $4::bool AND c.assignee_id IS NULL)
+       OR ($4::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($5::uuid[])
+           OR (cardinality($5::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, $3::uuid, $5::uuid[]))))
 GROUP BY k.norm ORDER BY count(*) DESC, max(k.asked_at) DESC LIMIT 200
 `
+
+type ListKnowledgeWordingsParams struct {
+	TopicID       uuid.UUID
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+}
 
 type ListKnowledgeWordingsRow struct {
 	ID          uuid.UUID
@@ -1328,9 +1369,16 @@ type ListKnowledgeWordingsRow struct {
 	LastAskedAt time.Time
 }
 
-// The different wordings of a line, most asked first.
-func (q *Queries) ListKnowledgeWordings(ctx context.Context, topicID uuid.UUID) ([]ListKnowledgeWordingsRow, error) {
-	rows, err := q.db.Query(ctx, listKnowledgeWordings, topicID)
+// The different wordings of a line, most asked first, from the
+// conversations that count for the viewer (as in ListUnansweredQuestions).
+func (q *Queries) ListKnowledgeWordings(ctx context.Context, arg ListKnowledgeWordingsParams) ([]ListKnowledgeWordingsRow, error) {
+	rows, err := q.db.Query(ctx, listKnowledgeWordings,
+		arg.TopicID,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+	)
 	if err != nil {
 		return nil, err
 	}

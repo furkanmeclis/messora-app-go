@@ -257,12 +257,25 @@ HAVING (@q::text = '' OR bool_or(k.question ILIKE '%' || @q || '%'))
 ORDER BY count(DISTINCT k.conversation_id) DESC, max(k.asked_at) DESC LIMIT @lim;
 
 -- name: ListKnowledgeWordings :many
--- The different wordings of a line, most asked first.
+-- The different wordings of a line, most asked first, from the
+-- conversations that count for the viewer (as in ListUnansweredQuestions).
 SELECT (array_agg(k.id ORDER BY k.asked_at DESC, k.id DESC))[1]::uuid AS id,
     (array_agg(k.question ORDER BY k.asked_at DESC, k.id DESC))[1]::text AS question,
     count(*) AS asked, max(k.asked_at)::timestamptz AS last_asked_at
-FROM knowledge_questions k WHERE k.topic_id = @topic_id
+FROM knowledge_questions k
+JOIN conversations c ON c.id = k.conversation_id
+WHERE k.topic_id = @topic_id
+  AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+       OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+       OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+           OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+           OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
 GROUP BY k.norm ORDER BY count(*) DESC, max(k.asked_at) DESC LIMIT 200;
+
+-- name: ListKnowledgeWordingIDs :many
+-- One question of every wording of a line, whoever sees it: what a merge
+-- moves.
+SELECT (array_agg(id ORDER BY asked_at DESC, id DESC))[1]::uuid AS id FROM knowledge_questions WHERE topic_id = @topic_id GROUP BY norm;
 
 -- name: GetKnowledgeQuestion :one
 SELECT * FROM knowledge_questions WHERE id = @id;
