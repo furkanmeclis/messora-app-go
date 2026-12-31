@@ -177,6 +177,12 @@ const errors: Messages['errors'] = {
         'Esta extensión está en pausa. Un administrador puede reanudarla en el panel web.',
     extensionRequiresInactive:
         'Esta extensión necesita otra extensión que no está activa.',
+    ANSWER_WARNINGS:
+        'La respuesta parece contener un precio, una fecha o datos personales. Compruébala y confírmala.',
+    ANSWER_WAITING:
+        'Una respuesta a esta pregunta espera aprobación. Primero hay que decidir sobre ella.',
+    ANSWER_DECIDED: 'Ya se decidió sobre esta respuesta.',
+    QUESTION_CLOSED: 'Esta pregunta está cerrada. Vuelve a abrirla primero.',
     CONVERSATION_READ_ONLY:
         'Puede leer esta conversación pero no actuar en ella: se transfirió a otro departamento.',
     DEPARTMENTS_MODE_OFF:

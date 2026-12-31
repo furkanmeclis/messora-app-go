@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -43,7 +44,11 @@ func anthropicParams(req Request) anthropic.MessageNewParams {
 	for _, m := range req.Messages {
 		switch m.Role {
 		case RoleUser:
-			p.Messages = append(p.Messages, anthropic.NewUserMessage(anthropic.NewTextBlock(m.Text)))
+			blocks := make([]anthropic.ContentBlockParamUnion, 0, len(m.Images)+1)
+			for _, i := range m.Images {
+				blocks = append(blocks, anthropic.NewImageBlockBase64(i.MIME, base64.StdEncoding.EncodeToString(i.Data)))
+			}
+			p.Messages = append(p.Messages, anthropic.NewUserMessage(append(blocks, anthropic.NewTextBlock(m.Text))...))
 		case RoleAssistant:
 			var blocks []anthropic.ContentBlockParamUnion
 			if m.Text != "" || len(m.ToolCalls) == 0 {

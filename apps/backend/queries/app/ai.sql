@@ -84,16 +84,16 @@ SELECT pr.* FROM ai_profiles pr JOIN departments d ON d.ai_profile_id = pr.id WH
 
 -- name: InsertAIProfile :one
 INSERT INTO ai_profiles (name, phone_number_id, system_prompt, auto_reply, handoff, data_collection,
-                         allowed_actions, disclosure_mode, status, lookups, reply_pace, handoff_options, created_by)
+                         allowed_actions, disclosure_mode, status, lookups, reply_pace, handoff_options, read_files, created_by)
 VALUES (@name, sqlc.narg(phone_number_id), @system_prompt, @auto_reply, @handoff,
-        @data_collection, @allowed_actions, @disclosure_mode, @status, @lookups, @reply_pace, @handoff_options, sqlc.narg(created_by))
+        @data_collection, @allowed_actions, @disclosure_mode, @status, @lookups, @reply_pace, @handoff_options, @read_files, sqlc.narg(created_by))
 RETURNING *;
 
 -- name: UpdateAIProfile :one
 UPDATE ai_profiles SET
     name = @name, phone_number_id = sqlc.narg(phone_number_id), system_prompt = @system_prompt,
     auto_reply = @auto_reply, handoff = @handoff, data_collection = @data_collection,
-    allowed_actions = @allowed_actions, disclosure_mode = @disclosure_mode, status = @status, lookups = @lookups, reply_pace = @reply_pace, handoff_options = @handoff_options, updated_at = now()
+    allowed_actions = @allowed_actions, disclosure_mode = @disclosure_mode, status = @status, lookups = @lookups, reply_pace = @reply_pace, handoff_options = @handoff_options, read_files = @read_files, updated_at = now()
 WHERE id = @id
 RETURNING *;
 

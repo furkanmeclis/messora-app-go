@@ -39,7 +39,11 @@ func geminiRequest(req Request) ([]*genai.Content, *genai.GenerateContentConfig)
 	for _, m := range req.Messages {
 		switch m.Role {
 		case RoleUser:
-			contents = append(contents, genai.NewContentFromText(m.Text, genai.RoleUser))
+			c := genai.NewContentFromText(m.Text, genai.RoleUser)
+			for _, i := range m.Images {
+				c.Parts = append(c.Parts, genai.NewPartFromBytes(i.Data, i.MIME))
+			}
+			contents = append(contents, c)
 		case RoleAssistant:
 			if len(m.ToolCalls) == 0 {
 				contents = append(contents, genai.NewContentFromText(m.Text, genai.RoleModel))

@@ -79,6 +79,13 @@ Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusund
 
 AI'ın neden devrettiğini **Ayarlar → AI → Kullanım** sayfasındaki **Yapay zekâ neden devretti** listesinde görürsünüz.
 
+### Müşterinin dosyalarını okuma
+
+**Müşterinin dosyalarını okusun** açıkken AI, müşterinin gönderdiği resim, PDF, Word, Excel ve CSV dosyalarını okur ve yanıtında kullanır. Siz açana kadar her profilde kapalıdır.
+
+- **Dekont, kimlik ve sağlık belgelerinde** AI karar vermez: görüşme her zaman ekibinize geçer.
+- Okuyamadığı ya da anlayamadığı dosyayı tahmin etmez; görüşmeyi devreder (açtıysanız önce bir soru sorar).
+
 ### Bilgi toplama ve izin verilen işlemler
 
 **Müşterilerden bilgi topla** açıkken AI yalnızca listelediğiniz alanları sorar (ad, e-posta, özel alanlar) ve bunları birer ikişer, yanıt verdikten sonra ister. Toplanan bilgi "yapay zekâ topladı, doğrulanmadı" olarak işaretlenir; ekibiniz kişi kartından doğrulayabilir. **Bilinmeyen numara için kişi oluşturabilir** ve **Mevcut kişi alanlarını güncelleyebilir** ayrı izinlerdir. **Zorunlu alanlar toplanınca yeni kişiyi ekibe devret** ile, örneğin satış ekibinize hazır bir müşteri aktarabilirsiniz. Sağlık, inanç, kimlik ya da kart numarası, parola gibi özel nitelikli veriler alan olarak eklenemez.

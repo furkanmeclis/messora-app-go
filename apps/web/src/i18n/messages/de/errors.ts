@@ -375,6 +375,12 @@ const errors: Messages['errors'] = {
         'Die Messora-API ist nicht erreichbar. Versuchen Sie es gleich erneut.',
     AI_BUDGET_EXCEEDED:
         'Das monatliche KI-Budget des Workspace ist aufgebraucht.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Zu viele Dateien warten auf den Versand. Senden oder entfernen Sie zuerst einige.',
+    ASSISTANT_FILE_READING:
+        'Eine Datei wird noch gelesen. Warten Sie einen Moment.',
+    ASSISTANT_FILE_NOT_READY:
+        'Die Datei ist nicht bereit oder der Download ist abgelaufen.',
     ASSISTANT_BUSY: 'Ora antwortet in diesem Chat noch.',
     ASSISTANT_NOT_CONFIGURED: 'Ora hat noch kein KI-Modell.',
     ASSISTANT_QUESTION_CLOSED:
@@ -633,5 +639,12 @@ const errors: Messages['errors'] = {
     SENDER_REQUIRED: 'Es fehlt die Angabe, wer die Nachricht geschrieben hat.',
     CONVERSATION_ADVANCED:
         'Inzwischen hat jemand anderes dem Kunden geschrieben. Ihre Nachricht wurde nicht gesendet.',
+    ANSWER_WARNINGS:
+        'Die Antwort enthält offenbar einen Preis, ein Datum oder persönliche Daten. Bitte prüfen und bestätigen.',
+    ANSWER_WAITING:
+        'Eine Antwort auf diese Frage wartet auf Freigabe. Darüber muss zuerst entschieden werden.',
+    ANSWER_DECIDED: 'Über diese Antwort wurde bereits entschieden.',
+    QUESTION_CLOSED:
+        'Diese Frage ist geschlossen. Öffnen Sie sie zuerst wieder.',
 };
 export default errors;

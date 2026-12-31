@@ -105,9 +105,15 @@ type Profile struct {
 	ReplyPace *ReplyPace
 	// HandoffOptions: nil in an update keeps the stored ones.
 	HandoffOptions *HandoffOptions
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	// ReadFiles: the AI reads the pictures, PDFs and sheets customers send
+	// (docs/AI.md "Customers' files"); nil in an update keeps the stored one.
+	ReadFiles *bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
+
+// ReadsFiles reports whether the AI reads what customers send.
+func (p Profile) ReadsFiles() bool { return p.ReadFiles != nil && *p.ReadFiles }
 
 // Warnings lists configuration the panel should point out.
 func (p Profile) Warnings() []string {
@@ -291,7 +297,11 @@ type Reply struct {
 	Escalate       bool    `json:"escalate"`
 	EscalateReason string  `json:"escalate_reason"`
 	// AskingBack: Reply is a question back (HandoffOptions.AskFirst).
-	AskingBack      bool               `json:"asking_back"`
+	AskingBack bool `json:"asking_back"`
+	// FileKind and FileUnderstood are about a customer's file, in a turn
+	// that read one.
+	FileKind        string             `json:"file_kind,omitempty"`
+	FileUnderstood  bool               `json:"file_understood,omitempty"`
 	ExtractedFields map[string]*string `json:"extracted_fields"`
 	Actions         []string           `json:"actions"`
 	// Sources are the refs of the passages it is based on (Cited).

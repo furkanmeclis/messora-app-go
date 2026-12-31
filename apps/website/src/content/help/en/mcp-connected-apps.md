@@ -4,7 +4,7 @@ seoTitle: "MCP: connect Claude, ChatGPT, Cursor | Messora"
 description: "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
 category: "developers"
 order: 2
-updated: 2026-12-27
+updated: 2026-12-31
 howto:
   name: "How to connect an AI app to the Messora MCP server"
   steps:
@@ -88,18 +88,22 @@ Your role is read on every request, so if it changes, the app's access changes i
 
 | Pack | What it can do |
 |---|---|
-| **Contacts** | Search, add and update contacts; tags, groups, segments, notes. |
-| **Inbox** | Read, reply to, assign and close conversations; internal notes; quick replies. |
+| **Contacts** | Searching, adding, updating and restoring contacts; changing their message consent; tags, groups, segments, notes. |
+| **Inbox** | Reading, answering, assigning, handing over and closing conversations; sending the AI's drafts; internal notes, quick replies. |
 | **Messages** | Send WhatsApp messages and approved templates. |
 | **Templates and offers** | List templates, create and change template drafts and offers. |
-| **Campaigns** | Campaign drafts, preflight checks, scheduling, results. |
+| **Campaigns** | Campaign drafts, checks, test messages, starting and scheduling, pausing, cancelling; results. |
 | **Automations** | Create automations, switch them on and off. |
 | **Webhooks** | Configure and test webhook endpoints. |
-| **Media library** | List the workspace's files. |
+| **Media library** | Seeing the workspace's files; renaming, moving and sharing them; folders. |
 | **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests (Data and privacy; requesting, cancelling and downloading stay with you in the panel) and, for providers, the usage report of your customers. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
 | **Market** | Read the Market's extensions, the installed ones and their connections. An app never installs an extension, because it cannot show you the privacy declaration: install from the Market, or ask Ora in the panel. |
 | **AI profiles** | Read and change AI profiles (with AI agents in your plan); hand a conversation to the AI or take it back, which needs the Inbox pack as well. |
 | **Support** | Your workspace's support tickets with Messora: read, open and reply. |
+| **Knowledge base** | The sources, pages and answers your AI replies from: reading, adding and changing them. |
+| **İYS** | Read whether İYS applies to you, the opt-outs to report and what your templates lack (with the İYS extension). Credentials are never shown. |
+| **Stores** | Read your connected stores; the orders of a conversation's customer need the Inbox pack as well. |
+| **Workspace and team** | Read the workspace's settings, members and roles, AI usage and failed background jobs, as far as your role may. E-mail addresses are left out, and nothing here can be changed. The audit log never goes to an app; Ora in the panel can read it for you. |
 
 Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes Ora, AI profiles with every plan that includes AI agents.
 
@@ -111,7 +115,7 @@ If you connected an app before this rule, it may find less than it used to. Conn
 
 Your notifications follow the same rule: an app reads a notification about a conversation only with the Inbox pack, one about a campaign only with the Campaigns pack, one about a support ticket only with the Support pack. Notifications about payments, your plan and sign-ins never reach an app.
 
-When Messora adds a tool to a pack, apps you already allowed that pack can use it too, still only within your role.
+When Messora adds a tool to a pack, apps you connected earlier do not get it by themselves. Connect the app again and allow the pack to give it the new tools, still only within your role.
 
 ### Actions that are never open
 

@@ -283,6 +283,8 @@ type services struct {
 	indexer *search.Indexer
 	// assistant is the in-panel AI assistant (set when the API mounts).
 	assistant *assistant.Service
+	// assistantFiles are its files, also read by the worker.
+	assistantFiles *assistant.Files
 	// approvals is the company's approval mechanism (template creation
 	// by members who may not submit on their own).
 	approvals *approvals.Service
@@ -468,6 +470,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	camp.SetScheduler(throttle)
 	ch.OnThroughputCap(throttle.LimitTo)
 	inbox := conversations.New(pool, msg, media, log)
+	inbox.SetScratch(stores.Scratch)
 	msg.SetTemplateFiller(inbox.FillTemplate)
 	// Outgoing webhooks: https only outside development; private
 	// destinations are always refused (internal/platform/safehttp).
@@ -880,8 +883,13 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The AI knowledge base (docs/KNOWLEDGE.md): removing the extension
 	// deletes what it read.
 	out.knowledge = knowledge.New(pool, knowledge.Options{Plans: func() entitlements.Provider { return out.plans }, Stores: stores,
-		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log, Viewer: func(ctx context.Context, p *principal.Principal) (knowledge.Viewer, error) {
+			v, err := inbox.ViewerFor(ctx, db.New(pool), p)
+			return knowledge.Viewer{All: v.SeesAll, None: !v.CanRead, DeptMode: v.DeptMode, Departments: v.SQLDepartments()}, err
+		}})
 	out.knowledge.RegisterLifecycle(out.market)
+	out.assistantFiles = assistant.NewFiles(assistant.FileOptions{Pool: pool, Stores: stores,
+		Plans: func() entitlements.Provider { return out.plans }, Logger: log})
 	// The ClickFix connection (docs/CLICKFIX.md): removing the extension
 	// ends every connection.
 	out.clickfix = clickfix.New(pool, clickfix.Options{Clients: clickfixClients(cfg, log), Tenants: out.tenants,
@@ -1044,7 +1052,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	srv.mcpHandler = mcp.NewHandler(mcpSvc, log)
 	// The in-panel AI assistant (docs/ASSISTANT.md): the MCP
 	// catalogue's tools, run in-process as the member; Messora's AI keys.
-	svc.assistant = assistant.New(assistant.Options{Pool: pool, Model: svc.ai, Tools: mcpSvc, Plans: svc.planOf(),
+	svc.assistant = assistant.New(assistant.Options{Pool: pool, Model: svc.ai, Tools: mcpSvc, Files: svc.assistantFiles, Plans: svc.planOf(),
 		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
 	srv.assistantHandler = assistant.NewHandler(svc.assistant, log)
 	// The platform's system health page shows the object store, the

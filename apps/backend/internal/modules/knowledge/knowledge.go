@@ -90,6 +90,9 @@ type Options struct {
 	Limiter *ratelimit.Limiter
 	Logger  *slog.Logger
 	Now     func() time.Time
+	// Viewer says which conversations a member sees (the inbox's rule);
+	// nil: all of them.
+	Viewer func(ctx context.Context, p *principal.Principal) (Viewer, error)
 }
 
 // Service is the knowledge base.
@@ -340,6 +343,28 @@ func record(ctx context.Context, q *db.Queries, action string, src db.KnowledgeS
 		ch[k] = v
 	}
 	return audit.Record(ctx, q, audit.Entry{Action: action, EntityType: "knowledge_source", EntityID: &src.ID, Changes: ch})
+}
+
+// newList starts an empty list of questions in q's transaction.
+func (s *Service) newList(ctx context.Context, q *db.Queries, name string) (uuid.UUID, error) {
+	name, err := cleanName(name)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	p, err := s.plan(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if _, err := s.room(ctx, q, p); err != nil {
+		return uuid.Nil, err
+	}
+	now := s.o.Now()
+	src, err := q.InsertKnowledgeSource(ctx, db.InsertKnowledgeSourceParams{ID: uuid.Must(uuid.NewV7()), Kind: FAQ, Name: name, Status: Ready,
+		RefreshEvery: "never", CreatedBy: actor(ctx), LastReadAt: &now})
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return src.ID, record(ctx, q, "knowledge.source_create", src, nil)
 }
 
 // UpdateInput changes a source; nil fields stay.

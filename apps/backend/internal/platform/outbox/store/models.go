@@ -116,6 +116,7 @@ type AiProfile struct {
 	Lookups            []byte
 	ReplyPace          []byte
 	HandoffOptions     []byte
+	ReadFiles          bool
 }
 
 type AiProvider struct {
@@ -223,6 +224,28 @@ type ApprovalRequest struct {
 	Result        []byte
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+}
+
+type AssistantFile struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	UserID     pgtype.UUID
+	ThreadID   pgtype.UUID
+	Kind       string
+	Status     string
+	Problem    *string
+	Name       string
+	MimeType   string
+	SizeBytes  int64
+	StorageKey *string
+	Content    []byte
+	Permission *string
+	RowCount   *int64
+	Partial    bool
+	Notify     bool
+	ExpiresAt  pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
 }
 
 type AssistantMessage struct {
@@ -2010,6 +2033,23 @@ type IysStatus struct {
 	CheckedAt     pgtype.Timestamptz
 }
 
+type KnowledgeAnswer struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	Status     string
+	TopicID    pgtype.UUID
+	DocumentID pgtype.UUID
+	Question   string
+	Answer     string
+	Via        string
+	Asked      int64
+	WrittenBy  pgtype.UUID
+	WrittenAt  pgtype.Timestamptz
+	DecidedBy  pgtype.UUID
+	DecidedAt  pgtype.Timestamptz
+	Reason     string
+}
+
 type KnowledgeCitation struct {
 	AiUsageID      pgtype.UUID
 	DocumentID     pgtype.UUID
@@ -2064,6 +2104,8 @@ type KnowledgeQuestion struct {
 	Question       string
 	Norm           string
 	AskedAt        pgtype.Timestamptz
+	TopicID        pgtype.UUID
+	ProfileID      pgtype.UUID
 }
 
 type KnowledgeSource struct {
@@ -2089,6 +2131,21 @@ type KnowledgeSource struct {
 	CreatedBy    pgtype.UUID
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+}
+
+type KnowledgeTopic struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	ClosedAt  pgtype.Timestamptz
+	ClosedBy  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type KnowledgeTopicsApart struct {
+	FirstID   pgtype.UUID
+	SecondID  pgtype.UUID
+	TenantID  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
 }
 
 type LinkPreview struct {
@@ -2661,6 +2718,7 @@ type OauthGrant struct {
 	ToolCalls  int64
 	RevokedAt  pgtype.Timestamptz
 	RevokedBy  *string
+	ToolsLevel int64
 }
 
 type OauthToken struct {

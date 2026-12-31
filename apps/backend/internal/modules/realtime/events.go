@@ -61,6 +61,9 @@ const (
 	TypeAIStatus = "ai.status"
 	// TypeNotificationCreated: a notice for one user or for everyone.
 	TypeNotificationCreated = "notification.created"
+	// TypeAssistantFile: a file the assistant prepares for a member is ready
+	// or failed (UserChannel).
+	TypeAssistantFile = "assistant.file"
 	// TypeOpsUpdated: a section of the operations center changed in a way
 	// no other event shows (OpsChannel). Database triggers (migration
 	// 00022) write most of them.
@@ -200,6 +203,15 @@ type NotificationEvent struct {
 	Kind           string     `json:"kind"`
 	ContactID      *uuid.UUID `json:"contact_id,omitempty"`
 	ConversationID *uuid.UUID `json:"conversation_id,omitempty"`
+}
+
+// AssistantFileEvent says how a file of the assistant ended: ready or
+// failed. It names no content.
+type AssistantFileEvent struct {
+	Envelope
+	FileID   uuid.UUID `json:"file_id"`
+	ThreadID uuid.UUID `json:"thread_id"`
+	Status   string    `json:"status"`
 }
 
 // NewNotificationEvent starts a notification of kind.

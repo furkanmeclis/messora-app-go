@@ -170,6 +170,12 @@ const errors: Messages['errors'] = {
         'Questa estensione è in pausa. Un amministratore può riprenderla nel pannello web.',
     extensionRequiresInactive:
         'Questa estensione ha bisogno di un’altra estensione che non è attiva.',
+    ANSWER_WARNINGS:
+        'La risposta sembra contenere un prezzo, una data o dati personali. Controlla e conferma.',
+    ANSWER_WAITING:
+        'Una risposta a questa domanda è in attesa di approvazione. Prima va decisa quella.',
+    ANSWER_DECIDED: 'Su questa risposta è già stato deciso.',
+    QUESTION_CLOSED: 'Questa domanda è chiusa. Prima riaprila.',
     CONVERSATION_READ_ONLY:
         'Può leggere questa conversazione ma non agire su di essa: è stata trasferita a un altro reparto.',
     DEPARTMENTS_MODE_OFF: 'Completa prima la configurazione dei reparti.',

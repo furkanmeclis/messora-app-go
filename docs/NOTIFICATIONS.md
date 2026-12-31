@@ -68,6 +68,8 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 | `campaign.not_resumed` | campaigns | on / on / on | — | it did not: its offer ended, its template is missing, or the workspace may not send; to `campaigns.start` |
 | `campaign.category_changed` | campaigns | on / on / on | — | a campaign waits for a decision: Meta changed its template's category, or could not be asked for it ([CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md#the-templates-category)); with the cost so far, the people left and the cost of the rest; once per pause, to `campaigns.start`. Six languages |
 | `import.finished` | contacts | on / off / off | — | finished or failed contact import, to who started it |
+| `assistant.file_ready` | ai | on / on / off | — | an Excel or PDF file of the assistant that was finished in the background ([ASSISTANT.md](ASSISTANT.md#excel-and-pdf)), to who asked for it; opens the chat. Six languages |
+| `assistant.file_failed` | ai | on / on / off | — | it could not be prepared. Six languages |
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
 | `channel.disconnected` | channels | **always** / on / on | — | a WhatsApp account was disconnected ([WHATSAPP.md](WHATSAPP.md#disconnected-accounts)), to `channels.manage`, once per disconnect |
 | `plan.limit_approaching`, `plan.limit_reached` | billing | on / off·on / on | 24 h | plan limits, below (to `settings.update`) |
@@ -291,7 +293,8 @@ Notifications. A read notification is not e-mailed.
 server-side subscription of the connection token; a subscription token or
 `/realtime/sync` for it is issued only to that user. Events:
 `notification.created` and `notification.read` (`notification_id` or all,
-`unread_count`). Marking a conversation read (`POST /conversations/{id}/read`)
+`unread_count`), and `assistant.file` (`file_id`, `thread_id`, `status`: a file of
+the assistant changed). Marking a conversation read (`POST /conversations/{id}/read`)
 also reads the person's unread notifications about it (`conversation.message`,
 `conversation.assigned`, `conversation.handoff`, `note.mention`; matched on
 `group_key`), with one `notification.read` per notification. The re-sync returns the person's notifications changed

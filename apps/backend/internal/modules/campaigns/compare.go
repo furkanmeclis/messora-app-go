@@ -333,6 +333,11 @@ func (t *tally) figures() Figures {
 // stops at end. What was summed before stays kept, so trying again goes on
 // from there.
 func (s *Service) within(ctx context.Context, end time.Time, fn func(*db.Queries) error) error {
+	return s.stopAt(ctx, end, func(_ pgx.Tx, q *db.Queries) error { return fn(q) })
+}
+
+// stopAt runs fn in a transaction that the database stops at end.
+func (s *Service) stopAt(ctx context.Context, end time.Time, fn func(pgx.Tx, *db.Queries) error) error {
 	slow := &apperr.Error{Status: http.StatusConflict, Code: "COMPARE_TOO_SLOW", Message: "This comparison takes too long. Try again in a moment, or choose fewer campaigns or a shorter period."}
 	left := time.Until(end).Milliseconds()
 	if left <= 0 {
@@ -342,7 +347,7 @@ func (s *Service) within(ctx context.Context, end time.Time, fn func(*db.Queries
 		if _, err := tx.Exec(ctx, "SELECT set_config('statement_timeout', $1, true)", strconv.FormatInt(left, 10)); err != nil {
 			return err
 		}
-		return fn(q)
+		return fn(tx, q)
 	})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "57014" {

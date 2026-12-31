@@ -85,6 +85,8 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Market | Eklenti kurma ve kaldırma (`extensions.manage`) | Evet | – | – |
 | Yapay zekâ | Görüntüleme (`ai.read`) | Evet | Evet | – |
 | Yapay zekâ | Ayar ve profil yönetimi (`ai.manage`) | Evet | – | – |
+| AI bilgi bankası | Görüntüleme ve yönetme (`knowledge.read`, `knowledge.manage`) | Evet | Evet | – |
+| AI bilgi bankası | Yanıtlanamayan soruları yanıtlama (`knowledge.answer`); Temsilcinin yanıtı onay bekler | Evet | Evet | Evet |
 | Arama | Çalışma alanında arama (`search.read`) | Evet | Evet | Evet |
 | Ayarlar | Görüntüleme (`settings.read`) | Evet | Evet | – |
 | Ayarlar | Değiştirme (`settings.update`) | Evet | – | – |

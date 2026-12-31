@@ -520,6 +520,9 @@ const inbox = {
             field_invalid:
                 'The AI’s value for {field} did not fit and was not stored.',
             field_kept: 'The AI kept the existing value of {field}.',
+            sensitiveDocument:
+                'Sensitive document (receipt, identity or health): the team decides.',
+            fileNotRead: 'The customer’s file could not be read or understood.',
             lookup: {
                 found: 'The AI looked up {what}: {count} found.',
                 not_found: 'The AI looked up {what} and found nothing.',

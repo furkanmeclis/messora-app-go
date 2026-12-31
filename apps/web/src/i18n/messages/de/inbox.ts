@@ -537,6 +537,10 @@ const inbox: Messages['inbox'] = {
                 'Der Wert der KI für {field} war ungültig und wurde nicht gespeichert.',
             field_kept:
                 'Die KI hat den bestehenden Wert von {field} beibehalten.',
+            sensitiveDocument:
+                'Sensibles Dokument (Beleg, Ausweis oder Gesundheit): Das Team entscheidet.',
+            fileNotRead:
+                'Die Datei des Kunden konnte nicht gelesen oder verstanden werden.',
             lookup: {
                 found: 'Die KI hat nachgeschlagen: {what} ({count} gefunden).',
                 not_found:

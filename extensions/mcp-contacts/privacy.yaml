@@ -1,12 +1,18 @@
 # The data declaration of MCP: contacts. The pack's data goes to the AI app a member connects.
 # Texts are locale keys (locales/*.json).
-version: 1
+version: 2
 role: privacy.role
 flows:
   - id: to_app
     direction: messora_to_third_party
     data: [contact.name, contact.phone, contact.email, contact.fields, contact.tags, contact.groups, contact.notes]
     purpose: privacy.purpose.to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: more_to_app
+    direction: messora_to_third_party
+    data: [consent.history, consent.status, contact.imports, member.name, segment.definition]
+    purpose: privacy.purpose.more_to_app
     trigger: on_request
     destination: { party: customer_chosen, location: privacy.location.ai_app }
 stored_by_messora: []

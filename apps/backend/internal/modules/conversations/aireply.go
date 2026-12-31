@@ -298,8 +298,9 @@ type turn struct {
 	intent  string
 	usageID *uuid.UUID // the AI request of the reply
 	lookups []ai.LookupUse
-	held    bool        // the reply waited for its time (heldreply.go)
-	cited   []uuid.UUID // of a held reply
+	files   map[uuid.UUID]*customerFile // of the customer, read for this turn
+	held    bool                        // the reply waited for its time (heldreply.go)
+	cited   []uuid.UUID                 // of a held reply
 }
 
 // patience is how long a customer who keeps writing waits before a reply is
@@ -402,12 +403,20 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	}
 	rows = unansweredLast(rows, c.AiHandledMessageID)
 	t.msgs = rows
+	files, waiting, err := s.customerFiles(ctx, *prof, rows)
+	if err != nil {
+		return err
+	}
+	if waiting {
+		return s.lookAgain(ctx, t)
+	}
+	t.files = files
 	notes, err := s.q.ListAINotes(ctx, db.ListAINotesParams{ConversationID: c.ID, Lim: maxAINotes})
 	if err != nil {
 		return err
 	}
 	slices.Reverse(notes)
-	t.request = BuildTurn(TurnInput{Profile: *prof, Settings: st, Lang: t.lang, Messages: rows, Notes: notes, Contact: t.contact})
+	t.request = BuildTurn(TurnInput{Profile: *prof, Settings: st, Lang: t.lang, Messages: rows, Notes: notes, Contact: t.contact, Files: t.files})
 	purpose := ai.PurposeReply
 	if !aiOwned {
 		purpose = ai.PurposeSuggest
@@ -417,6 +426,9 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		ai.Lookups{Groups: prof.Lookups, Scope: ai.LookupScope{ProfileID: prof.ID, ConversationID: &c.ID, ContactID: &c.ContactID,
 			Phone: t.contact.Phone(), Language: t.lang}})
 	t.lookups = uses
+	if res.ImagesUnseen {
+		t.picturesUnseen()
+	}
 	if gerr != nil {
 		kind := string(ai.KindOf(gerr))
 		if kind == "" {
@@ -454,7 +466,7 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	}
 	t.usageID = usageID
 	if s.citer != nil && strings.TrimSpace(reply.Unanswered) != "" {
-		if err := s.citer.Unanswered(ctx, c.ID, reply.Unanswered); err != nil {
+		if err := s.citer.Unanswered(ctx, c.ID, prof.ID, reply.Unanswered); err != nil {
 			s.log.WarnContext(ctx, "unanswered question not kept", "conversation_id", c.ID, "err", err)
 		}
 	}
@@ -465,12 +477,16 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if !aiOwned {
 		return s.draft(ctx, t, "suggestion", reply, usageID)
 	}
-	d := Decide(reply, *prof, customerBurst(rows), c.AiAskedBack)
+	d := t.decide(reply, c.AiAskedBack)
 	if d.Escalate {
 		if quiet, err := s.answersMachine(ctx, t, d.Reason); err != nil {
 			return err
 		} else if quiet {
 			return s.leave(ctx, t)
+		}
+		if t.sensitive(reply) {
+			// Nothing of the document is written down a second time.
+			return s.escalate(ctx, t, d.Reason, d.Detail, FallbackSummary(t.msgs, d.Reason, "", t.lang), nil)
 		}
 		if asked, err := s.askTeam(ctx, t, reply, d); asked || err != nil {
 			return err
@@ -581,8 +597,8 @@ func (s *Service) summarize(ctx context.Context, t *turn, reason Reason) Summary
 // the inbox can see them (the knowledge base).
 type Citer interface {
 	Cite(ctx context.Context, q *db.Queries, conversation, usage uuid.UUID, records []uuid.UUID) error
-	// Unanswered keeps a question the AI could not answer.
-	Unanswered(ctx context.Context, conversation uuid.UUID, question string) error
+	// Unanswered keeps a question the AI, with this profile, could not answer.
+	Unanswered(ctx context.Context, conversation, profile uuid.UUID, question string) error
 }
 
 // SetCiter connects the knowledge base.

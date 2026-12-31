@@ -193,7 +193,11 @@ func (s *Service) automationTurn(ctx context.Context, id uuid.UUID) (*turn, bool
 			return nil, false, "", err
 		}
 		slices.Reverse(notes)
-		t.request = BuildTurn(TurnInput{Profile: *prof, Settings: st, Lang: t.lang, Messages: rows, Notes: notes, Contact: t.contact})
+		// One that is not here yet counts as not read.
+		if t.files, _, err = s.customerFiles(ctx, *prof, rows); err != nil {
+			return nil, false, "", err
+		}
+		t.request = BuildTurn(TurnInput{Profile: *prof, Settings: st, Lang: t.lang, Messages: rows, Notes: notes, Contact: t.contact, Files: t.files})
 	}
 	return t, ok, why, nil
 }
@@ -231,6 +235,9 @@ func (s *Service) ComposeAIReply(ctx context.Context, id, runID uuid.UUID) (auto
 	if err != nil {
 		return automation.AIReply{}, err
 	}
+	if res.ImagesUnseen {
+		t.picturesUnseen()
+	}
 	raw := res.Structured
 	if len(raw) == 0 {
 		raw = []byte(res.Text)
@@ -244,8 +251,13 @@ func (s *Service) ComposeAIReply(ctx context.Context, id, runID uuid.UUID) (auto
 		out.UsageID = &res.UsageID
 	}
 	t.intent = reply.Intent
-	if d := Decide(reply, *t.profile, customerBurst(t.msgs), true); d.Escalate {
-		sum := s.summarize(ctx, t, d.Reason)
+	if d := t.decide(reply, true); d.Escalate {
+		var sum Summary
+		if t.sensitive(reply) {
+			sum = FallbackSummary(t.msgs, d.Reason, "", t.lang)
+		} else {
+			sum = s.summarize(ctx, t, d.Reason)
+		}
 		out.Escalate, out.Reason = true, string(d.Reason)
 		out.Summary = &automation.Summary{Text: sum.Text, Need: sum.Need, NextAction: sum.NextAction, Source: sum.Source}
 		return out, nil

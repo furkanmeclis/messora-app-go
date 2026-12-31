@@ -71,14 +71,17 @@ Ora uses the **same tools** as the MCP server that outside AI apps connect to ([
 | Topic | Examples |
 |---|---|
 | Contacts | Searching contacts, contact details, creating and updating contacts, tags, groups and segments, contact notes |
-| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes, quick replies |
+| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes, quick replies; for questions like "What was asked for most?", the buttons customers tapped and the needs noted |
 | Messaging | Listing numbers, sending a message |
 | Templates and offers | Listing templates, creating and changing a template draft, listing, creating and updating offers |
-| Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics |
+| Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics; for questions like "Which sector was hardest this week?", all of a period's campaigns together |
 | Automations | Creating and updating automations, switching them on and off, listing runs |
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |
 | Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests and, for providers, your customers' usage |
+| Knowledge base and İYS | Your AI's sources and answers; opt-outs to report to İYS and what templates lack |
+| Stores | Connected stores, the orders of a conversation's customer |
+| Workspace and team | Reading settings, members and roles, AI usage and credits, who changed what, failed background jobs |
 
 The tools you get are limited by two things:
 
@@ -94,6 +97,26 @@ Ask for a chart or a table ("Show the read rates of the last campaigns as a char
 - **Questions**: when your answer decides what comes next, Ora asks with choices: one, several, or buttons, sometimes with **Write something else**. Your choice appears as your message and the question locks. You can also ignore it and write on; the question then closes.
 
 The figures come straight from your workspace's data, not from Ora's own words. When there are more records than shown, the chart or table says so. A choice never approves a change: every change still waits on its own approval card.
+
+## Asking about a file
+
+Add files with the paperclip, drag them onto the chat or paste a screenshot (in the mobile app: camera, photos or files), then ask: "Which orders on this list are above 1,000?" Ora reads **pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files**: up to 5 with a message, 20 MB each.
+
+- The answer names the page or the row it comes from.
+- Of a very long file only the beginning is read; the file says **Only its beginning was read**.
+- A damaged file, one with a password or a scan without text cannot be read. You see the reason on the file. For a scan, add a photo of the page.
+- If the AI model in use cannot see pictures, you are told before you send.
+
+Only you can open the files you add. They are deleted with the chat.
+
+## Preparing Excel and PDF files
+
+Ask for a file: "Prepare an Excel file of the contacts added this month." Ora chooses the title, the columns and the filter. **The rows, sums and averages come from your workspace's data**, not from Ora's words. The file carries your company's logo (its name if there is no logo), the date, who prepared it and page numbers.
+
+- An Excel file holds up to 20,000 rows, a PDF up to 2,000. If there are more records, the card says so.
+- A large file is prepared in the background. You can close the chat; a notification tells you when it is ready.
+- **Download** works for 7 days, and only for you.
+- You need the permission to export contacts; campaign data needs the permission to view campaigns. Every file is written to the audit log.
 
 ## Approval cards for changes
 
@@ -117,10 +140,10 @@ Critical actions are not available to Ora at all, not even with approval:
 - members, roles and invitations, and transferring ownership,
 - managing API keys and sessions,
 - payments, invoices and the plan, buying credits, installing paid extensions,
-- security and two-factor settings, changing workspace settings,
-- exporting and importing data.
+- security and two-factor settings, two-factor rules for the team,
+- importing data, and exporting data without the export permission.
 
-You do these yourself in the panel. For now Ora does not accept attachments or voice messages and does not answer from the help center's articles.
+You do these yourself in the panel. For now Ora does not accept voice messages and does not answer from the help center's articles.
 
 ## AI credits and availability
 

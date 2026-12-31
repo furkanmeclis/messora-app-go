@@ -1,7 +1,7 @@
 {
   "name": "Server MCP",
   "summary": "Claude, ChatGPT, Cursor e altre app IA lavorano nello spazio di lavoro tramite MCP.",
-  "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e Ora si installano accanto, uno per uno.",
+  "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e Ora si installano accanto, uno per uno. Con gli strumenti per negozi e ordini, team, impostazioni, İYS e base di conoscenza legge anche questi dati.",
   "privacy.purpose.results_to_app": "L’app IA che un membro collega riceve i risultati degli strumenti propri di MCP: risultati di ricerca, report, il catalogo del Market e i Suoi ticket di supporto.",
   "privacy.purpose.connections": "Le app collegate e i loro accessi, con i token conservati solo come hash; mantenuti finché un membro o un amministratore non scollega l’app.",
   "privacy.not.install": "Un’app collegata non può installare estensioni né accettare una dichiarazione sulla privacy per Suo conto.",
@@ -10,5 +10,13 @@
   "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA.",
   "privacy.not.mcp_role": "Un’app collegata può fare solo ciò che il ruolo del membro consente, e solo con i pacchetti installati nel Suo spazio di lavoro.",
   "privacy.location.ai_app": "L’app IA che un membro del Suo spazio di lavoro collega (ad esempio Claude, ChatGPT o Cursor) e il suo fornitore",
-  "privacy.responsibility": "Colleghi solo app IA di cui si fida: il fornitore dell’app riceve ciò che i suoi strumenti leggono, nell’ambito del Suo accordo con quel fornitore. I membri collegano le app con il proprio account e ruolo, e Lei può scollegare qualsiasi app dal pannello."
+  "privacy.responsibility": "Colleghi solo app IA di cui si fida: il fornitore dell’app riceve ciò che i suoi strumenti leggono, nell’ambito del Suo accordo con quel fornitore. I membri collegano le app con il proprio account e ruolo, e Lei può scollegare qualsiasi app dal pannello.",
+  "privacy.purpose.account_to_app": "Riceve inoltre le notifiche del membro, lo stato dei Suoi numeri e delle Sue campagne, i prezzi di Meta, il Suo programma di inviti, lo stato delle Sue richieste di dati e, per i fornitori, l’utilizzo dei Suoi clienti.",
+  "privacy.purpose.extensions_to_app": "Riceve inoltre le Sue estensioni installate con ciò che hanno aggiunto, le loro impostazioni tranne quelle sensibili, lo stato delle connessioni, il loro registro e quale membro corrisponde a chi in un sistema collegato.",
+  "privacy.purpose.orders_to_app": "Con gli strumenti Negozi: i Suoi negozi online collegati e gli ordini del cliente di una conversazione, con prodotti, importi, stato del pagamento e spedizioni.",
+  "privacy.purpose.team_to_app": "Con gli strumenti Spazio di lavoro e team: nomi, ruoli e stato dei Suoi membri, i ruoli con ciò che consentono e gli inviti in sospeso per ruolo.",
+  "privacy.purpose.workspace_to_app": "Con gli strumenti Spazio di lavoro e team: le impostazioni dello spazio, le preferenze di notifica del membro, le impostazioni dell’IA, il suo utilizzo e i crediti, e le operazioni in background non riuscite.",
+  "privacy.purpose.iys_to_app": "Con gli strumenti İYS: se l’İYS La riguarda, le Sue impostazioni İYS come ragione sociale, numero MERSİS e codice del marchio, le disiscrizioni da comunicare con numero di telefono e data, e cosa manca ai Suoi modelli. Mai le Sue credenziali İYS.",
+  "privacy.purpose.knowledge_to_app": "Con gli strumenti della base di conoscenza: le fonti, le pagine, le domande e le risposte della Sua base, quale profilo IA le usa e quanto spazio occupano.",
+  "privacy.not.audit": "Il registro di audit, gli indirizzi e-mail dei membri, le password e le altre credenziali non vanno mai a un’app collegata."
 }

@@ -5,11 +5,11 @@ const mcp: Messages['mcp'] = {
     categories: {
         contacts: {
             name: 'Contacts',
-            desc: 'Rechercher, créer et mettre à jour des contacts ; étiquettes, groupes, segments, notes.',
+            desc: 'Rechercher, ajouter, modifier et restaurer des contacts ; changer leur consentement ; étiquettes, groupes, segments, notes.',
         },
         inbox: {
             name: 'Boîte de réception',
-            desc: 'Lire les conversations, répondre, attribuer, clôturer, notes internes, réponses rapides.',
+            desc: 'Lire, répondre, attribuer, transférer et fermer des conversations ; envoyer les brouillons de l’IA ; notes internes, réponses rapides.',
         },
         messaging: {
             name: 'Messages',
@@ -21,7 +21,7 @@ const mcp: Messages['mcp'] = {
         },
         campaigns: {
             name: 'Campagnes',
-            desc: 'Brouillons de campagne, vérification préalable, programmation, résultats.',
+            desc: 'Brouillons de campagne, contrôle, messages de test, lancement et programmation, pause, annulation ; résultats.',
         },
         automations: {
             name: 'Automatisations',
@@ -33,7 +33,7 @@ const mcp: Messages['mcp'] = {
         },
         library: {
             name: 'Médiathèque',
-            desc: 'Lister les fichiers de l’espace de travail.',
+            desc: 'Voir les fichiers de l’espace de travail, les renommer, déplacer et partager ; dossiers.',
         },
         insights: {
             name: 'Recherche et analyses',
@@ -58,6 +58,22 @@ const mcp: Messages['mcp'] = {
         tickets: {
             name: 'Tickets',
             desc: 'Lire, ouvrir et modifier des tickets, écrire à leur contact et ajouter des notes.',
+        },
+        knowledge: {
+            name: 'Base de connaissances',
+            desc: 'Les sources, pages et réponses utilisées par votre IA : lire, ajouter et modifier.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Si l’İYS vous concerne, les désinscriptions à déclarer et ce qui manque aux modèles ; les identifiants ne sont jamais affichés.',
+        },
+        stores: {
+            name: 'Boutiques',
+            desc: 'Vos boutiques en ligne connectées et les commandes du client d’une conversation.',
+        },
+        workspace: {
+            name: 'Espace de travail et équipe',
+            desc: 'Paramètres, membres et rôles, utilisation de l’IA et tâches en échec. Lecture seule, sans adresses e-mail.',
         },
     },
     consent: {

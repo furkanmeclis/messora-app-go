@@ -32,11 +32,12 @@ WHERE id = @id AND (last_used_at IS NULL OR last_used_at < now() - interval '1 m
 
 -- name: UpsertOAuthGrant :one
 -- A member's consent: the live connection of the member and client is
--- updated (new categories, resource), else a new one is opened.
-INSERT INTO oauth_grants (user_id, client_id, scopes, resource)
-VALUES (@user_id, @client_id, @scopes, @resource)
+-- updated (new categories, resource, today's tools), else a new one is
+-- opened.
+INSERT INTO oauth_grants (user_id, client_id, scopes, resource, tools_level)
+VALUES (@user_id, @client_id, @scopes, @resource, @tools_level)
 ON CONFLICT (tenant_id, user_id, client_id) WHERE revoked_at IS NULL
-DO UPDATE SET scopes = EXCLUDED.scopes, resource = EXCLUDED.resource, updated_at = now()
+DO UPDATE SET scopes = EXCLUDED.scopes, resource = EXCLUDED.resource, tools_level = EXCLUDED.tools_level, updated_at = now()
 RETURNING *;
 
 -- name: GetOAuthGrant :one
@@ -89,7 +90,7 @@ RETURNING id;
 -- A live access token with its connection, client and member. What it may
 -- do is scopes AND grant_scopes: the member may have narrowed the
 -- connection since the token was issued.
-SELECT t.id, t.grant_id, t.scopes, g.scopes AS grant_scopes, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
+SELECT t.id, t.grant_id, t.scopes, g.scopes AS grant_scopes, g.tools_level, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
        c.client_id AS client_key, c.name AS client_name
 FROM oauth_tokens t
 JOIN oauth_grants g ON g.id = t.grant_id

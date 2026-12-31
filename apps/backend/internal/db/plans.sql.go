@@ -439,6 +439,23 @@ func (q *Queries) GetPlanChangeRequest(ctx context.Context, id uuid.UUID) (PlanC
 	return i, err
 }
 
+const getPlatformAIModelMaxOutput = `-- name: GetPlatformAIModelMaxOutput :one
+SELECT max_output FROM platform_ai_models WHERE provider_id = $1 AND model_id = $2
+`
+
+type GetPlatformAIModelMaxOutputParams struct {
+	ProviderID uuid.UUID
+	ModelID    string
+}
+
+// The most a synced model writes in one answer (null: the provider does not say).
+func (q *Queries) GetPlatformAIModelMaxOutput(ctx context.Context, arg GetPlatformAIModelMaxOutputParams) (*int64, error) {
+	row := q.db.QueryRow(ctx, getPlatformAIModelMaxOutput, arg.ProviderID, arg.ModelID)
+	var max_output *int64
+	err := row.Scan(&max_output)
+	return max_output, err
+}
+
 const getPlatformAIProvider = `-- name: GetPlatformAIProvider :one
 SELECT id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_at, updated_at FROM platform_ai_providers WHERE id = $1
 `
@@ -1178,6 +1195,22 @@ func (q *Queries) PlansUpdatedAt(ctx context.Context) (time.Time, error) {
 	return updated_at, err
 }
 
+const platformAIModelCapabilities = `-- name: PlatformAIModelCapabilities :one
+SELECT capabilities FROM platform_ai_models WHERE provider_id = $1 AND model_id = $2
+`
+
+type PlatformAIModelCapabilitiesParams struct {
+	ProviderID uuid.UUID
+	ModelID    string
+}
+
+func (q *Queries) PlatformAIModelCapabilities(ctx context.Context, arg PlatformAIModelCapabilitiesParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, platformAIModelCapabilities, arg.ProviderID, arg.ModelID)
+	var capabilities []byte
+	err := row.Scan(&capabilities)
+	return capabilities, err
+}
+
 const resolvePlanChangeRequest = `-- name: ResolvePlanChangeRequest :one
 UPDATE plan_change_requests SET status = $1, resolution_note = $2, resolved_by = $3, resolved_at = now()
 WHERE id = $4 AND status = 'open'
@@ -1347,12 +1380,13 @@ SELECT (coalesce((SELECT sum(size_bytes) FROM media_files WHERE status = 'stored
       + coalesce((SELECT sum(size_bytes) FROM campaign_exports WHERE status = 'done'), 0)
       + coalesce((SELECT sum(size_bytes) FROM campaign_comparison_exports WHERE status = 'done'), 0)
       + coalesce((SELECT sum(size_bytes) FROM knowledge_sources), 0)
+      + coalesce((SELECT sum(size_bytes) FROM assistant_files), 0)
       + coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
                     FROM media_assets ORDER BY storage_key) o), 0))::bigint
 `
 
 // Bytes of the files the tenant keeps: received media, contact import
-// files (kept 30 days), finished campaign exports, the files of the AI
+// files (kept 30 days), finished campaign exports, the assistant's files, the files of the AI
 // knowledge base and the media library (each stored object once, with its
 // preview). Logos and template samples
 // are small and not counted.

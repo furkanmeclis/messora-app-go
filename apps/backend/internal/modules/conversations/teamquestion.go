@@ -111,6 +111,7 @@ func (s *Service) inHours(ctx context.Context, q *db.Queries, c db.Conversation)
 // that needs one and every failure are handed over at once.
 func (s *Service) asksTeam(ctx context.Context, t *turn, d Decision) (bool, error) {
 	if t.profile == nil || !t.profile.AsksTeam() || (d.Reason != ReasonNoAnswer && d.Reason != ReasonLowConfidence) || len(d.Refused) > 0 ||
+		d.Detail == detailFileNotRead || d.Detail == detailSensitive ||
 		t.conv.AiMode != string(ModeAutoReply) || t.conv.Status != "open" {
 		return false, nil
 	}
@@ -277,7 +278,7 @@ func (s *Service) endTeamQuestion(ctx context.Context, tx pgx.Tx, q *db.Queries,
 	if err != nil {
 		return err
 	}
-	if tq, err = q.CloseTeamQuestion(ctx, db.CloseTeamQuestionParams{ID: tq.ID, Status: end.status, At: ptrTo(s.now()), AnsweredBy: end.by,
+	if tq, err = q.CloseTeamQuestion(ctx, db.CloseTeamQuestionParams{ID: tq.ID, Status: end.status, At: pointerTo(s.now()), AnsweredBy: end.by,
 		AnswerMessageID: end.message}); err != nil {
 		return err
 	}
@@ -298,7 +299,7 @@ func (s *Service) endTeamQuestion(ctx context.Context, tx pgx.Tx, q *db.Queries,
 	return publishTeamQuestion(ctx, tx, c, tq)
 }
 
-func ptrTo[T any](v T) *T { return &v }
+func pointerTo[T any](v T) *T { return &v }
 
 // ── The time ──────────────────────────────────────────────────────────────
 
@@ -360,7 +361,7 @@ func (s *Service) expireTeamQuestion(ctx context.Context, tq db.TeamQuestion) er
 	c, err := s.q.GetConversation(ctx, tq.ConversationID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Its contact is in the trash.
-		_, err := s.q.CloseTeamQuestion(ctx, db.CloseTeamQuestionParams{ID: tq.ID, Status: TeamQuestionCancelled, At: ptrTo(s.now())})
+		_, err := s.q.CloseTeamQuestion(ctx, db.CloseTeamQuestionParams{ID: tq.ID, Status: TeamQuestionCancelled, At: pointerTo(s.now())})
 		return err
 	}
 	if err != nil {

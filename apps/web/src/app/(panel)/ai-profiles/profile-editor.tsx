@@ -92,6 +92,7 @@ function fromProfile(
         disclosure_mode: p?.disclosure_mode ?? 'always_first_message',
         status: p?.status ?? 'active',
         lookups: p?.lookups ?? [],
+        read_files: p?.read_files ?? false,
         handoff_options: p?.handoff_options ?? {
             message: '',
             assign_to: null,
@@ -522,6 +523,28 @@ export function ProfileEditor({
                                 </SelectContent>
                             </Select>
                         </Row>
+                    </Section>
+
+                    <Section title={t('ai.profiles.readFiles.title')}>
+                        <label className="flex items-start justify-between gap-4">
+                            <span>
+                                <span className="block text-sm font-medium">
+                                    {t('ai.profiles.readFiles.label')}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {t('ai.profiles.readFiles.hint')}
+                                </span>
+                            </span>
+                            <Switch
+                                checked={v.read_files}
+                                disabled={readOnly}
+                                onCheckedChange={(read_files) =>
+                                    setV({ ...v, read_files })
+                                }
+                                aria-label={t('ai.profiles.readFiles.label')}
+                                data-testid="ai-read-files"
+                            />
+                        </label>
                     </Section>
 
                     <HandoffOptionsSection

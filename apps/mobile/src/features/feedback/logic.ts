@@ -113,6 +113,23 @@ export function quiet(now: {
     );
 }
 
+/**
+ * Whether Ora has just finished a piece of work: a complete answer
+ * for which it ran a tool, with nothing left for the person to decide.
+ */
+export function finishedWork(
+    m: Pick<Schemas['AssistantMessage'], 'status' | 'error_code' | 'parts'>,
+): boolean {
+    return (
+        m.status === 'complete' &&
+        !m.error_code &&
+        m.parts.some((p) => p.type === 'tool' && p.state === 'done') &&
+        !m.parts.some(
+            (p) => p.state === 'pending' || p.question?.state === 'open',
+        )
+    );
+}
+
 export type PartDraft = {
     score?: number;
     answers: Record<string, string>;

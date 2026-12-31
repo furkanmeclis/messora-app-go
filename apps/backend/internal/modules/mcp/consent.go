@@ -296,7 +296,8 @@ func (s *Service) Decide(ctx context.Context, p *principal.Principal, in api.OAu
 		return "", err
 	}
 	err = s.tx(ctx, func(q *db.Queries) error {
-		g, err := q.UpsertOAuthGrant(ctx, db.UpsertOAuthGrantParams{UserID: p.ID, ClientID: a.client.ID, Scopes: scopes, Resource: a.resource})
+		g, err := q.UpsertOAuthGrant(ctx, db.UpsertOAuthGrantParams{UserID: p.ID, ClientID: a.client.ID, Scopes: scopes, Resource: a.resource,
+			ToolsLevel: ToolsLevel})
 		if err != nil {
 			return err
 		}

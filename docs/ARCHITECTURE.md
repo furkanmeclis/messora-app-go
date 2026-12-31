@@ -339,6 +339,8 @@ worker webhook:process (idempotent):
 | `ai:classify` (kampanya cevabının AI sınıflandırması, bkz. docs/AI.md "Maliyet ve kullanım") | `ai` | 5 | Kampanya ve kişi başına bir kayıt (`campaign_reply_classifications`, `pending` iken çalışır); sağlayıcı 429'u `Retry-After` ile tekrar denenir, diğer hatalar `failed` olarak saklanır. |
 | `ai:attribution_reconcile` (AI kullanımının kampanyaya atanması, saatlik) | `ai` | 2 | Yalnızca kampanyası boş satırları doldurur; bir sonraki saatte tekrar çalışır. |
 | `knowledge:read` (AI bilgi bankasının bir kaynağını okuma, docs/KNOWLEDGE.md) | `bulk` | 3 | Üç dakikalık parçalarla ilerler, okunmamış sayfalardan devam eder; okunamayan sayfa hata sayılmaz, kaynağa yazılır. |
+| `assistant:read_file` (asistana verilen bir dosyayı okuma, docs/ASSISTANT.md) | `default` | 3 | Dosya başına bir sonuç; okunamayan dosya hata sayılmaz, nedeni dosyaya yazılır. |
+| `assistant:files_tick` (asistan dosyalarının temizliği, takılan işler) | `default` | 2 | 15 dakikada bir çalışır. |
 | `knowledge:tick` (zamanı gelen yenilemeler, kaybolan okumalar) | `default` | 2 | Beş dakikada bir çalışır. |
 | `knowledge:delete_files` (silinen kaynakların dosyaları) | `bulk` | 10 | Silinmiş dosya hata sayılmaz; tekrar güvenlidir. |
 | `search:sync` (değişen kayıtların arama dokümanları, docs/PHASE-18.md §P5) | `default` | 10 | Kaydı o anki haliyle okur: varsa ekler/günceller, yoksa siler; tekrar güvenlidir. |
@@ -400,6 +402,7 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
 | WhatsApp erişim token'ı kontrolü | `channels:token_check` | 6 sa |
 | AI kullanımı kampanya ataması uzlaştırması (son atama penceresi + 1 gün, kampanyası boş satırlar) | `ai:attribution_reconcile` | 1 sa |
 | 30 günden eski içe aktarmaların (bitmiş ya da hiç başlatılmamış) dosyası, hata raporu ve satırı | `contacts:import_retention` | 6 sa |
+| Asistan dosyaları: silinen sohbetlerin, hiç gönderilmeyen ve süresi dolan dosyaların silinmesi, yarıda kalan işler | `assistant:files_tick` | 15 dk |
 | Arama: eski sürüm ya da bir haftalık dokümanları yeniden kurma, pencere dışı mesajları silme, üye dokümanları | `search:reconcile` | 1 sa |
 | Arama motoru bakımı (platform): indeks ayarları, silinmiş kiracıların dokümanları | `search:maintenance` | 1 sa |
 | Firma veri talepleri (platform): onaylı dışa aktarmalar ve cayma süresi biten silme/anonimleştirme başlar, süresi dolan dışa aktarma dosyaları silinir, KVKK 30 gün süresi 5 gün kala uyarır | `privacy:tick` | 1 dk |

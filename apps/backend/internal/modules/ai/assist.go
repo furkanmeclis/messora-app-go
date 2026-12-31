@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 )
 
@@ -15,7 +16,10 @@ import (
 
 // assistStepTimeout bounds one model call of the assistant (the loop has
 // its own overall budget).
-const assistStepTimeout = 2 * time.Minute
+//
+// It fits an answer of the assistant's whole output limit (8,192 tokens, with
+// the model's thinking) from a model that writes 45 tokens a second.
+const assistStepTimeout = 3 * time.Minute
 
 // AssistantReady reports why the assistant cannot answer now (nil: it
 // can): AI switched off, not in the plan, the credits used up, or no key/model chosen. The model is always SystemName: the
@@ -74,15 +78,18 @@ func (s *Service) Assist(ctx context.Context, req Request, onText func(string)) 
 			if client, err = NewClient(cfg); err == nil {
 				r := req
 				r.Model = model
+				r.MaxTokens = capOutput(r.MaxTokens, s.modelMaxOutput(ctx, rt))
 				cctx, cancel := context.WithTimeout(ctx, assistStepTimeout)
-				if st, ok := client.(Streamer); ok {
-					res.Response, err = st.Stream(cctx, r, onText)
-				} else {
-					res.Response, err = client.Generate(cctx, r)
-					if err == nil && res.Text != "" && onText != nil {
-						onText(res.Text)
+				res.Response, err = s.callWithImages(ctx, rt, r, func(r Request) (Response, error) {
+					if st, ok := client.(Streamer); ok {
+						return st.Stream(cctx, r, onText)
 					}
-				}
+					out, err := client.Generate(cctx, r)
+					if err == nil && out.Text != "" && onText != nil {
+						onText(out.Text)
+					}
+					return out, err
+				})
 				cancel()
 			}
 		}
@@ -102,4 +109,23 @@ func (s *Service) Assist(ctx context.Context, req Request, onText func(string)) 
 	}
 	res.hideSystem()
 	return res, err
+}
+
+// modelMaxOutput is the most the route's model writes in one answer, 0 when
+// it is not known.
+func (s *Service) modelMaxOutput(ctx context.Context, rt route) int64 {
+	n, err := s.q.GetPlatformAIModelMaxOutput(ctx, db.GetPlatformAIModelMaxOutputParams{ProviderID: rt.platform.ID, ModelID: rt.model})
+	if err != nil || n == nil {
+		return 0
+	}
+	return *n
+}
+
+// capOutput is the output limit want within what the model allows: a provider
+// refuses a call that asks for more.
+func capOutput(want, model int64) int64 {
+	if model > 0 && want > model {
+		return model
+	}
+	return want
 }

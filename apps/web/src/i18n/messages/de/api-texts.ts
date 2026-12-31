@@ -3,6 +3,17 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The file is protected by a password':
+            'Die Datei ist passwortgeschützt.',
+        'The file is damaged': 'Die Datei ist beschädigt.',
+        'The file is empty': 'Die Datei ist leer.',
+        'The file is larger than %d MB': 'Die Datei ist größer als {1} MB.',
+        'Ora reads JPEG, PNG and WebP pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files':
+            'Ora liest JPEG-, PNG- und WebP-Bilder sowie PDF-, Word- (.docx), Excel- (.xlsx), CSV- und Textdateien.',
+        'A message carries at most %d files':
+            'Eine Nachricht enthält höchstens {1} Dateien.',
+        'This file is not there any more: add it again':
+            'Diese Datei ist nicht mehr da. Fügen Sie sie erneut hinzu.',
         'Trying again is automatic (auto), at a chosen time (at) or off.':
             'Der neue Versuch erfolgt automatisch (auto), zu einer gewählten Zeit (at) oder gar nicht (off).',
         'Choose one or two more tries.':
@@ -1127,6 +1138,8 @@ const apiTexts: ApiTexts = {
         'ai.settings.update': 'KI-Einstellungen geändert',
         'api_key.create': 'API-Schlüssel erstellt',
         'api_key.revoke': 'API-Schlüssel widerrufen',
+        'assistant.file_download': 'Datei von Ora heruntergeladen',
+        'assistant.file_export': 'Datei mit Ora erstellt',
         'assistant.tool_call': 'Ora hat ein Tool verwendet',
         'assistant.tool_denied': 'Aktion von Ora abgelehnt',
         'automation.create': 'Automatisierung erstellt',
@@ -1284,6 +1297,14 @@ const apiTexts: ApiTexts = {
         'invitation.accept': 'Einladung angenommen',
         'invitation.create': 'Einladung gesendet',
         'invitation.revoke': 'Einladung zurückgezogen',
+        'knowledge.answer_approve':
+            'Antwort auf eine unbeantwortete Frage freigegeben',
+        'knowledge.answer_reject':
+            'Antwort auf eine unbeantwortete Frage abgelehnt',
+        'knowledge.answer_request':
+            'Antwort auf eine unbeantwortete Frage geschrieben, wartet auf Freigabe',
+        'knowledge.answer_withdraw':
+            'Antwort, die auf Freigabe wartete, zurückgezogen',
         'knowledge.entry_create': 'Frage zur Wissensdatenbank hinzugefügt',
         'knowledge.entry_delete': 'Frage der Wissensdatenbank gelöscht',
         'knowledge.entry_update': 'Frage der Wissensdatenbank geändert',
@@ -1292,6 +1313,11 @@ const apiTexts: ApiTexts = {
             'Quellen eines KI-Profils aus der Wissensdatenbank geändert',
         'knowledge.question_dismiss':
             'Unbeantwortete Frage von der Liste entfernt',
+        'knowledge.question_close':
+            'Unbeantwortete Frage als nicht nötig geschlossen',
+        'knowledge.question_merge': 'Unbeantwortete Fragen zusammengefasst',
+        'knowledge.question_reopen': 'Geschlossene Frage wieder geöffnet',
+        'knowledge.question_split': 'Zusammengefasste Fragen getrennt',
         'knowledge.source_create': 'Quelle zur Wissensdatenbank hinzugefügt',
         'knowledge.source_delete': 'Quelle der Wissensdatenbank gelöscht',
         'knowledge.source_refresh': 'Quelle der Wissensdatenbank aktualisiert',

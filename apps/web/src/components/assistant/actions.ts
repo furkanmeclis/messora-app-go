@@ -74,3 +74,25 @@ export async function deleteAssistantThreadAction(
         (await getT())('assistant.removed'),
     );
 }
+
+/** How far a file of the assistant is (read or prepared). */
+export async function assistantFileAction(
+    id: string,
+): Promise<ActionResult<Schemas['AssistantFile']>> {
+    return runAction(() =>
+        api<Schemas['AssistantFile']>(
+            `/assistant/files/${encodeURIComponent(id)}`,
+        ).then((r) => r.data),
+    );
+}
+
+/** Takes a file back that was not sent yet. */
+export async function removeAssistantFileAction(
+    id: string,
+): Promise<ActionResult<undefined>> {
+    return runAction(() =>
+        api(`/assistant/files/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+        }).then(() => undefined),
+    );
+}

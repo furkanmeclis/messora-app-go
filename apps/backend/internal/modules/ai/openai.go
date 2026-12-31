@@ -51,7 +51,17 @@ func openAIParams(req Request) responses.ResponseNewParams {
 	for _, m := range req.Messages {
 		switch m.Role {
 		case RoleUser:
-			input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleUser))
+			if len(m.Images) == 0 {
+				input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleUser))
+				continue
+			}
+			content := responses.ResponseInputMessageContentListParam{responses.ResponseInputContentParamOfInputText(m.Text)}
+			for _, i := range m.Images {
+				img := responses.ResponseInputContentParamOfInputImage(responses.ResponseInputImageDetailAuto)
+				img.OfInputImage.ImageURL = openai.String(i.dataURL())
+				content = append(content, img)
+			}
+			input = append(input, responses.ResponseInputItemParamOfMessage(content, responses.EasyInputMessageRoleUser))
 		case RoleAssistant:
 			if m.Text != "" || len(m.ToolCalls) == 0 {
 				input = append(input, responses.ResponseInputItemParamOfMessage(m.Text, responses.EasyInputMessageRoleAssistant))
@@ -203,10 +213,11 @@ func parseOpenAIResponse(raw []byte, structured bool) (Response, error) {
 			}
 		case "function_call":
 			args := json.RawMessage(o.Arguments)
+			broken := len(args) > 0 && !json.Valid(args)
 			if !json.Valid(args) {
 				args = json.RawMessage("{}")
 			}
-			r.ToolCalls = append(r.ToolCalls, ToolCall{ID: o.CallID, Name: o.Name, Arguments: args})
+			r.ToolCalls = append(r.ToolCalls, ToolCall{ID: o.CallID, Name: o.Name, Arguments: args, Broken: broken})
 		}
 	}
 	r.Text = strings.Join(text, "")

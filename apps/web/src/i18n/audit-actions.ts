@@ -52,6 +52,16 @@ const ACTIONS: [string, string, string][] = [
     ['ai.settings.update', 'AI settings changed', 'AI ayarları değiştirildi'],
     ['api_key.create', 'API key created', 'API anahtarı oluşturuldu'],
     ['api_key.revoke', 'API key revoked', 'API anahtarı iptal edildi'],
+    [
+        'assistant.file_download',
+        'File Ora prepared downloaded',
+        'Ora’nın hazırladığı dosya indirildi',
+    ],
+    [
+        'assistant.file_export',
+        'File prepared with Ora',
+        'Ora ile dosya hazırlandı',
+    ],
     ['assistant.tool_call', 'Ora used a tool', 'Ora bir araç kullandı'],
     [
         'assistant.tool_denied',
@@ -698,6 +708,26 @@ const ACTIONS: [string, string, string][] = [
         'İYS ayarları değiştirildi',
     ],
     [
+        'knowledge.answer_approve',
+        'Answer to an unanswered question approved',
+        'Yanıtlanamayan sorunun yanıtı onaylandı',
+    ],
+    [
+        'knowledge.answer_reject',
+        'Answer to an unanswered question rejected',
+        'Yanıtlanamayan sorunun yanıtı reddedildi',
+    ],
+    [
+        'knowledge.answer_request',
+        'Answer to an unanswered question written, waiting for approval',
+        'Yanıtlanamayan soruya yanıt yazıldı, onay bekliyor',
+    ],
+    [
+        'knowledge.answer_withdraw',
+        'Answer waiting for approval taken back',
+        'Onay bekleyen yanıt geri çekildi',
+    ],
+    [
         'knowledge.entry_create',
         'Knowledge base question added',
         'Bilgi bankası sorusu eklendi',
@@ -726,6 +756,26 @@ const ACTIONS: [string, string, string][] = [
         'knowledge.question_dismiss',
         'Unanswered question removed from the list',
         'Yanıtlanamayan soru listeden kaldırıldı',
+    ],
+    [
+        'knowledge.question_close',
+        'Unanswered question closed as not needed',
+        'Yanıtlanamayan soru gerek yok diye kapatıldı',
+    ],
+    [
+        'knowledge.question_merge',
+        'Unanswered questions joined',
+        'Yanıtlanamayan sorular birleştirildi',
+    ],
+    [
+        'knowledge.question_reopen',
+        'Closed question opened again',
+        'Kapatılan soru yeniden açıldı',
+    ],
+    [
+        'knowledge.question_split',
+        'Joined questions taken apart',
+        'Birleştirilen sorular ayrıldı',
     ],
     [
         'knowledge.source_create',

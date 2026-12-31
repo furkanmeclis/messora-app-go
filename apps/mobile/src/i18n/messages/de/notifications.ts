@@ -101,6 +101,8 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta hat eine Vorlage deaktiviert',
         template_quality_dropped: 'Die Qualität einer Vorlage ist gesunken',
         template_category_changed: 'Meta ändert die Kategorie einer Vorlage',
+        assistant_file_ready: 'Eine von Ora erstellte Datei ist fertig',
+        assistant_file_failed: 'Ora konnte eine Datei nicht erstellen',
         import_finished: 'Ein Kontaktimport ist abgeschlossen',
         automation_failed: 'Eine Automatisierung ist fehlgeschlagen',
         channel_disconnected: 'WhatsApp wird getrennt',

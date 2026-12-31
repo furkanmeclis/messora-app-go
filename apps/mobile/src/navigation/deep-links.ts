@@ -136,7 +136,11 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case 'automations':
         case 'library':
         case 'assistant':
-            return withId(first, second ?? query.get('thread') ?? '');
+            // The panel names an open chat `chat`.
+            return withId(
+                first,
+                second ?? query.get('thread') ?? query.get('chat') ?? '',
+            );
         case 'templates':
             if (second === 'offers') return withId('offers', segments[2]);
             if (second === 'new')
@@ -149,6 +153,19 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case 'support':
             if (second === 'new') return { href: '/support/new', native: true };
             return withId('support', second);
+        case 'ai-knowledge': {
+            // The questions; the rest of the knowledge base is on the web.
+            const tab = query.get('tab');
+            if (tab !== 'questions' && tab !== 'answers') return FALLBACK;
+            const show = query.get('show');
+            return {
+                href:
+                    show === 'waiting'
+                        ? '/questions?show=waiting'
+                        : '/questions',
+                native: true,
+            };
+        }
         case 'ai-profiles':
             return withId('agents', second);
         case 'settings':

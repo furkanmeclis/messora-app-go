@@ -1,7 +1,7 @@
 {
   "name": "MCP server",
   "summary": "Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.",
-  "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and Ora are installed next to it, one by one.",
+  "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and Ora are installed next to it, one by one. With the tools for stores and orders, the team, workspace settings, İYS and the knowledge base it also reads those.",
   "privacy.purpose.results_to_app": "The AI app a member connects receives the results of MCP’s own tools: search results, reports, the Market’s catalogue and your support tickets.",
   "privacy.purpose.connections": "The connected apps and their access, stored only as hashes of their tokens; kept until a member or an admin disconnects the app.",
   "privacy.not.install": "A connected app cannot install extensions or accept a privacy declaration for you.",
@@ -10,5 +10,13 @@
   "privacy.not.train": "Messora does not use your data to train AI models.",
   "privacy.not.mcp_role": "A connected app can do only what the member’s role allows, and only with the packs your workspace installed.",
   "privacy.location.ai_app": "The AI app a member of your workspace connects (for example Claude, ChatGPT or Cursor) and its provider",
-  "privacy.responsibility": "Connect only AI apps you trust: the app’s provider receives what its tools read, under your own agreement with that provider. Members connect apps with their own account and role, and you can disconnect any app in the panel."
+  "privacy.responsibility": "Connect only AI apps you trust: the app’s provider receives what its tools read, under your own agreement with that provider. Members connect apps with their own account and role, and you can disconnect any app in the panel.",
+  "privacy.purpose.account_to_app": "It also receives the member’s own notifications, the state of your numbers and campaigns, Meta’s prices, your referral programme, the status of your data requests and, for providers, what your customers used.",
+  "privacy.purpose.extensions_to_app": "It also receives your installed extensions with what they added, their settings except the sensitive ones, the state of their connections, their log and which member is who in a connected system.",
+  "privacy.purpose.orders_to_app": "With the Stores tools: your connected online stores and the orders of a conversation’s customer, with products, amounts, payment status and shipments.",
+  "privacy.purpose.team_to_app": "With the Workspace and team tools: your members’ names, roles and status, the roles with what they allow, and pending invitations by role.",
+  "privacy.purpose.workspace_to_app": "With the Workspace and team tools: the workspace’s settings, the member’s notification preferences, AI settings, AI usage and credits, and background jobs that failed.",
+  "privacy.purpose.iys_to_app": "With the İYS tools: whether İYS applies to you, your İYS settings such as trade name, MERSİS number and brand code, the opt-outs to report with phone number and date, and what your templates lack. Never your İYS credentials.",
+  "privacy.purpose.knowledge_to_app": "With the Knowledge base tools: your knowledge base’s sources, pages, questions and answers, which AI profile uses them, and how much room they take.",
+  "privacy.not.audit": "The audit log, members’ e-mail addresses, passwords and other credentials never go to a connected app."
 }

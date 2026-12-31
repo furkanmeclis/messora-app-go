@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
@@ -47,6 +48,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "iys_reports", Every: 15 * time.Minute, TaskType: iys.TypeReportsTick},
 		// AI knowledge base: websites due to be read again, lost reads.
 		{Name: "knowledge_tick", Every: 5 * time.Minute, TaskType: knowledge.TypeTick},
+		// Files of the assistant: of deleted chats, unsent, expired, lost.
+		{Name: "assistant_files_tick", Every: 15 * time.Minute, TaskType: assistant.TypeFilesTick},
 		// ClickFix connections that are over: not activated, ended, plan.
 		{Name: "clickfix_tick", Every: 5 * time.Minute, TaskType: clickfix.TypeTick},
 		{Name: "campaign_analytics_reconcile", Every: 5 * time.Minute, TaskType: campaigns.TypeAnalyticsReconcile},

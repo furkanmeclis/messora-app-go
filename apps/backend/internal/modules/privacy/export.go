@@ -157,6 +157,10 @@ var entities = []entity{
 	tableEntity("phone_numbers", "phone_numbers"),
 	tableEntity("webhook_endpoints", "webhook_endpoints"),
 	tableEntity("ai_profiles", "ai_profiles").hiding(hideProfileModel),
+	childEntity("knowledge_questions", "conversation_id", "conversations"),
+	tableEntity("knowledge_topics", "knowledge_topics"),
+	{name: "knowledge_answers", query: `SELECT to_jsonb(t) FROM knowledge_answers t
+		WHERE t.topic_id IS NULL OR t.topic_id IN (SELECT q.topic_id FROM knowledge_questions q JOIN conversations c ON c.id = q.conversation_id) ORDER BY 1`},
 	tableEntity("support_tickets", "support_tickets"),
 	tableEntity("support_messages", "support_messages"),
 	// What a member told Messora stays between the two (the form says so):

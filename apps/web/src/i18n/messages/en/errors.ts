@@ -329,6 +329,11 @@ const errors = {
     ACCESS_TOKEN_EXPIRED: 'Your session has ended. Sign in again.',
     API_UNREACHABLE: 'The Messora API is not reachable. Try again in a moment.',
     AI_BUDGET_EXCEEDED: 'The workspace’s monthly AI budget is used up.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Too many files wait to be sent. Send or remove some first.',
+    ASSISTANT_FILE_READING: 'A file is still being read. Wait a moment.',
+    ASSISTANT_FILE_NOT_READY:
+        'The file is not ready, or its download has expired.',
     ASSISTANT_BUSY: 'Ora is still answering in this chat.',
     ASSISTANT_NOT_CONFIGURED: 'Ora has no AI model yet.',
     ASSISTANT_QUESTION_CLOSED: 'This question no longer takes an answer.',
@@ -554,5 +559,11 @@ const errors = {
     SENDER_REQUIRED: 'It does not say who wrote the message.',
     CONVERSATION_ADVANCED:
         'Somebody else has written to the customer in the meantime. Your message was not sent.',
+    ANSWER_WARNINGS:
+        'The answer seems to hold a price, a date or personal data. Check it and confirm.',
+    ANSWER_WAITING:
+        'An answer to this question is waiting for approval. It has to be decided first.',
+    ANSWER_DECIDED: 'This answer was decided already.',
+    QUESTION_CLOSED: 'This question is closed. Open it again first.',
 };
 export default errors;

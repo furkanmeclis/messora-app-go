@@ -86,6 +86,8 @@ const notifications: Messages['notifications'] = {
             'Wenn eine Kampagne auf Bestätigung wartet, weil sich die Kategorie der Vorlage geändert hat',
         'campaign.not_resumed':
             'Eine Kampagne geht nicht weiter, obwohl WhatsApp wieder verbunden ist',
+        'assistant.file_ready': 'Eine von Ora erstellte Datei ist fertig',
+        'assistant.file_failed': 'Ora konnte eine Datei nicht erstellen',
         'import.finished': 'Ein Kontaktimport ist abgeschlossen',
         'automation.failed': 'Eine Automatisierung schlägt fehl',
         'channel.disconnected': 'WhatsApp wird getrennt',

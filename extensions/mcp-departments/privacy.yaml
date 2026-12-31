@@ -1,12 +1,18 @@
 # The data declaration of MCP: departments. The pack's data goes to the AI app a member connects.
 # Texts are locale keys (locales/*.json).
-version: 1
+version: 2
 role: privacy.role
 flows:
   - id: to_app
     direction: messora_to_third_party
     data: [department.list, department.members, conversation.department, conversation.transfer_log]
     purpose: privacy.purpose.to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: more_to_app
+    direction: messora_to_third_party
+    data: [contact.name, contact.phone, conversation.activity, conversation.messages, conversation.response_times, department.settings, member.availability, member.name, member.response_report, ticket.response_times, whatsapp.number]
+    purpose: privacy.purpose.more_to_app
     trigger: on_request
     destination: { party: customer_chosen, location: privacy.location.ai_app }
 stored_by_messora: []

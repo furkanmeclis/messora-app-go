@@ -44,6 +44,7 @@ func profileFromRow(r db.AiProfile, phone string) Profile {
 	var opts HandoffOptions
 	_ = json.Unmarshal(r.HandoffOptions, &opts)
 	p.HandoffOptions = &opts
+	p.ReadFiles = ptr(r.ReadFiles)
 	return p
 }
 
@@ -57,7 +58,7 @@ func (s *Service) ListProfiles(ctx context.Context) ([]Profile, error) {
 	for i, r := range rows {
 		row := db.AiProfile{ID: r.ID, Name: r.Name, PhoneNumberID: r.PhoneNumberID, SystemPrompt: r.SystemPrompt,
 			AutoReply: r.AutoReply, Handoff: r.Handoff, DataCollection: r.DataCollection,
-			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, Lookups: r.Lookups, ReplyPace: r.ReplyPace, HandoffOptions: r.HandoffOptions, CreatedBy: r.CreatedBy,
+			AllowedActions: r.AllowedActions, DisclosureMode: r.DisclosureMode, Status: r.Status, Lookups: r.Lookups, ReplyPace: r.ReplyPace, HandoffOptions: r.HandoffOptions, ReadFiles: r.ReadFiles, CreatedBy: r.CreatedBy,
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 		out[i] = profileFromRow(row, deref(r.PhoneDisplay))
 	}
@@ -173,6 +174,9 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 	if p.HandoffOptions == nil {
 		p.HandoffOptions = &HandoffOptions{}
 	}
+	if p.ReadFiles == nil {
+		p.ReadFiles = ptr(false)
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
@@ -201,7 +205,7 @@ func (s *Service) CreateProfile(ctx context.Context, p Profile, actor *uuid.UUID
 		h, d, a := profileJSON(p)
 		r, err := q.InsertAIProfile(ctx, db.InsertAIProfileParams{Name: p.Name, PhoneNumberID: p.PhoneNumberID, SystemPrompt: p.SystemPrompt,
 			AutoReply: p.AutoReply, Handoff: h, DataCollection: d, AllowedActions: a,
-			DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, HandoffOptions: opts, CreatedBy: actor})
+			DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, HandoffOptions: opts, ReadFiles: p.ReadsFiles(), CreatedBy: actor})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -237,6 +241,9 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 		// A client that does not know it keeps it.
 		p.HandoffOptions.AskTeam = cur.HandoffOptions.AskTeam
 	}
+	if p.ReadFiles == nil {
+		p.ReadFiles = cur.ReadFiles
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}
@@ -254,7 +261,7 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 		h, d, a := profileJSON(p)
 		r, err := q.UpdateAIProfile(ctx, db.UpdateAIProfileParams{ID: id, Name: p.Name, PhoneNumberID: p.PhoneNumberID,
 			SystemPrompt: p.SystemPrompt, AutoReply: p.AutoReply, Handoff: h,
-			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, HandoffOptions: opts})
+			DataCollection: d, AllowedActions: a, DisclosureMode: p.DisclosureMode, Status: p.Status, Lookups: lookups, ReplyPace: pace, HandoffOptions: opts, ReadFiles: p.ReadsFiles()})
 		if isUnique(err) {
 			return &FieldError{"phone_number_id", "This number already has an AI profile."}
 		}
@@ -307,6 +314,7 @@ func profileAudit(a, b Profile) map[string]any {
 	set("lookups", a.Lookups, b.Lookups)
 	set("reply_pace", a.ReplyPace, b.ReplyPace)
 	set("handoff_options", a.HandoffOptions, b.HandoffOptions)
+	set("read_files", a.ReadsFiles(), b.ReadsFiles())
 	if a.SystemPrompt != b.SystemPrompt {
 		ch["system_prompt_chars"] = []any{len([]rune(a.SystemPrompt)), len([]rune(b.SystemPrompt))}
 	}
