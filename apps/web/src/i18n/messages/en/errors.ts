@@ -331,6 +331,7 @@ const errors = {
     AI_BUDGET_EXCEEDED: 'The workspace’s monthly AI budget is used up.',
     ASSISTANT_BUSY: 'The assistant is still answering in this chat.',
     ASSISTANT_NOT_CONFIGURED: 'The assistant has no AI model yet.',
+    ASSISTANT_QUESTION_CLOSED: 'This question no longer takes an answer.',
     ASSISTANT_NOT_PENDING: 'This action was already decided.',
     ASSISTANT_RATE_LIMITED: 'Too many questions in a minute. Wait a moment.',
     ASSISTANT_SUPPORT_SESSION:
