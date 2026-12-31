@@ -92,6 +92,40 @@ func TestExportReadsEveryPage(t *testing.T) {
 	}
 }
 
+// Only what the columns name is kept of the records after the first, also
+// inside records and lists.
+func TestExportKeepsOnlyNamedFields(t *testing.T) {
+	e, err := readExport(t, &pagedTools{total: 3}, `{"format":"xlsx","title":"Liste","tool":"search_contacts","columns":[{"label":"Ad","field":"name","kind":"text"}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first := e.rows[0].value.(map[string]any); len(first) < 5 {
+		t.Errorf("the first record names the fields there are: %v", first)
+	}
+	if got := e.rows[2].value.(map[string]any); len(got) != 1 || got["name"] != "=Kişi 3" {
+		t.Errorf("kept %v", got)
+	}
+
+	var record any
+	if err := json.Unmarshal([]byte(`{"a":{"b":{"c":1,"d":2},"e":3},"rates":[{"key":"read","value":0.5},{"key":"sent","value":1}],"f":4,"x":5}`), &record); err != nil {
+		t.Fatal(err)
+	}
+	paths := []string{"a.b.c", "a.e", "rates[key=read].value", "f", "missing.y"}
+	s := &export{a: exportArgs{Columns: []exportColumn{{columnArg: columnArg{Field: paths[0], DivideBy: paths[1]}}, {columnArg: columnArg{Field: paths[2], Currency: paths[3]}}, {columnArg: columnArg{Field: paths[4]}}}}}
+	slim := s.slim(record)
+	for _, p := range paths {
+		want, ok := lookup(record, p)
+		if got, found := lookup(slim, p); found != ok || fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Errorf("%s: %v %v, want %v %v", p, got, found, want, ok)
+		}
+	}
+	for _, p := range []string{"x", "a.b.d"} {
+		if _, ok := lookup(slim, p); ok {
+			t.Errorf("%s was kept", p)
+		}
+	}
+}
+
 func TestExportLimits(t *testing.T) {
 	e, err := readExport(t, &pagedTools{total: maxExportRows + 700}, exportCall)
 	if err != nil || len(e.doc.Rows) != maxExportRows || !e.doc.Partial {
