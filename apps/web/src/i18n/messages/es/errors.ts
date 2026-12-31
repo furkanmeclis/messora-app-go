@@ -639,6 +639,18 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'El cliente ha vuelto a escribir. No se ha enviado nada.',
     CONVERSATION_CLOSED: 'La conversación está cerrada.',
+    ROUTINE_NOT_ALLOWED: 'Su rol no lo permite.',
+    ROUTINE_EXISTS: 'Ya lo tiene. Cámbielo en lugar de añadir otro.',
+    ROUTINES_FULL: 'Tiene diez tareas. Elimine una primero.',
+    ROUTINE_RUNNING: 'Ya está en curso.',
+    MEMORY_OFF:
+        'La memoria está desactivada. Puede activarla en los ajustes de Ora.',
+    MEMORY_FULL: 'Se recuerdan cincuenta cosas. Elimine una primero.',
+    MEMORY_SENSITIVE:
+        'Esto no se recuerda: no se guardan datos de clientes, contraseñas, números y direcciones de una persona, salud ni otros datos sensibles.',
+    SUGGESTION_DECIDED: 'Ya se decidió sobre esta sugerencia.',
+    AI_PROFILE_CHANGED:
+        'Las instrucciones del perfil de IA cambiaron mientras tanto. Mire la sugerencia de nuevo.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Este colega no acepta preguntas a través de Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

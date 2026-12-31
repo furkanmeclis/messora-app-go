@@ -62,6 +62,7 @@ import sla from './sla';
 import stores from './stores';
 import tickets from './tickets';
 import colleagueQuestions from './colleague-questions';
+import routines from './routines';
 import teamQuestions from './team-questions';
 import referrals from './referrals';
 import partners from './partners';
@@ -134,6 +135,7 @@ export const fr: Messages = {
     stores,
     tickets,
     colleagueQuestions,
+    routines,
     teamQuestions,
     referrals,
     partners,

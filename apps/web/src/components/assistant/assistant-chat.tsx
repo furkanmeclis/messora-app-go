@@ -312,6 +312,7 @@ function ToolCard({ part }: { part: AssistantPart }) {
                       records: part.records,
                       people: part.people,
                       cost: part.cost,
+                      credits: part.credits,
                       money: numbers.amount,
                   },
                   part.name ?? '',

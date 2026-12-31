@@ -93,6 +93,7 @@ const ai = {
         byDepartment: 'Routing by department',
         noDepartment: 'No department',
         purposes: {
+            routine: 'Ora: own work',
             reply: 'Reply',
             suggest: 'Suggestion',
             classify: 'Classification',

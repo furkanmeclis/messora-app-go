@@ -89,6 +89,7 @@ const assistant: Messages['assistant'] = {
         },
     },
     tool: {
+        routineCredits: 'her seferinde {run}, ayda {month}',
         running: 'Çalışıyor',
         done: 'Tamamlandı',
         error: 'Başarısız',
@@ -148,6 +149,10 @@ const assistant: Messages['assistant'] = {
         privacyFull: 'Beyanın tamamını okuyun',
     },
     tools: {
+        list_routines: 'Ora’nın işlerine bakma',
+        create_routine: 'Ora’nın düzenli yapacağı işi ekleme',
+        update_routine: 'Ora’nın bir işini değiştirme',
+        remember_preference: 'Bir tercihi hatırlama',
         find_colleagues: 'Meslektaş bulma',
         ask_colleague: 'Meslektaşa sorma',
         list_colleague_questions: 'Meslektaşlarla aranızdaki sorulara bakma',
@@ -449,6 +454,9 @@ const assistant: Messages['assistant'] = {
     },
     args: {
         colleague: 'Kime',
+        time: 'Saat',
+        routine: 'Ora’nın işi',
+        routineCredits: 'Yaklaşık kredi kullanımı',
         colleagueQuestion: 'Soru',
         q: 'Aranan',
         name: 'Ad',
@@ -651,6 +659,9 @@ const assistant: Messages['assistant'] = {
         warnings: 'Kabul edilen uyarılar',
     },
     values: {
+        summary: 'Gece özeti',
+        suggestions: 'AI profili önerileri',
+        task: 'Kendi işiniz',
         marketing: 'Pazarlama',
         utility: 'Hizmet',
         authentication: 'Doğrulama',

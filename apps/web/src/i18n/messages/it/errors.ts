@@ -615,6 +615,18 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Il cliente ha scritto di nuovo nel frattempo. Non è stato inviato nulla.',
     CONVERSATION_CLOSED: 'La conversazione è chiusa.',
+    ROUTINE_NOT_ALLOWED: 'Il suo ruolo non lo consente.',
+    ROUTINE_EXISTS: 'Lo ha già. Lo modifichi invece di aggiungerne un altro.',
+    ROUTINES_FULL: 'Ha dieci attività. Ne elimini prima una.',
+    ROUTINE_RUNNING: 'È già in corso.',
+    MEMORY_OFF:
+        'La memoria è disattivata. Può attivarla nelle impostazioni di Ora.',
+    MEMORY_FULL: 'Vengono ricordate cinquanta cose. Ne elimini prima una.',
+    MEMORY_SENSITIVE:
+        'Questo non viene ricordato: dati dei clienti, password, numeri e indirizzi di una persona, salute e altri dati sensibili non vengono conservati.',
+    SUGGESTION_DECIDED: 'Su questo suggerimento è già stato deciso.',
+    AI_PROFILE_CHANGED:
+        'Le istruzioni del profilo IA sono cambiate nel frattempo. Guardi di nuovo il suggerimento.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Questo collega non accetta domande tramite Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

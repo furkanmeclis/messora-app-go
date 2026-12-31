@@ -23,6 +23,8 @@ export type Words = {
     people?: { count: number | null };
     /** What Meta is estimated to charge; amount is null when not known. */
     cost?: { amount: string | null; currency: string; unpriced: number };
+    /** About how many credits a new routine uses; null when not known. */
+    credits?: { per_run: number | null; per_month: number | null };
     /** An amount of money as the member reads it. */
     money?: (amount: string, currency: string) => string;
 };
@@ -472,6 +474,10 @@ function costValue(w: Words, c: NonNullable<Words['cost']>): string {
         : amount;
 }
 
+/** An estimate, without the decimals nobody can know. */
+const about = (n: number) =>
+    String(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
+
 /** What a waiting call would do, as label and value. */
 export function approvalFacts(
     w: Words,
@@ -491,6 +497,17 @@ export function approvalFacts(
         out.push({
             label: w.t('assistant.args.estimatedCost'),
             value: costValue(w, w.cost),
+        });
+    if (w.credits)
+        out.push({
+            label: w.t('assistant.args.routineCredits'),
+            value:
+                w.credits.per_run === null || w.credits.per_month === null
+                    ? w.t('assistant.tool.peopleUnknown')
+                    : w.t('assistant.tool.routineCredits', {
+                          run: about(w.credits.per_run),
+                          month: about(w.credits.per_month),
+                      }),
         });
     for (const [key, v] of Object.entries(args ?? {})) {
         // Only guards a retry; it changes nothing.

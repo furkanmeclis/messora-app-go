@@ -35,6 +35,7 @@ import { myMemberships } from '@/lib/server/memberships';
 import { lockOf, locksFor } from '@/lib/feature-gates';
 import { AssistantSheet } from '@/components/assistant/assistant-sheet';
 import { ColleagueQuestions } from '@/components/colleague-questions/colleague-questions';
+import { OraGreeting } from '@/components/routines/greeting';
 import { TeamQuestions } from '@/components/team-questions/team-questions';
 import { Feedback } from '@/components/support/feedback';
 import { FeedbackEngine } from '@/components/feedback/engine';
@@ -251,6 +252,12 @@ export default async function PanelLayout({
                                                 {!me.mfa_required &&
                                                     !me.support && (
                                                         <ColleagueQuestions />
+                                                    )}
+                                                {!me.mfa_required &&
+                                                    !me.support && (
+                                                        <OraGreeting
+                                                            userId={me.user.id}
+                                                        />
                                                     )}
                                                 {!me.mfa_required && (
                                                     <Feedback />

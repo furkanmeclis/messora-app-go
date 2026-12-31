@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Prima',
     },
     categories: {
+        routines: 'Cosa fa Ora da sola',
         assistant: 'Ora',
         compliance: 'Conformità (İYS)',
         inbox: 'Posta in arrivo',
@@ -63,6 +64,10 @@ const notifications: Messages['notifications'] = {
         departments: 'Reparti',
     },
     kinds: {
+        'routine.summary': 'Quando il riepilogo di Ora è pronto',
+        'routine.result': 'Quando Ora ha finito un’attività',
+        'routine.suggestions': 'Quando Ora ha suggerimenti per i profili IA',
+        'routine.problem': 'Quando Ora non è riuscita a fare un’attività',
         'iys.opt_out': 'Un’opposizione è da comunicare a İYS',
         'iys.report_due': 'Comunicazioni İYS vicine alla scadenza',
         'iys.report_failed': 'Una comunicazione İYS non è stata inviata',

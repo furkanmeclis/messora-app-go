@@ -96,6 +96,7 @@ const ai: Messages['ai'] = {
         byDepartment: 'Enrutamiento por departamento',
         noDepartment: 'Sin departamento',
         purposes: {
+            routine: 'Ora: por sí sola',
             reply: 'Respuesta',
             suggest: 'Sugerencia',
             classify: 'Clasificación',

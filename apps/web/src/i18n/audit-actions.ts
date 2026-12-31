@@ -387,6 +387,31 @@ const ACTIONS: [string, string, string][] = [
         'Webhook adresi yenilendi',
     ],
     [
+        'assistant_routine.create',
+        'Routine of Ora added',
+        'Ora’nın düzenli işi eklendi',
+    ],
+    [
+        'assistant_routine.update',
+        'Routine of Ora changed',
+        'Ora’nın düzenli işi değiştirildi',
+    ],
+    [
+        'assistant_routine.delete',
+        'Routine of Ora deleted',
+        'Ora’nın düzenli işi silindi',
+    ],
+    [
+        'assistant_routine.stop',
+        'Routine of Ora stopped',
+        'Ora’nın düzenli işi durdu',
+    ],
+    [
+        'ai.profile.suggestion',
+        'Suggestion for an AI profile decided',
+        'AI profili önerisine karar verildi',
+    ],
+    [
         'colleague_question.ask',
         'Question to a colleague sent',
         'Meslektaşa soru gönderildi',

@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Früher',
     },
     categories: {
+        routines: 'Was Ora selbst erledigt',
         assistant: 'Ora',
         compliance: 'Compliance (İYS)',
         inbox: 'Posteingang',
@@ -63,6 +64,10 @@ const notifications: Messages['notifications'] = {
         departments: 'Abteilungen',
     },
     kinds: {
+        'routine.summary': 'Wenn die Zusammenfassung von Ora da ist',
+        'routine.result': 'Wenn Ora eine Aufgabe erledigt hat',
+        'routine.suggestions': 'Wenn Ora Vorschläge für die KI-Profile hat',
+        'routine.problem': 'Wenn Ora eine Aufgabe nicht erledigen konnte',
         'iys.opt_out': 'Ein Widerspruch ist an İYS zu melden',
         'iys.report_due': 'İYS-Meldungen sind kurz vor der Frist',
         'iys.report_failed': 'Eine İYS-Meldung konnte nicht gesendet werden',
