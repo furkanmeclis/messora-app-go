@@ -157,6 +157,15 @@ func (s *Service) persist(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Co
 	if err != nil {
 		return updated, err
 	}
+	if next.Owner != OwnerAI || next.Mode != ModeAutoReply {
+		// A reply of the AI that waits for its time is no longer wanted.
+		if err := s.dropHeld(ctx, tx, q, updated); err != nil {
+			return updated, err
+		}
+		if updated.AiStatus == "thinking" {
+			updated.AiStatus = "idle"
+		}
+	}
 	if err := realtime.PublishConversationChange(ctx, tx, c, updated); err != nil {
 		return updated, err
 	}
@@ -205,7 +214,13 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.
 		}
 		return err
 	}
-	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeAIReply), AIReplyPayload{ConversationID: c.ID, MessageID: m.ID}, s.debounce)
+	quiet := s.debounce
+	if owned {
+		if p, ok, _ := s.availability(ctx, c, contact); ok {
+			quiet = p.ReplyPace.Quiet(quiet)
+		}
+	}
+	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeAIReply), AIReplyPayload{ConversationID: c.ID, MessageID: m.ID}, quiet)
 	return err
 }
 
@@ -274,6 +289,17 @@ type turn struct {
 	intent  string
 	usageID *uuid.UUID // the AI request of the reply
 	lookups []ai.LookupUse
+	held    bool        // the reply waited for its time (heldreply.go)
+	cited   []uuid.UUID // of a held reply
+}
+
+// patience is how long a customer who keeps writing waits before a reply is
+// sent although they wrote again.
+func (t *turn) patience() time.Duration {
+	if t.profile == nil {
+		return maxBurstWait
+	}
+	return max(maxBurstWait, 2*t.profile.ReplyPace.Longest())
 }
 
 // HandleAIReply runs the AI turn for customer message msgID (task
@@ -308,6 +334,10 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if latest.ID != msgID {
 		return nil // a newer customer message has its own turn
 	}
+	// Composed already and waiting for its time (the task came again).
+	if _, err := s.q.GetHeldAIReply(ctx, msgID); !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
 	t := &turn{conv: c, msgID: msgID, lang: language(ctx, s.q)}
 	if t.contact, err = s.q.GetContact(ctx, c.ContactID); err != nil {
 		return err
@@ -319,17 +349,10 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		if !ai.ExtensionInactive(err) {
 			return err
 		}
-		st, serr := s.ai.Settings(ctx)
-		if serr != nil {
-			return serr
-		}
-		rows, lerr := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
-			Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
-		if lerr != nil {
+		var lerr error
+		if t.msgs, lerr = s.threadRows(ctx, c); lerr != nil {
 			return lerr
 		}
-		slices.Reverse(rows)
-		t.msgs = rows
 		return s.fail(ctx, t, ReasonExtensionInactive, ai.ExtensionState(err))
 	}
 	prof, ok, why := s.availability(ctx, c, t.contact)
@@ -358,12 +381,10 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		return err
 	}
 
-	rows, err := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
-		Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
+	rows, err := s.threadRows(ctx, c)
 	if err != nil {
 		return err
 	}
-	slices.Reverse(rows)
 	if !aiOwned && answeredByPerson(rows, msgID) {
 		return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 			_, err := s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
@@ -443,7 +464,26 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if mode == ModeAwaitingApproval {
 		return s.draft(ctx, t, "approval", reply, usageID, d)
 	}
+	if held, err := s.hold(ctx, t, reply, usageID); held || err != nil {
+		return err
+	}
 	return s.send(ctx, t, reply, usageID, d)
+}
+
+// threadRows are the last messages of a conversation an AI turn sees, oldest
+// first.
+func (s *Service) threadRows(ctx context.Context, c db.Conversation) ([]db.Message, error) {
+	st, err := s.ai.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
+		Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
+	if err != nil {
+		return nil, err
+	}
+	slices.Reverse(rows)
+	return rows, nil
 }
 
 // customerBurst is the text of the customer's messages since the business
@@ -532,7 +572,10 @@ type Citer interface {
 func (s *Service) SetCiter(c Citer) { s.citer = c }
 
 func (s *Service) cite(ctx context.Context, q *db.Queries, t *turn, reply ai.Reply) error {
-	ids := ai.Cited(reply, t.lookups)
+	ids := t.cited
+	if !t.held {
+		ids = ai.Cited(reply, t.lookups)
+	}
 	if s.citer == nil || t.usageID == nil || len(ids) == 0 {
 		return nil
 	}
@@ -558,6 +601,10 @@ func recordLookups(ctx context.Context, tx pgx.Tx, q *db.Queries, t *turn) error
 func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *turn, needAI bool) (db.Conversation, bool, error) {
 	c, err := q.LockConversation(ctx, t.conv.ID)
 	if err != nil {
+		return c, false, err
+	}
+	// Whatever becomes of the turn, nothing waits any more.
+	if err := q.DeleteHeldAIReplies(ctx, c.ID); err != nil {
 		return c, false, err
 	}
 	may, err := aiMayAct(ctx, q, c, needAI)
@@ -610,9 +657,12 @@ func (s *Service) lockReply(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tu
 	if err != nil {
 		return c, false, err
 	}
-	if after(latest.ID, t.msgID) && time.Since(burstStart(t.msgs)) < maxBurstWait {
+	if after(latest.ID, t.msgID) && (t.held || time.Since(burstStart(t.msgs)) < t.patience()) {
 		// The AI read the data all the same.
 		if err := recordLookups(ctx, tx, q, t); err != nil {
+			return c, false, err
+		}
+		if err := q.DeleteHeldAIReplies(ctx, c.ID); err != nil {
 			return c, false, err
 		}
 		_, err := s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
@@ -641,11 +691,7 @@ func (s *Service) CancelPendingReply(ctx context.Context, tx pgx.Tx, q *db.Queri
 			return err
 		}
 	}
-	if c.AiStatus == "thinking" {
-		_, err := s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
-		return err
-	}
-	return nil
+	return s.dropHeld(ctx, tx, q, c)
 }
 
 // CancelPendingRepliesOfNumber is CancelPendingReply for every conversation of

@@ -126,6 +126,7 @@ var conversationRepoints = []struct{ table, id string }{
 	{"conversation_handoffs", "id"}, {"conversation_notes", "id"},
 	{"conversation_transfers", "id"}, {"conversation_access_grants", "id"}, {"tickets", "id"},
 	{"deferred_inbound_messages", ""}, // no id: keyed by message
+	{"ai_held_replies", ""},           // no id: keyed by message
 }
 
 // MergeHandledTables lists the tables a merge moves off the dropped

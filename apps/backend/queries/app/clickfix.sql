@@ -1,4 +1,4 @@
--- The ClickFix connection (migration 00403, docs/CLICKFIX.md).
+-- The ClickFix connection (migration 00404, docs/CLICKFIX.md).
 
 -- name: InsertClickfixConnectionRow :one
 -- The extension_connections row of a new connection. It names no

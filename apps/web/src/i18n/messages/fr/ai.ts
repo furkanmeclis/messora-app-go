@@ -281,6 +281,22 @@ const ai: Messages['ai'] = {
                 hint: 'Produits, prix, stock et commandes du client lui-même.',
             },
         },
+        pace: 'Rythme de réponse naturel',
+        paceHint:
+            'L’IA envoie sa réponse après une courte attente au lieu de l’envoyer aussitôt. Seul le moment de l’envoi change ; la mention d’IA du profil reste la même.',
+        paceEnabled: 'Attendre avant d’envoyer la réponse',
+        paceEnabledHint:
+            'Si un client écrit plusieurs messages, elle attend le dernier et répond à tous en une fois. Si quelqu’un de votre équipe écrit ou reprend la conversation entre-temps, la réponse n’est pas envoyée.',
+        paceMin: 'Attente minimale (secondes)',
+        paceMax: 'Attente maximale (secondes)',
+        paceRange:
+            'Après le dernier message du client, {max} secondes au plus.',
+        paceByLength: 'Attendre plus longtemps pour une réponse plus longue',
+        paceByLengthHint:
+            'Désactivé, elle attend une durée aléatoire entre les deux.',
+        paceTyping: 'Afficher « écrit… » pendant l’attente',
+        paceTypingHint:
+            'L’indicateur marque le message du client comme lu. Il n’apparaît pas si les accusés de lecture sont désactivés dans les paramètres généraux.',
         lookupsNoStore:
             'Aucune boutique n’est encore connectée ; l’IA l’utilisera dès que vous en connecterez une.',
         actions: 'Actions autorisées',

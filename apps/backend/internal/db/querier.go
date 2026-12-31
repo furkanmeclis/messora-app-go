@@ -742,6 +742,8 @@ type Querier interface {
 	DeleteExtensionConnection(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteExtensionCredential(ctx context.Context, arg DeleteExtensionCredentialParams) error
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
+	// Forgets what waits in a conversation: it was sent, or is no longer wanted.
+	DeleteHeldAIReplies(ctx context.Context, conversationID uuid.UUID) error
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	DeleteKnowledgeDocuments(ctx context.Context, sourceID uuid.UUID) error
@@ -1012,7 +1014,7 @@ type Querier interface {
 	FailStaleComparisonExports(ctx context.Context, error *string) error
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing. A ClickFix connection's endpoint gets only
-	// what is about its open numbers (webhook_event_reaches, migration 00403).
+	// what is about its open numbers (webhook_event_reaches, migration 00404).
 	FanOutWebhookEvent(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
 	// The media webhook of an imported message: what its placeholder stood for.
 	FillHistoryMedia(ctx context.Context, arg FillHistoryMediaParams) (Message, error)
@@ -1188,6 +1190,7 @@ type Querier interface {
 	GetGoogleIndexState(ctx context.Context, site string) (GoogleIndexState, error)
 	GetGooglePage(ctx context.Context, arg GetGooglePageParams) (GoogleUrlInspection, error)
 	GetGoogleSyncState(ctx context.Context, arg GetGoogleSyncStateParams) (GoogleSyncState, error)
+	GetHeldAIReply(ctx context.Context, messageID uuid.UUID) (AiHeldReply, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 	GetIysReportForUpdate(ctx context.Context, id uuid.UUID) (IysReport, error)
@@ -1410,6 +1413,8 @@ type Querier interface {
 	// Whether a part of the number's history was not tried yet: one that was
 	// and failed waits for its next try.
 	HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error)
+	// Keeps a reply of the AI until its time (docs/AI.md "Natural reply speed").
+	HoldAIReply(ctx context.Context, arg HoldAIReplyParams) error
 	// Waits for the batch that is being imported and keeps the next one back
 	// until the caller's transaction ends.
 	HoldCoexistenceImport(ctx context.Context, phoneNumberID string) error
@@ -1496,7 +1501,7 @@ type Querier interface {
 	InsertClassifierCall(ctx context.Context, arg InsertClassifierCallParams) error
 	InsertClickfixCode(ctx context.Context, arg InsertClickfixCodeParams) error
 	InsertClickfixConnection(ctx context.Context, arg InsertClickfixConnectionParams) (ClickfixConnection, error)
-	// The ClickFix connection (migration 00403, docs/CLICKFIX.md).
+	// The ClickFix connection (migration 00404, docs/CLICKFIX.md).
 	// The extension_connections row of a new connection. It names no
 	// installation: the clickfix module ends it itself, in the transaction that
 	// removes the extension, so that ClickFix still hears about it.

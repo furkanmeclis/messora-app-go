@@ -100,7 +100,9 @@ type Profile struct {
 	Status         string
 	// Lookups are the groups of lookup tools the AI may use (lookup.go);
 	// nil in an update keeps the stored ones.
-	Lookups   []string
+	Lookups []string
+	// ReplyPace is how fast it answers; nil in an update keeps the stored one.
+	ReplyPace *ReplyPace
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
@@ -137,6 +139,9 @@ func (p *Profile) normalize() error {
 		return &FieldError{"disclosure_mode", "Unknown disclosure mode."}
 	case p.Status != ProfileActive && p.Status != ProfilePaused:
 		return &FieldError{"status", "Status must be active or paused."}
+	}
+	if err := p.ReplyPace.validate(); err != nil {
+		return err
 	}
 	p.Handoff.OnRequest = true
 	switch p.Handoff.OnHumanTakeover {

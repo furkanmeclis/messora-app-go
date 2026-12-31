@@ -16,9 +16,14 @@ import (
 // a connection of that number.
 func clickfixAI(t *testing.T) (*clickfixEnv, clickfixConn) {
 	t.Helper()
+	return clickfixWith(t, func(h *harness) aiEnv { return h.setupAI(nil) })
+}
+
+func clickfixWith(t *testing.T, setup func(h *harness) aiEnv) (*clickfixEnv, clickfixConn) {
+	t.Helper()
 	h := newHarnessWith(t, func(c *config.Config) { c.ClickFix.ClientSecret = clickfixSecret })
 	h.allowLocalReceivers()
-	ae := h.setupAI(nil)
+	ae := setup(h)
 	e := &clickfixEnv{harness: h, tok: ae.owner, number: ae.phoneID}
 	e.install()
 	return e, e.link(uuid.New(), e.number)
@@ -239,6 +244,41 @@ func TestClickfixPause(t *testing.T) {
 	if got := e.pauses(c); len(got) != 6 || got[5] {
 		t.Fatalf("events: %v", got)
 	}
+}
+
+// A reply of the AI that waits for its time goes too, when ClickFix's agent
+// writes and when ClickFix answers from now on.
+func TestClickfixStopsHeldReplies(t *testing.T) {
+	var after func(time.Duration)
+	e, c := clickfixWith(t, func(h *harness) aiEnv {
+		env, f := h.paced(false)
+		after = f
+		return env
+	})
+	e.say("wamid.h1", "Kargom nerede?")
+	e.due()
+	if e.heldReplies() != 1 {
+		t.Fatal("no reply waits")
+	}
+	conv := "/conversations/" + e.conversationOf(testCustomer)
+	e.expect(e.as(c, "POST", conv+"/messages", by("agent", "Ben bakıyorum")), 202, "")
+	if e.heldReplies() != 0 {
+		t.Fatal("the reply still waits")
+	}
+	e.expect(e.as(c, "PUT", conv+"/automatic-replies", map[string]any{"paused": false}), 200, "")
+	e.say("wamid.h2", "Orada mısınız?")
+	e.due()
+	if e.heldReplies() != 1 {
+		t.Fatal("no reply waits after the pause")
+	}
+	e.owners(c, "clickfix", "clickfix")
+	if e.heldReplies() != 0 {
+		t.Fatal("the reply still waits for a new owner")
+	}
+	after(2 * time.Minute)
+	e.due()
+	e.drain()
+	e.want(0, `SELECT count(*) FROM messages WHERE source = 'ai'`)
 }
 
 // Only a connection names a sender, and it always does; a number without a

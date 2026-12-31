@@ -469,7 +469,7 @@ type InsertClickfixConnectionRowParams struct {
 	CreatedBy *uuid.UUID
 }
 
-// The ClickFix connection (migration 00403, docs/CLICKFIX.md).
+// The ClickFix connection (migration 00404, docs/CLICKFIX.md).
 // The extension_connections row of a new connection. It names no
 // installation: the clickfix module ends it itself, in the transaction that
 // removes the extension, so that ClickFix still hears about it.

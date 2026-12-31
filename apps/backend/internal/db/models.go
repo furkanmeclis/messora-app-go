@@ -52,6 +52,17 @@ type AiCreditLot struct {
 	UpdatedAt   time.Time
 }
 
+type AiHeldReply struct {
+	MessageID      uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	Reply          []byte
+	Cited          []uuid.UUID
+	AiUsageID      *uuid.UUID
+	SendAt         time.Time
+	CreatedAt      time.Time
+}
+
 type AiModel struct {
 	ProviderID    uuid.UUID
 	ModelID       string
@@ -105,6 +116,7 @@ type AiProfile struct {
 	TenantID           uuid.UUID
 	PlatformProviderID *uuid.UUID
 	Lookups            []byte
+	ReplyPace          []byte
 }
 
 type AiProvider struct {

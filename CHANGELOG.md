@@ -26,6 +26,11 @@ All notable changes to this project are documented here. The format follows
   newest message its writer saw (`if_last_message_id`); it is refused with
   `409 CONVERSATION_ADVANCED` when the customer has been answered since. The inbox
   asks before it sends anyway.
+- **AI profiles: natural reply speed** (docs/AI.md), off by default: the AI
+  sends its reply after a wait you choose, by the reply's length or at random,
+  and can show "typing…" meanwhile. Several messages in a row get one answer; a
+  reply that waits is dropped when the customer or your team writes. API:
+  `AIProfile.reply_pace` (optional on input).
 - **EasyTrade CRM** (docs/EASYTRADE-CRM.md): an extension for the workspaces the
   platform admin names; nobody else sees it, in the Market or on the website.
   The CRM's customers, appointments, quotations and sales start automations,

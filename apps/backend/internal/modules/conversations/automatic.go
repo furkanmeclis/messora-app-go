@@ -52,6 +52,9 @@ func (s *Service) release(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Co
 	if err != nil {
 		return c, err
 	}
+	if err := s.dropHeld(ctx, tx, q, after); err != nil {
+		return after, err
+	}
 	return after, realtime.PublishConversationChange(ctx, tx, c, after)
 }
 

@@ -276,6 +276,20 @@ const ai = {
                 hint: 'Products, prices, stock and the customer’s own orders.',
             },
         },
+        pace: 'Natural reply speed',
+        paceHint:
+            'The AI sends its reply after a short wait instead of at once. It only changes when the reply is sent; what the profile says about being an AI stays as it is.',
+        paceEnabled: 'Wait before sending the reply',
+        paceEnabledHint:
+            'When a customer writes several messages, it waits for the last one and answers them together. If somebody of your team writes or takes over meanwhile, the reply is not sent.',
+        paceMin: 'Shortest wait (seconds)',
+        paceMax: 'Longest wait (seconds)',
+        paceRange: 'After the customer’s last message, at most {max} seconds.',
+        paceByLength: 'Wait longer for longer replies',
+        paceByLengthHint: 'When off, it waits a random time between the two.',
+        paceTyping: 'Show “typing…” while it waits',
+        paceTypingHint:
+            'The indicator marks the customer’s message as read. It is not shown when read receipts are off in the general settings.',
         lookupsNoStore:
             'No store is connected yet; the AI starts using it once you connect one.',
         actions: 'Allowed actions',

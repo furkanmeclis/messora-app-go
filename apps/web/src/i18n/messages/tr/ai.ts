@@ -276,6 +276,20 @@ const ai: Messages['ai'] = {
                 hint: 'Ürünler, fiyatlar, stok ve müşterinin kendi siparişleri.',
             },
         },
+        pace: 'Doğal yanıt hızı',
+        paceHint:
+            'Yapay zekâ yanıtı hemen değil, kısa bir beklemeden sonra gönderir. Yalnızca gönderme zamanını değiştirir; yapay zekâ olduğunu söyleme ayarı aynen geçerli kalır.',
+        paceEnabled: 'Yanıtı bekleterek gönder',
+        paceEnabledHint:
+            'Müşteri art arda yazarsa son mesajını bekler ve hepsine tek yanıt verir. Beklerken bir temsilci yazar ya da devralırsa yanıt gönderilmez.',
+        paceMin: 'En az bekleme (saniye)',
+        paceMax: 'En çok bekleme (saniye)',
+        paceRange: 'Müşterinin son mesajından sonra, en çok {max} saniye.',
+        paceByLength: 'Yanıtın uzunluğuna göre bekle',
+        paceByLengthHint: 'Kapalıyken iki süre arasında rastgele bekler.',
+        paceTyping: 'Beklerken “yazıyor…” göster',
+        paceTypingHint:
+            'Gösterge müşterinin mesajını okundu yapar. Genel ayarlarda okundu bilgisi kapalıysa gösterilmez.',
         lookupsNoStore:
             'Henüz bağlı mağaza yok. Mağazanızı bağladığınızda yapay zekâ kullanmaya başlar.',
         actions: 'İzin verilen işlemler',

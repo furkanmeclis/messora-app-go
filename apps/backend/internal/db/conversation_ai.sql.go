@@ -107,6 +107,16 @@ func (q *Queries) DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (C
 	return i, err
 }
 
+const deleteHeldAIReplies = `-- name: DeleteHeldAIReplies :exec
+DELETE FROM ai_held_replies WHERE conversation_id = $1
+`
+
+// Forgets what waits in a conversation: it was sent, or is no longer wanted.
+func (q *Queries) DeleteHeldAIReplies(ctx context.Context, conversationID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteHeldAIReplies, conversationID)
+	return err
+}
+
 const getAutomationRunSummary = `-- name: GetAutomationRunSummary :one
 SELECT r.id, r.automation_id, a.name AS automation_name, r.status, r.started_by, r.steps_executed, r.error,
        r.conversation_id, r.created_at, r.finished_at,
@@ -147,6 +157,54 @@ func (q *Queries) GetAutomationRunSummary(ctx context.Context, id uuid.UUID) (Ge
 		&i.StepsDone,
 	)
 	return i, err
+}
+
+const getHeldAIReply = `-- name: GetHeldAIReply :one
+SELECT message_id, tenant_id, conversation_id, reply, cited, ai_usage_id, send_at, created_at FROM ai_held_replies WHERE message_id = $1
+`
+
+func (q *Queries) GetHeldAIReply(ctx context.Context, messageID uuid.UUID) (AiHeldReply, error) {
+	row := q.db.QueryRow(ctx, getHeldAIReply, messageID)
+	var i AiHeldReply
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.ConversationID,
+		&i.Reply,
+		&i.Cited,
+		&i.AiUsageID,
+		&i.SendAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const holdAIReply = `-- name: HoldAIReply :exec
+INSERT INTO ai_held_replies (message_id, conversation_id, reply, cited, ai_usage_id, send_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (message_id) DO NOTHING
+`
+
+type HoldAIReplyParams struct {
+	MessageID      uuid.UUID
+	ConversationID uuid.UUID
+	Reply          []byte
+	Cited          []uuid.UUID
+	AiUsageID      *uuid.UUID
+	SendAt         time.Time
+}
+
+// Keeps a reply of the AI until its time (docs/AI.md "Natural reply speed").
+func (q *Queries) HoldAIReply(ctx context.Context, arg HoldAIReplyParams) error {
+	_, err := q.db.Exec(ctx, holdAIReply,
+		arg.MessageID,
+		arg.ConversationID,
+		arg.Reply,
+		arg.Cited,
+		arg.AiUsageID,
+		arg.SendAt,
+	)
+	return err
 }
 
 const insertAIDraft = `-- name: InsertAIDraft :one

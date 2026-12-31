@@ -21920,6 +21920,19 @@ export interface components {
         };
         /** @enum {string} */
         AIDisclosureMode: 'always_first_message' | 'on_question' | 'off';
+        /** @description How fast the AI answers. It changes when a reply is sent, never what it says: the AI's disclosure stays as `disclosure_mode` says. */
+        AIReplyPace: {
+            /** @description Off (default): a reply is sent when it is ready. */
+            enabled: boolean;
+            /** @description The shortest wait after the customer's last message. */
+            min_seconds: number;
+            /** @description The longest wait; not shorter than min_seconds. */
+            max_seconds: number;
+            /** @description Wait longer for a longer reply instead of at random. */
+            by_length: boolean;
+            /** @description Show "typing…" to the customer meanwhile. It marks their message read, so it follows the workspace's read receipts: with those off it is not shown. */
+            typing: boolean;
+        };
         AIProfile: {
             /** Format: uuid */
             id: string;
@@ -21951,6 +21964,7 @@ export interface components {
             status: 'active' | 'paused';
             /** @description What the AI may look up while it answers: store (orders and products of the connected stores). */
             lookups: string[];
+            reply_pace?: components['schemas']['AIReplyPace'];
             warnings: ('disclosure_off' | 'no_number')[];
             /** Format: date-time */
             created_at: string;
@@ -21982,6 +21996,7 @@ export interface components {
             status?: 'active' | 'paused';
             /** @description What the AI may look up while it answers, e.g. store. An update without it keeps the stored value. */
             lookups?: string[];
+            reply_pace?: components['schemas']['AIReplyPace'];
         };
         AIProfileResponse: {
             data: components['schemas']['AIProfile'];

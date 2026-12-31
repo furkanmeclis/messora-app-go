@@ -4,7 +4,7 @@ seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
 description: "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
 category: "ai"
 order: 1
-updated: 2026-12-27
+updated: 2026-12-31
 howto:
   name: "Messora'da bir WhatsApp numarası için AI ajanı nasıl kurulur"
   steps:
@@ -76,6 +76,17 @@ Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusund
 **Müşterilerden bilgi topla** açıkken AI yalnızca listelediğiniz alanları sorar (ad, e-posta, özel alanlar) ve bunları birer ikişer, yanıt verdikten sonra ister. Toplanan bilgi "yapay zekâ topladı, doğrulanmadı" olarak işaretlenir; ekibiniz kişi kartından doğrulayabilir. **Bilinmeyen numara için kişi oluşturabilir** ve **Mevcut kişi alanlarını güncelleyebilir** ayrı izinlerdir. **Zorunlu alanlar toplanınca yeni kişiyi ekibe devret** ile, örneğin satış ekibinize hazır bir müşteri aktarabilirsiniz. Sağlık, inanç, kimlik ya da kart numarası, parola gibi özel nitelikli veriler alan olarak eklenemez.
 
 **İzin verilen işlemler** AI'ın yapabileceklerini sınırlar: **Kişi oluşturma**, **Kişi alanlarını güncelleme**, **Etiket ekleme**, **Konuşma atama**, **İç not ekleme** ve **Çalıştırabileceği otomasyonlar**.
+
+### Doğal yanıt hızı
+
+Bu bölüm varsayılan olarak kapalıdır: AI yanıtı hazır olur olmaz gönderir. **Yanıtı bekleterek gönder** açıkken AI, müşterinin son mesajından sonra sizin seçtiğiniz **en az** ve **en çok** süre arasında bekler (en çok 120 saniye).
+
+- **Yanıtın uzunluğuna göre bekle**: uzun yanıtlar daha geç gider. Kapalıysa bekleme rastgeledir.
+- **Beklerken "yazıyor…" göster**: müşteri göstergeyi görür. Gösterge müşterinin mesajını okundu yapar; **Ayarlar → Genel** sayfasında okundu bilgisi kapalıysa gösterilmez.
+- Müşteri beklerken yeniden yazarsa AI bütün mesajlara tek yanıt verir.
+- Bir temsilci yazar ya da görüşmeyi devralırsa, görüşme kapatılırsa bekleyen yanıt gönderilmez. AI kapatılırsa görüşme ekibinize geçer.
+
+Bu ayar yalnızca yanıtın ne zaman gideceğini değiştirir. AI'ın yapay zekâ olduğunu söylemesi aşağıdaki ayara bağlıdır; sorulduğunda her zaman doğruyu söyler.
 
 ### Aramalar
 

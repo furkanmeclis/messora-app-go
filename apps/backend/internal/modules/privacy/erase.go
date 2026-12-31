@@ -71,6 +71,8 @@ var personalTables = []string{
 	"partner_opt_outs", "partner_contact_opt_outs",
 	// The team's word on texts of a customer, by a digest of the text.
 	"auto_reply_corrections",
+	// Replies of the AI that wait to be sent.
+	"ai_held_replies",
 	// What erased contacts had refused, by a digest of their number.
 	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and
