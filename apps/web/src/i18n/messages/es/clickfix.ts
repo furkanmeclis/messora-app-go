@@ -1,7 +1,6 @@
 import type { Messages } from '../en';
 
 const clickfix: Messages['clickfix'] = {
-<<<<<<< HEAD
     suggest: {
         title: '¿Quieres reunir las solicitudes de soporte en un solo lugar?',
         line: '¿Necesitas una bandeja de soporte completa? ClickFix se conecta a Messora sin escribir código.',
@@ -9,8 +8,6 @@ const clickfix: Messages['clickfix'] = {
         open: 'Ver la conexión',
         dismiss: 'Ocultar la sugerencia de ClickFix',
     },
-=======
->>>>>>> origin/main
     connect: {
         metaTitle: 'Conectar ClickFix',
         title: 'ClickFix quiere conectarse a tus números de WhatsApp en Messora',
