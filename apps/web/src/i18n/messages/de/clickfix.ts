@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const clickfix: Messages['clickfix'] = {
+<<<<<<< HEAD
     suggest: {
         title: 'Support-Anfragen an einem Ort bündeln?',
         line: 'Sie brauchen einen vollständigen Support-Posteingang? ClickFix lässt sich ohne Programmierung mit Messora verbinden.',
@@ -8,6 +9,8 @@ const clickfix: Messages['clickfix'] = {
         open: 'Verbindung ansehen',
         dismiss: 'ClickFix-Vorschlag ausblenden',
     },
+=======
+>>>>>>> origin/main
     connect: {
         metaTitle: 'ClickFix verbinden',
         title: 'ClickFix möchte sich mit Ihren WhatsApp-Nummern in Messora verbinden',
