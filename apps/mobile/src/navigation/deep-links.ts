@@ -166,6 +166,14 @@ export function routeForPath(path: string | null | undefined): AppRoute {
                 native: true,
             };
         }
+        case 'answer-reviews':
+            return {
+                href:
+                    query.get('view') === 'objections'
+                        ? '/answer-reviews?view=objections'
+                        : '/answer-reviews',
+                native: true,
+            };
         case 'ai-profiles':
             return withId('agents', second);
         case 'settings':

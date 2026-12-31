@@ -219,6 +219,13 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Il cliente ha scritto di nuovo nel frattempo. Non è stato inviato nulla.',
     CONVERSATION_CLOSED: 'La conversazione è chiusa.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'La valutazione delle risposte non è ancora disponibile.',
+    ANSWER_REVIEWS_REGION:
+        'Nella Sua regione Messora deve prima autorizzarla per la Sua azienda.',
+    ANSWER_REVIEW_OBJECTED: 'Ha già contestato questa valutazione.',
+    ANSWER_REVIEW_DECIDED: 'Su questa obiezione è già stato deciso.',
+    ANSWER_REVIEW_OWN: 'Sulla Sua valutazione decide un’altra persona.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Questo collega non accetta domande tramite Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

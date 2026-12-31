@@ -105,6 +105,12 @@ const notifications: Messages['notifications'] = {
         assistant_colleague_answer:
             'Mi pregunta a un colega tuvo respuesta o terminó',
         assistant_team_question: 'La IA hace una pregunta al equipo',
+        answer_review_on:
+            'Las respuestas del equipo se evalúan a partir de ahora',
+        answer_review_objection:
+            'Un miembro no está de acuerdo con una evaluación',
+        answer_review_decided:
+            'Se ha decidido sobre mi objeción a una evaluación',
         assistant_file_ready: 'Un archivo preparado por Ora está listo',
         assistant_file_failed: 'Ora no pudo preparar un archivo',
         import_finished: 'Una importación de contactos ha finalizado',

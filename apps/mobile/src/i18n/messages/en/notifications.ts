@@ -102,6 +102,9 @@ const notifications = {
         assistant_colleague_answer:
             'My question to a colleague was answered or ended',
         assistant_team_question: 'The AI asks the team a question',
+        answer_review_on: 'The team’s answers are reviewed from now on',
+        answer_review_objection: 'A member disagrees with a review',
+        answer_review_decided: 'My objection to a review was decided',
         assistant_file_ready: 'A file Ora prepared is ready',
         assistant_file_failed: 'Ora could not prepare a file',
         import_finished: 'A contact import finished',

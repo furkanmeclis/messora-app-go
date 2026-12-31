@@ -1842,6 +1842,10 @@ components:
           type: integer
         retention_days:
           type: integer
+        reviews:
+          description: The caller's own reviews; they stay readable while the reviews
+            are off
+          type: integer
         unseen:
           description: The caller's own reviews they have not read
           type: integer
@@ -1853,6 +1857,7 @@ components:
         - can_change
         - can_decide
         - retention_days
+        - reviews
         - unseen
         - objections
       type: object

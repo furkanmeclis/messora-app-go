@@ -1,9 +1,11 @@
 import { RNHostView } from '@expo/ui';
 import { useRouter } from 'expo-router';
-import { Lock } from 'lucide-react-native';
+import { ClipboardCheck, Lock } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
+import { useReviewState } from '@/features/answer-reviews/api';
+import { shown } from '@/features/answer-reviews/logic';
 import { useT } from '@/i18n/i18n';
 import { groups, moduleHref, phoneTabs } from '@/navigation/modules';
 import { useModules, useOraTab } from '@/navigation/use-modules';
@@ -15,6 +17,7 @@ export default function More() {
     const t = useT();
     const router = useRouter();
     const { colors } = useTheme();
+    const reviews = shown(useReviewState().data);
     const tabs = phoneTabs(useOraTab());
     const moreModules = useModules().filter(
         (m) => !tabs.some((p) => p.key === m.key),
@@ -31,7 +34,8 @@ export default function More() {
             </FormSection>
             {groups.map((g) => {
                 const items = moreModules.filter((m) => m.group === g.key);
-                if (items.length === 0) return null;
+                if (items.length === 0 && !(g.key === 'tools' && reviews))
+                    return null;
                 return (
                     <FormSection key={g.key} title={t(g.title)}>
                         {items.map((m) => {
@@ -66,6 +70,22 @@ export default function More() {
                                 />
                             );
                         })}
+                        {g.key === 'tools' && reviews ? (
+                            <FormItem
+                                testID="more-answer-reviews"
+                                title={t('answerReviews.title')}
+                                leading={
+                                    <ClipboardCheck
+                                        color={colors.primary}
+                                        size={20}
+                                    />
+                                }
+                                chevron
+                                onPress={() =>
+                                    router.navigate('/answer-reviews')
+                                }
+                            />
+                        ) : null}
                     </FormSection>
                 );
             })}

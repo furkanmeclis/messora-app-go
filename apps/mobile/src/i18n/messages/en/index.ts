@@ -35,6 +35,7 @@ import ui from './ui';
 import links from './links';
 import tickets from './tickets';
 import questions from './questions';
+import answerReviews from './answer-reviews';
 import colleagueQuestions from './colleague-questions';
 import teamQuestions from './team-questions';
 import departments from './departments';
@@ -81,6 +82,7 @@ export const en = {
     departments,
     tickets,
     questions,
+    answerReviews,
     colleagueQuestions,
     teamQuestions,
 };

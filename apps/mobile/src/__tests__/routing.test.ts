@@ -39,6 +39,12 @@ describe('deep links', () => {
         ],
         ['/ai-knowledge?tab=answers', '/questions', true],
         ['/ai-knowledge', '/notifications', false],
+        ['/answer-reviews', '/answer-reviews', true],
+        [
+            '/answer-reviews?view=objections',
+            '/answer-reviews?view=objections',
+            true,
+        ],
         ['/account/notifications', '/notifications/preferences', true],
         ['/campaigns/123', '/campaigns', true],
         [`/campaigns/${ID}`, `/campaigns/${ID}`, true],

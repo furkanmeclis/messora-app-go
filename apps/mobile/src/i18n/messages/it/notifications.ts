@@ -105,6 +105,10 @@ const notifications: Messages['notifications'] = {
         assistant_colleague_answer:
             'La mia domanda a un collega ha avuto risposta o è scaduta',
         assistant_team_question: 'L’IA fa una domanda al team',
+        answer_review_on: 'Da ora le risposte del team vengono valutate',
+        answer_review_objection: 'Un membro contesta una valutazione',
+        answer_review_decided:
+            'La mia obiezione a una valutazione è stata decisa',
         assistant_file_ready: 'Un file preparato dall’assistente Ora è pronto',
         assistant_file_failed:
             'L’assistente Ora non è riuscito a preparare un file',

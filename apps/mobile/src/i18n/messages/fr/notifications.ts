@@ -104,6 +104,9 @@ const notifications: Messages['notifications'] = {
         assistant_colleague_answer:
             'Ma question à un collègue a reçu une réponse ou a pris fin',
         assistant_team_question: 'L’IA pose une question à l’équipe',
+        answer_review_on: 'Les réponses de l’équipe sont désormais évaluées',
+        answer_review_objection: 'Un membre conteste une évaluation',
+        answer_review_decided: 'Mon objection à une évaluation a été tranchée',
         assistant_file_ready: 'Un fichier préparé par Ora est prêt',
         assistant_file_failed: 'Ora n’a pas pu préparer un fichier',
         import_finished: 'Une importation de contacts est terminée',
