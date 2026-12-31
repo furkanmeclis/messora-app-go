@@ -48,25 +48,25 @@ func TestCampaignDoesNotDeferAIReplies(t *testing.T) {
 		t.Fatal("campaign work went over the share")
 	}
 	for i := range 2 {
-		if !l.acquire(id, 2, false, answersCustomer("ai:reply")) {
+		if !l.acquire(id, 2, false, "ai:reply") {
 			t.Fatalf("AI turn %d was deferred by the campaign", i)
 		}
 	}
-	if l.acquire(id, 2, false, true) {
+	if l.acquire(id, 2, false, "ai:reply") {
 		t.Fatal("AI turns went over the share")
 	}
-	l.release(id, true)
-	if !l.acquire(id, 2, false, true) {
+	l.release(id, "ai:reply")
+	if !l.acquire(id, 2, false, "ai:reply") {
 		t.Fatal("a finished AI turn did not free its slot")
 	}
 	for range 2 {
-		l.release(id, true)
+		l.release(id, "ai:reply")
 	}
 	for range 4 {
 		l.Release(id)
 	}
-	if l.total != 0 || len(l.running) != 0 || len(l.replies) != 0 {
-		t.Fatalf("slots leaked: %d %v %v", l.total, l.running, l.replies)
+	if l.total != 0 || len(l.running) != 0 || len(l.apart) != 0 {
+		t.Fatalf("slots leaked: %d %v %v", l.total, l.running, l.apart)
 	}
 }
 

@@ -100,7 +100,7 @@ func TestTenantLimiterLimitsPerTenant(t *testing.T) {
 	// A's eighth task is deferred, not failed; B and platform tasks run.
 	err := h.ProcessTask(context.Background(), taskOf(a, "whatsapp:send"))
 	var ra *RetryAfterError
-	if !errors.As(err, &ra) || IsFailure(err) || ra.After < 500*time.Millisecond || ra.After > 1500*time.Millisecond {
+	if !errors.As(err, &ra) || IsFailure(err) || ra.After <= 0 || ra.After > maxLine {
 		t.Fatalf("over the share: %v", err)
 	}
 	go func() { done <- h.ProcessTask(context.Background(), taskOf(b, "whatsapp:send")) }()
@@ -251,4 +251,42 @@ func simulate(l *TenantLimiter, limit bool, concurrency, backlog int, work, skip
 		free[s] = now + work
 	}
 	return -1
+}
+
+// Deferred tasks return as fast as the tenant's slots get free: in every
+// second about as many as fit in it, not all of them at once.
+func TestDeferredTasksReturnInLine(t *testing.T) {
+	l := NewTenantLimiter(20, func(context.Context) float64 { return 0.5 }) // 15 slots for a tenant alone
+	id := uuid.New()
+	for range 200 {
+		l.ran(id, 480*time.Millisecond)
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	due := map[int64]int{}
+	for range 150 {
+		// As asynq keeps it: whole seconds, rounded down.
+		due[now.Add(l.deferral(id, 10, now)).Unix()-now.Unix()]++
+	}
+	// 480 ms on 15 slots: 31 tasks a second, a quarter more to be sure.
+	for sec := range int64(3) {
+		if due[sec] < 31 || due[sec] > 42 {
+			t.Errorf("second %d: %d tasks", sec, due[sec])
+		}
+	}
+	// Late in a second, hardly any looks again within it.
+	late, again := now.Add(10*time.Second+950*time.Millisecond), 0
+	for range 50 {
+		if late.Add(l.deferral(id, 10, late)).Unix() == late.Unix() {
+			again++
+		}
+	}
+	if again > 3 {
+		t.Errorf("%d tasks look again in the last 50 ms", again)
+	}
+	// Nobody waits longer than the bound.
+	for range 1000 {
+		if d := l.deferral(id, 10, now); d > maxLine+time.Second {
+			t.Fatalf("waits %s", d)
+		}
+	}
 }

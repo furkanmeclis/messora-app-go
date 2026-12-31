@@ -268,6 +268,10 @@ Processing:
   `delivered_at`; `failed` is accepted only before delivery.
 - A status for a message Messora has not yet matched (the send response may
   still be in flight) is retried for 15 minutes before it is dropped.
+  The log then says "dropped status updates for messages Messora did not send"
+  with the number, `sent_by` (`none`: sent without callback data, so by another
+  app or the phone; `other_app`; `messora`: it carries an id like ours, but the
+  message is not here), the kinds, Meta's pricing category and the age.
 
 ## Sending and delivery guarantees
 

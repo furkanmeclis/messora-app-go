@@ -425,7 +425,8 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 	if err := json.Unmarshal(ev.Body, &n); err != nil {
 		return s.q.MarkWebhookAttempt(ctx, db.MarkWebhookAttemptParams{ID: id, LastError: ptr("invalid json: " + err.Error()), Final: true})
 	}
-	var unmatched, unwanted int
+	var unmatched []lostStatus
+	var unwanted int
 	// What the phone app sent is kept for its import or was applied or
 	// dropped: none of it stays here.
 	body := []byte(nil)
@@ -438,7 +439,7 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 	}
 	var media []uuid.UUID
 	err = s.retryTx(ctx, "webhook", func(tx pgx.Tx, q *db.Queries) error {
-		unmatched, unwanted, media = 0, 0, nil
+		unmatched, unwanted, media = nil, 0, nil
 		news := campaignNews{}
 		ctx := context.WithValue(ctx, campaignNewsKey{}, news)
 		if err := s.lockWebhookPeople(ctx, q, &n); err != nil {
@@ -463,7 +464,7 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 				if err != nil {
 					return fmt.Errorf("%s: %w", c.Field, err)
 				}
-				unmatched += u
+				unmatched = append(unmatched, u...)
 				media = append(media, m...)
 			}
 		}
@@ -480,7 +481,7 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 				return err
 			}
 		}
-		if unmatched > 0 && time.Since(ev.ReceivedAt) < statusGrace {
+		if len(unmatched) > 0 && time.Since(ev.ReceivedAt) < statusGrace {
 			return nil // committed what we could; the caller retries the rest
 		}
 		return q.MarkWebhookProcessed(ctx, id)
@@ -493,38 +494,39 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 	if unwanted > 0 {
 		s.log.WarnContext(ctx, "dropped contacts, chats or echoes of numbers that are not connected with coexistence", "event_id", id, "count", unwanted)
 	}
-	if unmatched > 0 && time.Since(ev.ReceivedAt) < statusGrace {
-		return &ErrRetry{After: 30 * time.Second, Reason: fmt.Sprintf("%d status update(s) for unknown messages", unmatched)}
+	if len(unmatched) > 0 && time.Since(ev.ReceivedAt) < statusGrace {
+		return &ErrRetry{After: 30 * time.Second, Reason: fmt.Sprintf("%d status update(s) for unknown messages", len(unmatched))}
 	}
-	if unmatched > 0 {
-		s.log.WarnContext(ctx, "dropped status updates for messages Messora did not send", "event_id", id, "count", unmatched)
+	if len(unmatched) > 0 {
+		s.log.WarnContext(ctx, "dropped status updates for messages Messora did not send",
+			append([]any{"event_id", id, "count", len(unmatched)}, describeLost(unmatched, ev.ReceivedAt)...)...)
 	}
 	return nil
 }
 
-func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e whatsapp.Entry, c whatsapp.Change, news campaignNews) (unmatched int, media []uuid.UUID, err error) {
+func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e whatsapp.Entry, c whatsapp.Change, news campaignNews) (unmatched []lostStatus, media []uuid.UUID, err error) {
 	switch c.Field {
 	case "messages":
 		var v whatsapp.MessagesValue
 		if err := json.Unmarshal(c.Value, &v); err != nil {
-			return 0, nil, err
+			return nil, nil, err
 		}
 		pn, err := q.GetPhoneNumberByMetaID(ctx, v.Metadata.PhoneNumberID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			s.log.WarnContext(ctx, "webhook for a phone number that is not connected", "phone_number_id", v.Metadata.PhoneNumberID)
-			return 0, nil, nil
+			return nil, nil, nil
 		}
 		if err != nil {
-			return 0, nil, err
+			return nil, nil, err
 		}
 		portfolio, err := s.portfolioOf(ctx, q, pn)
 		if err != nil {
-			return 0, nil, err
+			return nil, nil, err
 		}
 		for i := range v.Messages {
 			mid, err := s.inbound(ctx, tx, q, pn, portfolio, &v.Messages[i], v.Contacts)
 			if err != nil {
-				return 0, nil, err
+				return nil, nil, err
 			}
 			if mid != uuid.Nil {
 				media = append(media, mid)
@@ -541,35 +543,35 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 				return err
 			})
 			if err != nil {
-				return 0, nil, err
+				return nil, nil, err
 			}
 			if !ok {
-				unmatched++
+				unmatched = append(unmatched, lostStatusOf(pn, &v.Statuses[i]))
 			}
 		}
 	case "message_template_status_update":
 		var v whatsapp.TemplateStatusValue
 		if err := json.Unmarshal(c.Value, &v); err != nil {
-			return 0, nil, err
+			return nil, nil, err
 		}
 		if err := s.ch.TemplateStatusReported(ctx, tx, q, v, e.At()); err != nil {
-			return 0, nil, err
+			return nil, nil, err
 		}
 		if s.hooks.Account == nil {
-			return 0, nil, nil
+			return nil, nil, nil
 		}
 		acc, err := q.GetWhatsAppAccountByWABA(ctx, e.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return 0, nil, nil
+			return nil, nil, nil
 		}
 		if err != nil {
-			return 0, nil, err
+			return nil, nil, err
 		}
-		return 0, nil, s.hooks.Account(ctx, tx, q, AccountSignal{AccountID: acc.ID, TemplateName: v.MessageTemplateName,
+		return nil, nil, s.hooks.Account(ctx, tx, q, AccountSignal{AccountID: acc.ID, TemplateName: v.MessageTemplateName,
 			TemplateLanguage: v.MessageTemplateLanguage, TemplateStatus: v.Event})
 	case "phone_number_quality_update", "phone_number_name_update", "account_update", "message_template_quality_update",
 		"template_category_update", "message_template_components_update", "business_capability_update", "user_preferences":
-		return 0, nil, s.accountChange(ctx, tx, q, e, c)
+		return nil, nil, s.accountChange(ctx, tx, q, e, c)
 	}
 	return unmatched, media, nil
 }

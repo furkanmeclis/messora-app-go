@@ -19,6 +19,7 @@ const (
 	interactivePoll    = 100 * time.Millisecond
 	interactiveDelayed = 250 * time.Millisecond
 	sharedPoll         = 250 * time.Millisecond
+	sharedDelayed      = 250 * time.Millisecond
 )
 
 // WorkersOptions configures NewWorkers.
@@ -80,7 +81,7 @@ func split(o WorkersOptions) (interactive, shared *ServerOptions) {
 	delete(rest, Critical)
 	if len(rest) > 0 {
 		s := o.ServerOptions
-		s.Queues, s.PollInterval = rest, sharedPoll
+		s.Queues, s.PollInterval, s.DelayedInterval = rest, sharedPoll, sharedDelayed
 		shared = &s
 	}
 	return interactive, shared
@@ -125,7 +126,7 @@ func NewLimiters(o WorkersOptions, share func(context.Context) float64) *Limiter
 		n = o.Concurrency
 	}
 	l := &Limiters{interactive: newTenantLimiter(n, share, "interactive"), shared: newTenantLimiter(o.Concurrency, share, "shared")}
-	l.interactive.delay = interactiveDeferral
+	l.interactive.delay, l.interactive.byType = interactiveDeferral, nil
 	return l
 }
 

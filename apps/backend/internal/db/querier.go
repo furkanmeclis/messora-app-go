@@ -2770,7 +2770,8 @@ type Querier interface {
 	// Conversations answered only by the AI in a period: at least one outbound
 	// message tied to an AI request that did not fail, none written by a person (in the panel or
 	// on the phone; API keys and the system do not count), and no handoff
-	// raised, all within that period.
+	// raised, all within that period. Only messages of the AI or a person are
+	// grouped: a campaign's thousands decide nothing here.
 	OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) (OpsPulseAIOnlyRow, error)
 	// Campaign messages sent (accepted by Meta) per period, how many of them
 	// arrived and how many were read. The read rate is read of delivered, as on

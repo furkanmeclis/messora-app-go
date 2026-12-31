@@ -431,6 +431,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Campaigns send faster** (docs/PERFORMANCE.md): the task that queues a
+  campaign's next messages no longer waits behind the ones it queued, and
+  messages over the workspace's share of a worker return as its slots get free
+  instead of in waves. The share itself, and what other workspaces get, stay.
+- **Home page:** the figure of conversations answered only by the AI no longer
+  reads every campaign message.
+- **Delivery reports for unknown messages:** the log says which number they are
+  about, whether another app or the phone sent them, and how old they are.
 - **AI and customers who write several messages** (docs/AI.md "The AI reply
   loop"): a message that came while the AI was answering the one before could
   make the provider refuse the next request, and the conversation went to a

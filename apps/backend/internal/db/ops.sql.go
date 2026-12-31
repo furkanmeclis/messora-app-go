@@ -926,6 +926,7 @@ WITH per AS (
     FROM messages
     WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND source <> 'history'
       AND created_at >= $3::timestamptz AND created_at < $4::timestamptz
+      AND (ai_usage_id IS NOT NULL OR sent_by IN ('user', 'phone'))
     GROUP BY 1, 2, 3
 )
 SELECT count(*) FILTER (WHERE per.cur)::bigint AS value,
@@ -955,7 +956,8 @@ type OpsPulseAIOnlyRow struct {
 // Conversations answered only by the AI in a period: at least one outbound
 // message tied to an AI request that did not fail, none written by a person (in the panel or
 // on the phone; API keys and the system do not count), and no handoff
-// raised, all within that period.
+// raised, all within that period. Only messages of the AI or a person are
+// grouped: a campaign's thousands decide nothing here.
 func (q *Queries) OpsPulseAIOnly(ctx context.Context, arg OpsPulseAIOnlyParams) (OpsPulseAIOnlyRow, error) {
 	row := q.db.QueryRow(ctx, opsPulseAIOnly,
 		arg.SinceID,

@@ -184,6 +184,31 @@ yanıtı 250–550 ms, tek worker (`WORKER_CONCURRENCY=20`, `DB_MAX_CONNS=20`),
 | Müşteri mesajı: webhook → gelen kutusu | 28,6 / 86,6 / 99,5 sn | 82 / 154 / 212 ms |
 | Kampanyanın bitişi | 6 dk 13 sn | 4 dk 24 sn |
 
+### Kampanya numaranın hızına ulaşamıyor
+
+Tek kiracı, ortak yuvaların payını ve boşta kalan headroom'u kullanır
+(`WORKER_CONCURRENCY=20` ile 15 yuva; docs/ARCHITECTURE.md §10.1). Meta bir
+isteğe ~0,4 sn'de cevap verirse tavan saniyede ~35 mesajdır; numaranın
+80 mesaj/sn sınırı değil, yuvalar belirler. Daha hızlısı için ikinci bir
+`messora-worker` ya da daha yüksek `WORKER_CONCURRENCY` (Postgres
+bağlantılarıyla birlikte, `DB_MAX_CONNS`).
+
+Ölçüm: tek kiracı, tek worker (20 yuva), Meta yanıtı 250–550 ms, mesaj
+başına 3 durum bildirimi, 60 sn, 2026-12-31:
+
+| | Önce | Sonra |
+|---|---|---|
+| Gönderilen mesaj / dk | 818 | 1.294 |
+| Sıradaki mesajları kuyruğa koyan iş (`campaign:dispatch`) | 41 sn çalışamadı | saniyede bir |
+| Ertelenen durum bildirimi | 5.235 | 301 |
+
+Önce her partiden (640 mesaj) sonra yeni parti ancak eskisi bitince
+geliyordu, çünkü `campaign:dispatch` kiracının payı dolu diye hep ertelendi;
+ertelenen işler de dalga dalga dönüyordu. Pay değişmedi. Aynı worker'da bir
+kampanya sürerken saniyede 10 mesaj gönderen ikinci kiracının bekleyişi
+(yalnız kuyruk, iki sürüm yan yana): önce p50 / p95 174 / 423 ms, sonra
+128 / 314 ms. `TestRepliesDoNotWaitForACampaign`: yanıtlar p95 140 ms.
+
 ### Redis kesildi
 
 - Webhook'lar kaybolmaz (Postgres + outbox); Redis dönünce kuyruğa geçer.
