@@ -56,6 +56,8 @@ const (
 	historyResultChars = 2_000
 	// maxThreads per member; older threads are removed.
 	maxThreads = 200
+	// threadMessages is how many of a thread's newest messages are read.
+	threadMessages = 200
 	// Run rates: per member and per workspace.
 	runsPerMinutePerMember = 10
 	runsPerMinutePerTenant = 60
@@ -118,6 +120,11 @@ type runHooks struct {
 	save    func(ctx context.Context, m *Msg) error
 	history func(ctx context.Context, threadID, before uuid.UUID) ([]ai.Message, error)
 	audit   func(ctx context.Context, sess *session, action string, part *Part, tool *mcp.Tool, status int)
+	// parts are the chat's tool calls before a message, for the charts and
+	// tables that show their answers.
+	parts func(ctx context.Context, threadID, before uuid.UUID) ([]Part, error)
+	// member is the name of a member of the workspace.
+	member func(ctx context.Context, id string) string
 }
 
 // New returns the service.
@@ -129,7 +136,7 @@ func New(o Options) *Service {
 		o.Now = time.Now
 	}
 	s := &Service{o: o, q: db.New(o.Pool)}
-	s.hooks = runHooks{save: s.saveDB, history: s.historyDB, audit: s.auditTool}
+	s.hooks = runHooks{save: s.saveDB, history: s.historyDB, audit: s.auditTool, parts: s.partsDB, member: s.memberName}
 	return s
 }
 
@@ -278,7 +285,7 @@ func (s *Service) Thread(ctx context.Context, p *principal.Principal, id uuid.UU
 	if err != nil {
 		return t, nil, err
 	}
-	msgs, err := s.q.ListAssistantMessages(ctx, db.ListAssistantMessagesParams{ThreadID: id, PageSize: 200})
+	msgs, err := s.q.ListAssistantMessages(ctx, db.ListAssistantMessagesParams{ThreadID: id, PageSize: threadMessages})
 	return t, msgs, err
 }
 

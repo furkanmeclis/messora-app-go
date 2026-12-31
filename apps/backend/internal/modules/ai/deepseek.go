@@ -201,10 +201,11 @@ func parseChatCompletion(kind Kind, raw []byte) (Response, error) {
 	r.Text = ch.Message.Content
 	for _, tc := range ch.Message.ToolCalls {
 		args := json.RawMessage(tc.Function.Arguments)
+		broken := len(args) > 0 && !json.Valid(args)
 		if !json.Valid(args) {
 			args = json.RawMessage("{}")
 		}
-		r.ToolCalls = append(r.ToolCalls, ToolCall{ID: tc.ID, Name: tc.Function.Name, Arguments: args})
+		r.ToolCalls = append(r.ToolCalls, ToolCall{ID: tc.ID, Name: tc.Function.Name, Arguments: args, Broken: broken})
 	}
 	switch ch.FinishReason {
 	case "stop":

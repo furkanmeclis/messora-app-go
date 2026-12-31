@@ -111,6 +111,9 @@ type ToolCall struct {
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
 	Signature []byte          `json:"signature,omitempty"`
+	// Broken marks arguments that were not valid JSON (a call cut in the
+	// middle): Arguments is {} then, and nobody should run the call.
+	Broken bool `json:"-"`
 }
 
 // Usage counts tokens the way they are billed:

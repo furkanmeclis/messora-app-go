@@ -72,7 +72,12 @@ test.beforeAll(async ({ browser }) => {
     sql(`INSERT INTO user_invitations (email, role_id, token_hash, expires_at)
          SELECT '${MEMBER.email}', id, sha256(convert_to('${token}', 'UTF8')), now() + interval '1 hour'
          FROM roles WHERE key = 'admin';
-         INSERT INTO contacts (phone_e164, name) VALUES ('+9053277${digits}', '${KNOWN}');`);
+         INSERT INTO contacts (phone_e164, name) VALUES ('+9053277${digits}', '${KNOWN}');
+         INSERT INTO tags (name) SELECT 'Örnek ' || n || ' ${RUN}' FROM generate_series(10, 21) n;
+         INSERT INTO contacts (phone_e164, name) SELECT '+9053' || n || '${digits}', 'Örnek kişi ' || n || ' ${RUN}' FROM generate_series(10, 21) n;
+         INSERT INTO contact_tags (contact_id, tag_id)
+         SELECT c.id, t.id FROM contacts c, tags t WHERE c.name LIKE 'Örnek kişi % ${RUN}' AND t.name LIKE 'Örnek % ${RUN}'
+           AND split_part(c.name, ' ', 3)::int <= split_part(t.name, ' ', 2)::int;`);
     context = await browser.newContext();
     page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
@@ -94,6 +99,8 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
     sql(`DELETE FROM settings WHERE key = 'ai';
+         DELETE FROM contacts WHERE name LIKE 'Örnek kişi % ${RUN}';
+         DELETE FROM tags WHERE name LIKE '% ${RUN}';
          DELETE FROM contacts WHERE name IN ('${KNOWN}', '${CREATED}', '${DECLINED}');
          UPDATE platform_settings SET value = value - 'assistant_provider_id' - 'assistant_model' WHERE key = 'ai_platform';
          DELETE FROM platform_ai_providers WHERE kind = 'fake' AND name = 'Messora fake ${RUN}';`);
@@ -158,7 +165,12 @@ test('the assistant answers with a read tool in the side panel', async () => {
     await expect(tool).toHaveAttribute('data-state', 'done');
     const answer = sheet.getByTestId('assistant-message').last();
     await expect(answer).toContainText('Fake answer from the tools');
-    await expect(answer).toContainText(KNOWN);
+    await expect(answer).toContainText('search_contacts result');
+    // A step is its name and how it went: nothing opens, no raw data.
+    await expect(tool).toContainText('Search contacts');
+    await expect(tool).toContainText('1 item');
+    await expect(tool.getByRole('button')).toHaveCount(0);
+    await expect(tool).not.toContainText(KNOWN);
     await shoot(page, 'assistant-sheet-answer');
 
     // Pinned beside the page: the page is not covered, and the open chat
@@ -171,9 +183,9 @@ test('the assistant answers with a read tool in the side panel', async () => {
         .getByRole('link', { name: 'Contacts' })
         .click();
     await expect(page).toHaveURL(/\/contacts$/);
-    await expect(answer).toContainText(KNOWN);
+    await expect(answer).toContainText('search_contacts result');
     await page.reload();
-    await expect(answer).toContainText(KNOWN);
+    await expect(answer).toContainText('search_contacts result');
 
     await sheet.getByTestId('assistant-close').click();
     await expect(sheet).toHaveCount(0);
@@ -232,6 +244,12 @@ test('a write tool runs only after approval, audited via the assistant', async (
         .last();
     await expect(card).toHaveAttribute('data-state', 'pending');
     await expect(card.getByTestId('assistant-approval')).toBeVisible();
+    // Everything it would do, by readable names.
+    const facts = card.getByTestId('assistant-approval-facts');
+    await expect(facts).toContainText('Phone');
+    await expect(facts).toContainText(`+9053278${digits}`);
+    await expect(facts).toContainText(CREATED);
+    await expect(card).not.toContainText('{');
     // A card waiting for approval ends the message: no "Thinking…" under it.
     await expect(
         page.getByTestId('assistant-chat').getByText('Thinking…'),
@@ -281,6 +299,202 @@ test('a write tool runs only after approval, audited via the assistant', async (
     // The audit log page says it was the assistant.
     await page.goto('/settings/audit-log');
     await expect(page.getByTestId('audit-via-assistant').first()).toBeVisible();
+});
+
+/** Forgets the runs of the last minute: a member may ask ten. */
+function calm() {
+    execFileSync(
+        'docker',
+        [
+            'compose',
+            '-p',
+            PROJECT,
+            'exec',
+            '-T',
+            'redis',
+            'sh',
+            '-c',
+            `export REDISCLI_AUTH="$(sed -n 's/^requirepass //p' /usr/local/etc/redis/redis.conf)"
+             redis-cli --scan --pattern '*rl:assistant:*' | xargs -r redis-cli del`,
+        ],
+        { cwd: '../..' },
+    );
+}
+
+/** Asks the fake model for a tool and waits for its answer. */
+async function call(tool: string, args: unknown) {
+    const input = page.getByTestId('assistant-input');
+    await expect(input).toBeEnabled();
+    await expect(page.getByTestId('assistant-stop')).toHaveCount(0);
+    await input.fill(`fake:tool:${tool} ${JSON.stringify(args)}`);
+    await input.press('Enter');
+    await expect(
+        page
+            .getByTestId('assistant-user-message')
+            .filter({ hasText: `fake:tool:${tool}` })
+            .last(),
+    ).toBeVisible();
+    await expect(page.getByTestId('assistant-send')).toBeVisible();
+}
+
+test('a chart and a table are filled from a tool of the chat', async () => {
+    calm();
+    await page.goto('/assistant');
+    await page.getByTestId('assistant-new').click();
+    await call('list_tags', {});
+    await call('show_chart', {
+        type: 'bar',
+        title: 'Contacts per tag',
+        description: 'The tags most contacts have.',
+        sources: [{ tool: 'list_tags' }],
+        category: 'name',
+        series: [{ label: 'Contacts', field: 'contact_count' }],
+        sort: 'desc',
+        limit: 6,
+    });
+    const chart = page.getByTestId('assistant-chart').last();
+    await expect(chart).toContainText('Contacts per tag');
+    await expect(chart.locator('svg.recharts-surface').first()).toBeVisible();
+    // The value under the pointer.
+    await chart.locator('.recharts-bar-rectangle').first().hover();
+    await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText(
+        `Örnek 21 ${RUN}`,
+    );
+    await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText(
+        '12',
+    );
+    await shoot(page, 'assistant-chart');
+    await chart.getByRole('button', { name: 'Show as a table' }).click();
+    await expect(
+        chart.getByRole('row', { name: `Örnek 21 ${RUN} 12` }),
+    ).toBeVisible();
+
+    await call('show_table', {
+        title: 'Tags',
+        sources: [{ tool: 'list_tags' }],
+        columns: [
+            { label: 'Tag', field: 'name', kind: 'text' },
+            { label: 'Contacts', field: 'contact_count', kind: 'number' },
+        ],
+    });
+    const table = page.getByTestId('assistant-table-card').last();
+    const rows = table.getByTestId('assistant-table-row');
+    await expect(rows).toHaveCount(10);
+    // Sorted with the keyboard, said to screen readers.
+    const head = table.getByRole('columnheader', { name: 'Contacts' });
+    await head.getByRole('button').focus();
+    await page.keyboard.press('Enter');
+    await expect(head).toHaveAttribute('aria-sort', 'ascending');
+    await page.keyboard.press('Enter');
+    await expect(head).toHaveAttribute('aria-sort', 'descending');
+    await expect(rows.first()).toContainText(`Örnek 21 ${RUN}`);
+    await table.getByRole('searchbox').fill(`örnek 15 ${RUN}`);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('6');
+    await table.getByRole('searchbox').fill('');
+    await shoot(page, 'assistant-table');
+
+    // A field that is not there draws nothing.
+    await call('show_chart', {
+        type: 'bar',
+        title: 'Invented',
+        sources: [{ tool: 'list_tags' }],
+        category: 'name',
+        series: [{ label: 'X', field: 'revenue' }],
+    });
+    await expect(page.getByTestId('assistant-message').last()).toContainText(
+        'UNKNOWN_FIELD',
+    );
+    await expect(
+        page.getByTestId('assistant-chart').filter({ hasText: 'Invented' }),
+    ).toHaveCount(0);
+});
+
+test('a question is answered, locked and kept; writing on closes one', async () => {
+    calm();
+    const ask = (kind: string, other = false) =>
+        call('ask_member', {
+            kind,
+            question: 'Which list should I use?',
+            options: [
+                {
+                    label: 'All customers',
+                    description: 'Everyone with consent',
+                },
+                { label: 'VIP customers' },
+                { label: 'New customers' },
+            ],
+            allow_other: other,
+        });
+    const last = page.getByTestId('assistant-question').last();
+    const said = page.getByTestId('assistant-user-message').last();
+
+    // One of a few, with the keyboard.
+    await ask('single', true);
+    await expect(last).toHaveAttribute('data-state', 'open');
+    await expect(
+        last.getByRole('radiogroup', { name: 'Which list should I use?' }),
+    ).toBeVisible();
+    await expect(last.getByRole('button', { name: 'Answer' })).toBeDisabled();
+    await last.getByRole('radio', { name: 'All customers' }).focus();
+    await page.keyboard.press('Space');
+    // Held as a person does: the group moves with the key down.
+    await page.keyboard.press('ArrowDown', { delay: 100 });
+    await expect(
+        last.getByRole('radio', { name: 'VIP customers' }),
+    ).toBeChecked();
+    await shoot(page, 'assistant-question');
+    await last.getByRole('button', { name: 'Answer' }).click();
+    await expect(said).toHaveText('VIP customers');
+    await expect(last).toHaveAttribute('data-state', 'answered');
+    await page.reload();
+    await expect(last).toHaveAttribute('data-state', 'answered');
+    await expect(last.getByRole('radio')).toHaveCount(0);
+
+    // Any number.
+    await ask('multiple');
+    await last.getByRole('checkbox', { name: 'All customers' }).check();
+    await last.getByRole('checkbox', { name: 'New customers' }).check();
+    await last.getByRole('button', { name: 'Answer' }).click();
+    await expect(said).toHaveText('All customers, New customers');
+
+    // Buttons, ignored: the next message closes the question.
+    await ask('buttons');
+    await expect(
+        last.getByRole('button', { name: 'VIP customers' }),
+    ).toBeEnabled();
+    await page.getByTestId('assistant-input').fill('Never mind');
+    await page.getByTestId('assistant-input').press('Enter');
+    await expect(last).toHaveAttribute('data-state', 'closed');
+    await expect(last.getByRole('button')).toHaveCount(0);
+});
+
+test('narrow and dark: charts, tables and questions fit', async () => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.reload();
+    const chart = page.getByTestId('assistant-chart').first();
+    const table = page.getByTestId('assistant-table-card').first();
+    const question = page.getByTestId('assistant-question').first();
+    for (const [name, part] of [
+        ['chart', chart],
+        ['table', table],
+        ['question', question],
+    ] as const) {
+        await part.scrollIntoViewIfNeeded();
+        await expect(part).toBeVisible();
+        const box = await part.boundingBox();
+        expect(box!.x, name).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, name).toBeLessThanOrEqual(360);
+        await shoot(page, `assistant-${name}-mobile`);
+        await page.emulateMedia({ colorScheme: 'dark' });
+    }
+    // The chart's numbers are a table for screen readers too.
+    await expect(
+        table.getByRole('region', { name: 'Tags' }).getByRole('table'),
+    ).toBeVisible();
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test('mobile: the side panel fills the screen', async () => {

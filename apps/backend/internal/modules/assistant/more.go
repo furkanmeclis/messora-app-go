@@ -72,7 +72,7 @@ type readMoreArgs struct {
 // earlier turns else. A read_more names the call it read on from.
 func findCall(id string, parts []Part, hist []ai.Message) (name string, args json.RawMessage, ok bool) {
 	for range MaxSteps * 2 { // a chain of read_more calls, never a circle
-		if name, args, ok = lookup(id, parts, hist); !ok || name != toolReadMore {
+		if name, args, ok = callByID(id, parts, hist); !ok || name != toolReadMore {
 			return name, args, ok
 		}
 		var a readMoreArgs
@@ -84,7 +84,7 @@ func findCall(id string, parts []Part, hist []ai.Message) (name string, args jso
 	return "", nil, false
 }
 
-func lookup(id string, parts []Part, hist []ai.Message) (string, json.RawMessage, bool) {
+func callByID(id string, parts []Part, hist []ai.Message) (string, json.RawMessage, bool) {
 	for _, p := range slices.Backward(parts) {
 		if p.Type == PartTool && p.ID == id && p.State != StateRunning {
 			return p.Name, p.Args, true

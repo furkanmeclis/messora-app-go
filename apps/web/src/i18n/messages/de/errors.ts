@@ -377,6 +377,8 @@ const errors: Messages['errors'] = {
         'Das monatliche KI-Budget des Workspace ist aufgebraucht.',
     ASSISTANT_BUSY: 'Der Assistent antwortet in diesem Chat noch.',
     ASSISTANT_NOT_CONFIGURED: 'Der Assistent hat noch kein KI-Modell.',
+    ASSISTANT_QUESTION_CLOSED:
+        'Diese Frage kann nicht mehr beantwortet werden.',
     ASSISTANT_NOT_PENDING: 'Über diese Aktion wurde bereits entschieden.',
     ASSISTANT_RATE_LIMITED:
         'Zu viele Fragen in einer Minute. Bitte warten Sie einen Moment.',

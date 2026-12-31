@@ -2,7 +2,7 @@
  * The in-panel AI assistant's logic (docs/ASSISTANT.md),
  * free of React and Next so it can be unit tested with node:test: reading
  * the run's server-sent events, folding them into the message being
- * streamed, the tool cards' summaries, and which links of an answer the
+ * streamed, and which links of an answer the
  * panel follows.
  */
 import type { Schemas } from '@/lib/types';
@@ -18,6 +18,8 @@ export type RunEvent =
     | { event: 'start'; data: { message_id: string } }
     | { event: 'text'; data: { delta: string } }
     | { event: 'tool'; data: AssistantPart }
+    | { event: 'part'; data: AssistantPart }
+    | { event: 'updated'; data: { message: AssistantMessage } }
     | { event: 'done'; data: { message: AssistantMessage } }
     | { event: 'error'; data: { code: string; message: string } };
 
@@ -46,9 +48,16 @@ export function parseEvents(buffer: string): {
         try {
             const parsed = JSON.parse(data.join('\n'));
             if (
-                ['message', 'start', 'text', 'tool', 'done', 'error'].includes(
-                    name,
-                )
+                [
+                    'message',
+                    'updated',
+                    'start',
+                    'text',
+                    'tool',
+                    'part',
+                    'done',
+                    'error',
+                ].includes(name)
             ) {
                 events.push({ event: name, data: parsed } as RunEvent);
             }
@@ -147,11 +156,15 @@ export function applyEvent(s: LiveState, ev: RunEvent): LiveState {
                 }
                 return { ...m, parts };
             });
+        case 'updated':
+            // What still waited in the previous answer is closed.
+            return { ...s, messages: upsert(s.messages, ev.data.message) };
         case 'tool':
+        case 'part':
             return edit(s, (m) => {
                 const parts = m.parts.slice();
                 const i = parts.findIndex(
-                    (p) => p.type === 'tool' && p.id === ev.data.id,
+                    (p) => p.type === ev.data.type && p.id === ev.data.id,
                 );
                 if (i < 0) parts.push(ev.data);
                 else parts[i] = ev.data;
@@ -173,59 +186,6 @@ export function applyEvent(s: LiveState, ev: RunEvent): LiveState {
 export function pendingCalls(m: AssistantMessage | undefined): AssistantPart[] {
     if (!m || m.role !== 'assistant') return [];
     return m.parts.filter((p) => p.type === 'tool' && p.state === 'pending');
-}
-
-/** The arguments of a call as a short line ("q: Ayşe · limit: 5"). */
-export function argsSummary(
-    args: Record<string, unknown> | undefined,
-    max = 120,
-): string {
-    if (!args) return '';
-    const parts: string[] = [];
-    for (const [k, v] of Object.entries(args)) {
-        if (v === null || v === undefined || k === 'idempotency_key') continue;
-        let s: string;
-        if (typeof v === 'string') s = v;
-        else if (Array.isArray(v)) s = `[${v.length}]`;
-        else if (typeof v === 'object') s = '{…}';
-        else s = String(v);
-        parts.push(`${k}: ${s}`);
-    }
-    const out = parts.join(' · ');
-    return out.length > max ? out.slice(0, max - 1) + '…' : out;
-}
-
-/**
- * A short description of a tool's result for its card: the number of
- * items, ok, or the error's message.
- */
-export function resultSummary(part: AssistantPart): {
-    kind: 'ok' | 'error' | 'none';
-    count?: number;
-    message?: string;
-} {
-    const r = part.result as
-        | {
-              data?: unknown;
-              total?: number;
-              ok?: boolean;
-              error?: { code?: string; message?: string };
-          }
-        | string
-        | undefined;
-    if (r === undefined || r === null) return { kind: 'none' };
-    if (typeof r === 'string') return { kind: 'ok' };
-    if (r.error)
-        return {
-            kind: 'error',
-            message: r.error.message ?? r.error.code ?? '',
-        };
-    if (Array.isArray(r.data))
-        return {
-            kind: 'ok',
-            count: typeof r.total === 'number' ? r.total : r.data.length,
-        };
-    return { kind: 'ok' };
 }
 
 /**

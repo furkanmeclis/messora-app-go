@@ -35,43 +35,120 @@ func threadToAPI(t db.AssistantThread) api.AssistantThread {
 	return api.AssistantThread{Id: t.ID, Title: t.Title, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, LastMessageAt: t.LastMessageAt}
 }
 
-func partToAPI(p Part) api.AssistantPart {
-	out := api.AssistantPart{Type: api.AssistantPartType(p.Type)}
+// partToAPI is a part as the member's apps get it. What a tool was given and
+// what it answered stay on the server: a step carries its name, its state and
+// a summary. The one exception is a call that waits for approval, whose
+// arguments the card spells out. ok is false for a part nobody sees (a chart
+// the model asked for wrongly).
+func partToAPI(p Part) (out api.AssistantPart, ok bool) {
+	if p.Type == PartTool && isDisplayTool(p.Name) {
+		return viewToAPI(p)
+	}
+	if ownTools[p.Name] != "" {
+		return api.AssistantPart{}, false // choosing tools and reading on: not a step of the member's work
+	}
+	out = api.AssistantPart{Type: api.AssistantPartType(p.Type)}
 	switch p.Type {
 	case PartText:
 		out.Text = &p.Text
 	case PartTool:
 		id, name, title, write, state := p.ID, p.Name, p.Title, p.Write, api.AssistantPartState(p.State)
 		out.Id, out.Name, out.Title, out.Write, out.State = &id, &name, &title, &write, &state
-		var args map[string]any
-		_ = json.Unmarshal(p.Args, &args)
-		if args == nil {
-			args = map[string]any{}
+		if p.State == StatePending {
+			var args map[string]any
+			_ = json.Unmarshal(p.Args, &args)
+			if args == nil {
+				args = map[string]any{}
+			}
+			delete(args, "idempotency_key")
+			out.Args = &args
+			records := make([]api.AssistantRecord, 0, len(p.Records))
+			for _, r := range p.Records {
+				records = append(records, api.AssistantRecord{Id: r.ID, Name: r.Name})
+			}
+			out.Records = &records
 		}
-		out.Args = &args
 		if len(p.Extension) > 0 {
 			var ext api.AssistantExtensionNotice
 			if json.Unmarshal(p.Extension, &ext) == nil {
 				out.Extension = &ext
 			}
 		}
-		if p.Result != "" {
-			var v any
-			if json.Unmarshal([]byte(p.Result), &v) == nil {
-				out.Result = v
-			} else {
-				out.Result = p.Result // a cut answer
-			}
-		}
+		out.Summary = summaryOf(p)
 	}
-	return out
+	return out, true
+}
+
+// summaryOf says how a finished call went: how many items it found, or the
+// code of its error. Never the answer itself, nor the error's own words.
+func summaryOf(p Part) *api.AssistantStepSummary {
+	if p.Result == "" || (p.State != StateDone && p.State != StateError) {
+		return nil
+	}
+	var r struct {
+		Data  json.RawMessage `json:"data"`
+		Total *int64          `json:"total"`
+		Error *struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if json.Unmarshal([]byte(p.Result), &r) != nil {
+		return nil // a cut answer
+	}
+	if r.Error != nil {
+		return &api.AssistantStepSummary{Code: &r.Error.Code}
+	}
+	var items []json.RawMessage
+	if len(r.Data) == 0 || r.Data[0] != '[' || json.Unmarshal(r.Data, &items) != nil {
+		return nil
+	}
+	n := int64(len(items))
+	if r.Total != nil {
+		n = *r.Total
+	}
+	return &api.AssistantStepSummary{Count: &n}
+}
+
+// viewToAPI is a chart, table or question; its text is the same as markdown,
+// for apps from before these existed.
+func viewToAPI(p Part) (api.AssistantPart, bool) {
+	if p.View == nil {
+		return api.AssistantPart{}, false
+	}
+	id, text := p.ID, p.View.fallback()
+	out := api.AssistantPart{Id: &id, Text: &text}
+	var err error
+	convert := func(from, to any) {
+		b, _ := json.Marshal(from)
+		err = json.Unmarshal(b, to)
+	}
+	switch {
+	case p.View.Chart != nil:
+		out.Type, out.Chart = api.AssistantPartTypeChart, &api.AssistantChart{}
+		convert(p.View.Chart, out.Chart)
+	case p.View.Table != nil:
+		out.Type, out.Table = api.AssistantPartTypeTable, &api.AssistantTable{}
+		convert(p.View.Table, out.Table)
+	case p.View.Question != nil:
+		q := *p.View.Question
+		if q.Selected == nil {
+			q.Selected = []string{}
+		}
+		out.Type, out.Question = api.AssistantPartTypeQuestion, &api.AssistantQuestion{}
+		convert(q, out.Question)
+	default:
+		return out, false
+	}
+	return out, err == nil
 }
 
 func msgToAPI(m *Msg) api.AssistantMessage {
 	out := api.AssistantMessage{Id: m.ID, Role: api.AssistantMessageRole(m.Role), Status: api.AssistantMessageStatus(m.Status),
 		Parts: make([]api.AssistantPart, 0, len(m.Parts)), CreatedAt: m.CreatedAt, ErrorCode: nonEmpty(m.ErrorCode)}
 	for _, p := range m.Parts {
-		out.Parts = append(out.Parts, partToAPI(p))
+		if part, ok := partToAPI(p); ok {
+			out.Parts = append(out.Parts, part)
+		}
 	}
 	// The tokens stay null: with them the model of Messora AI could be worked
 	// out. The platform admin panel reads them in the assistant's usage.
@@ -86,7 +163,8 @@ func eventData(v any) any {
 	case *Msg:
 		return msgToAPI(x)
 	case *Part:
-		return partToAPI(*x)
+		part, _ := partToAPI(*x)
+		return part
 	case map[string]any:
 		out := make(map[string]any, len(x))
 		for k, e := range x {
@@ -318,6 +396,31 @@ func (h *Handler) SendAssistantMessage(w http.ResponseWriter, r *http.Request, i
 	}
 	h.stream(w, r, func(emit Emit) error {
 		return h.svc.Send(r.Context(), principal.From(r.Context()), id, Input{Text: in.Text, Locale: locale(loc), Page: page}, emit)
+	})
+}
+
+// AnswerAssistantQuestion implements api.ServerInterface.
+func (h *Handler) AnswerAssistantQuestion(w http.ResponseWriter, r *http.Request, id api.ThreadId, questionID api.QuestionId) {
+	var in api.AssistantAnswerInput
+	if err := httpx.Decode(r, &in); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	a := Answer{OptionIDs: in.OptionIds}
+	if in.Other != nil {
+		a.Other = *in.Other
+	}
+	if in.Page != nil {
+		a.Page = *in.Page
+	}
+	var loc *string
+	if in.Locale != nil {
+		l := string(*in.Locale)
+		loc = &l
+	}
+	a.Locale = locale(loc)
+	h.stream(w, r, func(emit Emit) error {
+		return h.svc.AnswerQuestion(r.Context(), principal.From(r.Context()), id, questionID, a, emit)
 	})
 }
 
