@@ -36134,8 +36134,8 @@ paths:
       x-mobile: true
   /team-questions/summary:
     get:
-      description: '`team` (with topics and hours) is there for members who see every
-        conversation. `mine` is the caller''s own part; nobody reads a colleague''s.'
+      description: '`team` (with topics and hours) is there for owners, admins and
+        managers. `mine` is the caller''s own part; nobody reads a colleague''s.'
       operationId: getTeamQuestionSummary
       parameters:
         - in: query

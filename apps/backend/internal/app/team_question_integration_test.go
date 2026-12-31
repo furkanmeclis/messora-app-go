@@ -486,3 +486,35 @@ func TestTeamQuestionNotWithClickfix(t *testing.T) {
 		t.Fatalf("%d questions", n)
 	}
 }
+
+// Seeing every conversation does not show an agent the team's figures.
+func TestTeamQuestionReportIsForManagers(t *testing.T) {
+	a := askTheTeam(t, "")
+	manager, _ := a.invite(a.env.owner, "mudur@example.com", "manager")
+	a.ownerExec("INSERT INTO role_permissions (role_id, permission_key) SELECT id, 'conversations.read_all' FROM roles WHERE key = 'agent'")
+	a.expect(a.answer(a.ali, "Üç gün"), 200, "")
+	for token, team := range map[string]bool{a.env.owner: true, manager: true, a.ali: false} {
+		r := a.do(call{method: "GET", path: "/api/v1/team-questions/summary", token: token})
+		a.expect(r, 200, "")
+		if d := r.data(); (d["team"] != nil) != team || (!team && (len(d["topics"].([]any)) != 0 || len(d["hours"].([]any)) != 0 ||
+			d["mine"].(map[string]any)["answered"] != float64(1))) {
+			t.Fatalf("team %v: %v", team, d)
+		}
+	}
+}
+
+// Erasing the customer erases what was asked about them.
+func TestTeamQuestionGoesWithTheCustomer(t *testing.T) {
+	a := askTheTeam(t, "")
+	a.ownerExec("UPDATE team_questions SET question = 'Teslim süresi?', suggestion = 'Üç gün', suggestion_sources = ARRAY[gen_random_uuid()]")
+	var contact uuid.UUID
+	if err := a.pool.QueryRow(a.ctx(), "SELECT contact_id FROM conversations WHERE id = $1", a.conv).Scan(&contact); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := a.svc.contacts.Erase(a.ctx(), []uuid.UUID{contact}); err != nil || n != 1 {
+		t.Fatalf("erased %d: %v", n, err)
+	}
+	if n := a.count("SELECT count(*) FROM team_questions"); n != 0 {
+		t.Fatalf("%d questions are left", n)
+	}
+}

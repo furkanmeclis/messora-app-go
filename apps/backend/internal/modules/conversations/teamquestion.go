@@ -727,8 +727,13 @@ func (s *Service) TeamQuestion(ctx context.Context, p *principal.Principal, id u
 	return x, err
 }
 
-// TeamQuestionReport is the summary of a period: the team's for those who
-// see every conversation, and the member's own part for everybody.
+// permTeamReport goes with conversations.read_all for the team's figures:
+// owners, admins and managers have it, an agent who sees every conversation
+// does not.
+const permTeamReport = "ai.read"
+
+// TeamQuestionReport is the summary of a period: the team's for owners,
+// admins and managers, and the member's own part for everybody.
 type TeamQuestionReport struct {
 	Team   *db.TeamQuestionTotalsRow
 	Topics []db.TeamQuestionTopicsRow
@@ -744,7 +749,7 @@ func (s *Service) TeamQuestionSummary(ctx context.Context, p *principal.Principa
 	}
 	since := s.now().AddDate(0, 0, -min(max(days, 1), 90))
 	var err error
-	if out.Mine, err = s.q.TeamQuestionTotals(ctx, db.TeamQuestionTotalsParams{Since: since, Member: &p.ID}); err != nil || !SeesAll(p) {
+	if out.Mine, err = s.q.TeamQuestionTotals(ctx, db.TeamQuestionTotalsParams{Since: since, Member: &p.ID}); err != nil || !SeesAll(p) || !p.Has(permTeamReport) {
 		return out, err
 	}
 	team, err := s.q.TeamQuestionTotals(ctx, db.TeamQuestionTotalsParams{Since: since})

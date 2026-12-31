@@ -8570,7 +8570,7 @@ paths:
       tags: [conversations]
       summary: What the AI asked the team, and how it went
       description: >-
-        `team` (with topics and hours) is there for members who see every conversation. `mine` is the
+        `team` (with topics and hours) is there for owners, admins and managers. `mine` is the
         caller's own part; nobody reads a colleague's.
       security: [{ session: [conversations.reply] }]
       parameters:
