@@ -314,15 +314,44 @@ func TestTeamQuestionRaces(t *testing.T) {
 		t.Fatalf("sent %v", sent)
 	}
 
-	// One from the card, one in the chat.
+	// One from the card, one in the chat, which says what its writer saw as
+	// the panel and the app do: whichever is first, only that one goes out.
 	b := askTheTeam(t, "")
-	both(func() resp { return b.answer(b.ali, "Üç gün") }, func() resp {
+	seen := b.lastInbound()
+	chat := func() resp {
 		return b.do(call{method: "POST", path: "/api/v1/conversations/" + b.conv + "/messages", token: b.veli,
-			body: map[string]any{"type": "text", "text": map[string]any{"body": "Beş gün"}}})
-	})
+			body: map[string]any{"type": "text", "text": map[string]any{"body": "Beş gün"}, "if_last_message_id": seen}})
+	}
+	if n := both(func() resp { return b.answer(b.ali, "Üç gün") }, chat); n != 1 {
+		t.Fatalf("%d of the card and the chat", n)
+	}
 	b.drain()
 	if n := b.count("SELECT count(*) FROM messages WHERE direction = 'outbound'"); n != 1 || b.status() != "answered" {
 		t.Fatalf("%d messages, %s", n, b.status())
+	}
+}
+
+// The chat's message arrives after the card's answer was stored, from a
+// writer who has not seen it: the question no longer waits, so only what the
+// writer saw tells.
+func TestTeamQuestionAnsweredBeforeTheChat(t *testing.T) {
+	a := askTheTeam(t, "")
+	body := map[string]any{"type": "text", "text": map[string]any{"body": "Beş gün"}, "if_last_message_id": a.lastInbound()}
+	a.expect(a.answer(a.ali, "Üç gün"), 200, "")
+	send := func() resp {
+		return a.do(call{method: "POST", path: "/api/v1/conversations/" + a.conv + "/messages", token: a.veli, body: body})
+	}
+	a.expect(send(), 409, "CONVERSATION_ADVANCED")
+	if n := a.count("SELECT count(*) FROM messages WHERE direction = 'outbound'"); n != 1 {
+		t.Fatalf("%d messages", n)
+	}
+	// "Send anyway".
+	delete(body, "if_last_message_id")
+	if r := send(); r.status >= 300 {
+		t.Fatalf("send anyway: %d %s", r.status, r.raw)
+	}
+	if n := a.count("SELECT count(*) FROM messages WHERE direction = 'outbound'"); n != 2 {
+		t.Fatalf("%d messages after sending anyway", n)
 	}
 }
 

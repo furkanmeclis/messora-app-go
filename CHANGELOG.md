@@ -60,6 +60,9 @@ All notable changes to this project are documented here. The format follows
   to other customers who asked the same, chosen one by one, and into the knowledge
   base. Owners, admins and managers see how it goes. API `/team-questions`, migration
   `00472`, notification `assistant.team_question`.
+- **The app no longer answers a customer twice**: like the panel, it says which message the
+  writer saw last. When a colleague wrote in the meantime the message waits, and a tap
+  sends it anyway.
 - **Unanswered questions as a team's list** (docs/KNOWLEDGE.md §11): questions that
   may ask the same are suggested side by side; a person joins them and can undo it.
   Closing as not needed and opening again, filters, and the AI profile that could not

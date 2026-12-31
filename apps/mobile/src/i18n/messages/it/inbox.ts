@@ -106,6 +106,8 @@ const inbox: Messages['inbox'] = {
         retry: 'Riprova',
         discard: 'Scarta',
         tapToRetry: 'Non inviato. Tocchi per riprovare.',
+        advanced:
+            'Nel frattempo qualcun altro ha scritto al cliente. Il tuo messaggio non è stato inviato. Tocca per inviarlo comunque.',
         actions: 'Messaggio non inviato',
     },
     media: {

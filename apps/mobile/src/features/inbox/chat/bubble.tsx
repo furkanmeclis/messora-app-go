@@ -1445,7 +1445,11 @@ export const OutboxBubble = memo(function OutboxBubble({
               ? t('inbox.outbox.waiting')
               : failed
                 ? item.blocked
-                    ? t('inbox.outbox.tapToRetry')
+                    ? t(
+                          item.error?.code === 'CONVERSATION_ADVANCED'
+                              ? 'inbox.outbox.advanced'
+                              : 'inbox.outbox.tapToRetry',
+                      )
                     : t('inbox.outbox.retrying')
                 : t('inbox.outbox.sending');
     const overlay = Boolean(picture) && !text && !failed;

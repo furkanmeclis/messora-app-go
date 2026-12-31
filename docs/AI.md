@@ -672,7 +672,9 @@ passes the answer on and keeps the conversation. Off, nothing changes.
   CUSTOMER_WROTE_AGAIN`), window and consent. The text goes out in the member's name.
 - **An answer in the chat**, from the phone or through the API settles the question in
   its own transaction. A claim does not stop a colleague from writing there; when both
-  happen at once the second gets `CONVERSATION_ADVANCED`.
+  happen at once the second gets `CONVERSATION_ADVANCED`. The panel and the app say
+  which message the writer saw last (`if_last_message_id`), so this also holds when the
+  first answer was stored before the second arrived; "send anyway" leaves it out.
 - **Who hears of it:** members who see the conversation and may answer it
   (`assistant.team_question`, docs/NOTIFICATIONS.md); it ends for everybody with the
   question. `team_question.updated` carries ids and the state, never words.

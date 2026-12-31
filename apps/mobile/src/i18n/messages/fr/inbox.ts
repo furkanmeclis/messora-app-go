@@ -105,6 +105,8 @@ const inbox: Messages['inbox'] = {
         retry: 'Réessayer',
         discard: 'Abandonner',
         tapToRetry: 'Non envoyé. Touchez pour réessayer.',
+        advanced:
+            'Quelqu’un d’autre a écrit au client entre-temps. Votre message n’a pas été envoyé. Touchez pour l’envoyer quand même.',
         actions: 'Message non envoyé',
     },
     media: {

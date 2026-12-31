@@ -497,7 +497,7 @@ export function ConversationView({
     if (!c || !ctx) return <StateView kind="loading" />;
 
     const queue = (payload: Parameters<typeof queueMessage>[2]) =>
-        queueMessage(ws.id, id, payload, c.phone_number.id);
+        queueMessage(ws.id, id, payload, c.phone_number.id, loaded[0]?.id);
 
     // The panel's pages, opened on their own (the header's menu, the closed
     // window) or from its icons.

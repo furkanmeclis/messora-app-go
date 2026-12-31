@@ -125,7 +125,10 @@ export async function sendItem(
                 path: { conversationId: item.conversationId },
                 header: { 'Idempotency-Key': item.id },
             },
-            body: replyBody(item, mediaId),
+            body: {
+                ...replyBody(item, mediaId),
+                ...(item.seen ? { if_last_message_id: item.seen } : {}),
+            },
         }),
     );
     return res.data;
