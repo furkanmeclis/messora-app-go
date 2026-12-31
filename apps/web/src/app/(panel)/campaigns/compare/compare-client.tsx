@@ -82,6 +82,7 @@ import {
 import { formatTime } from '@/lib/format';
 import { shapeOf, valuesFromParams } from '@/lib/templates';
 import { zonedToUtc } from '@/lib/timezone';
+import { seriesColor, seriesDash } from '@/lib/series-colors';
 import type { Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { PageHeading } from '../../panel-header';
@@ -90,31 +91,6 @@ import { Panel } from '../[id]/analysis-parts';
 import { findCampaignsAction, type CampaignLabel } from '../compare-actions';
 import { LabelPicker } from '../labels';
 import { ExportMenu } from './export-menu';
-
-/** One colour per column, the same as in the PDF; lines differ in their dashes
- * too. */
-const SERIES = [
-    'var(--chart-1)',
-    'var(--chart-2)',
-    'var(--warning)',
-    'var(--chart-3)',
-    'oklch(0.62 0.24 305)',
-    'var(--chart-5)',
-    'oklch(0.62 0.22 350)',
-    'var(--muted-foreground)',
-];
-const seriesColor = (i: number) => SERIES[i % SERIES.length]!;
-
-const DASHES = [
-    undefined,
-    '7 3',
-    '2 3',
-    '10 3 2 3',
-    '14 4',
-    '4 4',
-    '8 3 2 3 2 3',
-    '1 3',
-];
 
 /** The rate behind a row of the key figures, where chance was weighed. */
 const RATE_OF: Record<string, string> = {
@@ -1034,7 +1010,7 @@ function Curve({ c, f }: { c: Comparison; f: CompareFormat }) {
                                     type="monotone"
                                     stroke={`var(--color-s${i})`}
                                     strokeWidth={2.5}
-                                    strokeDasharray={DASHES[i]}
+                                    strokeDasharray={seriesDash(i)}
                                     dot={false}
                                 />
                             ))}

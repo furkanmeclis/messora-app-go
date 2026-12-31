@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Assistant: charts, tables and questions** (docs/ASSISTANT.md), in the panel
+  and the app: the assistant draws line, bar, stacked bar and donut charts and
+  tables you sort, search and page, and asks with choices (one, several or
+  buttons). The figures come from the tools it ran in the chat, never from the
+  model's text; a choice never approves a change. API:
+  `AssistantPart.chart`, `table`, `question`,
+  `POST /assistant/threads/{threadId}/questions/{questionId}/answer`, the stream
+  events `part` and `updated`.
+- **Assistant: plain steps.** A step shows its name in your language and how it
+  went. What a tool was given and answered is no longer sent to the panel or the
+  app (`AssistantPart.args` only while a call waits for approval, `result` never;
+  `summary` instead). The approval card names every field and the records it
+  touches.
 - **ClickFix connection** (docs/CLICKFIX.md): the free ClickFix extension opens the
   WhatsApp numbers you choose to one ClickFix organisation, connected with an
   authorization code and PKCE. Conversations are shared; the connection's key and

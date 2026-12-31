@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { AssistantScreen } from '@/features/assistant/assistant-screen';
+import { AssistantChat } from '@/features/assistant/chat';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
@@ -244,7 +245,12 @@ test('asks a question, streams the answer and approves a write tool', async () =
         parts,
     });
     const intro = { type: 'text', text: 'I will **add** her.' };
-    const doneTool = { ...pendingTool, state: 'done', result: { data: {} } };
+    const doneTool = {
+        ...pendingTool,
+        state: 'done',
+        args: undefined,
+        summary: { count: 1 },
+    };
     mockStream
         .mockImplementationOnce(async () => {
             // What the API stores while the run waits for the approval.
@@ -285,6 +291,7 @@ test('asks a question, streams the answer and approves a write tool', async () =
 
     expect(await screen.findByText('Add a contact')).toBeTruthy();
     expect(screen.getByText('Waits for your approval')).toBeTruthy();
+    expect(screen.getByTestId('assistant-tool-details')).toBeTruthy();
     const [url, init] = mockStream.mock.calls[0]!;
     expect(url).toBe(
         'https://app.messora.tech/api/v1/assistant/threads/t1/messages',
@@ -303,7 +310,140 @@ test('asks a question, streams the answer and approves a write tool', async () =
     );
     expect(JSON.parse(init2.body)).toEqual({ approve: true, locale: 'en' });
     expect(screen.queryByTestId('assistant-approval')).toBeNull();
+    // A finished step is its name and how it went, nothing else.
+    expect(screen.getByText('1 item')).toBeTruthy();
+    expect(screen.queryByTestId('assistant-tool-details')).toBeNull();
 });
+
+const assistantMessage = (parts: unknown[], id = 'a1') => ({
+    id,
+    role: 'assistant',
+    status: 'complete',
+    parts,
+    created_at: thread.created_at,
+    error_code: null,
+    usage,
+});
+
+test('a question is answered with a tap, once', async () => {
+    const question = {
+        kind: 'multiple',
+        text: 'Which ones?',
+        options: [
+            { id: '1', label: 'First' },
+            { id: '2', label: 'Second' },
+        ],
+        allow_other: true,
+        state: 'open',
+        selected: [],
+    };
+    const part = { type: 'question', id: 'q1', text: 'fallback', question };
+    stored = [assistantMessage([part])];
+    const locked = assistantMessage([
+        {
+            ...part,
+            question: { ...question, state: 'answered', selected: ['2'] },
+        },
+    ]);
+    mockStream.mockImplementationOnce(async () => {
+        stored = [locked];
+        return sse([
+            ['updated', { message: locked }],
+            ['start', { message_id: 'a2' }],
+            ['done', { message: assistantMessage([], 'a2') }],
+        ]);
+    });
+    await render(wrap(<AssistantChat threadId="t1" />));
+    expect(await screen.findByText('Which ones?')).toBeTruthy();
+    // The text for older apps is not shown twice.
+    expect(screen.queryByText('fallback')).toBeNull();
+    await fireEvent.press(screen.getByTestId('assistant-question-send'));
+    expect(mockStream).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('assistant-option-2'));
+    await fireEvent.press(screen.getByTestId('assistant-question-send'));
+    expect(await screen.findByText('Answered')).toBeTruthy();
+    const [url, init] = mockStream.mock.calls[0]!;
+    expect(url).toBe(
+        'https://app.messora.tech/api/v1/assistant/threads/t1/questions/q1/answer',
+    );
+    expect(JSON.parse(init.body)).toEqual({
+        option_ids: ['2'],
+        locale: 'en',
+        page: '/mobile',
+    });
+    expect(screen.queryByTestId('assistant-question-send')).toBeNull();
+});
+
+test('a table sorts, searches, pages and opens a record', async () => {
+    const id = (i: number) =>
+        `019a8c2e-4f1b-7a02-9c3d-5e7a1000${String(i).padStart(4, '0')}`;
+    stored = [
+        assistantMessage([
+            {
+                type: 'table',
+                id: 't',
+                text: 'fallback',
+                table: {
+                    title: 'Contacts by messages',
+                    columns: [
+                        { label: 'Name', kind: 'text' },
+                        { label: 'Messages', kind: 'number' },
+                    ],
+                    rows: Array.from({ length: 12 }, (_, i) => ({
+                        cells: [`Person ${i}`, i * 1000],
+                        href: `/contacts/${id(i)}`,
+                    })),
+                    partial: true,
+                },
+            },
+        ]),
+    ];
+    await render(wrap(<AssistantChat threadId="t1" />));
+    expect(await screen.findByText('Contacts by messages')).toBeTruthy();
+    expect(screen.getAllByTestId('assistant-table-row')).toHaveLength(10);
+    expect(screen.getByText('Page 1 of 2')).toBeTruthy();
+    expect(screen.getByText(/there are more records/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('assistant-table-sort-1'));
+    await fireEvent.press(screen.getByTestId('assistant-table-sort-1'));
+    expect(screen.getByText('11,000')).toBeTruthy();
+    await fireEvent.changeText(
+        screen.getByTestId('assistant-table-search'),
+        'person 7',
+    );
+    const rows = screen.getAllByTestId('assistant-table-row');
+    expect(rows).toHaveLength(1);
+    await fireEvent.press(rows[0]!);
+    expect(mockPush).toHaveBeenCalledWith(`/contacts/${id(7)}`);
+});
+
+test.each(['line', 'bar', 'stacked_bar', 'donut'])(
+    'a %s chart has its numbers as a table too',
+    async (type) => {
+        stored = [
+            assistantMessage([
+                {
+                    type: 'chart',
+                    id: 'c',
+                    text: 'fallback',
+                    chart: {
+                        type,
+                        title: 'Read rate',
+                        unit: 'ratio',
+                        category_kind: 'text',
+                        categories: ['A', 'B'],
+                        series: [{ label: 'Rate', values: [0.5, null] }],
+                        partial: false,
+                    },
+                },
+            ]),
+        ];
+        await render(wrap(<AssistantChat threadId="t1" />));
+        expect(await screen.findByText('Read rate')).toBeTruthy();
+        await fireEvent.press(screen.getByTestId('assistant-chart-table'));
+        expect(screen.getAllByTestId('assistant-table-row')).toHaveLength(2);
+        expect(screen.getByText('50%')).toBeTruthy();
+    },
+);
 
 test('explains why the assistant cannot answer, without a purchase link', async () => {
     available = false;
