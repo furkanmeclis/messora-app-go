@@ -10,6 +10,7 @@ import {
     LayoutTemplate,
     LifeBuoy,
     Megaphone,
+    MessageCircleQuestion,
     Puzzle,
     Search,
     Send,
@@ -39,6 +40,7 @@ const text = (t: Translate, key: string): string | null => {
 
 const ICONS: [RegExp, LucideIcon][] = [
     [/^search$/, Search],
+    [/question/, MessageCircleQuestion],
     [/extension/, Puzzle],
     [/ai_profile|ai_mode/, Bot],
     [/support/, LifeBuoy],
@@ -144,6 +146,7 @@ const ARGS: Record<string, string> = {
     image_asset_id: 'file',
     image_media_id: 'file',
     image_url: 'file',
+    accepted_warnings: 'warnings',
 };
 
 /** How a list is cut and drawn, or only for machines: nothing to read. */

@@ -3001,7 +3001,7 @@ export interface paths {
         };
         /**
          * Questions the AI could not answer, most asked first
-         * @description What customers asked and neither the instructions nor the knowledge base answered, at most 200. The same question of several conversations is one line. Phone numbers, e-mail addresses and links are removed; a question goes with its conversation, and after 180 days.
+         * @description What customers asked and neither the instructions nor the knowledge base answered, at most 200. The same question of several conversations is one line, and so are wordings a member joined. Phone numbers, e-mail addresses and links are removed; a question goes with its conversation, and after 180 days. A member with knowledge.answer alone gets the questions of the conversations they see in the inbox.
          */
         get: operations['listUnansweredQuestions'];
         put?: never;
@@ -3019,12 +3019,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * One unanswered question with its wordings
+         * @description The wordings a member joined, or the one it has, most asked first.
+         */
+        get: operations['getUnansweredQuestion'];
         put?: never;
         post?: never;
         /**
          * Take a question off the list
-         * @description It comes back when a customer asks it again.
+         * @description It comes back when a customer asks it again; to keep it off, close it in the panel.
          */
         delete: operations['dismissUnansweredQuestion'];
         options?: never;
@@ -3046,6 +3050,246 @@ export interface paths {
          * @description Adds the question with its answer to a list of questions (`source_id`), or to a new list called `list_name`, and takes it off this list.
          */
         post: operations['answerUnansweredQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join two questions that ask the same
+         * @description Joins the question named in the body to this one; both must be open. Nothing is sent to a customer. `moved_wording_ids` undoes it (splitUnansweredQuestion). 409 ANSWER_WAITING when both have an answer waiting for approval, QUESTION_CLOSED when one is closed.
+         */
+        post: operations['mergeUnansweredQuestions'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/split': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take wordings out of a joined question
+         * @description Undoes a merge: the wordings become a question of their own, and the two are not suggested as the same again.
+         */
+        post: operations['splitUnansweredQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/keep-apart': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that two questions are different
+         * @description They are not suggested as the same again.
+         */
+        post: operations['keepUnansweredQuestionsApart'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/close': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a question that needs no answer
+         * @description It stays closed when a customer asks it again. 409 ANSWER_WAITING while an answer waits for approval.
+         */
+        post: operations['closeUnansweredQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/reopen': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a closed question again
+         * @description Puts it back on the open list.
+         */
+        post: operations['reopenUnansweredQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/answers/check': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What adding an answer would do
+         * @description Adds nothing. Answers with the question and answer as they would be added, the list they go into, what looks like a price, a date or personal data, and whether the answer needs approval.
+         */
+        post: operations['checkQuestionAnswer'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/questions/{questionId}/answers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a question the AI could not
+         * @description Adds the question with its answer to the knowledge base, from which the AI profiles answer from then on. With knowledge.manage at once, otherwise after an approval (`status` pending). The answer must hold for every customer (`scope` general). 409 ANSWER_WARNINGS (`details` codes price, date, personal) until `accepted_warnings` names them; 409 ANSWER_WAITING when a colleague’s answer waits. Nothing is sent to a customer.
+         */
+        post: operations['addQuestionAnswer'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/question-suggestions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions that may ask the same
+         * @description Pairs of open questions with mostly the same words, at most 20. Pairs that differ in a number, a currency, a size or a negation are left out; `only_first` and `only_second` are the words that differ. Nothing is joined until a member does it.
+         */
+        get: operations['listQuestionSuggestions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/answers': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The team’s answers to unanswered questions
+         * @description Those that wait for approval first, then the newest, at most 200: who wrote and who approved each, and in how many conversations the AI used it. A member with knowledge.answer alone gets their own.
+         */
+        get: operations['listQuestionAnswers'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/answers/{answerId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take back one’s own answer that waits
+         * @description Only its writer can. 409 ANSWER_DECIDED once it was approved or rejected.
+         */
+        delete: operations['withdrawQuestionAnswer'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/answers/{answerId}/approve': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an answer
+         * @description Adds it to the knowledge base, with the changes in the body. 409 ANSWER_WARNINGS as in addQuestionAnswer, ANSWER_DECIDED when somebody was faster.
+         */
+        post: operations['approveQuestionAnswer'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/knowledge/answers/{answerId}/reject': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject an answer
+         * @description The question stays on the list; the writer sees the reason.
+         */
+        post: operations['rejectQuestionAnswer'];
         delete?: never;
         options?: never;
         head?: never;
@@ -21069,9 +21313,21 @@ export interface components {
             data: components['schemas']['AIAnswerSource'][];
             meta: components['schemas']['Meta'];
         };
+        NamedRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @enum {string} */
+        QuestionStatus: 'open' | 'waiting' | 'closed' | 'all';
+        /** @enum {string} */
+        QuestionAnswerStatus: 'pending' | 'published' | 'rejected';
+        /** @enum {string} */
+        AnswerWarning: 'price' | 'date' | 'personal';
         UnansweredQuestion: {
             /** Format: uuid */
             id: string;
+            /** @description The latest wording. */
             question: string;
             /**
              * Format: int64
@@ -21085,6 +21341,185 @@ export interface components {
              * @description The latest conversation.
              */
             conversation_id: string;
+            /**
+             * Format: int64
+             * @description How many different wordings it has; more than one after a merge.
+             */
+            wordings: number;
+            /** @description Closed because it needs no answer. */
+            closed: boolean;
+            /** @description The AI profiles that could not answer it. */
+            profiles: components['schemas']['NamedRef'][];
+            /** @description The team's answer that waits for approval, or the one that was rejected last. */
+            answer: components['schemas']['QuestionAnswer'] | null;
+        };
+        UnansweredQuestionDetail: {
+            question: components['schemas']['UnansweredQuestion'];
+            wordings: components['schemas']['QuestionWording'][];
+        };
+        QuestionWording: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+            /**
+             * Format: int64
+             * @description In how many conversations.
+             */
+            asked: number;
+            /** Format: date-time */
+            last_asked_at: string;
+        };
+        MergedQuestion: {
+            question: components['schemas']['UnansweredQuestion'];
+            /** @description The wordings that moved; splitUnansweredQuestion takes them out again. */
+            moved_wording_ids: string[];
+        };
+        OtherQuestionRequest: {
+            /**
+             * Format: uuid
+             * @description The other question.
+             */
+            question_id: string;
+        };
+        SplitQuestionRequest: {
+            /** @description The wordings to take out, not all of them. */
+            wording_ids: string[];
+        };
+        QuestionSuggestion: {
+            first: components['schemas']['UnansweredQuestion'];
+            second: components['schemas']['UnansweredQuestion'];
+            /** @description Words only the first one has. */
+            only_first: string[];
+            /** @description Words only the second one has. */
+            only_second: string[];
+        };
+        QuestionAnswer: {
+            /** Format: uuid */
+            id: string;
+            status: components['schemas']['QuestionAnswerStatus'];
+            question: string;
+            answer: string;
+            /**
+             * @description Where it was written.
+             * @enum {string}
+             */
+            via: 'panel' | 'mobile' | 'assistant' | 'api';
+            /**
+             * Format: int64
+             * @description Published: in how many conversations the question had been asked by then.
+             */
+            asked: number;
+            /**
+             * Format: int64
+             * @description Published: in how many conversations the AI answered with it (conversations that were deleted do not count).
+             */
+            used: number;
+            written_by: components['schemas']['NamedRef'] | null;
+            /** Format: date-time */
+            written_at: string;
+            decided_by: components['schemas']['NamedRef'] | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** @description Why it was rejected. */
+            reason: string;
+            /**
+             * Format: uuid
+             * @description The unanswered question, while the answer waits or was rejected.
+             */
+            question_id: string | null;
+            /**
+             * Format: uuid
+             * @description Published: the entry of the knowledge base.
+             */
+            document_id: string | null;
+            /** @description Published: the list it is in. */
+            source: components['schemas']['NamedRef'] | null;
+        };
+        CheckQuestionAnswerRequest: {
+            question: string;
+            answer: string;
+            /**
+             * Format: uuid
+             * @description The list it goes into.
+             */
+            source_id?: string;
+            /** @description Without source_id: the name of a new list. */
+            list_name?: string;
+        };
+        QuestionAnswerCheck: {
+            question: string;
+            answer: string;
+            warnings: components['schemas']['AnswerWarning'][];
+            needs_approval: boolean;
+            /**
+             * Format: uuid
+             * @description The list it goes into; null for a new one.
+             */
+            source_id: string | null;
+            list_name: string;
+            /** @description The AI profiles that could not answer the question and do not search this list either. */
+            unused_by: components['schemas']['NamedRef'][];
+        };
+        AddQuestionAnswerRequest: {
+            /** @description As every customer could ask it, without names or numbers of a person. */
+            question: string;
+            /** @description What the AI tells every customer who asks. */
+            answer: string;
+            /**
+             * @description `general`: it holds for every customer. `customer`: for this one only; it is refused (422), because it does not belong into the knowledge base.
+             * @enum {string}
+             */
+            scope: 'general' | 'customer';
+            /** @description The warnings the member has seen and accepts. */
+            accepted_warnings?: components['schemas']['AnswerWarning'][];
+            /**
+             * Format: uuid
+             * @description The list it goes into (default: the one that got an answer last). Only with knowledge.manage; otherwise the approver chooses.
+             */
+            source_id?: string;
+            /** @description Without source_id: the name of a new list. */
+            list_name?: string;
+        };
+        ApproveQuestionAnswerRequest: {
+            /** @description Default as it was written. */
+            question?: string;
+            /** @description Default as it was written. */
+            answer?: string;
+            accepted_warnings?: components['schemas']['AnswerWarning'][];
+            /**
+             * Format: uuid
+             * @description The list it goes into.
+             */
+            source_id?: string;
+            /** @description Without source_id: the name of a new list. */
+            list_name?: string;
+        };
+        RejectQuestionAnswerRequest: {
+            reason?: string;
+        };
+        UnansweredQuestionDetailResponse: {
+            data: components['schemas']['UnansweredQuestionDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        MergedQuestionResponse: {
+            data: components['schemas']['MergedQuestion'];
+            meta: components['schemas']['Meta'];
+        };
+        QuestionSuggestionListResponse: {
+            data: components['schemas']['QuestionSuggestion'][];
+            meta: components['schemas']['Meta'];
+        };
+        QuestionAnswerCheckResponse: {
+            data: components['schemas']['QuestionAnswerCheck'];
+            meta: components['schemas']['Meta'];
+        };
+        QuestionAnswerResponse: {
+            data: components['schemas']['QuestionAnswer'];
+            meta: components['schemas']['Meta'];
+        };
+        QuestionAnswerListResponse: {
+            data: components['schemas']['QuestionAnswer'][];
+            meta: components['schemas']['Meta'];
         };
         UnansweredQuestionListResponse: {
             data: components['schemas']['UnansweredQuestion'][];
@@ -41884,7 +42319,14 @@ export interface operations {
     };
     listUnansweredQuestions: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `open` (default), `waiting` (an answer waits for approval), `closed` (not needed) or `all`. */
+                status?: components['schemas']['QuestionStatus'];
+                /** @description Only questions with this text in one of their wordings. */
+                q?: string;
+                /** @description Only questions this AI profile could not answer. */
+                profile_id?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -41905,7 +42347,16 @@ export interface operations {
                      *           "question": "Hediye paketi yapıyor musunuz?",
                      *           "asked": 4,
                      *           "last_asked_at": "2026-12-20T09:30:00Z",
-                     *           "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000006"
+                     *           "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000006",
+                     *           "wordings": 2,
+                     *           "closed": false,
+                     *           "profiles": [
+                     *             {
+                     *               "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000004",
+                     *               "name": "Destek"
+                     *             }
+                     *           ],
+                     *           "answer": null
                      *         }
                      *       ],
                      *       "meta": {
@@ -41918,6 +42369,36 @@ export interface operations {
             };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The question */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['UnansweredQuestionDetailResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
@@ -42003,6 +42484,374 @@ export interface operations {
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
             404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    mergeUnansweredQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OtherQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description The joined question */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MergedQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    splitUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SplitQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description The new question */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['UnansweredQuestionDetailResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    keepUnansweredQuestionsApart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OtherQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    closeUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    reopenUnansweredQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    checkQuestionAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CheckQuestionAnswerRequest'];
+            };
+        };
+        responses: {
+            /** @description What would be added */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuestionAnswerCheckResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    addQuestionAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The question, by the id of any of its wordings. */
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AddQuestionAnswerRequest'];
+            };
+        };
+        responses: {
+            /** @description The answer */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuestionAnswerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listQuestionSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pairs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuestionSuggestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listQuestionAnswers: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['QuestionAnswerStatus'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Answers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuestionAnswerListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    withdrawQuestionAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The answer. */
+                answerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    approveQuestionAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The answer. */
+                answerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApproveQuestionAnswerRequest'];
+            };
+        };
+        responses: {
+            /** @description The answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuestionAnswerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    rejectQuestionAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The answer. */
+                answerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['RejectQuestionAnswerRequest'];
+            };
+        };
+        responses: {
+            /** @description The answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuestionAnswerResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

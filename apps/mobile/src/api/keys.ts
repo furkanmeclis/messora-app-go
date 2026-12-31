@@ -83,5 +83,9 @@ export const qk = {
     tickets: (ws: string, f?: Record<string, unknown>) =>
         f ? wsKey(ws, 'tickets', normalizeFilters(f)) : wsKey(ws, 'tickets'),
     ticket: (ws: string, id: string) => wsKey(ws, 'ticket', id),
+    questions: (ws: string, f?: Record<string, unknown>) =>
+        f
+            ? wsKey(ws, 'questions', normalizeFilters(f))
+            : wsKey(ws, 'questions'),
     myApprovals: (ws: string) => wsKey(ws, 'approvals', 'mine'),
 };

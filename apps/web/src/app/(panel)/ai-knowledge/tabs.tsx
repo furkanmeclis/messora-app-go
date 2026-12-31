@@ -4,19 +4,20 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { useT } from '@/i18n/client';
-import { TABS, type Tab } from '@/lib/knowledge';
+import type { Tab } from '@/lib/knowledge';
 import { cn } from '@/lib/utils';
 
 /** The knowledge base's parts, each with its own address. */
 export function KnowledgeTabs({
     tab,
+    tabs,
     questions,
-    canManage,
 }: {
     tab: Tab;
+    /** The parts the member may open; the first one has the page's address. */
+    tabs: readonly Tab[];
     /** How many questions wait for an answer. */
     questions: number;
-    canManage: boolean;
 }) {
     const t = useT();
     const current = useRef<HTMLAnchorElement>(null);
@@ -29,12 +30,12 @@ export function KnowledgeTabs({
             aria-label={t('knowledge.title')}
             className="mb-4 flex gap-1 overflow-x-auto border-b"
         >
-            {TABS.filter((x) => x !== 'ask' || canManage).map((x) => (
+            {tabs.map((x) => (
                 <Link
                     key={x}
                     ref={x === tab ? current : undefined}
                     href={
-                        x === 'sources'
+                        x === tabs[0]
                             ? '/ai-knowledge'
                             : `/ai-knowledge?tab=${x}`
                     }

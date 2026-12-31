@@ -172,6 +172,12 @@ const errors: Messages['errors'] = {
         'Cette extension est en pause. Un administrateur peut la reprendre dans le panneau web.',
     extensionRequiresInactive:
         'Cette extension a besoin d’une autre extension qui n’est pas active.',
+    ANSWER_WARNINGS:
+        'La réponse semble contenir un prix, une date ou des données personnelles. Vérifiez et confirmez.',
+    ANSWER_WAITING:
+        'Une réponse à cette question attend une approbation. Il faut d’abord en décider.',
+    ANSWER_DECIDED: 'Cette réponse a déjà été traitée.',
+    QUESTION_CLOSED: 'Cette question est fermée. Rouvrez-la d’abord.',
     CONVERSATION_READ_ONLY:
         'Vous pouvez lire cette conversation mais pas agir dessus : elle a été transférée à un autre département.',
     DEPARTMENTS_MODE_OFF: 'Terminez d’abord la configuration des départements.',

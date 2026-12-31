@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Unanswered questions as a team's list** (docs/KNOWLEDGE.md §11): questions that
+  may ask the same are suggested side by side; a person joins them and can undo it.
+  Closing as not needed and opening again, filters, and the AI profile that could not
+  answer. An answer is shown with a warning for prices, dates and personal data before
+  it is added. Agents can answer too (new permission `knowledge.answer`); without
+  `knowledge.manage` an answer waits for approval. The new tab "Answers given" says who
+  wrote and approved each answer and in how many conversations the AI used it. In the
+  panel, the mobile app (list, answer, approval) and as tools of the AI assistant. No
+  message goes to a customer. API: `GET /knowledge/questions` filters by `status`, `q`
+  and `profile_id` and tells more about each question.
 - **ClickFix connection** (docs/CLICKFIX.md): the free ClickFix extension opens the
   WhatsApp numbers you choose to one ClickFix organisation, connected with an
   authorization code and PKCE. Conversations are shared; the connection's key and
@@ -433,6 +443,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+
+- Two unanswered questions that differ only in a single digit or in a word's ending
+  ("3 taksit" and "6 taksit") were counted as one. Only the same question is now.
+- The anonymization of a company also deletes the questions the AI could not answer.
 - **Long requests to stop:** a message of more than 200 bytes could be cut inside
   a letter such as "ş" when its reason was stored; the message was then refused
   and never reached the inbox.

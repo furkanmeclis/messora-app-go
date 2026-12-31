@@ -4,8 +4,29 @@ import type { Schemas } from '@/lib/types';
 type Source = Schemas['KnowledgeSource'];
 
 /** The knowledge base page's parts. */
-export const TABS = ['sources', 'questions', 'profiles', 'ask'] as const;
+export const TABS = [
+    'sources',
+    'questions',
+    'answers',
+    'profiles',
+    'ask',
+] as const;
 export type Tab = (typeof TABS)[number];
+
+/**
+ * The parts a member may open: who only answers questions
+ * (knowledge.answer) gets the questions and their own answers.
+ */
+export const tabsFor = (canRead: boolean, canManage: boolean): Tab[] =>
+    TABS.filter((x) =>
+        x === 'ask'
+            ? canManage
+            : canRead || ['questions', 'answers'].includes(x),
+    );
+
+/** Which unanswered questions the list shows. */
+export const SHOWN = ['open', 'waiting', 'closed'] as const;
+export type Shown = (typeof SHOWN)[number];
 
 /** Whether a source is waiting or being read. */
 export const isRunning = (s: Pick<Source, 'status'>) =>

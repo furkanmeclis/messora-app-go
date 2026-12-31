@@ -26,5 +26,6 @@ const nav = {
     more: 'More',
     tabHint: 'Tab {index} of {count}',
     aiApps: 'AI apps',
+    questions: 'Unanswered questions',
 };
 export default nav;

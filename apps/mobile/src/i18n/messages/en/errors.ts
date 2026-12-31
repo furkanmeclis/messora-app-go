@@ -160,6 +160,12 @@ const errors = {
         'This extension is paused. An admin can resume it in the web panel.',
     extensionRequiresInactive:
         'This extension needs another extension that is not active.',
+    ANSWER_WARNINGS:
+        'The answer seems to hold a price, a date or personal data. Check it and confirm.',
+    ANSWER_WAITING:
+        'An answer to this question is waiting for approval. It has to be decided first.',
+    ANSWER_DECIDED: 'This answer was decided already.',
+    QUESTION_CLOSED: 'This question is closed. Open it again first.',
     CONVERSATION_READ_ONLY:
         'You can read this conversation but not act on it: it was transferred to another department.',
     DEPARTMENTS_MODE_OFF: 'Finish the departments setup first.',

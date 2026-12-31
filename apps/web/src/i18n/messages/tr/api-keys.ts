@@ -47,6 +47,8 @@ const apiKeys: Messages['apiKeys'] = {
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
         'knowledge.read': 'AI bilgi bankasını görüntüleme',
+        'knowledge.answer':
+            'Yanıtlanamayan soruları görme ve yanıtlama; bilgi bankasını yönetme yetkisi olmayanın yanıtı onay bekler',
         'knowledge.manage':
             'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
         'iys.read':

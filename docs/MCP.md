@@ -180,12 +180,13 @@ read at every request, so a change applies immediately.
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
 | `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, get_auto_reply_settings, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
 | `market` | `mcp_market` (comes with `mcp`) | list_extensions, get_extension, list_installed_extensions, list_extension_connections, list_extension_states, suggest_extension, get_extension_settings, update_extension_settings; install_extension (ready free content packs only) in the in-panel assistant alone |
-| `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
+| `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`); list_unanswered_questions, suggest_question_groups, merge_unanswered_questions, split_unanswered_question, answer_unanswered_question, list_question_answers (the assistant only) |
 | `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
 | `departments` | extension `mcp-departments` (needs `mcp` and `departments`) | list_departments, get_department, create_department, update_department (name, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days), set_department_members, get_department_routing, transfer_conversation, take_conversation, list_conversation_transfers (these three also need `inbox`), get_my_status, set_my_status, list_department_presence |
 | `tickets` | extension `mcp-tickets` (needs `mcp` and `departments-tickets`) | list_tickets, get_ticket, create_ticket, update_ticket, send_ticket_message (also needs `inbox`), add_ticket_note (needs `departments-notes`) |
 
-114 tools in all, 113 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
+120 tools in all, 113 for connected apps (install_extension and the six for
+unanswered questions are the assistant's only). A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.

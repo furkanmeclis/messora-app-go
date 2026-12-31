@@ -533,5 +533,11 @@ const errors: Messages['errors'] = {
     SENDER_REQUIRED: 'Mesajı kimin yazdığı belirtilmemiş.',
     CONVERSATION_ADVANCED:
         'Bu arada başkası müşteriye yazdı. Mesajınız gönderilmedi.',
+    ANSWER_WARNINGS:
+        'Yanıtta fiyat, tarih ya da kişisel bilgi görünüyor. Kontrol edip onaylayın.',
+    ANSWER_WAITING:
+        'Bu soru için onay bekleyen bir yanıt var. Önce ona karar verilmeli.',
+    ANSWER_DECIDED: 'Bu yanıta zaten karar verildi.',
+    QUESTION_CLOSED: 'Bu soru kapatılmış. Önce yeniden açın.',
 };
 export default errors;

@@ -11,6 +11,7 @@ import {
     LayoutDashboard,
     LifeBuoy,
     Megaphone,
+    MessageCircleQuestion,
     Phone,
     Puzzle,
     ScrollText,
@@ -46,6 +47,7 @@ export type ModuleKey =
     | 'library'
     | 'assistant'
     | 'agents'
+    | 'questions'
     | 'analytics'
     | 'channels'
     | 'team'
@@ -180,6 +182,15 @@ export const modules: readonly AppModule[] = [
         feature: 'ai_agents',
         icon: Bot,
         title: 'nav.agents',
+        group: 'tools',
+    },
+    {
+        // What the AI could not answer (docs/KNOWLEDGE.md §11).
+        key: 'questions',
+        permissions: ['knowledge.answer'],
+        extension: 'ai-knowledge',
+        icon: MessageCircleQuestion,
+        title: 'nav.questions',
         group: 'tools',
     },
     {

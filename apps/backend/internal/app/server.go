@@ -860,7 +860,10 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The AI knowledge base (docs/KNOWLEDGE.md): removing the extension
 	// deletes what it read.
 	out.knowledge = knowledge.New(pool, knowledge.Options{Plans: func() entitlements.Provider { return out.plans }, Stores: stores,
-		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
+		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log, Viewer: func(ctx context.Context, p *principal.Principal) (knowledge.Viewer, error) {
+			v, err := inbox.ViewerFor(ctx, db.New(pool), p)
+			return knowledge.Viewer{All: v.SeesAll, None: !v.CanRead, DeptMode: v.DeptMode, Departments: v.SQLDepartments()}, err
+		}})
 	out.knowledge.RegisterLifecycle(out.market)
 	// The ClickFix connection (docs/CLICKFIX.md): removing the extension
 	// ends every connection.

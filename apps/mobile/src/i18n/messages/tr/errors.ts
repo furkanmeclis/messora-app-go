@@ -157,6 +157,12 @@ const errors: Messages['errors'] = {
         'Bu eklenti duraklatılmış. Bir yönetici web panelinden devam ettirebilir.',
     extensionRequiresInactive:
         'Bu eklenti etkin olmayan başka bir eklentiye ihtiyaç duyuyor.',
+    ANSWER_WARNINGS:
+        'Yanıtta fiyat, tarih ya da kişisel bilgi görünüyor. Kontrol edip onaylayın.',
+    ANSWER_WAITING:
+        'Bu soru için onay bekleyen bir yanıt var. Önce ona karar verilmeli.',
+    ANSWER_DECIDED: 'Bu yanıta zaten karar verildi.',
+    QUESTION_CLOSED: 'Bu soru kapatılmış. Önce yeniden açın.',
     CONVERSATION_READ_ONLY:
         'Bu konuşmayı okuyabilirsiniz ama üzerinde işlem yapamazsınız: başka bir departmana aktarıldı.',
     DEPARTMENTS_MODE_OFF: 'Önce departman kurulumunu tamamlayın.',

@@ -547,5 +547,11 @@ const errors = {
     SENDER_REQUIRED: 'It does not say who wrote the message.',
     CONVERSATION_ADVANCED:
         'Somebody else has written to the customer in the meantime. Your message was not sent.',
+    ANSWER_WARNINGS:
+        'The answer seems to hold a price, a date or personal data. Check it and confirm.',
+    ANSWER_WAITING:
+        'An answer to this question is waiting for approval. It has to be decided first.',
+    ANSWER_DECIDED: 'This answer was decided already.',
+    QUESTION_CLOSED: 'This question is closed. Open it again first.',
 };
 export default errors;

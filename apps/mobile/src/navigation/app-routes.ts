@@ -28,6 +28,7 @@ export const MORE_ROUTES = [
     'assistant',
     'analytics',
     'agents',
+    'questions',
     'team',
     'channels',
     'ai-apps',

@@ -167,6 +167,7 @@ const knowledge: Messages['knowledge'] = {
     tabs: {
         sources: 'Quellen',
         questions: 'Unbeantwortete Fragen',
+        answers: 'Gegebene Antworten',
         profiles: 'KI-Profile',
         ask: 'Frage testen',
     },
@@ -186,7 +187,6 @@ const knowledge: Messages['knowledge'] = {
         open: 'KI-Profile öffnen',
     },
     unanswered: {
-        hint: 'Was Kunden gefragt haben und Ihre KI nicht beantworten konnte. Tragen Sie die Antwort einmal ein, dann kennt sie sie. Telefonnummern, E-Mail-Adressen und Links werden entfernt; Fragen bleiben 180 Tage gespeichert.',
         empty: 'Keine unbeantworteten Fragen',
         emptyHint:
             'Fragt ein Kunde etwas, das Ihre KI nicht beantworten kann, erscheint es hier.',
@@ -194,15 +194,107 @@ const knowledge: Messages['knowledge'] = {
         times: 'in {count} Unterhaltung|in {count} Unterhaltungen',
         last: 'Zuletzt gefragt',
         answer: 'Antwort hinzufügen',
-        answerHint:
-            'Die Frage kommt mit dieser Antwort in Ihre Wissensdatenbank.',
         conversation: 'Unterhaltung öffnen',
-        dismiss: 'Von der Liste entfernen',
-        dismissed: 'Von der Liste entfernt.',
         list: 'Hinzufügen zu',
         newList: 'Eine neue Liste',
         newListName: 'Name der neuen Liste',
         listName: 'Kundenfragen',
+        hint: 'Was Kunden gefragt haben und Ihre KI nicht beantworten konnte. Tragen Sie die Antwort einmal ein, dann kennt sie sie. An Kunden wird nichts gesendet. Telefonnummern, E-Mail-Adressen und Links werden entfernt; Fragen bleiben 180 Tage gespeichert.',
+        wordings: '{count} Formulierung|{count} Formulierungen',
+        profile: 'KI-Profil',
+        allProfiles: 'Alle Profile',
+        show: {
+            open: 'Offen',
+            waiting: 'Wartet auf Freigabe',
+            closed: 'Nicht nötig',
+        },
+        showLabel: 'Welche Fragen',
+        emptyWaiting: 'Keine Antwort wartet auf Freigabe',
+        emptyClosed: 'Keine geschlossenen Fragen',
+        waits: 'Wartet auf Freigabe',
+        refused: 'Antwort abgelehnt',
+        review: 'Prüfen',
+        close: 'Nicht nötig',
+        closed: 'Geschlossen. Sie bleibt es auch, wenn erneut gefragt wird.',
+        reopen: 'Wieder öffnen',
+        reopened: 'Die Frage ist wieder offen.',
+        showWordings: 'Formulierungen anzeigen',
+        wordingsHint:
+            'Diese wurden zu einer Frage zusammengefasst. Trennen Sie eine Formulierung ab, die etwas anderes fragt.',
+        takeOut: 'Abtrennen',
+        takenOut: 'Sie ist jetzt eine eigene Frage.',
+        similar: 'Vielleicht dieselbe Frage',
+        similarHint:
+            'Sie werden nur eine Frage, wenn Sie sie zusammenfassen. Tun Sie das nicht, wenn sich Zahl, Produkt oder Preis unterscheiden.',
+        differs: 'Andere Wörter: {words}',
+        join: 'Zusammenfassen',
+        joined: 'Die Fragen wurden zusammengefasst.',
+        undo: 'Rückgängig',
+        undone: 'Es sind wieder zwei Fragen.',
+        different: 'Verschiedene Fragen',
+    },
+    answering: {
+        scope: 'Für wen gilt diese Antwort?',
+        general: 'Für alle, die fragen',
+        customer: 'Nur für diesen Kunden',
+        customerHint:
+            'Eine Antwort für einen einzelnen Kunden kommt nicht in die Wissensdatenbank. Schreiben Sie ihm in der Unterhaltung.',
+        check: 'Prüfen',
+        checkTitle: 'Das wird hinzugefügt',
+        checkHint:
+            'Ihre KI sagt das jedem Kunden, der fragt. Jetzt wird nichts an Kunden gesendet.',
+        goesTo: 'Liste: {list}',
+        needsApproval:
+            'Ihre Antwort wird hinzugefügt, sobald jemand sie freigibt, der die Wissensdatenbank verwaltet.',
+        add: 'Zur Wissensdatenbank hinzufügen',
+        send: 'Zur Freigabe senden',
+        added: 'Die Antwort wurde hinzugefügt. Ihre KI kennt sie jetzt.',
+        sent: 'Die Antwort wurde zur Freigabe gesendet.',
+        warnings: {
+            title: 'Bitte vorher ansehen',
+            price: 'Hier steht offenbar ein Preis. Ändert er sich, müssen Sie auch die Antwort ändern.',
+            date: 'Hier steht offenbar ein Datum. Danach stimmt die Antwort nicht mehr.',
+            personal:
+                'Hier stehen offenbar persönliche Daten (Name, Telefonnummer oder E-Mail-Adresse). Entfernen Sie sie, wenn sie einem Kunden gehören.',
+        },
+        unusedBy:
+            'Diese KI-Profile durchsuchen diese Liste nicht: {profiles}. Schalten Sie die Liste für sie ein, damit sie die Antwort nutzen.',
+        reviewHint:
+            'Geschrieben von {name}. Sie können sie vor der Freigabe ändern.',
+        approve: 'Freigeben und hinzufügen',
+        reject: 'Ablehnen',
+        reason: 'Grund (für die Person sichtbar, die sie geschrieben hat)',
+        rejected:
+            'Die Antwort wurde abgelehnt. Die Frage bleibt auf der Liste.',
+        rejectedBecause: 'Die letzte Antwort wurde abgelehnt: {reason}',
+        withdraw: 'Meine Antwort zurückziehen',
+        withdrawn: 'Ihre Antwort wurde zurückgezogen.',
+    },
+    answers: {
+        hint: 'Was Ihr Team auf unbeantwortete Fragen geantwortet hat. „Von der KI genutzt“ zeigt, in wie vielen Unterhaltungen ein Kunde die Antwort erhielt; gelöschte Unterhaltungen zählen nicht.',
+        empty: 'Noch keine Antworten',
+        emptyHint:
+            'Wenn Sie eine unbeantwortete Frage beantworten, erscheint sie hier.',
+        status: 'Status',
+        statuses: {
+            pending: 'Wartet auf Freigabe',
+            published: 'Hinzugefügt',
+            rejected: 'Abgelehnt',
+        },
+        writer: 'Geschrieben von',
+        approver: 'Freigegeben von',
+        nobody: 'Früheres Mitglied',
+        used: 'Von der KI genutzt',
+        usedIn: 'in {count} Unterhaltung|in {count} Unterhaltungen',
+        asked: 'Zuvor in {count} Unterhaltung gefragt|Zuvor in {count} Unterhaltungen gefragt',
+        source: 'Herkunft',
+        via: {
+            panel: 'Panel',
+            mobile: 'Mobile App',
+            assistant: 'KI-Assistent',
+            api: 'API',
+        },
+        openList: 'In der Liste öffnen',
     },
     ask: {
         noProfile:

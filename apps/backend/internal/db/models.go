@@ -1940,6 +1940,23 @@ type IysStatus struct {
 	CheckedAt     time.Time
 }
 
+type KnowledgeAnswer struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	Status     string
+	TopicID    *uuid.UUID
+	DocumentID *uuid.UUID
+	Question   string
+	Answer     string
+	Via        string
+	Asked      int64
+	WrittenBy  *uuid.UUID
+	WrittenAt  time.Time
+	DecidedBy  *uuid.UUID
+	DecidedAt  *time.Time
+	Reason     string
+}
+
 type KnowledgeCitation struct {
 	AiUsageID      uuid.UUID
 	DocumentID     uuid.UUID
@@ -1994,6 +2011,8 @@ type KnowledgeQuestion struct {
 	Question       string
 	Norm           string
 	AskedAt        time.Time
+	TopicID        uuid.UUID
+	ProfileID      *uuid.UUID
 }
 
 type KnowledgeSource struct {
@@ -2019,6 +2038,21 @@ type KnowledgeSource struct {
 	CreatedBy    *uuid.UUID
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type KnowledgeTopic struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	ClosedAt  *time.Time
+	ClosedBy  *uuid.UUID
+	CreatedAt time.Time
+}
+
+type KnowledgeTopicsApart struct {
+	FirstID   uuid.UUID
+	SecondID  uuid.UUID
+	TenantID  uuid.UUID
+	CreatedAt time.Time
 }
 
 type LinkPreview struct {

@@ -28,5 +28,6 @@ const nav: Messages['nav'] = {
     more: 'Mehr',
     tabHint: 'Tab {index} von {count}',
     aiApps: 'KI-Apps',
+    questions: 'Unbeantwortete Fragen',
 };
 export default nav;

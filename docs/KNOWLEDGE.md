@@ -44,7 +44,8 @@ panel's words for them are `knowledge.problems.*`
 (`src/lib/knowledge.test.ts` fails when a code has none).
 
 **Permissions:** `knowledge.read` and `knowledge.manage`; owner, admin and
-manager have both.
+manager have both. `knowledge.answer` (also agents) answers questions the AI
+could not (§11).
 
 **Questions:** at most 2,000 per list, 500 characters for a question, 8,000
 for an answer. A CSV file (2 MB; separator `;`, `,` or tab, found by itself)
@@ -136,14 +137,15 @@ content is refused (`PLAN_LIMIT_REACHED`, or the problems `plan_pages` and
   offered for download.
 - The upload route takes sessions only, no API keys.
 - Changes are in the audit log (`knowledge.*`), without the content.
-- The MCP tools do not include the knowledge base yet.
+- Connected apps (MCP) have no tools for the knowledge base; the assistant has
+  those of §11.
 
 ## 7. Deleting
 
 | What | Then |
 |---|---|
 | a source is deleted | its documents, passages and the links from answers to it go with it in the same transaction; its file is deleted by `knowledge:delete_files` (retried up to 10 times) |
-| a conversation is deleted | its unanswered questions and the links from its answers to sources |
+| a conversation is deleted | its unanswered questions, the answers that waited on them, and the links from its answers to sources |
 | the extension is uninstalled | all sources, documents, passages, unanswered questions and files of the company |
 | the extension is paused | everything stays, nothing is read, the API answers `EXTENSION_NOT_ACTIVE` |
 | the company is purged | everything, with the other tables and files (docs/PURGE.md) |
@@ -158,7 +160,7 @@ content is refused (`PLAN_LIMIT_REACHED`, or the problems `plan_pages` and
 
 No new container, no change to the database image, no new environment
 variable. Migrations: `00240_knowledge_sources.sql`,
-`00241_knowledge_search.sql`.
+`00241_knowledge_search.sql`, `00440_unanswered_questions.sql`.
 
 ## 9. Search: the comparison
 
@@ -242,18 +244,74 @@ lookup and returns the passages too. Purpose `test`; it costs AI credits.
 
 ## 11. Unanswered questions
 
+Code: `internal/modules/knowledge/questions.go`, `answers.go`,
+`questions_handler.go`, `find/alike.go`; migration
+`00440_unanswered_questions.sql`; panel `/ai-knowledge?tab=questions` and
+`?tab=answers`; app `src/features/questions`. **Nothing here writes to a
+customer**: an answer only goes into the knowledge base.
+
 A profile that can search also returns `unanswered`: the customer's question
 in one neutral sentence when neither the instructions nor a tool answered it.
-`knowledge_questions` keeps it:
+`knowledge_questions` keeps it, with the profile that could not answer it.
+Phone numbers, order numbers of seven digits and more, e-mail addresses and
+links are removed by code, after the model was told to leave out personal
+data. A name the model leaves in is not recognised. An answer in the test
+console or under "Try a question" adds nothing to the list.
 
-- phone numbers, order numbers of seven digits and more, e-mail addresses and
-  links are removed by code, after the model was told to leave out personal
-  data. A name the model leaves in is not recognised;
-- the same words are one line, counted once per conversation. Two different
-  wordings stay two lines;
-- a question goes with its conversation, with the extension, and after 180
-  days.
+**Lines.** `knowledge_topics` is one line of the list. It holds no text; the
+words are in the questions. A question joins a line by itself only when it is
+the same question without case and end marks (`sameWords`, and the same rule
+in the migration). The search words of §9 are not used for this: cut to five
+letters and without single digits they took "3 taksit" for "6 taksit" and
+"taksitli" for "taksitsiz".
 
-`POST /knowledge/questions/{id}/answer` writes it as a question with an answer
-into a list (or a new one) and takes it off. An answer in the test console or
-under "Try a question" adds nothing to the list.
+**Joining.** `GET /knowledge/question-suggestions` pairs open lines that share
+at least half of their words (`find.Question.Alike`). Pairs that differ in a
+number (also written as a word), a currency, a size or a negation are left
+out. Another product cannot be recognised, so the words that differ are
+shown. A person joins (`…/merge`), which can be undone (`…/split` with
+`moved_wording_ids`, or any wording later), or says that the two are different
+(`…/keep-apart`): then they are not suggested again. Later questions in a
+joined wording go to the joined line.
+
+**Closing.** "Not needed" (`…/close`) keeps a line off the open list, also when
+it is asked again, until somebody opens it. `DELETE /knowledge/questions/{id}`
+of the public API still deletes it, and it comes back when asked again.
+
+**Answering** (`POST /knowledge/questions/{id}/answers`):
+
+- With `knowledge.manage` the answer is published at once. With
+  `knowledge.answer` alone (agents) it waits; whoever has `knowledge.manage`
+  approves it, changed or not, or rejects it with a reason. One answer waits
+  per line. The notifications are the approval kinds (`approval.requested`,
+  `approval.decided`) and name no question, because they outlive it.
+- An answer for one customer only (`scope: customer`) is refused.
+- What looks like a price, a date or personal data (`Warnings`) is a
+  `409 ANSWER_WARNINGS` until `accepted_warnings` names it. `…/answers/check`
+  says beforehand what would be added, where, with which warnings, and which
+  of the asking profiles do not search that list.
+- Without `source_id` and `list_name` the list used last is taken, preferring
+  one the asking profiles search.
+- `POST /knowledge/questions/{id}/answer` (public API, `knowledge.manage`)
+  stays as it was: no warnings, at once.
+
+**Who sees what.** `knowledge.read` sees every line. `knowledge.answer` alone
+sees the questions of the conversations the member sees in the inbox (the
+rule of migration 00183) and only their own answers.
+
+**What is kept.** A question goes with its conversation, with the extension,
+and after 180 days; its line goes with its last question (trigger
+`knowledge_topic_cleanup`), and with the line the answers that wait or were
+rejected. A published answer is an entry of the knowledge base; its row in
+`knowledge_answers` keeps who wrote and approved it, where, when, and in how
+many conversations it had been asked: no text and no customer.
+
+**Used by the AI** is the number of conversations in `knowledge_citations` for
+the entry. It counts conversations that still exist. Whether customers stopped
+asking cannot be measured and is not shown.
+
+**The assistant** (docs/ASSISTANT.md) has `list_unanswered_questions`,
+`suggest_question_groups`, `merge_unanswered_questions`,
+`split_unanswered_question`, `answer_unanswered_question` and
+`list_question_answers`; every change waits for the approval card. Connected
+apps (MCP) do not get them.

@@ -1427,12 +1427,65 @@ components:
         - actions
         - candidates
       type: object
+    AddQuestionAnswerRequest:
+      additionalProperties: false
+      properties:
+        accepted_warnings:
+          description: The warnings the member has seen and accepts.
+          items:
+            $ref: '#/components/schemas/AnswerWarning'
+          maxItems: 3
+          type: array
+        answer:
+          description: What the AI tells every customer who asks.
+          maxLength: 8000
+          type: string
+        list_name:
+          description: 'Without source_id: the name of a new list.'
+          maxLength: 200
+          type: string
+        question:
+          description: As every customer could ask it, without names or numbers of
+            a person.
+          maxLength: 500
+          type: string
+        scope:
+          description: '`general`: it holds for every customer. `customer`: for this
+            one only; it is refused (422), because it does not belong into the knowledge
+            base.'
+          enum:
+            - general
+            - customer
+          type: string
+          x-enum-varnames:
+            - AnswerGeneral
+            - AnswerCustomer
+        source_id:
+          description: 'The list it goes into (default: the one that got an answer
+            last). Only with knowledge.manage; otherwise the approver chooses.'
+          format: uuid
+          type: string
+      required:
+        - question
+        - answer
+        - scope
+      type: object
     Amount:
       description: Money as a decimal string with two decimals, e.g. "69.00". US dollars
         unless the object names another `currency` (buyers in Türkiye are priced and
         invoiced in TL) or the field's name ends in `_try`.
       pattern: ^-?[0-9]{1,13}\.[0-9]{2}$
       type: string
+    AnswerWarning:
+      enum:
+        - price
+        - date
+        - personal
+      type: string
+      x-enum-varnames:
+        - AnswerWarningPrice
+        - AnswerWarningDate
+        - AnswerWarningPersonal
     Appearance:
       properties:
         date_format:
@@ -1565,6 +1618,31 @@ components:
         - cancelled
         - failed
       type: string
+    ApproveQuestionAnswerRequest:
+      additionalProperties: false
+      properties:
+        accepted_warnings:
+          items:
+            $ref: '#/components/schemas/AnswerWarning'
+          maxItems: 3
+          type: array
+        answer:
+          description: Default as it was written.
+          maxLength: 8000
+          type: string
+        list_name:
+          description: 'Without source_id: the name of a new list.'
+          maxLength: 200
+          type: string
+        question:
+          description: Default as it was written.
+          maxLength: 500
+          type: string
+        source_id:
+          description: The list it goes into.
+          format: uuid
+          type: string
+      type: object
     ArchiveDepartmentRequest:
       example:
         target_department_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6f
@@ -7636,6 +7714,27 @@ components:
       required:
         - current_password
         - new_password
+      type: object
+    CheckQuestionAnswerRequest:
+      additionalProperties: false
+      properties:
+        answer:
+          maxLength: 8000
+          type: string
+        list_name:
+          description: 'Without source_id: the name of a new list.'
+          maxLength: 200
+          type: string
+        question:
+          maxLength: 500
+          type: string
+        source_id:
+          description: The list it goes into.
+          format: uuid
+          type: string
+      required:
+        - question
+        - answer
       type: object
     CoexistenceSync:
       description: State of a number's contact and history requests.
@@ -14063,6 +14162,31 @@ components:
       required:
         - into_label_id
       type: object
+    MergedQuestion:
+      properties:
+        moved_wording_ids:
+          description: The wordings that moved; splitUnansweredQuestion takes them
+            out again.
+          items:
+            format: uuid
+            type: string
+          type: array
+        question:
+          $ref: '#/components/schemas/UnansweredQuestion'
+      required:
+        - question
+        - moved_wording_ids
+      type: object
+    MergedQuestionResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/MergedQuestion'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     Message:
       example:
         body: Siparişiniz yola çıktı.
@@ -15547,6 +15671,17 @@ components:
         - url
         - logo_url
       type: object
+    NamedRef:
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
     NoReplyNeededRequest:
       additionalProperties: false
       example:
@@ -16909,6 +17044,16 @@ components:
         - assignee_id
         - assignee_name
       type: object
+    OtherQuestionRequest:
+      additionalProperties: false
+      properties:
+        question_id:
+          description: The other question.
+          format: uuid
+          type: string
+      required:
+        - question_id
+      type: object
     PartnerCustomerRef:
       description: The sub-customer a send, a reply or an event belongs to.
       example:
@@ -17900,6 +18045,236 @@ components:
         - uptime
         - days
       type: object
+    QuestionAnswer:
+      properties:
+        answer:
+          type: string
+        asked:
+          description: 'Published: in how many conversations the question had been
+            asked by then.'
+          format: int64
+          type: integer
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        decided_by:
+          oneOf:
+            - $ref: '#/components/schemas/NamedRef'
+            - type: "null"
+        document_id:
+          description: 'Published: the entry of the knowledge base.'
+          format: uuid
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        question:
+          type: string
+        question_id:
+          description: The unanswered question, while the answer waits or was rejected.
+          format: uuid
+          type:
+            - string
+            - "null"
+        reason:
+          description: Why it was rejected.
+          type: string
+        source:
+          description: 'Published: the list it is in.'
+          oneOf:
+            - $ref: '#/components/schemas/NamedRef'
+            - type: "null"
+        status:
+          $ref: '#/components/schemas/QuestionAnswerStatus'
+        used:
+          description: 'Published: in how many conversations the AI answered with
+            it (conversations that were deleted do not count).'
+          format: int64
+          type: integer
+        via:
+          description: Where it was written.
+          enum:
+            - panel
+            - mobile
+            - assistant
+            - api
+          type: string
+          x-enum-varnames:
+            - ViaPanel
+            - ViaMobile
+            - ViaAssistant
+            - ViaApi
+        written_at:
+          format: date-time
+          type: string
+        written_by:
+          oneOf:
+            - $ref: '#/components/schemas/NamedRef'
+            - type: "null"
+      required:
+        - id
+        - status
+        - question
+        - answer
+        - via
+        - asked
+        - used
+        - written_by
+        - written_at
+        - decided_by
+        - decided_at
+        - reason
+        - question_id
+        - document_id
+        - source
+      type: object
+    QuestionAnswerCheck:
+      properties:
+        answer:
+          type: string
+        list_name:
+          type: string
+        needs_approval:
+          type: boolean
+        question:
+          type: string
+        source_id:
+          description: The list it goes into; null for a new one.
+          format: uuid
+          type:
+            - string
+            - "null"
+        unused_by:
+          description: The AI profiles that could not answer the question and do not
+            search this list either.
+          items:
+            $ref: '#/components/schemas/NamedRef'
+          type: array
+        warnings:
+          items:
+            $ref: '#/components/schemas/AnswerWarning'
+          type: array
+      required:
+        - question
+        - answer
+        - warnings
+        - needs_approval
+        - source_id
+        - list_name
+        - unused_by
+      type: object
+    QuestionAnswerCheckResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/QuestionAnswerCheck'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    QuestionAnswerListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/QuestionAnswer'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    QuestionAnswerResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/QuestionAnswer'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    QuestionAnswerStatus:
+      enum:
+        - pending
+        - published
+        - rejected
+      type: string
+      x-enum-varnames:
+        - QuestionAnswerPending
+        - QuestionAnswerPublished
+        - QuestionAnswerRejected
+    QuestionStatus:
+      enum:
+        - open
+        - waiting
+        - closed
+        - all
+      type: string
+      x-enum-varnames:
+        - QuestionOpen
+        - QuestionWaiting
+        - QuestionClosed
+        - QuestionAll
+    QuestionSuggestion:
+      properties:
+        first:
+          $ref: '#/components/schemas/UnansweredQuestion'
+        only_first:
+          description: Words only the first one has.
+          items:
+            type: string
+          type: array
+        only_second:
+          description: Words only the second one has.
+          items:
+            type: string
+          type: array
+        second:
+          $ref: '#/components/schemas/UnansweredQuestion'
+      required:
+        - first
+        - second
+        - only_first
+        - only_second
+      type: object
+    QuestionSuggestionListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/QuestionSuggestion'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    QuestionWording:
+      properties:
+        asked:
+          description: In how many conversations.
+          format: int64
+          type: integer
+        id:
+          format: uuid
+          type: string
+        last_asked_at:
+          format: date-time
+          type: string
+        question:
+          type: string
+      required:
+        - id
+        - question
+        - asked
+        - last_asked_at
+      type: object
     QueueName:
       enum:
         - critical
@@ -18660,6 +19035,13 @@ components:
       required:
         - referrals
         - reward
+      type: object
+    RejectQuestionAnswerRequest:
+      additionalProperties: false
+      properties:
+        reason:
+          maxLength: 1000
+          type: string
       type: object
     ReplyRequest:
       additionalProperties: false
@@ -19915,6 +20297,20 @@ components:
         - tls
         - none
       type: string
+    SplitQuestionRequest:
+      additionalProperties: false
+      properties:
+        wording_ids:
+          description: The wordings to take out, not all of them.
+          items:
+            format: uuid
+            type: string
+          maxItems: 200
+          minItems: 1
+          type: array
+      required:
+        - wording_ids
+      type: object
     StartContactImportRequest:
       additionalProperties: false
       properties:
@@ -22364,6 +22760,88 @@ components:
             - transfer
             - conversation
           type: object
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    UnansweredQuestion:
+      properties:
+        answer:
+          description: The team's answer that waits for approval, or the one that
+            was rejected last.
+          oneOf:
+            - $ref: '#/components/schemas/QuestionAnswer'
+            - type: "null"
+        asked:
+          description: In how many conversations.
+          format: int64
+          type: integer
+        closed:
+          description: Closed because it needs no answer.
+          type: boolean
+        conversation_id:
+          description: The latest conversation.
+          format: uuid
+          type: string
+        id:
+          format: uuid
+          type: string
+        last_asked_at:
+          format: date-time
+          type: string
+        profiles:
+          description: The AI profiles that could not answer it.
+          items:
+            $ref: '#/components/schemas/NamedRef'
+          type: array
+        question:
+          description: The latest wording.
+          type: string
+        wordings:
+          description: How many different wordings it has; more than one after a merge.
+          format: int64
+          type: integer
+      required:
+        - id
+        - question
+        - asked
+        - last_asked_at
+        - conversation_id
+        - wordings
+        - closed
+        - profiles
+        - answer
+      type: object
+    UnansweredQuestionDetail:
+      properties:
+        question:
+          $ref: '#/components/schemas/UnansweredQuestion'
+        wordings:
+          items:
+            $ref: '#/components/schemas/QuestionWording'
+          type: array
+      required:
+        - question
+        - wordings
+      type: object
+    UnansweredQuestionDetailResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/UnansweredQuestionDetail'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    UnansweredQuestionListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/UnansweredQuestion'
+          type: array
         meta:
           $ref: '#/components/schemas/Meta'
       required:
@@ -30204,6 +30682,624 @@ paths:
       tags:
         - iys
       x-mobile: true
+  /knowledge/answers:
+    get:
+      description: 'Those that wait for approval first, then the newest, at most 200:
+        who wrote and who approved each, and in how many conversations the AI used
+        it. A member with knowledge.answer alone gets their own.'
+      operationId: listQuestionAnswers
+      parameters:
+        - in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/QuestionAnswerStatus'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionAnswerListResponse'
+          description: Answers
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - session:
+            - knowledge.answer
+      summary: The team’s answers to unanswered questions
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/answers/{answerId}:
+    delete:
+      description: Only its writer can. 409 ANSWER_DECIDED once it was approved or
+        rejected.
+      operationId: withdrawQuestionAnswer
+      parameters:
+        - description: The answer.
+          in: path
+          name: answerId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - session:
+            - knowledge.answer
+      summary: Take back one’s own answer that waits
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/answers/{answerId}/approve:
+    post:
+      description: Adds it to the knowledge base, with the changes in the body. 409
+        ANSWER_WARNINGS as in addQuestionAnswer, ANSWER_DECIDED when somebody was
+        faster.
+      operationId: approveQuestionAnswer
+      parameters:
+        - description: The answer.
+          in: path
+          name: answerId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveQuestionAnswerRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionAnswerResponse'
+          description: The answer
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Approve an answer
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/answers/{answerId}/reject:
+    post:
+      description: The question stays on the list; the writer sees the reason.
+      operationId: rejectQuestionAnswer
+      parameters:
+        - description: The answer.
+          in: path
+          name: answerId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectQuestionAnswerRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionAnswerResponse'
+          description: The answer
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Reject an answer
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/question-suggestions:
+    get:
+      description: Pairs of open questions with mostly the same words, at most 20.
+        Pairs that differ in a number, a currency, a size or a negation are left out;
+        `only_first` and `only_second` are the words that differ. Nothing is joined
+        until a member does it.
+      operationId: listQuestionSuggestions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionSuggestionListResponse'
+          description: Pairs
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Questions that may ask the same
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions:
+    get:
+      description: What customers asked and neither the instructions nor the knowledge
+        base answered, at most 200. The same question of several conversations is
+        one line, and so are wordings a member joined. Phone numbers, e-mail addresses
+        and links are removed; a question goes with its conversation, and after 180
+        days. A member with knowledge.answer alone gets the questions of the conversations
+        they see in the inbox.
+      operationId: listUnansweredQuestions
+      parameters:
+        - description: '`open` (default), `waiting` (an answer waits for approval),
+            `closed` (not needed) or `all`.'
+          in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/QuestionStatus'
+        - description: Only questions with this text in one of their wordings.
+          in: query
+          name: q
+          schema:
+            maxLength: 100
+            type: string
+        - description: Only questions this AI profile could not answer.
+          in: query
+          name: profile_id
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - answer: null
+                    asked: 4
+                    closed: false
+                    conversation_id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000006
+                    id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000005
+                    last_asked_at: "2026-12-20T09:30:00Z"
+                    profiles:
+                      - id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000004
+                        name: Destek
+                    question: Hediye paketi yapıyor musunuz?
+                    wordings: 2
+                meta:
+                  request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+              schema:
+                $ref: '#/components/schemas/UnansweredQuestionListResponse'
+          description: Questions
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - session:
+            - knowledge.answer
+        - apiKey:
+            - knowledge.read
+      summary: Questions the AI could not answer, most asked first
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}:
+    get:
+      description: The wordings a member joined, or the one it has, most asked first.
+      operationId: getUnansweredQuestion
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnansweredQuestionDetailResponse'
+          description: The question
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.read
+        - session:
+            - knowledge.answer
+      summary: One unanswered question with its wordings
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}/answers:
+    post:
+      description: Adds the question with its answer to the knowledge base, from which
+        the AI profiles answer from then on. With knowledge.manage at once, otherwise
+        after an approval (`status` pending). The answer must hold for every customer
+        (`scope` general). 409 ANSWER_WARNINGS (`details` codes price, date, personal)
+        until `accepted_warnings` names them; 409 ANSWER_WAITING when a colleague’s
+        answer waits. Nothing is sent to a customer.
+      operationId: addQuestionAnswer
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddQuestionAnswerRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionAnswerResponse'
+          description: The answer
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - session:
+            - knowledge.answer
+      summary: Answer a question the AI could not
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}/answers/check:
+    post:
+      description: Adds nothing. Answers with the question and answer as they would
+        be added, the list they go into, what looks like a price, a date or personal
+        data, and whether the answer needs approval.
+      operationId: checkQuestionAnswer
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckQuestionAnswerRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionAnswerCheckResponse'
+          description: What would be added
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+        - session:
+            - knowledge.answer
+      summary: What adding an answer would do
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}/close:
+    post:
+      description: It stays closed when a customer asks it again. 409 ANSWER_WAITING
+        while an answer waits for approval.
+      operationId: closeUnansweredQuestion
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Close a question that needs no answer
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}/keep-apart:
+    post:
+      description: They are not suggested as the same again.
+      operationId: keepUnansweredQuestionsApart
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtherQuestionRequest'
+        required: true
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Say that two questions are different
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}/merge:
+    post:
+      description: Joins the question named in the body to this one; both must be
+        open. Nothing is sent to a customer. `moved_wording_ids` undoes it (splitUnansweredQuestion).
+        409 ANSWER_WAITING when both have an answer waiting for approval, QUESTION_CLOSED
+        when one is closed.
+      operationId: mergeUnansweredQuestions
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtherQuestionRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MergedQuestionResponse'
+          description: The joined question
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Join two questions that ask the same
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}/reopen:
+    post:
+      description: Puts it back on the open list.
+      operationId: reopenUnansweredQuestion
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Open a closed question again
+      tags:
+        - knowledge
+      x-mobile: true
+  /knowledge/questions/{questionId}/split:
+    post:
+      description: 'Undoes a merge: the wordings become a question of their own, and
+        the two are not suggested as the same again.'
+      operationId: splitUnansweredQuestion
+      parameters:
+        - description: The question, by the id of any of its wordings.
+          in: path
+          name: questionId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SplitQuestionRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnansweredQuestionDetailResponse'
+          description: The new question
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - knowledge.manage
+      summary: Take wordings out of a joined question
+      tags:
+        - knowledge
+      x-mobile: true
   /library:
     get:
       description: What the library stores (each file once) and the workspace's whole
@@ -35776,6 +36872,10 @@ tags:
       templates, the inbox and automations.'
     name: library
     x-displayName: Media library
+  - description: 'The ai-knowledge extension: websites, files and questions with answers
+      the company''s AI answers from.'
+    name: knowledge
+    x-displayName: AI knowledge base
   - name: ai
   - description: 'One search box over the workspace: contacts, conversations, messages,
       campaigns, templates and more.'

@@ -1,0 +1,62 @@
+const questions = {
+    title: 'Unanswered questions',
+    search: 'Search questions',
+    times: 'in {count} conversation|in {count} conversations',
+    answer: 'Add the answer',
+    question: 'Question',
+    answerText: 'Answer',
+    conversation: 'Open the conversation',
+    writtenBy: 'Written by {name}.',
+    empty: {
+        open: 'No unanswered questions',
+        waiting: 'No answer is waiting for approval',
+        closed: 'No closed questions',
+    },
+    hint: 'What customers asked and your AI could not answer. Add the answer once, and it knows it from then on. No message goes to a customer. Phone numbers, e-mail addresses and links are removed; questions are kept for 180 days.',
+    show: {
+        open: 'Open',
+        waiting: 'Waiting for approval',
+        closed: 'Not needed',
+    },
+    showLabel: 'Which questions',
+    waits: 'Waiting for approval',
+    refused: 'Answer rejected',
+    review: 'Review',
+    close: 'Not needed',
+    closed: 'Closed. It stays closed when it is asked again.',
+    reopen: 'Open again',
+    reopened: 'The question is open again.',
+    scope: 'Who is this answer for?',
+    general: 'For everyone who asks',
+    customer: 'For this customer only',
+    customerHint:
+        'An answer for one customer does not go into the knowledge base. Write to them in the conversation.',
+    check: 'Check',
+    checkTitle: 'What will be added',
+    checkHint:
+        'Your AI tells this to every customer who asks. No message goes to a customer now.',
+    goesTo: 'List: {list}',
+    needsApproval:
+        'Your answer is added once somebody who manages the knowledge base approves it.',
+    add: 'Add to the knowledge base',
+    send: 'Send for approval',
+    added: 'The answer was added. Your AI knows it now.',
+    sent: 'The answer was sent for approval.',
+    unusedBy:
+        'These AI profiles do not search this list: {profiles}. Switch the list on for them so that they use the answer.',
+    approve: 'Approve and add',
+    reject: 'Reject',
+    reason: 'Reason (the writer sees it)',
+    rejected: 'The answer was rejected. The question stays on the list.',
+    rejectedBecause: 'The last answer was rejected: {reason}',
+    withdraw: 'Take back my answer',
+    withdrawn: 'Your answer was taken back.',
+    warnings: {
+        price: 'There seems to be a price. When it changes, you have to change the answer too.',
+        date: 'There seems to be a date. Once it has passed, the answer is wrong.',
+        personal:
+            'There seems to be personal data (a name, a phone number or an e-mail address). Take it out if it is a customer’s.',
+    },
+    nobody: 'Former member',
+};
+export default questions;

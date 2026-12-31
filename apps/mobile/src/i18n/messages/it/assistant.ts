@@ -249,6 +249,13 @@ const assistant: Messages['assistant'] = {
         get_support_ticket: 'Leggi un ticket di supporto',
         create_support_ticket: 'Apri un ticket di supporto',
         reply_to_support_ticket: 'Rispondi a un ticket di supporto',
+        list_unanswered_questions: 'Consulta le domande senza risposta',
+        suggest_question_groups: 'Cerca domande uguali',
+        merge_unanswered_questions: 'Unisci due domande',
+        split_unanswered_question: 'Separa domande unite',
+        answer_unanswered_question:
+            'Aggiungi una risposta alla base di conoscenza',
+        list_question_answers: 'Consulta le risposte date',
     },
     args: {
         q: 'Ricerca',
@@ -289,6 +296,10 @@ const assistant: Messages['assistant'] = {
         rules: 'Regole',
         var: 'Campo {n}',
         file: 'File',
+        question: 'Domanda',
+        answer: 'Risposta',
+        scope: 'Per chi',
+        warnings: 'Avvisi accettati',
     },
     values: {
         marketing: 'Marketing',
@@ -322,6 +333,10 @@ const assistant: Messages['assistant'] = {
         flow: 'Modulo',
         otp: 'Codice monouso',
         location: 'Posizione',
+        general: 'Per chiunque lo chieda',
+        price: 'Prezzo',
+        date: 'Data',
+        personal: 'Dati personali',
     },
     parts: {
         header: 'Intestazione',

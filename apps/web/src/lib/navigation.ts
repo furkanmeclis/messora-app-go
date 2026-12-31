@@ -189,7 +189,8 @@ export const NAV: NavItem[] = [
         href: '/ai-knowledge',
         label: 'nav.knowledge',
         icon: BookOpenText,
-        permission: 'knowledge.read',
+        // Everybody who reads the knowledge base may also answer.
+        permission: 'knowledge.answer',
         group: 'ai',
         extension: 'ai-knowledge',
     },

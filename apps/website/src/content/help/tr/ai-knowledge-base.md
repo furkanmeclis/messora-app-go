@@ -4,7 +4,7 @@ seoTitle: "AI bilgi bankası nasıl kurulur | Messora"
 description: "Messora AI bilgi bankasına web sitenizi, PDF, Word ve metin dosyalarınızı, soru ve yanıtlarınızı ekleyin; okunan metni görün, yenileyin, sorunları giderin."
 category: "ai"
 order: 3
-updated: 2026-12-25
+updated: 2026-12-31
 howto:
   name: "AI bilgi bankasına nasıl kaynak eklenir"
   steps:
@@ -29,7 +29,7 @@ Bilgi bankası, yapay zekânızın bilmesi gerekenleri tek yerde toplar: web sit
 
 ## Başlamadan önce
 
-Bilgi bankası, **AI ajanları** eklentisini gerektiren ücretsiz bir eklentidir. **Market → AI bilgi bankası** sayfasından kurun. **Sahip**, **Yönetici** ve **Müdür** rolleri görebilir ve değiştirebilir.
+Bilgi bankası, **AI ajanları** eklentisini gerektiren ücretsiz bir eklentidir. **Market → AI bilgi bankası** sayfasından kurun. **Sahip**, **Yönetici** ve **Müdür** rolleri görebilir ve değiştirebilir; **Temsilci** rolü yalnızca yanıtlanamayan soruları yanıtlar.
 
 ## Kaynak ekleme
 
@@ -83,13 +83,30 @@ Gelen kutusunda, bilgi bankasına dayanan bir AI mesajı ya da taslağı kaynak 
 
 ## Yanıtlanamayan sorular
 
-Bilgi bankanız bu listeyle gelişir. Müşterilerin sorduğu ve yapay zekânın yanıtlayamadığı sorular, en çok sorulandan başlayarak burada toplanır. Telefon numaraları, e-posta adresleri ve bağlantılar çıkarılır; soru 180 gün sonra ya da konuşmasıyla birlikte silinir.
+Bilgi bankanız bu listeyle gelişir. Müşterilerin sorduğu ve yapay zekânın yanıtlayamadığı sorular, en çok sorulandan başlayarak burada toplanır. Her satırda kaç sohbette sorulduğunu, son sorulma zamanını ve hangi AI profilinin yanıtlayamadığını görürsünüz. Telefon numaraları, e-posta adresleri ve bağlantılar çıkarılır; soru 180 gün sonra ya da konuşmasıyla birlikte silinir.
 
 1. **Yanıtlanamayan sorular** sekmesini açın.
 2. **Yanıtı ekle**'ye tıklayın, gerekirse soruyu düzeltin ve yanıtı yazın.
-3. Ekleneceği listeyi seçip **Kaydet**'e tıklayın.
+3. Yanıtın **Soran herkes için** olduğunu doğrulayın, listeyi seçip **Kontrol et**'e tıklayın.
+4. Eklenecek soruyu ve yanıtı okuyun, ardından **Bilgi bankasına ekle**'ye tıklayın.
 
-Yapay zekâ bir sonraki sorudan itibaren yanıtı bilir. Yanıtlamak istemediğiniz soruyu satırın menüsündeki **Listeden kaldır** ile çıkarabilirsiniz; bir müşteri yeniden sorarsa geri gelir.
+Yapay zekâ bir sonraki sorudan itibaren yanıtı bilir. Soruyu daha önce soran müşterilere mesaj gitmez. Yanıtta fiyat, tarih ya da kişisel bilgi görünüyorsa eklemeden önce uyarı çıkar. Yalnız bir müşteriyi ilgilendiren yanıt bilgi bankasına eklenmez; ona sohbetten yazın.
+
+### Aynı soruyu birleştirme
+
+Messora, kelimeleri birbirine benzeyen soruları **Aynı soru olabilir** başlığı altında yan yana gösterir. **Birleştir** derseniz tek yanıt ikisi için de geçerli olur; **Farklı sorular** derseniz bir daha önerilmezler. Hiçbir soru benzediği için kendiliğinden birleşmez. Birleştirmeyi hemen **Geri al** ile, sonradan satır menüsündeki **Yazımları göster** ile geri alabilirsiniz.
+
+### Gerekmeyen soruları kapatma
+
+Satırın menüsündeki **Gerek yok** soruyu listeden çıkarır; bir müşteri yeniden sorsa da kapalı kalır. Kapatılanları **Gerek yok** süzgecinde görür, **Yeniden aç** ile geri getirirsiniz.
+
+### Ekibin yanıtları ve onay
+
+**Temsilci** rolü de gelen kutusunda gördüğü konuşmaların sorularını yanıtlayabilir. Bu yanıtlar **Onay bekleyen** süzgecine düşer; **Sahip**, **Yönetici** ya da **Müdür** onaylayana kadar yapay zekâ onları kullanmaz. Onaylayan kişi yanıtı değiştirebilir ya da nedenini yazarak reddedebilir.
+
+**Verilen yanıtlar** sekmesi, her yanıtı kimin yazdığını, kimin onayladığını ve yapay zekânın onu kaç sohbette kullandığını gösterir. Silinen sohbetler sayılmaz.
+
+Listeyi mobil uygulamada **Yanıtlanamayan sorular** bölümünde bulursunuz; oradan yanıtlayabilir ve onaylayabilirsiniz. AI asistanı da soruları listeler, birleştirme önerir ve yanıtınızı onayınızla ekler.
 
 ## Sık karşılaşılan sorunlar
 

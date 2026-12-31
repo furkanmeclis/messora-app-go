@@ -27,5 +27,6 @@ const nav: Messages['nav'] = {
     more: 'Plus',
     tabHint: 'Onglet {index} sur {count}',
     aiApps: 'Applications IA',
+    questions: 'Questions sans réponse',
 };
 export default nav;

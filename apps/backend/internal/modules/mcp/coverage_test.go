@@ -19,7 +19,6 @@ var mcpExcludedTags = map[string]string{
 	"assistant":         "The in-panel assistant's own threads and approvals.",
 	"audit":             "Audit log and security reads stay with the owner in the panel.",
 	"iys":               "İYS credentials, reporting approvals and enforcement are a person's decision.",
-	"knowledge":         "What the company's AI answers from is chosen by a person in the panel.",
 	"auth":              "Sign-in, sessions and two-factor: security, never a tool.",
 	"clickfix":          "Which numbers another company's platform may use, and who answers on them, is a person's decision.",
 	"billing":           "Plan, payments and checkout stay with people.",

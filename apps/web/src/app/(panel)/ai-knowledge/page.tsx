@@ -4,12 +4,13 @@ import { Info, Plus } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { getT } from '@/i18n/server';
-import { TABS, type Tab } from '@/lib/knowledge';
+import { SHOWN, tabsFor, type Tab } from '@/lib/knowledge';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../panel-header';
 import { NotInstalled, notActive } from './load';
+import { AnswersTable } from './answers-client';
 import { AskPanel } from './ask-client';
 import { ProfilesList } from './profiles-client';
 import { QuestionsTable } from './questions-client';
@@ -26,35 +27,42 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function KnowledgePage({
     searchParams,
 }: {
-    searchParams: Promise<{ tab?: string }>;
+    searchParams: Promise<{ tab?: string; show?: string }>;
 }) {
-    const me = await requirePermission('knowledge.read');
+    const me = await requirePermission('knowledge.read', 'knowledge.answer');
     const t = await getT();
     const canManage = can(me, 'knowledge.manage');
-    const wanted = (await searchParams).tab as Tab;
-    const tab: Tab =
-        TABS.includes(wanted) && (wanted !== 'ask' || canManage)
-            ? wanted
-            : 'sources';
+    const canRead = can(me, 'knowledge.read');
+    const params = await searchParams;
+    const tabs = tabsFor(canRead, canManage);
+    const tab: Tab = tabs.find((x) => x === params.tab) ?? tabs[0]!;
+    const show = SHOWN.find((x) => x === params.show) ?? 'open';
     let sources: Schemas['KnowledgeSource'][];
-    let usage: Schemas['KnowledgeUsage'];
+    let usage: Schemas['KnowledgeUsage'] | null;
     let questions: Schemas['UnansweredQuestion'][];
+    let shown: Schemas['UnansweredQuestion'][] = [];
+    let suggestions: Schemas['QuestionSuggestion'][] = [];
+    let answers: Schemas['QuestionAnswer'][] = [];
     let profiles: Schemas['KnowledgeProfile'][];
+    const get = <T,>(path: string, on = true, none = [] as T) =>
+        on ? api<T>(`/knowledge/${path}`).then((r) => r.data) : none;
     try {
-        [sources, usage, questions, profiles] = await Promise.all([
-            api<Schemas['KnowledgeSource'][]>('/knowledge/sources').then(
-                (r) => r.data,
-            ),
-            api<Schemas['KnowledgeUsage']>('/knowledge/usage').then(
-                (r) => r.data,
-            ),
-            api<Schemas['UnansweredQuestion'][]>('/knowledge/questions').then(
-                (r) => r.data,
-            ),
-            api<Schemas['KnowledgeProfile'][]>('/knowledge/profiles').then(
-                (r) => r.data,
-            ),
-        ]);
+        [sources, usage, questions, profiles, shown, suggestions, answers] =
+            await Promise.all([
+                get<Schemas['KnowledgeSource'][]>('sources', canRead),
+                get<Schemas['KnowledgeUsage'] | null>('usage', canRead, null),
+                get<Schemas['UnansweredQuestion'][]>('questions'),
+                get<Schemas['KnowledgeProfile'][]>('profiles', canRead),
+                get<Schemas['UnansweredQuestion'][]>(
+                    `questions?status=${show}`,
+                    tab === 'questions' && show !== 'open',
+                ),
+                get<Schemas['QuestionSuggestion'][]>(
+                    'question-suggestions',
+                    tab === 'questions' && show === 'open' && canManage,
+                ),
+                get<Schemas['QuestionAnswer'][]>('answers', tab === 'answers'),
+            ]);
     } catch (err) {
         if (notActive(err)) return <NotInstalled />;
         throw err;
@@ -76,11 +84,7 @@ export default async function KnowledgePage({
                     )
                 }
             />
-            <KnowledgeTabs
-                tab={tab}
-                questions={questions.length}
-                canManage={canManage}
-            />
+            <KnowledgeTabs tab={tab} tabs={tabs} questions={questions.length} />
             {unused && tab !== 'profiles' && (
                 <Alert className="mb-4">
                     <Info />
@@ -97,16 +101,23 @@ export default async function KnowledgePage({
             )}
             {tab === 'sources' && (
                 <>
-                    {sources.length > 0 && <Usage usage={usage} />}
+                    {sources.length > 0 && usage && <Usage usage={usage} />}
                     <SourcesTable sources={sources} canManage={canManage} />
                 </>
             )}
             {tab === 'questions' && (
                 <QuestionsTable
-                    questions={questions}
+                    key={show}
+                    show={show}
+                    questions={show === 'open' ? questions : shown}
+                    suggestions={suggestions}
                     lists={sources.filter((s) => s.kind === 'faq')}
                     canManage={canManage}
+                    me={me.user.id}
                 />
+            )}
+            {tab === 'answers' && (
+                <AnswersTable answers={answers} canOpen={canRead} />
             )}
             {tab === 'profiles' && (
                 <ProfilesList
