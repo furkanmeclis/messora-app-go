@@ -8,6 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Reviews of the team's answers** (docs/ANSWER_REVIEWS.md), off by default: the AI
+  says about single answers whether they covered the question, whether the tone fits and
+  whether they contradict the approved knowledge base, each with its reason and the
+  conversation. No score, rank or comparison of people. Members read their own reviews
+  first and can disagree; a person decides, and an accepted objection removes the review.
+  Managers see topics without names after a second switch. The platform's switch and the
+  company's are both off, and a company in Europe needs a permit besides; while one is
+  missing the AI is not called. Reviews go after 90 days. The text for the team is a
+  draft: not to be switched on before legal advice. Panel and app, six languages. API
+  `/answer-reviews`, `/platform/answer-reviews`; migrations `00500`–`00502`; permission
+  `answer_reviews.decide`; notifications `answer_review.on`, `answer_review.objection`
+  and `answer_review.decided`.
 - **Ora asks a colleague** (docs/ASSISTANT.md "Asking a colleague"): "ask Mehmet when
   it arrives" sends the member's own words, after their approval, and the answer comes
   back to the same chat. The colleague gets a badge and a card that never opens by

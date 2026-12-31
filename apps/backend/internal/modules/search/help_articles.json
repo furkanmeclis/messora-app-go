@@ -44,6 +44,17 @@
     }
   },
   {
+    "slug": "answer-reviews",
+    "tr": {
+      "title": "Yanıt değerlendirmeleri: ekibinizin yanıtları için puansız öneriler",
+      "description": "Messora yanıt değerlendirmeleri neye bakar, kim görür, nasıl itiraz edilir, ne kadar saklanır ve şirket açmadan önce neyi netleştirmelidir, öğrenin."
+    },
+    "en": {
+      "title": "Answer reviews: suggestions on your team's answers, without scores",
+      "description": "What Messora's answer reviews look at, who sees them, how to disagree, how long they are kept and what a company should settle before switching them on."
+    }
+  },
+  {
     "slug": "api-keys-and-webhooks",
     "tr": {
       "title": "API anahtarları ve webhook'lar",
