@@ -10,7 +10,7 @@ ALTER TABLE member_status ADD COLUMN chosen text CHECK (chosen IN ('busy', 'brea
 UPDATE member_status SET chosen = status, chosen_back_at = back_at WHERE status IN ('busy', 'break') AND NOT auto;
 
 -- What a member's status is now: offline without activity in the panel or the
--- app for ten minutes (departments.OfflineAfter), what they chose while they
+-- app for ten minutes (presence.OfflineAfter), what they chose while they
 -- are there, and available when they chose nothing. Automatic assignment to a
 -- department reads the stored status, as before.
 -- +goose StatementBegin

@@ -144,9 +144,18 @@ test('a question is taken, keeps its draft and is answered', async () => {
     await search.focus();
     says(conversation, 'wamid.tq1', 'Vitrin dolabı ne zaman gelir?');
     const card = page.getByTestId('team-question');
-    await expect(card).toBeVisible({ timeout: 20_000 });
-    // It takes nobody's focus.
+    // To somebody who is writing it comes as a small button.
+    const pill = page.getByTestId('team-questions-pill');
+    await expect(pill).toBeVisible({ timeout: 20_000 });
+    await expect(card).toHaveCount(0);
     await expect(search).toBeFocused();
+    await shot('small');
+    await pill.click();
+    // Going back to write puts it away again.
+    await expect(card).toBeVisible();
+    await search.click();
+    await expect(card).toHaveCount(0);
+    await pill.click();
     await expect(card).toContainText('Vitrin dolabı ne zaman gelir?');
     await expect(page.getByTestId('topbar-assistant')).toHaveAttribute(
         'data-state-ora',
@@ -162,6 +171,9 @@ test('a question is taken, keeps its draft and is answered', async () => {
     });
     await expect(answer).toHaveValue('Üç iş günü içinde gelir.');
     await shot('wrote-again');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await shot('wrote-again-dark');
+    await page.emulateMedia({ colorScheme: 'light' });
     await page.getByTestId('team-question-send').click();
     await expect(card).toBeHidden();
     expect(

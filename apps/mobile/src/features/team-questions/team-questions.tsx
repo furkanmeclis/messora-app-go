@@ -81,7 +81,7 @@ export function TeamQuestions() {
         setOpen(false);
         setAnswered(null);
     }, []);
-    const thread = /^\/inbox\/[^/]+$/.test(pathname);
+    const thread = /^\/(inbox|assistant)\/[^/]+$/.test(pathname);
     return (
         <>
             {q ? (

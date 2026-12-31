@@ -15,6 +15,7 @@ import {
 } from '@/components/realtime';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useWritingBeside, writingBeside } from '@/hooks/use-writing';
 import { useT } from '@/i18n/client';
 import {
     changesQuestions,
@@ -43,6 +44,9 @@ export function TeamQuestions() {
     // What the member typed, by question: nothing that happens drops it.
     const [drafts, setDrafts] = useState<Record<string, string>>({});
     const known = useRef(new Map<string, TeamQuestion>());
+    const cardRef = useRef<HTMLElement>(null);
+    const makeSmall = useCallback(() => setSmall(true), []);
+    useWritingBeside(cardRef, makeSmall);
     const settledHere = useRef(new Set<string>());
 
     const load = useCallback(() => {
@@ -53,7 +57,10 @@ export function TeamQuestions() {
                 const gone = [...known.current.keys()].filter(
                     (id) => !data.some((q) => q.id === id),
                 );
-                if (data.some((q) => !known.current.has(q.id))) setSmall(false);
+                // A new one shows its card, to somebody who is writing only
+                // the small button.
+                if (data.some((q) => !known.current.has(q.id)))
+                    setSmall(writingBeside(cardRef.current));
                 known.current = new Map(data.map((q) => [q.id, q]));
                 if (data[0]) setOffset(clockOffset(data[0], Date.now()));
                 setNow(Date.now());
@@ -114,8 +121,9 @@ export function TeamQuestions() {
             <button
                 type="button"
                 data-testid="team-questions-pill"
+                // At the edge, half way up: over no field and no send button.
                 onClick={() => setSmall(false)}
-                className="fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-full border bg-popover px-3 py-2 text-sm font-medium shadow-lg"
+                className="fixed top-1/2 right-0 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-l-full border border-r-0 bg-popover py-2 pr-3 pl-3 text-sm font-medium text-popover-foreground shadow-lg"
             >
                 <OraLive state="question" />
                 {t('teamQuestions.count', { count })}
@@ -123,6 +131,7 @@ export function TeamQuestions() {
         );
     return (
         <section
+            ref={cardRef}
             aria-label={t('teamQuestions.title')}
             data-testid="team-question"
             className="fixed right-4 bottom-4 z-40 flex max-h-[calc(100dvh-6rem)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-xl"
@@ -284,7 +293,10 @@ function Card({
                 ))}
             </ul>
             {wroteAgain && (
-                <p role="status" className="text-xs text-amber-700">
+                <p
+                    role="status"
+                    className="text-xs text-amber-700 dark:text-amber-400"
+                >
                     {t('teamQuestions.wroteAgain')}
                 </p>
             )}

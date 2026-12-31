@@ -50,8 +50,9 @@ const asks = (question: string) =>
     sql(`WITH q AS (INSERT INTO colleague_questions (asker_id, colleague_id, thread_id, question, remind_at, expires_at)
          VALUES ('${ali.id}', '${mehmet.id}', '${thread}', '${question}', now() + interval '1 hour', now() + interval '4 hours') RETURNING id)
          INSERT INTO outbox_events (topic, payload)
-         SELECT 'rt:tenant:00000000-0000-0000-0000-000000000001:user:${mehmet.id}',
-             jsonb_build_object('type', 'colleague_question.updated', 'question_id', id, 'status', 'waiting') FROM q;
+         SELECT 'rt:user:${mehmet.id}',
+             jsonb_build_object('type', 'colleague_question.updated', 'v', 1, 'id', gen_random_uuid(), 'ts', now(),
+                 'question_id', id, 'status', 'waiting') FROM q;
          NOTIFY outbox;`);
 
 test.beforeAll(async ({ browser }) => {

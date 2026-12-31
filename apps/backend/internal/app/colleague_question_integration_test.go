@@ -342,6 +342,31 @@ func TestColleagueSeesCustomerOnlyWithRight(t *testing.T) {
 		"colleague_id": o.ayseID, "thread_id": o.chat, "question": "Merhaba"}}), 404, "")
 }
 
+// Two contacts are one person: a question about the conversation that is folded
+// goes on with the one that is kept.
+func TestColleagueQuestionSurvivesMerge(t *testing.T) {
+	o := openOffice(t)
+	const other = "905550000021"
+	o.inbound(testCustomer, "wamid.mq1", "Merhaba", time.Now())
+	o.inbound(other, "wamid.mq2", "Merhaba yine", time.Now())
+	kept, dropped := o.conversationOf(testCustomer), o.conversationOf(other)
+	id := o.asked(map[string]any{"conversation_id": dropped})
+	o.expect(o.act(o.mehmet, o.asked(map[string]any{"conversation_id": dropped, "question": "Biten soru"}), "answer", map[string]any{"text": "Salı"}), 200, "")
+	contact := func(phone string) string { return o.str("SELECT id::text FROM contacts WHERE phone_e164 = $1", "+"+phone) }
+	o.mergeContacts(contact(testCustomer), contact(other))
+	if n := o.countRows("SELECT count(*) FROM conversations WHERE id = $1", dropped); n != 0 {
+		t.Fatal("the conversation was not folded")
+	}
+	if n := o.countRows("SELECT count(*) FROM colleague_questions WHERE conversation_id = $1", kept); n != 2 {
+		t.Fatalf("%d questions after the merge", n)
+	}
+	q := o.read(o.mehmet, id)
+	if q["status"] != "waiting" || q["customer"].(map[string]any)["conversation_id"] != kept {
+		t.Fatalf("Mehmet's card: %v", q)
+	}
+	o.expect(o.act(o.mehmet, id, "answer", map[string]any{"text": "Yarın"}), 200, "")
+}
+
 // The questions go with either of the two, and with the workspace alone.
 func TestColleagueQuestionsGoWithAMember(t *testing.T) {
 	o := openOffice(t)
