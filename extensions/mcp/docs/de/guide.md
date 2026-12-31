@@ -2,7 +2,7 @@
 
 ## Was es tut
 
-Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und Ora werden einzeln daneben installiert.
+Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und Ora werden einzeln daneben installiert. Mit den Werkzeugen für Shops und Bestellungen, Team, Einstellungen, İYS und Wissensdatenbank liest es auch diese.
 
 ## Installation
 

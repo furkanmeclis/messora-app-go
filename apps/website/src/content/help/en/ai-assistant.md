@@ -71,14 +71,17 @@ Ora uses the **same tools** as the MCP server that outside AI apps connect to ([
 | Topic | Examples |
 |---|---|
 | Contacts | Searching contacts, contact details, creating and updating contacts, tags, groups and segments, contact notes |
-| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes, quick replies |
+| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes, quick replies; for questions like "What was asked for most?", the buttons customers tapped and the needs noted |
 | Messaging | Listing numbers, sending a message |
 | Templates and offers | Listing templates, creating and changing a template draft, listing, creating and updating offers |
-| Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics |
+| Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics; for questions like "Which sector was hardest this week?", all of a period's campaigns together |
 | Automations | Creating and updating automations, switching them on and off, listing runs |
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |
 | Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests and, for providers, your customers' usage |
+| Knowledge base and İYS | Your AI's sources and answers; opt-outs to report to İYS and what templates lack |
+| Stores | Connected stores, the orders of a conversation's customer |
+| Workspace and team | Reading settings, members and roles, AI usage and credits, who changed what, failed background jobs |
 
 The tools you get are limited by two things:
 
@@ -117,7 +120,7 @@ Critical actions are not available to Ora at all, not even with approval:
 - members, roles and invitations, and transferring ownership,
 - managing API keys and sessions,
 - payments, invoices and the plan, buying credits, installing paid extensions,
-- security and two-factor settings, changing workspace settings,
+- security and two-factor settings, two-factor rules for the team,
 - exporting and importing data.
 
 You do these yourself in the panel. For now Ora does not accept attachments or voice messages and does not answer from the help center's articles.

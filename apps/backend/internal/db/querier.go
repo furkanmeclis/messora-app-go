@@ -671,6 +671,10 @@ type Querier interface {
 	// A ClickFix connection's endpoint does not count for the plan: the
 	// connection is free and replacing it needs a second one for a moment.
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
+	// ── What customers asked for (requests.go) ─────────────────────────────────
+	// Each reads only the conversations the viewer may read, by the rule of
+	// ListConversations.
+	CountWritingCustomers(ctx context.Context, arg CountWritingCustomersParams) (int64, error)
 	// ── API keys ────────────────────────────────────────────────────────────────
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (ApiKey, error)
 	// ── Review items ────────────────────────────────────────────────────────────
@@ -727,6 +731,9 @@ type Querier interface {
 	// Millicredits charged to AI calls with the platform's keys since @since.
 	CreditsUsedSince(ctx context.Context, since time.Time) (int64, error)
 	CurrentTenantIs(ctx context.Context, tenantID uuid.UUID) (bool, error)
+	// The buttons and list options customers tapped, by their text.
+	CustomerChoices(ctx context.Context, arg CustomerChoicesParams) ([]CustomerChoicesRow, error)
+	CustomerNeeds(ctx context.Context, arg CustomerNeedsParams) ([]CustomerNeedsRow, error)
 	// Open requests close to (or past) the legal deadline, not alerted yet.
 	DataRequestsToAlert(ctx context.Context, before time.Time) ([]DataRequestsToAlertRow, error)
 	// The clock messages are stored with (created_at).
@@ -1449,6 +1456,8 @@ type Querier interface {
 	GiveUpResends(ctx context.Context, arg GiveUpResendsParams) (int64, error)
 	GiveUpSMBSync(ctx context.Context, id uuid.UUID) (int64, error)
 	GroupNamesForContacts(ctx context.Context, contactIds []uuid.UUID) ([]GroupNamesForContactsRow, error)
+	// Why conversations went to a person, and how many of them have a need.
+	HandoverReasons(ctx context.Context, arg HandoverReasonsParams) ([]HandoverReasonsRow, error)
 	HasActiveAutomation(ctx context.Context, triggerType string) (bool, error)
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
@@ -3913,7 +3922,8 @@ type Querier interface {
 	UpsertNotificationDefaults(ctx context.Context, arg UpsertNotificationDefaultsParams) (NotificationWorkspaceDefault, error)
 	UpsertNotificationPreferences(ctx context.Context, arg UpsertNotificationPreferencesParams) (NotificationPreference, error)
 	// A member's consent: the live connection of the member and client is
-	// updated (new categories, resource), else a new one is opened.
+	// updated (new categories, resource, today's tools), else a new one is
+	// opened.
 	UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantParams) (OauthGrant, error)
 	// A client by its Client ID Metadata Document (client_id is the document's
 	// https URL): created on first use, refreshed from every fetch. Only such

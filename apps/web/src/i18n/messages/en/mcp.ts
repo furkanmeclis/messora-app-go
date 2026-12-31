@@ -3,11 +3,11 @@ const mcp = {
     categories: {
         contacts: {
             name: 'Contacts',
-            desc: 'Search, create and update contacts; tags, groups, segments, notes.',
+            desc: 'Searching, adding, updating and restoring contacts; changing their message consent; tags, groups, segments, notes.',
         },
         inbox: {
             name: 'Inbox',
-            desc: 'Read conversations, reply, assign, close, internal notes, quick replies.',
+            desc: 'Reading, answering, assigning, handing over and closing conversations; sending the AI’s drafts; internal notes, quick replies.',
         },
         messaging: {
             name: 'Messages',
@@ -19,7 +19,7 @@ const mcp = {
         },
         campaigns: {
             name: 'Campaigns',
-            desc: 'Campaign drafts, preflight, scheduling, results.',
+            desc: 'Campaign drafts, checks, test messages, starting and scheduling, pausing, cancelling; results.',
         },
         automations: {
             name: 'Automations',
@@ -31,7 +31,7 @@ const mcp = {
         },
         library: {
             name: 'Media library',
-            desc: 'List the workspace’s files.',
+            desc: 'Seeing the workspace’s files; renaming, moving and sharing them; folders.',
         },
         insights: {
             name: 'Search and analytics',
@@ -56,6 +56,22 @@ const mcp = {
         tickets: {
             name: 'Tickets',
             desc: 'Read, open and change tickets, write to their contact and add notes.',
+        },
+        knowledge: {
+            name: 'Knowledge base',
+            desc: 'The sources, pages and answers your AI replies from: reading, adding and changing them.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Whether İYS applies, the opt-outs to report and what templates lack; credentials are never shown.',
+        },
+        stores: {
+            name: 'Stores',
+            desc: 'Your connected online stores and the orders of a conversation’s customer.',
+        },
+        workspace: {
+            name: 'Workspace and team',
+            desc: 'Workspace settings, members and roles, AI usage and failed jobs. Read only, without e-mail addresses.',
         },
     },
     consent: {

@@ -31,6 +31,44 @@ All notable changes to this project are documented here. The format follows
   answers. Admin panel: answers with averages, texts for the website, question
   texts; three read tools for the admin MCP gate. In the panel and the app. API:
   `/feedback*`, `/platform/feedback/*`; `POST /support/feedback` is unchanged.
+- **The assistant reads every module** (docs/ASSISTANT.md "Every panel
+  operation"): 81 new reading tools. New areas: the knowledge base, stores and
+  orders, İYS, and the workspace (settings, members and roles, AI usage, the
+  audit log, failed jobs); more in contacts, inbox, templates, campaigns,
+  automations, the library, the Market, departments and tickets. Members' e-mail
+  addresses and credentials are never in an answer. Connected apps get the new
+  tools only when a member approves the app again.
+- **The assistant does what the panel does, after your approval**: 69 new
+  changing tools, among them consent, cancelling and testing campaigns, handing
+  over conversations, the knowledge base, tags, the library, AI profiles and the
+  workspace's settings. Deleting, members and roles, security, payment and
+  credentials stay with a person. Only the in-panel assistant changes settings,
+  never a connected app.
+- **The assistant answers questions about many customers at once**
+  (docs/ASSISTANT.md "Questions about customers"): which sector, tag or kind of
+  customer a period's campaigns did well or badly with (`GET
+  /campaigns/breakdown`), and what customers asked for most (`GET
+  /conversations/requests`: buttons they tapped, why a person took over, the
+  needs noted then), only from conversations the member may read.
+- **Approval cards say everything in the member's words** (docs/ASSISTANT.md
+  "What cannot be undone"): sending an AI draft shows its whole text, records are
+  named instead of shown by id, fixed words ("opted_out") are said in six
+  languages, and cancelling a campaign that has not started says how many people
+  it would have reached. Starting or scheduling a campaign shows the panel's
+  estimate of what Meta charges. The consent screen for connected apps names what the
+  packs can change.
+- **MCP's privacy declarations name everything a connected app can read**, in six
+  languages: orders, members and roles, İYS, the knowledge base, workspace
+  settings and what the packs' tools return. The audit log never goes to a
+  connected app, only the in-panel assistant reads it. The signing secret of a
+  webhook an AI client creates is no longer in its answer: make a new one in the
+  panel and copy it.
+- **The assistant reads long results to the end** (docs/ASSISTANT.md "Long
+  results"): a template or a list that was cut says so, and the assistant reads
+  on instead of answering from the first part.
+- **The assistant gets the tools that fit the question** (docs/ASSISTANT.md
+  "Which tools a question gets") instead of the whole catalogue, which costs
+  fewer AI credits; it loads the others itself when it needs them.
 - **Assistant: charts, tables and questions** (docs/ASSISTANT.md), in the panel
   and the app: the assistant draws line, bar, stacked bar and donut charts and
   tables you sort, search and page, and asks with choices (one, several or

@@ -122,6 +122,100 @@ test('the card says who, what and which record', () => {
     );
 });
 
+test('sending an AI draft shows its whole text, not a template', () => {
+    const id = '019a8c2e-4f1b-7a02-9c3d-5e7a10000002';
+    const name = 'Merhaba,\nsiparişiniz yarın kargoda.';
+    assert.deepEqual(
+        approvalFacts(words([{ id, name }]), 'accept_ai_draft', {
+            draftId: id,
+        }),
+        [{ label: 'Taslak', value: name }],
+    );
+});
+
+test('a fixed word of an argument is said in the reader’s language, in panel and app', async () => {
+    const app = (await import(
+        '../../../mobile/src/features/assistant/facts.ts' as string
+    )) as { approvalFacts: typeof approvalFacts };
+    const values = readFileSync(
+        new URL(
+            '../../../backend/internal/modules/assistant/testdata/card_values.txt',
+            import.meta.url,
+        ),
+        'utf8',
+    )
+        .trim()
+        .split('\n')
+        .map((l) => l.split(' ') as [string, string]);
+    assert.ok(values.length > 100, `${values.length} values read`);
+    for (const locale of locales) {
+        const { default: messages } = (await import(
+            `../../../mobile/src/i18n/messages/${locale}/assistant.ts`
+        )) as { default: { values: Record<string, string> } };
+        const t = createTranslator(dictionaries[locale], locale);
+        assert.deepEqual(
+            values.filter(
+                ([key, v]) =>
+                    !dictionaries[locale].assistant.values[
+                        v.toLowerCase() as never
+                    ] ||
+                    !messages.values[v.toLowerCase()] ||
+                    [approvalFacts, app.approvalFacts].some(
+                        (facts) =>
+                            facts({ ...words(), t }, 'any_tool', {
+                                [key]: v,
+                            })[0]!.value !==
+                            dictionaries[locale].assistant.values[
+                                v.toLowerCase() as never
+                            ],
+                    ),
+            ),
+            [],
+            locale,
+        );
+    }
+});
+
+test('what a button means and a template’s language are said in words', () => {
+    assert.deepEqual(
+        approvalFacts(words(), 'any_tool', {
+            reaction_map: { İlgilenmiyorum: 'negative' },
+            template: {
+                name: 'ornek',
+                language: { code: 'tr' },
+            },
+        }).map((f) => f.value),
+        ['İlgilenmiyorum: Olumsuz', 'ornek (Dil: tr)'],
+    );
+});
+
+test('starting a campaign shows the estimated cost, and never 0 for an unknown one', async () => {
+    const app = (await import(
+        '../../../mobile/src/features/assistant/facts.ts' as string
+    )) as { approvalFacts: typeof approvalFacts };
+    for (const facts of [approvalFacts, app.approvalFacts]) {
+        const said = (cost?: Words['cost']) =>
+            facts(
+                { ...words(), cost, money: (a, c) => `${a} ${c}` },
+                'schedule_campaign',
+                {},
+            ).map((f) => `${f.label}: ${f.value}`);
+        assert.deepEqual(
+            said({ amount: '44.69', currency: 'USD', unpriced: 0 }),
+            ['Tahmini Meta maliyeti: 44.69 USD'],
+        );
+        assert.deepEqual(
+            said({ amount: '44.69', currency: 'USD', unpriced: 3 }),
+            ['Tahmini Meta maliyeti: En az 44.69 USD'],
+        );
+        assert.deepEqual(said({ amount: null, currency: '', unpriced: 9 }), [
+            'Tahmini Meta maliyeti: Bilinmiyor',
+        ]);
+        // A server that does not send it: no line.
+        assert.deepEqual(said(), []);
+    }
+});
+
 test('nothing is left out: unnamed fields, cleared values, nested parts', () => {
     assert.deepEqual(
         approvalFacts(words(), 'update_campaign_draft', {
@@ -176,4 +270,13 @@ test('long lists say how many more there are; raw JSON never shows', () => {
     assert.match(names!.value, /n19 ve 5 kayıt daha$/);
     assert.doesNotMatch(odd!.value, /[{}"[\]]/);
     assert.match(odd!.value, /Evet/);
+});
+
+test('the card says how many people a call reaches, or that nobody knows', () => {
+    const people = (count: number | null) =>
+        approvalFacts({ ...words(), people: { count } }, 'cancel_campaign', {});
+    assert.deepEqual(people(480), [{ label: 'Etkilenen kişi', value: '480' }]);
+    assert.deepEqual(people(null), [
+        { label: 'Etkilenen kişi', value: 'Bilinmiyor' },
+    ]);
 });

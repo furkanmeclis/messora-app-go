@@ -4,11 +4,11 @@ const mcp: Messages['mcp'] = {
     categories: {
         contacts: {
             name: 'Kişiler',
-            desc: 'Kişi arama, ekleme ve güncelleme; etiketler, gruplar, segmentler, notlar.',
+            desc: 'Kişi arama, ekleme, güncelleme ve silinenleri geri alma; mesaj izinlerini değiştirme; etiketler, gruplar, segmentler, notlar.',
         },
         inbox: {
             name: 'Gelen kutusu',
-            desc: 'Konuşmaları okuma, yanıtlama, atama, kapatma, iç notlar, hazır yanıtlar.',
+            desc: 'Konuşmaları okuma, yanıtlama, atama, devretme, kapatma; yapay zekâ taslağını gönderme; iç notlar, hazır yanıtlar.',
         },
         messaging: {
             name: 'Mesajlar',
@@ -20,7 +20,7 @@ const mcp: Messages['mcp'] = {
         },
         campaigns: {
             name: 'Kampanyalar',
-            desc: 'Kampanya taslağı, ön kontrol, zamanlama, sonuçlar.',
+            desc: 'Kampanya taslağı, ön kontrol, deneme mesajı, başlatma ve zamanlama, duraklatma, iptal; sonuçlar.',
         },
         automations: {
             name: 'Otomasyonlar',
@@ -32,7 +32,7 @@ const mcp: Messages['mcp'] = {
         },
         library: {
             name: 'Medya kütüphanesi',
-            desc: 'Çalışma alanının dosyalarını listeleme.',
+            desc: 'Çalışma alanının dosyalarını görme; dosyaları adlandırma, taşıma ve paylaşma; klasörler.',
         },
         insights: {
             name: 'Arama ve analiz',
@@ -57,6 +57,22 @@ const mcp: Messages['mcp'] = {
         tickets: {
             name: 'Talepler',
             desc: 'Talepleri okuma, açma ve değiştirme; kişisine yazma ve not ekleme.',
+        },
+        knowledge: {
+            name: 'Bilgi bankası',
+            desc: 'Yapay zekânızın cevap verirken kullandığı kaynaklar, sayfalar ve cevaplar: okuma, ekleme ve değiştirme.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'İYS’nin sizin için geçerli olup olmadığı, bildirilecek retler ve şablonlardaki eksikler; kimlik bilgileri hiç gösterilmez.',
+        },
+        stores: {
+            name: 'Mağazalar',
+            desc: 'Bağlı online mağazalarınız ve konuşmadaki müşterinin siparişleri.',
+        },
+        workspace: {
+            name: 'Çalışma alanı ve ekip',
+            desc: 'Çalışma alanı ayarları, üyeler ve roller, yapay zekâ kullanımı ve başarısız işler. Yalnızca okunur, e-posta adresleri gösterilmez.',
         },
     },
     consent: {

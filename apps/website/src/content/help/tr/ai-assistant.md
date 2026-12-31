@@ -71,14 +71,17 @@ Ora, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **aynı 
 | Konu | Örnekler |
 |---|---|
 | Kişiler | Kişi arama, kişi ayrıntısı, kişi oluşturma ve güncelleme, etiket, grup ve segment işlemleri, kişi notları |
-| Gelen kutusu | Konuşmaları listeleme ve okuma, yanıt yazma, atama, kapatma, yeniden açma, iç not, hazır yanıtlar |
+| Gelen kutusu | Konuşmaları listeleme ve okuma, yanıt yazma, atama, kapatma, yeniden açma, iç not, hazır yanıtlar; "En sık ne istendi?" gibi sorular için müşterilerin dokunduğu düğmeler ve not edilen istekler |
 | Mesajlaşma | Numaraları listeleme, mesaj gönderme |
 | Şablonlar ve teklifler | Şablonları listeleme, şablon taslağı oluşturma ve değiştirme, teklifleri listeleme, oluşturma ve güncelleme |
-| Kampanyalar | Kampanya taslağı oluşturma, ön kontrol, planlama, duraklatma, devam ettirme, istatistikler |
+| Kampanyalar | Kampanya taslağı oluşturma, ön kontrol, planlama, duraklatma, devam ettirme, istatistikler; "Bu hafta en çok hangi sektör zorladı?" gibi sorular için dönemin tüm kampanyaları birlikte |
 | Otomasyonlar | Otomasyon oluşturma ve güncelleme, açma/kapatma, çalışmaları listeleme |
 | Webhook'lar | Uç noktaları listeleme, oluşturma, güncelleme, test etme, teslimatlar |
 | Kütüphane | Medya dosyalarını listeleme ve görüntüleme |
 | İçgörüler | Çalışma alanında arama, genel bakış, etiket, segment ve grup içgörüleri, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları, davet programı, veri taleplerinizin durumu ve sağlayıcılar için müşterilerinizin kullanımı |
+| Bilgi bankası ve İYS | Yapay zekânızın kaynakları ve cevapları; İYS'ye bildirilecek retler ve şablonlardaki eksikler |
+| Mağazalar | Bağlı mağazalar, konuşmadaki müşterinin siparişleri |
+| Çalışma alanı ve ekip | Ayarları, üyeleri ve rolleri, yapay zekâ kullanımını ve kredisini, kimin neyi değiştirdiğini, başarısız arka plan işlerini görme |
 
 Size sunulan araçlar iki şeyle sınırlıdır:
 
@@ -117,7 +120,7 @@ Kritik işlemler Ora ile hiç yapılamaz, onay verseniz bile:
 - üye, rol ve davet işlemleri ile sahiplik devri,
 - API anahtarı ve oturum yönetimi,
 - ödeme, fatura ve plan işlemleri, kredi satın alma, ücretli eklenti kurma,
-- güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarlarını değiştirme,
+- güvenlik ve iki adımlı doğrulama ayarları, ekibin iki adımlı doğrulama kuralları,
 - veri dışa ve içe aktarma.
 
 Bunları panelden kendiniz yaparsınız. Ora şimdilik dosya eki ve sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.

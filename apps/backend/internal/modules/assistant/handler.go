@@ -39,10 +39,13 @@ func threadToAPI(t db.AssistantThread) api.AssistantThread {
 // what it answered stay on the server: a step carries its name, its state and
 // a summary. The one exception is a call that waits for approval, whose
 // arguments the card spells out. ok is false for a part nobody sees (a chart
-// the model asked for wrongly).
+// the model asked for wrongly, the assistant's own housekeeping).
 func partToAPI(p Part) (out api.AssistantPart, ok bool) {
 	if p.Type == PartTool && isDisplayTool(p.Name) {
 		return viewToAPI(p)
+	}
+	if ownTools[p.Name] != "" {
+		return api.AssistantPart{}, false // choosing tools and reading on: not a step of the member's work
 	}
 	out = api.AssistantPart{Type: api.AssistantPartType(p.Type)}
 	switch p.Type {
@@ -64,6 +67,12 @@ func partToAPI(p Part) (out api.AssistantPart, ok bool) {
 				records = append(records, api.AssistantRecord{Id: r.ID, Name: r.Name})
 			}
 			out.Records = &records
+			if p.People != nil {
+				out.People = &api.AssistantPeople{Count: p.People.Count}
+			}
+			if p.Cost != nil {
+				out.Cost = &api.AssistantCost{Amount: p.Cost.Amount, Currency: p.Cost.Currency, Unpriced: p.Cost.Unpriced}
+			}
 		}
 		if len(p.Extension) > 0 {
 			var ext api.AssistantExtensionNotice

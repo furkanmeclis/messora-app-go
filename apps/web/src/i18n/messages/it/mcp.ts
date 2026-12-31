@@ -5,11 +5,11 @@ const mcp: Messages['mcp'] = {
     categories: {
         contacts: {
             name: 'Contatti',
-            desc: 'Cercare, creare e aggiornare contatti; tag, gruppi, segmenti, note.',
+            desc: 'Cercare, aggiungere, modificare e ripristinare contatti; cambiare il loro consenso; tag, gruppi, segmenti, note.',
         },
         inbox: {
             name: 'Posta in arrivo',
-            desc: 'Leggere conversazioni, rispondere, assegnare, chiudere, note interne, risposte rapide.',
+            desc: 'Leggere, rispondere, assegnare, passare e chiudere conversazioni; inviare le bozze dell’IA; note interne, risposte rapide.',
         },
         messaging: {
             name: 'Messaggi',
@@ -21,7 +21,7 @@ const mcp: Messages['mcp'] = {
         },
         campaigns: {
             name: 'Campagne',
-            desc: 'Bozze di campagne, controllo preliminare, programmazione, risultati.',
+            desc: 'Bozze di campagna, controllo, messaggi di prova, avvio e pianificazione, pausa, annullamento; risultati.',
         },
         automations: {
             name: 'Automazioni',
@@ -33,7 +33,7 @@ const mcp: Messages['mcp'] = {
         },
         library: {
             name: 'Libreria multimediale',
-            desc: 'Elencare i file dello spazio di lavoro.',
+            desc: 'Vedere i file dello spazio di lavoro, rinominarli, spostarli e condividerli; cartelle.',
         },
         insights: {
             name: 'Ricerca e analisi',
@@ -58,6 +58,22 @@ const mcp: Messages['mcp'] = {
         tickets: {
             name: 'Ticket',
             desc: 'Leggere, aprire e modificare ticket, scrivere al loro contatto e aggiungere note.',
+        },
+        knowledge: {
+            name: 'Base di conoscenza',
+            desc: 'Le fonti, le pagine e le risposte usate dalla tua IA: leggere, aggiungere e modificare.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Se l’İYS ti riguarda, le disiscrizioni da comunicare e cosa manca ai modelli; le credenziali non sono mai mostrate.',
+        },
+        stores: {
+            name: 'Negozi',
+            desc: 'I tuoi negozi online collegati e gli ordini del cliente di una conversazione.',
+        },
+        workspace: {
+            name: 'Spazio di lavoro e team',
+            desc: 'Impostazioni, membri e ruoli, uso dell’IA e operazioni non riuscite. Sola lettura, senza indirizzi e-mail.',
         },
     },
     consent: {

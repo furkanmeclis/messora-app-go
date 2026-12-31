@@ -19,6 +19,12 @@ export type Words = {
     trigger: (type: string) => string;
     /** Names of the records behind the ids (AssistantPart.records). */
     records?: readonly { id: string; name: string }[];
+    /** How many people the call reaches; count is null when not known. */
+    people?: { count: number | null };
+    /** What Meta is estimated to charge; amount is null when not known. */
+    cost?: { amount: string | null; currency: string; unpriced: number };
+    /** An amount of money as the member reads it. */
+    money?: (amount: string, currency: string) => string;
 };
 
 type Obj = Record<string, unknown>;
@@ -82,6 +88,7 @@ const ARGS: Record<string, string> = {
     reply_to: 'replyTo',
     interactive: 'buttons',
     template_params: 'params',
+    parameters: 'params',
     max_mps: 'speed',
     include_unknown_consent: 'unknownConsent',
     run_button_automations: 'buttonAutomations',
@@ -93,6 +100,101 @@ const ARGS: Record<string, string> = {
     then: 'yesBranch',
     else: 'noBranch',
     seconds: 'wait',
+    accountId: 'account',
+    all_sources: 'allSources',
+    allowed_actions: 'allowed',
+    approvalId: 'approval',
+    ask_first: 'askFirst',
+    assetId: 'file',
+    assign_to: 'assignTo',
+    at: 'when',
+    attribution_days: 'attributionDays',
+    button_text: 'button',
+    by_length: 'replyPace',
+    campaignLabelId: 'labels',
+    classify_campaign_replies: 'classify',
+    connectionId: 'connection',
+    connection_id: 'connection',
+    consented_only: 'consentedOnly',
+    context_messages: 'contextMessages',
+    cooldown_seconds: 'wait',
+    data_collection: 'dataCollection',
+    data_sharing_notice: 'dataNotice',
+    date_format: 'dateFormat',
+    de: 'language',
+    default_locale: 'language',
+    default_timezone: 'timezone',
+    deliveryId: 'delivery',
+    disclosure_mode: 'disclosure',
+    documentId: 'document',
+    ecosystem_rate_pct: 'deferredRate',
+    email_digest: 'emailDigest',
+    entryId: 'entry',
+    event: 'events',
+    first_response_minutes: 'firstResponse',
+    from_user_id: 'fromMember',
+    handoff_when_complete: 'handComplete',
+    id: 'record',
+    in_app: 'inApp',
+    jobId: 'job',
+    label: 'name',
+    marketing_consent: 'marketing',
+    max_replies_per_hour: 'maxReplies',
+    max_seconds: 'limit',
+    min_attempts: 'minimum',
+    min_seconds: 'minimum',
+    min_signals: 'minimum',
+    mobile_previews: 'previews',
+    mobile_push: 'push',
+    monthly_limit: 'limit',
+    new_path: 'newPath',
+    next_response_minutes: 'nextResponse',
+    no_reply_needed: 'noReplyNeeded',
+    on_critical_intents: 'handCritical',
+    on_human_takeover: 'handTakeover',
+    on_low_confidence: 'handUnsure',
+    on_no_answer: 'handNoAnswer',
+    on_request: 'handRequest',
+    on_unauthorized_action: 'handForbidden',
+    opt_out_rate_pct: 'optOutRate',
+    organization_name: 'name',
+    page_limit: 'pageLimit',
+    phoneNumberId: 'number',
+    phrases: 'keywords',
+    previous_campaign: 'previousCampaign',
+    quality_stop: 'qualityLevel',
+    quiet_hours: 'quietHours',
+    reaction_map: 'reaction',
+    reasons: 'reason',
+    recipientId: 'recipient',
+    refresh_every: 'refresh',
+    reply_pace: 'replyPace',
+    resolution_minutes: 'resolution',
+    resume: 'keywords',
+    resume_message: 'resumeMessage',
+    sample_contact_id: 'sample',
+    send_read_receipts: 'readReceipts',
+    share_by_default: 'shareByDefault',
+    sourceId: 'source',
+    source_ids: 'sources',
+    stop: 'keywords',
+    stop_message: 'stopMessage',
+    stop_on_account_restriction: 'stopRestricted',
+    stop_on_deferred: 'stopDeferred',
+    stop_on_quality_drop: 'stopQuality',
+    stop_on_template_paused: 'stopTemplate',
+    storeId: 'store',
+    templateTagId: 'tag',
+    ticket_priority: 'priority',
+    time_format: 'timeFormat',
+    unassigned_enabled: 'unassigned',
+    unassigned_minutes: 'unassignedMinutes',
+    unknown_marketing: 'unknownConsent',
+    visibility: 'visibleTo',
+    waiting_enabled: 'waiting',
+    waiting_minutes: 'waitingMinutes',
+    warn_before_minutes: 'warnBefore',
+    stop_on_131048: 'stopSpam',
 };
 
 /** Objects whose keys are the workspace's own words. */
@@ -153,13 +255,38 @@ function scalar(w: Words, v: unknown): string {
 /** Free text is shown as written; only a kind or state is translated. */
 const KINDS = new Set([
     'action',
+    'assignment_mode',
+    'audience',
     'category',
+    'classes',
     'confirmed_category',
+    'days',
+    'disclosure_mode',
+    'email_digest',
     'format',
+    'header',
+    'kind',
+    'marketing_consent',
+    'match',
     'mode',
+    'no_reply_from',
+    'on_human_takeover',
     'priority',
+    'quality_stop',
+    'reaction',
+    'reaction_map',
+    'reasons',
+    'refresh_every',
+    'reopen_rule',
+    'role',
+    'scope',
     'status',
+    'subscription',
+    'ticket_priority',
+    'to',
     'type',
+    'unknown_marketing',
+    'visibility',
 ]);
 
 /**
@@ -311,7 +438,14 @@ function describe(w: Words, key: string, v: unknown): string {
             : list;
     }
     if (isObj(v)) {
+        // What a campaign's buttons mean, by the button's own text.
+        if (key === 'reaction_map')
+            return Object.entries(v)
+                .map(([k, x]) => `${k}: ${valueWord(w.t, String(x))}`)
+                .join(', ');
         if (OWN_KEYS.has(key)) return restOf(w, v, [], true);
+        // A template's language: {code: 'tr'}.
+        if (key === 'language' && typeof v.code === 'string') return v.code;
         // What is written first, then everything else.
         const main = ['body', 'text', 'name'].find(
             (k) => typeof v[k] === 'string' && v[k],
@@ -324,6 +458,17 @@ function describe(w: Words, key: string, v: unknown): string {
     return scalar(w, v);
 }
 
+/** The estimated cost: never 0 for one that is not known. */
+function costValue(w: Words, c: NonNullable<Words['cost']>): string {
+    if (c.amount === null || !c.currency)
+        return w.t('assistant.tool.peopleUnknown');
+    const amount =
+        w.money?.(c.amount, c.currency) ?? `${c.amount} ${c.currency}`;
+    return c.unpriced > 0
+        ? w.t('assistant.tool.costAtLeast', { amount })
+        : amount;
+}
+
 /** What a waiting call would do, as label and value. */
 export function approvalFacts(
     w: Words,
@@ -331,6 +476,19 @@ export function approvalFacts(
     args: Record<string, unknown> | undefined,
 ): Fact[] {
     const out: Fact[] = [];
+    if (w.people)
+        out.push({
+            label: w.t('assistant.args.people'),
+            value:
+                w.people.count === null
+                    ? w.t('assistant.tool.peopleUnknown')
+                    : String(w.people.count),
+        });
+    if (w.cost)
+        out.push({
+            label: w.t('assistant.args.estimatedCost'),
+            value: costValue(w, w.cost),
+        });
     for (const [key, v] of Object.entries(args ?? {})) {
         // Only guards a retry; it changes nothing.
         if (v === undefined || key === 'idempotency_key') continue;
@@ -348,7 +506,9 @@ export function approvalFacts(
                 ? w.t('assistant.args.visibleTo')
                 : key === 'ticketId' || key === 'ticket_id'
                   ? w.t('assistant.args.ticket')
-                  : labelOf(w.t, key);
+                  : key === 'draftId' && tool.endsWith('_ai_draft')
+                    ? w.t('assistant.args.draft')
+                    : labelOf(w.t, key);
         out.push({
             label,
             value: isEmpty(v)

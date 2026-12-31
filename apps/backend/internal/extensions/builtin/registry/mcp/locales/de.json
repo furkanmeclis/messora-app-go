@@ -1,7 +1,7 @@
 {
   "name": "MCP-Server",
   "summary": "Claude, ChatGPT, Cursor und andere KI-Apps arbeiten über MCP im Workspace.",
-  "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und Ora werden einzeln daneben installiert.",
+  "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und Ora werden einzeln daneben installiert. Mit den Werkzeugen für Shops und Bestellungen, Team, Einstellungen, İYS und Wissensdatenbank liest es auch diese.",
   "privacy.purpose.results_to_app": "Die KI-App, die ein Mitglied verbindet, erhält die Ergebnisse der eigenen MCP-Werkzeuge: Suchergebnisse, Berichte, den Katalog des Market und Ihre Support-Tickets.",
   "privacy.purpose.connections": "Die verbundenen Apps und ihre Zugriffe, ihre Tokens nur als Hash gespeichert; aufbewahrt, bis ein Mitglied oder ein Admin die App trennt.",
   "privacy.not.install": "Eine verbundene App kann keine Erweiterungen installieren und keine Datenschutzerklärung für Sie akzeptieren.",
@@ -10,5 +10,13 @@
   "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
   "privacy.not.mcp_role": "Eine verbundene App kann nur tun, was die Rolle des Mitglieds erlaubt, und nur mit den Paketen, die Ihr Workspace installiert hat.",
   "privacy.location.ai_app": "Die KI-App, die ein Mitglied Ihres Workspace verbindet (zum Beispiel Claude, ChatGPT oder Cursor), und ihr Anbieter",
-  "privacy.responsibility": "Verbinden Sie nur KI-Apps, denen Sie vertrauen: Der Anbieter der App erhält, was ihre Werkzeuge lesen, im Rahmen Ihrer eigenen Vereinbarung mit diesem Anbieter. Mitglieder verbinden Apps mit ihrem eigenen Konto und ihrer Rolle; Sie können jede App im Panel trennen."
+  "privacy.responsibility": "Verbinden Sie nur KI-Apps, denen Sie vertrauen: Der Anbieter der App erhält, was ihre Werkzeuge lesen, im Rahmen Ihrer eigenen Vereinbarung mit diesem Anbieter. Mitglieder verbinden Apps mit ihrem eigenen Konto und ihrer Rolle; Sie können jede App im Panel trennen.",
+  "privacy.purpose.account_to_app": "Sie erhält außerdem die eigenen Benachrichtigungen des Mitglieds, den Zustand Ihrer Nummern und Kampagnen, Metas Preise, Ihr Empfehlungsprogramm, den Status Ihrer Datenanfragen und bei Anbietern die Nutzung Ihrer Kunden.",
+  "privacy.purpose.extensions_to_app": "Sie erhält außerdem Ihre installierten Erweiterungen mit dem, was sie hinzugefügt haben, ihre Einstellungen außer den sensiblen, den Zustand ihrer Verbindungen, ihr Protokoll und welches Mitglied wer in einem verbundenen System ist.",
+  "privacy.purpose.orders_to_app": "Mit den Shop-Werkzeugen: Ihre verbundenen Onlineshops und die Bestellungen des Kunden einer Unterhaltung mit Produkten, Beträgen, Zahlungsstatus und Sendungen.",
+  "privacy.purpose.team_to_app": "Mit den Werkzeugen für Arbeitsbereich und Team: Namen, Rollen und Status Ihrer Mitglieder, die Rollen mit ihren Rechten und offene Einladungen nach Rolle.",
+  "privacy.purpose.workspace_to_app": "Mit den Werkzeugen für Arbeitsbereich und Team: Einstellungen des Arbeitsbereichs, Benachrichtigungseinstellungen des Mitglieds, KI-Einstellungen, KI-Nutzung und -Guthaben sowie fehlgeschlagene Hintergrundaufgaben.",
+  "privacy.purpose.iys_to_app": "Mit den İYS-Werkzeugen: ob İYS für Sie gilt, Ihre İYS-Einstellungen wie Firmenname, MERSİS-Nummer und Markencode, zu meldende Abmeldungen mit Telefonnummer und Datum und was Ihren Vorlagen fehlt. Niemals Ihre İYS-Zugangsdaten.",
+  "privacy.purpose.knowledge_to_app": "Mit den Werkzeugen der Wissensdatenbank: Quellen, Seiten, Fragen und Antworten Ihrer Wissensdatenbank, welches KI-Profil sie nutzt und wie viel Platz sie belegen.",
+  "privacy.not.audit": "Das Audit-Protokoll, E-Mail-Adressen der Mitglieder, Passwörter und andere Zugangsdaten gehen nie an eine verbundene App."
 }

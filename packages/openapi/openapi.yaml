@@ -1305,6 +1305,7 @@ paths:
   /ai/settings/editors:
     get:
       operationId: listAISettingsEditors
+      x-mobile: true
       tags: [ai]
       summary: Who may change the AI settings
       description: >-
@@ -1616,6 +1617,7 @@ paths:
   /iys/templates:
     get:
       operationId: listIysTemplateChecks
+      x-mobile: true
       tags: [iys]
       summary: What İYS-related items the marketing templates seem to lack
       description: >-
@@ -1682,6 +1684,7 @@ paths:
   /iys/reports:
     get:
       operationId: listIysReports
+      x-mobile: true
       tags: [iys]
       summary: Opt-outs to report to İYS (newest first)
       description: >-
@@ -1756,6 +1759,7 @@ paths:
   /iys/settings:
     get:
       operationId: getIysSettings
+      x-mobile: true
       tags: [iys]
       summary: The workspace's İYS settings (never a secret)
       description: Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
@@ -2002,6 +2006,7 @@ paths:
   /settings/auto-replies/preview:
     post:
       operationId: previewAutoReplies
+      x-mobile: true
       tags: [settings]
       summary: Which messages of the last 7 days these settings would mark
       description: >-
@@ -2090,6 +2095,7 @@ paths:
   /settings/waiting-alerts:
     get:
       operationId: getWaitingAlerts
+      x-mobile: true
       tags: [settings]
       summary: When the team hears that a customer waits
       description: >-
@@ -2107,6 +2113,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateWaitingAlerts
+      x-mobile: true
       tags: [settings]
       summary: Change when the team hears that a customer waits
       security: [{ session: [settings.update] }]
@@ -2355,6 +2362,7 @@ paths:
   /ops/dashboard:
     get:
       operationId: getOpsDashboard
+      x-mobile: true
       tags: [system]
       summary: The home dashboard's figures for a range of days
       description: >-
@@ -3047,6 +3055,7 @@ paths:
   /approval-policies:
     get:
       operationId: listApprovalPolicies
+      x-mobile: true
       tags: [approvals]
       summary: Always-allow rules
       description: Members or roles that take an action without approval.
@@ -3512,6 +3521,7 @@ paths:
   /sla/report:
     get:
       operationId: getSLAReport
+      x-mobile: true
       tags: [departments]
       summary: Missed targets per day, department and member
       description: >-
@@ -3536,6 +3546,7 @@ paths:
   /departments/reports/presence:
     get:
       operationId: getPresenceReport
+      x-mobile: true
       tags: [departments]
       summary: Time per member and status
       description: >-
@@ -3783,6 +3794,7 @@ paths:
   /departments/{departmentId}/member-candidates:
     get:
       operationId: listDepartmentMemberCandidates
+      x-mobile: true
       tags: [departments]
       summary: Who can join a department
       description: >-
@@ -4500,6 +4512,7 @@ paths:
   /templates/fee:
     get:
       operationId: estimateTemplateFee
+      x-mobile: true
       x-messora-read-only: allow
       tags: [templates]
       summary: What Meta would charge for one template message
@@ -4576,6 +4589,7 @@ paths:
   /knowledge/usage:
     get:
       operationId: getKnowledgeUsage
+      x-mobile: true
       tags: [knowledge]
       summary: What the knowledge base uses of the plan
       description: >-
@@ -4596,6 +4610,7 @@ paths:
   /knowledge/profiles:
     get:
       operationId: listKnowledgeProfiles
+      x-mobile: true
       tags: [knowledge]
       summary: Which AI profiles answer from the knowledge base
       description: >-
@@ -4616,6 +4631,7 @@ paths:
   /knowledge/profiles/{profileId}:
     put:
       operationId: updateKnowledgeProfile
+      x-mobile: true
       tags: [knowledge]
       summary: Choose what an AI profile uses of the knowledge base
       description: >-
@@ -4710,6 +4726,7 @@ paths:
   /knowledge/ask:
     post:
       operationId: askKnowledge
+      x-mobile: true
       tags: [knowledge]
       summary: Try a question
       description: >-
@@ -4739,6 +4756,7 @@ paths:
   /knowledge/sources:
     get:
       operationId: listKnowledgeSources
+      x-mobile: true
       tags: [knowledge]
       summary: Sources of the AI knowledge base, newest first
       description: >-
@@ -4757,6 +4775,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Add a website or a list of questions
       description: >-
@@ -4785,6 +4804,7 @@ paths:
   /knowledge/sources/preview:
     post:
       operationId: previewKnowledgeWebsite
+      x-mobile: true
       tags: [knowledge]
       summary: What a website source would read
       description: >-
@@ -4843,6 +4863,7 @@ paths:
   /knowledge/sources/{sourceId}:
     get:
       operationId: getKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: One source
       description: >-
@@ -4865,6 +4886,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Change a source
       description: >-
@@ -4912,6 +4934,7 @@ paths:
   /knowledge/sources/{sourceId}/refresh:
     post:
       operationId: refreshKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Read a source again now
       description: >-
@@ -4937,6 +4960,7 @@ paths:
   /knowledge/sources/{sourceId}/documents:
     get:
       operationId: listKnowledgeDocuments
+      x-mobile: true
       tags: [knowledge]
       summary: What was read from a source
       description: >-
@@ -4965,6 +4989,7 @@ paths:
   /knowledge/sources/{sourceId}/documents/{documentId}:
     get:
       operationId: getKnowledgeDocument
+      x-mobile: true
       tags: [knowledge]
       summary: The whole text of one page, file or answer
       description: >-
@@ -4990,6 +5015,7 @@ paths:
   /knowledge/sources/{sourceId}/entries:
     post:
       operationId: createKnowledgeEntry
+      x-mobile: true
       tags: [knowledge]
       summary: Add a question with its answer
       description: >-
@@ -5052,6 +5078,7 @@ paths:
   /knowledge/sources/{sourceId}/entries/{documentId}:
     put:
       operationId: updateKnowledgeEntry
+      x-mobile: true
       tags: [knowledge]
       summary: Change a question or its answer
       description: >-
@@ -5142,6 +5169,7 @@ paths:
   /library/folders:
     get:
       operationId: listMediaFolders
+      x-mobile: true
       tags: [library]
       summary: Folders of the library
       description: >-
@@ -5158,6 +5186,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createMediaFolder
+      x-mobile: true
       tags: [library]
       summary: Create a folder
       description: >-
@@ -5177,6 +5206,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: renameMediaFolder
+      x-mobile: true
       tags: [library]
       summary: Rename or move a folder
       description: >-
@@ -5727,6 +5757,7 @@ paths:
   /contacts/trash:
     get:
       operationId: listTrashedContacts
+      x-mobile: true
       tags: [contacts]
       summary: Deleted contacts that can be restored
       description: >-
@@ -5752,6 +5783,7 @@ paths:
   /contacts/trash/restore:
     post:
       operationId: restoreContacts
+      x-mobile: true
       tags: [contacts]
       summary: Restore deleted contacts
       description: >-
@@ -7249,6 +7281,42 @@ paths:
               schema: { type: string, format: binary }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/breakdown:
+    get:
+      operationId: getCampaignsBreakdown
+      x-mobile: true
+      tags: [campaigns]
+      summary: Figures of a period's campaigns per group, segment, tag, contact type or attribute value
+      description: >-
+        Every campaign that started between `from` (inclusive) and `to` (exclusive) together, its messages
+        grouped by `dimension` (group, segment, tag, contact_type, or attribute with `attr_key` naming the
+        custom attribute, for example the sector): which kind of customer a week's campaigns did well or
+        badly with. Everything counted is what happened until now. A person two campaigns wrote to counts
+        twice, and a contact in two groups (tags, segments) counts in both buckets; `total` counts every
+        message once. Contacts without a type (or without the attribute) form the bucket with key "".
+        Buckets are ordered by recipients, largest first, at most 100; `bucket_count` says how many there
+        are. Rates are between 0 and 1 and null without anything to take them from; those of a bucket with
+        few messages say little. At most 500 campaigns (`COMPARE_TOO_LARGE`) and 20 seconds
+        (`COMPARE_TOO_SLOW`): choose a shorter period then. Only totals are returned, never a recipient.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: dimension, in: query, required: true, schema: { type: string, enum: [group, segment, tag, contact_type, attribute] } }
+        - { name: attr_key, in: query, schema: { type: string, maxLength: 100 }, description: The custom attribute of dimension attribute. }
+      responses:
+        "200":
+          description: The figures
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignsBreakdownResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/queue:
     get:
       operationId: getCampaignQueue
@@ -7376,6 +7444,7 @@ paths:
   /campaigns/test-messages:
     get:
       operationId: listCampaignTests
+      x-mobile: true
       tags: [campaigns]
       summary: Test messages of a campaign, and the number tests went to last
       description: >-
@@ -7401,6 +7470,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: sendCampaignTest
+      x-mobile: true
       tags: [campaigns]
       summary: Send a campaign's message to one number as a test
       description: >-
@@ -7716,6 +7786,7 @@ paths:
   /campaigns/{campaignId}/unschedule:
     post:
       operationId: unscheduleCampaign
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: Take a scheduled campaign back to draft
@@ -7742,6 +7813,7 @@ paths:
   /campaigns/{campaignId}/failures:
     get:
       operationId: listCampaignFailures
+      x-mobile: true
       tags: [campaigns]
       summary: Why recipients did not get the message, by reason
       description: >-
@@ -8513,9 +8585,44 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
+  /conversations/requests:
+    get:
+      operationId: getCustomerRequests
+      x-mobile: true
+      tags: [conversations]
+      summary: What customers asked for in a period
+      description: >-
+        What customers asked for between `from` (inclusive) and `to` (exclusive), at most 93 days, in the
+        conversations the caller may read. `choices` counts the buttons and list options customers tapped,
+        most tapped first, at most 50 (`choice_count` says how many there are). `reasons` counts why
+        conversations were handed to a person. `needs` are the needs noted at those handovers, in the words
+        of the AI's summary, newest first and paged with `meta.next_cursor`; `need_count` says how many
+        there are. The counts are exact. The needs are free text that Messora does not group, and nothing
+        is noted for conversations that were never handed over. The first three parts are the same on
+        every page. `REQUESTS_TOO_SLOW`: choose a shorter period.
+      security: [{ session: [conversations.read] }, { apiKey: [conversations.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerRequestsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/assignees:
     get:
       operationId: listConversationAssignees
+      x-mobile: true
       tags: [conversations]
       summary: Who a conversation can be given to
       description: >-
@@ -8541,6 +8648,7 @@ paths:
   /conversations/handover:
     post:
       operationId: handOverConversations
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Hand over all open conversations of a team member
@@ -9297,6 +9405,7 @@ paths:
   /conversations/{conversationId}/orders:
     get:
       operationId: listConversationOrders
+      x-mobile: true
       tags: [stores]
       summary: The orders of the conversation's customer
       description: >-
@@ -9326,6 +9435,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listContactCards
+      x-mobile: true
       tags: [extensions]
       summary: The customer's records in connected systems
       description: >-
@@ -9381,6 +9491,7 @@ paths:
       - { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: runContactCardAction
+      x-mobile: true
       tags: [extensions]
       summary: Write to the customer's record in a connected system
       description: >-
@@ -9410,6 +9521,7 @@ paths:
   /stores:
     get:
       operationId: listStores
+      x-mobile: true
       tags: [stores]
       summary: The connected online stores
       description: >-
@@ -9430,6 +9542,7 @@ paths:
   /stores/{storeId}:
     get:
       operationId: getStore
+      x-mobile: true
       tags: [stores]
       summary: A connected online store
       description: One connected store with the state of its import and how much is stored.
@@ -9452,6 +9565,7 @@ paths:
   /stores/{storeId}/sync:
     post:
       operationId: syncStore
+      x-mobile: true
       tags: [stores]
       summary: Read a store again
       description: >-
@@ -9562,6 +9676,7 @@ paths:
   /conversations/{conversationId}/automatic-replies:
     put:
       operationId: setAutomaticReplies
+      x-mobile: true
       x-messora-connection: allow
       tags: [conversations]
       summary: Pause the automatic replies of a conversation, or let them go on
@@ -9995,6 +10110,7 @@ paths:
   /conversations/{conversationId}/ai-sources:
     get:
       operationId: listConversationAISources
+      x-mobile: true
       tags: [conversations]
       summary: What the AI's answers in a conversation are based on
       description: >-
@@ -10273,6 +10389,7 @@ paths:
   /automations/try:
     post:
       operationId: tryAutomation
+      x-mobile: true
       tags: [automations]
       summary: Run an automation step by step without doing anything
       description: >-
@@ -19521,6 +19638,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listExtensionPeople
+      x-mobile: true
       tags: [extensions]
       summary: The third party's people and the members they are
       description: >-
@@ -19571,6 +19689,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listExtensionLog
+      x-mobile: true
       tags: [extensions]
       summary: What an extension's connections received and did
       description: >-
@@ -19601,6 +19720,7 @@ paths:
       - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: retryExtensionLogEntry
+      x-mobile: true
       tags: [extensions]
       summary: Try a failed entry again
       description: >-
@@ -24208,7 +24328,7 @@ components:
     MCPCategory:
       type: string
       enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support,
-             departments, tickets]
+             departments, tickets, knowledge, iys, stores, workspace]
       description: A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
     OAuthAuthorizationRequest:
       type: object
@@ -24539,6 +24659,8 @@ components:
           type: array
           description: "Only while state is pending: names of the records whose ids are in args, as far as the member may read them."
           items: { $ref: "#/components/schemas/AssistantRecord" }
+        people: { $ref: "#/components/schemas/AssistantPeople" }
+        cost: { $ref: "#/components/schemas/AssistantCost" }
         state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
         result: { deprecated: true, description: Never sent any more; see summary. }
         summary: { $ref: "#/components/schemas/AssistantStepSummary" }
@@ -24547,6 +24669,24 @@ components:
         chart: { $ref: "#/components/schemas/AssistantChart" }
         table: { $ref: "#/components/schemas/AssistantTable" }
         question: { $ref: "#/components/schemas/AssistantQuestion" }
+    AssistantPeople:
+      type: object
+      description: >-
+        Only while state is pending, for a call that reaches people (starting or
+        cancelling a campaign, a consent, changes to many contacts): how many.
+      required: [count]
+      properties:
+        count: { type: [integer, "null"], format: int64, description: Null when it could not be counted; say so. }
+    AssistantCost:
+      type: object
+      description: >-
+        Only while state is pending, for a call that starts or schedules a campaign: what Meta is
+        estimated to charge, the figure of POST /campaigns/forecast as far as the member may read it.
+      required: [amount, currency, unpriced]
+      properties:
+        amount: { type: [string, "null"], description: "A decimal amount; null when it is not known: say so, never 0." }
+        currency: { type: string, description: ISO 4217; empty when nothing has a price. }
+        unpriced: { type: integer, format: int64, description: "Messages without a price; above 0 the amount is \"at least\"." }
     AssistantRecord:
       type: object
       required: [id, name]
@@ -30602,6 +30742,57 @@ components:
       enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, manual,
              ai_budget, ai_credits, profile_complete, automation, extension_inactive]
       description: "ai_budget: older records only (a monthly budget was used up); ai_credits: the company's AI credits are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive)."
+    CustomerChoice:
+      type: object
+      required: [text, taps, customers]
+      example: { text: Kargom nerede?, taps: 42, customers: 37 }
+      properties:
+        text: { type: string, description: The button's or the list option's text. }
+        taps: { type: integer, format: int64 }
+        customers: { type: integer, format: int64, description: How many different customers tapped it. }
+    CustomerRequestReason:
+      type: object
+      required: [reason, count]
+      example: { reason: no_answer, count: 12 }
+      properties:
+        reason: { $ref: "#/components/schemas/HandoffReason" }
+        count: { type: integer, format: int64 }
+    CustomerNeed:
+      type: object
+      required: [conversation_id, need, reason, at]
+      example: { conversation_id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e", need: Siparişin teslim tarihi, reason: customer_request, at: "2026-11-25T14:32:00Z" }
+      properties:
+        conversation_id: { type: string, format: uuid }
+        need: { type: string }
+        reason: { $ref: "#/components/schemas/HandoffReason" }
+        at: { type: string, format: date-time }
+    CustomerRequests:
+      type: object
+      example:
+        from: "2026-11-23T00:00:00Z"
+        to: "2026-11-30T00:00:00Z"
+        customers: 184
+        choices: [{ text: Kargom nerede?, taps: 42, customers: 37 }]
+        choice_count: 1
+        reasons: [{ reason: customer_request, count: 12 }]
+        needs: [{ conversation_id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e", need: Siparişin teslim tarihi, reason: customer_request, at: "2026-11-25T14:32:00Z" }]
+        need_count: 12
+      required: [from, to, customers, choices, choice_count, reasons, needs, need_count]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        customers: { type: integer, format: int64, description: How many customers wrote in the period. }
+        choices: { type: array, items: { $ref: "#/components/schemas/CustomerChoice" } }
+        choice_count: { type: integer, format: int64 }
+        reasons: { type: array, items: { $ref: "#/components/schemas/CustomerRequestReason" } }
+        needs: { type: array, items: { $ref: "#/components/schemas/CustomerNeed" } }
+        need_count: { type: integer, format: int64 }
+    CustomerRequestsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CustomerRequests" }
+        meta: { $ref: "#/components/schemas/Meta" }
     ConversationHandoff:
       type: object
       required: [id, from_type, from_user, to_type, to_user, reason, reason_detail, summary, summary_source, detected_need,
@@ -33043,6 +33234,65 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/CampaignBreakdownBucket" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignsBreakdownFigures:
+      type: object
+      required: [recipients, blocked, sent, failed, delivered, read, replied, positive, negative, opted_out, delivery_rate, failed_rate,
+                 read_rate, reply_rate, positive_rate, negative_rate, opt_out_rate]
+      example: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9,
+                 opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063,
+                 negative_rate: 0.007, opt_out_rate: 0.002 }
+      properties:
+        recipients: { type: integer, format: int64, description: "Planned messages, the blocked ones too." }
+        blocked: { type: integer, format: int64, description: "Not written to: no consent, or opted out." }
+        sent: { type: integer, format: int64 }
+        failed: { type: integer, format: int64, description: Rejected by Meta or undeliverable. }
+        delivered: { type: integer, format: int64 }
+        read: { type: integer, format: int64 }
+        replied: { type: integer, format: int64 }
+        positive: { type: integer, format: int64 }
+        negative: { type: integer, format: int64 }
+        opted_out: { type: integer, format: int64 }
+        delivery_rate: { type: [number, "null"], format: double, description: Delivered of sent. }
+        failed_rate: { type: [number, "null"], format: double, description: Failed of recipients less blocked. }
+        read_rate: { type: [number, "null"], format: double, description: Read of delivered. }
+        reply_rate: { type: [number, "null"], format: double, description: Replied of delivered. }
+        positive_rate: { type: [number, "null"], format: double, description: Positive of delivered. }
+        negative_rate: { type: [number, "null"], format: double, description: Negative of delivered. }
+        opt_out_rate: { type: [number, "null"], format: double, description: Opted out of delivered. }
+
+    CampaignsBreakdownBucket:
+      type: object
+      required: [key, label, figures]
+      properties:
+        key: { type: string, description: "The id of the group, segment or tag, or the value itself; \"\" = without one." }
+        label: { type: string }
+        figures: { $ref: "#/components/schemas/CampaignsBreakdownFigures" }
+
+    CampaignsBreakdown:
+      type: object
+      example:
+        from: "2026-11-23T00:00:00Z"
+        to: "2026-11-30T00:00:00Z"
+        campaigns: 3
+        total: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9, opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063, negative_rate: 0.007, opt_out_rate: 0.002 }
+        buckets: [{ key: tekstil, label: tekstil, figures: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9, opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063, negative_rate: 0.007, opt_out_rate: 0.002 } }]
+        bucket_count: 1
+      required: [from, to, campaigns, total, buckets, bucket_count]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        campaigns: { type: integer, description: How many campaigns started in the period. }
+        total: { $ref: "#/components/schemas/CampaignsBreakdownFigures" }
+        buckets: { type: array, items: { $ref: "#/components/schemas/CampaignsBreakdownBucket" } }
+        bucket_count: { type: integer, description: "All buckets; more than 100 are not all in `buckets`." }
+
+    CampaignsBreakdownResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CampaignsBreakdown" }
         meta: { $ref: "#/components/schemas/Meta" }
 
     CampaignRecipientFilter:

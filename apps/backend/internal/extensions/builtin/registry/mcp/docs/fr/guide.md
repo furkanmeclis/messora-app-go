@@ -2,7 +2,7 @@
 
 ## Ce que fait l’extension
 
-Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et Ora s’installent à côté, un par un.
+Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et Ora s’installent à côté, un par un. Avec les outils pour boutiques et commandes, équipe, réglages, İYS et base de connaissances, il lit aussi ces données.
 
 ## Installation
 

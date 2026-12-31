@@ -49,6 +49,7 @@ import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
 import { stepLabel, triggerLabel } from '@/features/automations/format';
 import { Note } from '@/features/automations/parts';
+import { money } from '@/features/campaigns/model';
 import { useI18n, useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { OfflineBanner } from '@/ui/error-boundary';
@@ -181,6 +182,9 @@ export function ToolCard({
                   step: (type) => stepLabel(t, type),
                   trigger: (type) => triggerLabel(t, type),
                   records: part.records,
+                  people: part.people,
+                  cost: part.cost,
+                  money: (amount, currency) => money(amount, currency, intl),
               },
               part.name ?? '',
               part.args,

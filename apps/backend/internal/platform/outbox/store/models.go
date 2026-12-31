@@ -2661,6 +2661,7 @@ type OauthGrant struct {
 	ToolCalls  int64
 	RevokedAt  pgtype.Timestamptz
 	RevokedBy  *string
+	ToolsLevel int64
 }
 
 type OauthToken struct {

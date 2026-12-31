@@ -42,7 +42,7 @@ func (q *Queries) DeleteExpiredOAuthTokens(ctx context.Context, grantID uuid.UUI
 }
 
 const getLiveOAuthGrant = `-- name: GetLiveOAuthGrant :one
-SELECT id, tenant_id, user_id, client_id, scopes, resource, created_at, updated_at, last_used_at, last_used_ip, tool_calls, revoked_at, revoked_by FROM oauth_grants WHERE user_id = $1 AND client_id = $2 AND revoked_at IS NULL
+SELECT id, tenant_id, user_id, client_id, scopes, resource, created_at, updated_at, last_used_at, last_used_ip, tool_calls, revoked_at, revoked_by, tools_level FROM oauth_grants WHERE user_id = $1 AND client_id = $2 AND revoked_at IS NULL
 `
 
 type GetLiveOAuthGrantParams struct {
@@ -67,12 +67,13 @@ func (q *Queries) GetLiveOAuthGrant(ctx context.Context, arg GetLiveOAuthGrantPa
 		&i.ToolCalls,
 		&i.RevokedAt,
 		&i.RevokedBy,
+		&i.ToolsLevel,
 	)
 	return i, err
 }
 
 const getOAuthAccessToken = `-- name: GetOAuthAccessToken :one
-SELECT t.id, t.grant_id, t.scopes, g.scopes AS grant_scopes, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
+SELECT t.id, t.grant_id, t.scopes, g.scopes AS grant_scopes, g.tools_level, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
        c.client_id AS client_key, c.name AS client_name
 FROM oauth_tokens t
 JOIN oauth_grants g ON g.id = t.grant_id
@@ -86,6 +87,7 @@ type GetOAuthAccessTokenRow struct {
 	GrantID     uuid.UUID
 	Scopes      []string
 	GrantScopes []string
+	ToolsLevel  int64
 	ExpiresAt   time.Time
 	UserID      uuid.UUID
 	Resource    string
@@ -105,6 +107,7 @@ func (q *Queries) GetOAuthAccessToken(ctx context.Context, tokenHash []byte) (Ge
 		&i.GrantID,
 		&i.Scopes,
 		&i.GrantScopes,
+		&i.ToolsLevel,
 		&i.ExpiresAt,
 		&i.UserID,
 		&i.Resource,
@@ -165,7 +168,7 @@ func (q *Queries) GetOAuthCodeForUpdate(ctx context.Context, codeHash []byte) (O
 }
 
 const getOAuthGrant = `-- name: GetOAuthGrant :one
-SELECT g.id, g.tenant_id, g.user_id, g.client_id, g.scopes, g.resource, g.created_at, g.updated_at, g.last_used_at, g.last_used_ip, g.tool_calls, g.revoked_at, g.revoked_by, c.client_id AS client_key, c.name AS client_name, c.brand AS client_brand
+SELECT g.id, g.tenant_id, g.user_id, g.client_id, g.scopes, g.resource, g.created_at, g.updated_at, g.last_used_at, g.last_used_ip, g.tool_calls, g.revoked_at, g.revoked_by, g.tools_level, c.client_id AS client_key, c.name AS client_name, c.brand AS client_brand
 FROM oauth_grants g JOIN oauth_clients c ON c.id = g.client_id
 WHERE g.id = $1
 `
@@ -184,6 +187,7 @@ type GetOAuthGrantRow struct {
 	ToolCalls   int64
 	RevokedAt   *time.Time
 	RevokedBy   *string
+	ToolsLevel  int64
 	ClientKey   string
 	ClientName  string
 	ClientBrand *string
@@ -206,6 +210,7 @@ func (q *Queries) GetOAuthGrant(ctx context.Context, id uuid.UUID) (GetOAuthGran
 		&i.ToolCalls,
 		&i.RevokedAt,
 		&i.RevokedBy,
+		&i.ToolsLevel,
 		&i.ClientKey,
 		&i.ClientName,
 		&i.ClientBrand,
@@ -378,7 +383,7 @@ func (q *Queries) InsertOAuthToken(ctx context.Context, arg InsertOAuthTokenPara
 }
 
 const listOAuthGrants = `-- name: ListOAuthGrants :many
-SELECT g.id, g.tenant_id, g.user_id, g.client_id, g.scopes, g.resource, g.created_at, g.updated_at, g.last_used_at, g.last_used_ip, g.tool_calls, g.revoked_at, g.revoked_by, c.client_id AS client_key, c.name AS client_name, c.brand AS client_brand, c.client_uri,
+SELECT g.id, g.tenant_id, g.user_id, g.client_id, g.scopes, g.resource, g.created_at, g.updated_at, g.last_used_at, g.last_used_ip, g.tool_calls, g.revoked_at, g.revoked_by, g.tools_level, c.client_id AS client_key, c.name AS client_name, c.brand AS client_brand, c.client_uri,
        c.redirect_uris, u.name AS user_name, u.email AS user_email
 FROM oauth_grants g
 JOIN oauth_clients c ON c.id = g.client_id
@@ -403,6 +408,7 @@ type ListOAuthGrantsRow struct {
 	ToolCalls    int64
 	RevokedAt    *time.Time
 	RevokedBy    *string
+	ToolsLevel   int64
 	ClientKey    string
 	ClientName   string
 	ClientBrand  *string
@@ -437,6 +443,7 @@ func (q *Queries) ListOAuthGrants(ctx context.Context, userID *uuid.UUID) ([]Lis
 			&i.ToolCalls,
 			&i.RevokedAt,
 			&i.RevokedBy,
+			&i.ToolsLevel,
 			&i.ClientKey,
 			&i.ClientName,
 			&i.ClientBrand,
@@ -607,7 +614,7 @@ const revokeOAuthGrant = `-- name: RevokeOAuthGrant :one
 UPDATE oauth_grants SET revoked_at = now(), revoked_by = $1, updated_at = now()
 WHERE id = $2 AND revoked_at IS NULL
   AND ($3::uuid IS NULL OR user_id = $3::uuid)
-RETURNING id, tenant_id, user_id, client_id, scopes, resource, created_at, updated_at, last_used_at, last_used_ip, tool_calls, revoked_at, revoked_by
+RETURNING id, tenant_id, user_id, client_id, scopes, resource, created_at, updated_at, last_used_at, last_used_ip, tool_calls, revoked_at, revoked_by, tools_level
 `
 
 type RevokeOAuthGrantParams struct {
@@ -633,6 +640,7 @@ func (q *Queries) RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantPara
 		&i.ToolCalls,
 		&i.RevokedAt,
 		&i.RevokedBy,
+		&i.ToolsLevel,
 	)
 	return i, err
 }
@@ -684,28 +692,31 @@ func (q *Queries) TouchOAuthGrant(ctx context.Context, arg TouchOAuthGrantParams
 }
 
 const upsertOAuthGrant = `-- name: UpsertOAuthGrant :one
-INSERT INTO oauth_grants (user_id, client_id, scopes, resource)
-VALUES ($1, $2, $3, $4)
+INSERT INTO oauth_grants (user_id, client_id, scopes, resource, tools_level)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (tenant_id, user_id, client_id) WHERE revoked_at IS NULL
-DO UPDATE SET scopes = EXCLUDED.scopes, resource = EXCLUDED.resource, updated_at = now()
-RETURNING id, tenant_id, user_id, client_id, scopes, resource, created_at, updated_at, last_used_at, last_used_ip, tool_calls, revoked_at, revoked_by
+DO UPDATE SET scopes = EXCLUDED.scopes, resource = EXCLUDED.resource, tools_level = EXCLUDED.tools_level, updated_at = now()
+RETURNING id, tenant_id, user_id, client_id, scopes, resource, created_at, updated_at, last_used_at, last_used_ip, tool_calls, revoked_at, revoked_by, tools_level
 `
 
 type UpsertOAuthGrantParams struct {
-	UserID   uuid.UUID
-	ClientID uuid.UUID
-	Scopes   []string
-	Resource string
+	UserID     uuid.UUID
+	ClientID   uuid.UUID
+	Scopes     []string
+	Resource   string
+	ToolsLevel int64
 }
 
 // A member's consent: the live connection of the member and client is
-// updated (new categories, resource), else a new one is opened.
+// updated (new categories, resource, today's tools), else a new one is
+// opened.
 func (q *Queries) UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantParams) (OauthGrant, error) {
 	row := q.db.QueryRow(ctx, upsertOAuthGrant,
 		arg.UserID,
 		arg.ClientID,
 		arg.Scopes,
 		arg.Resource,
+		arg.ToolsLevel,
 	)
 	var i OauthGrant
 	err := row.Scan(
@@ -722,6 +733,7 @@ func (q *Queries) UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantPara
 		&i.ToolCalls,
 		&i.RevokedAt,
 		&i.RevokedBy,
+		&i.ToolsLevel,
 	)
 	return i, err
 }

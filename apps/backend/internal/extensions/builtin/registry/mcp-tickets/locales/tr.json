@@ -8,5 +8,6 @@
   "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
   "privacy.not.mcp_role": "Bağlı bir uygulama yalnızca üyenin rolünün izin verdiklerini ve yalnızca çalışma alanınızın kurduğu paketlerle yapabilir.",
   "privacy.location.ai_app": "Çalışma alanınızın bir üyesinin bağladığı yapay zekâ uygulaması (örneğin Claude, ChatGPT veya Cursor) ve sağlayıcısı",
-  "privacy.responsibility": "Yalnızca güvendiğiniz yapay zekâ uygulamalarını bağlayın: araçlarının okuduğu veriler, o sağlayıcıyla yaptığınız kendi sözleşmeniz kapsamında uygulamanın sağlayıcısına gider. Üyeler uygulamaları kendi hesapları ve rolleriyle bağlar; herhangi bir uygulamanın bağlantısını panelden kesebilirsiniz."
+  "privacy.responsibility": "Yalnızca güvendiğiniz yapay zekâ uygulamalarını bağlayın: araçlarının okuduğu veriler, o sağlayıcıyla yaptığınız kendi sözleşmeniz kapsamında uygulamanın sağlayıcısına gider. Üyeler uygulamaları kendi hesapları ve rolleriyle bağlar; herhangi bir uygulamanın bağlantısını panelden kesebilirsiniz.",
+  "privacy.purpose.more_to_app": "Ayrıca talebin geçmişini ve yanıt sürelerini, departmanını, ilgili üyelerin adlarını, kişinin adını ve telefon numarasını ve gönderdiği mesajları alır."
 }

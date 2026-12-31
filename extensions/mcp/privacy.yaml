@@ -1,6 +1,6 @@
 # The data declaration of MCP. The results of MCP's own tools go to the AI app a member connects.
 # Texts are locale keys (locales/*.json).
-version: 1
+version: 2
 role: privacy.role
 flows:
   - id: results_to_app
@@ -9,8 +9,50 @@ flows:
     purpose: privacy.purpose.results_to_app
     trigger: on_request
     destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: account_to_app
+    direction: messora_to_third_party
+    data: [notifications.own, messaging.prices, referrals.status, data_requests.status, partner.usage, whatsapp.number, campaign.results]
+    purpose: privacy.purpose.account_to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: extensions_to_app
+    direction: messora_to_third_party
+    data: [extension.installed, extension.settings, extension.connections, extension.log, extension.people, extension.automation_points, automation.definition]
+    purpose: privacy.purpose.extensions_to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: orders_to_app
+    direction: messora_to_third_party
+    data: [store.details, store.orders]
+    purpose: privacy.purpose.orders_to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: team_to_app
+    direction: messora_to_third_party
+    data: [member.name, member.role, role.permissions, invitation.role]
+    purpose: privacy.purpose.team_to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: workspace_to_app
+    direction: messora_to_third_party
+    data: [workspace.settings, consent.settings, member.preferences, ai.settings, ai_profile.settings, ai.usage, jobs.failed]
+    purpose: privacy.purpose.workspace_to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: iys_to_app
+    direction: messora_to_third_party
+    data: [iys.status, iys.settings, iys.reports, iys.template_checks, contact.phone]
+    purpose: privacy.purpose.iys_to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: knowledge_to_app
+    direction: messora_to_third_party
+    data: [knowledge.sources, knowledge.texts, knowledge.settings, knowledge.usage]
+    purpose: privacy.purpose.knowledge_to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
 stored_by_messora:
   - { data: [mcp.connections, mcp.tokens], form: hashed, retention: until_deleted, purpose: privacy.purpose.connections }
-not_done: [privacy.not.mcp_role, privacy.not.install, privacy.not.sell, privacy.not.train]
+not_done: [privacy.not.mcp_role, privacy.not.audit, privacy.not.install, privacy.not.sell, privacy.not.train]
 responsibility: privacy.responsibility
 subprocessor: false        # the AI app is the company's choice, not Messora's

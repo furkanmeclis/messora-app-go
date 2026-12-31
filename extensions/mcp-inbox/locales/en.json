@@ -8,5 +8,6 @@
   "privacy.not.train": "Messora does not use your data to train AI models.",
   "privacy.not.mcp_role": "A connected app can do only what the member’s role allows, and only with the packs your workspace installed.",
   "privacy.location.ai_app": "The AI app a member of your workspace connects (for example Claude, ChatGPT or Cursor) and its provider",
-  "privacy.responsibility": "Connect only AI apps you trust: the app’s provider receives what its tools read, under your own agreement with that provider. Members connect apps with their own account and role, and you can disconnect any app in the panel."
+  "privacy.responsibility": "Connect only AI apps you trust: the app’s provider receives what its tools read, under your own agreement with that provider. Members connect apps with their own account and role, and you can disconnect any app in the panel.",
+  "privacy.purpose.more_to_app": "It also receives quick replies, the conversation’s history, department and WhatsApp number, the AI’s drafts and the sources of its answers, members’ names with how many conversations they have, and the customer’s records in the systems you connected."
 }

@@ -8,5 +8,6 @@
   "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen.",
   "privacy.not.mcp_role": "Eine verbundene App kann nur tun, was die Rolle des Mitglieds erlaubt, und nur mit den Paketen, die Ihr Workspace installiert hat.",
   "privacy.location.ai_app": "Die KI-App, die ein Mitglied Ihres Workspace verbindet (zum Beispiel Claude, ChatGPT oder Cursor), und ihr Anbieter",
-  "privacy.responsibility": "Verbinden Sie nur KI-Apps, denen Sie vertrauen: Der Anbieter der App erhält, was ihre Werkzeuge lesen, im Rahmen Ihrer eigenen Vereinbarung mit diesem Anbieter. Mitglieder verbinden Apps mit ihrem eigenen Konto und ihrer Rolle; Sie können jede App im Panel trennen."
+  "privacy.responsibility": "Verbinden Sie nur KI-Apps, denen Sie vertrauen: Der Anbieter der App erhält, was ihre Werkzeuge lesen, im Rahmen Ihrer eigenen Vereinbarung mit diesem Anbieter. Mitglieder verbinden Apps mit ihrem eigenen Konto und ihrer Rolle; Sie können jede App im Panel trennen.",
+  "privacy.purpose.more_to_app": "Sie erhält außerdem Schnellantworten, Verlauf, Abteilung und WhatsApp-Nummer der Unterhaltung, die Entwürfe der KI und die Quellen ihrer Antworten, die Namen der Mitglieder mit der Zahl ihrer Unterhaltungen und die Datensätze des Kunden in den von Ihnen verbundenen Systemen."
 }

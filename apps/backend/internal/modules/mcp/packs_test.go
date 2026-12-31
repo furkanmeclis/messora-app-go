@@ -53,12 +53,11 @@ func TestNewPacks(t *testing.T) {
 		}
 	}
 	// What stays a member's own: removing an extension, connecting a store
-	// (credentials), creating or deleting an AI profile, closing, reopening
-	// or rating a ticket, attachments, and the support team's side.
+	// (credentials), deleting an AI profile, rating a ticket, attachments,
+	// and the support team's side.
 	for _, tool := range c.Tools() {
 		if slices.Contains([]string{"uninstallExtension", "restoreExtensionItems", "createExtensionConnection", "updateExtensionConnection",
-			"checkExtensionConnection", "createAIProfile", "deleteAIProfile", "testAIProfile", "closeSupportTicket", "reopenSupportTicket",
-			"rateSupportTicket", "uploadSupportAttachment"}, tool.Op) || strings.HasPrefix(tool.Path, "/platform/") {
+			"checkExtensionConnection", "deleteAIProfile", "rateSupportTicket", "uploadSupportAttachment"}, tool.Op) || strings.HasPrefix(tool.Path, "/platform/") {
 			t.Errorf("%s calls %s", tool.Name, tool.Op)
 		}
 	}
@@ -123,7 +122,7 @@ func TestNewPacksFollowThePlanAndRole(t *testing.T) {
 		t.Error("install_extension: the assistant's, never a connected app's")
 	}
 	for _, tool := range c.Tools() {
-		if tool.AssistantOnly && tool.Name != "install_extension" {
+		if tool.AssistantOnly && tool.Name != "install_extension" && tool.Level < 2 {
 			t.Errorf("%s is the assistant's only", tool.Name)
 		}
 	}

@@ -225,6 +225,35 @@ func (h *Handler) GetCampaignBreakdown(w http.ResponseWriter, r *http.Request, i
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
+// GetCampaignsBreakdown implements api.ServerInterface.
+func (h *Handler) GetCampaignsBreakdown(w http.ResponseWriter, r *http.Request, p api.GetCampaignsBreakdownParams) {
+	key := ""
+	if p.AttrKey != nil {
+		key = *p.AttrKey
+	}
+	x, err := h.svc.BreakdownBetween(r.Context(), p.From, p.To, string(p.Dimension), key)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := api.CampaignsBreakdown{From: p.From, To: p.To, Campaigns: x.Campaigns, Total: bucketFigures(x.Total),
+		BucketCount: x.Values, Buckets: make([]api.CampaignsBreakdownBucket, len(x.Buckets))}
+	for i, b := range x.Buckets {
+		out.Buckets[i] = api.CampaignsBreakdownBucket{Key: b.Key, Label: b.Label, Figures: bucketFigures(b)}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// bucketFigures are a bucket's counts with the rates of the comparison.
+func bucketFigures(b Bucket) api.CampaignsBreakdownFigures {
+	rate := func(n, of int64) *float64 { return rateOf("", n, of).Value }
+	return api.CampaignsBreakdownFigures{Recipients: b.Recipients, Blocked: b.Blocked, Sent: b.Sent, Failed: b.Failed, Delivered: b.Delivered,
+		Read: b.Read, Replied: b.Replied, Positive: b.Positive, Negative: b.Negative, OptedOut: b.OptedOut,
+		DeliveryRate: rate(b.Delivered, b.Sent), FailedRate: rate(b.Failed, b.Recipients-b.Blocked), ReadRate: rate(b.Read, b.Delivered),
+		ReplyRate: rate(b.Replied, b.Delivered), PositiveRate: rate(b.Positive, b.Delivered), NegativeRate: rate(b.Negative, b.Delivered),
+		OptOutRate: rate(b.OptedOut, b.Delivered)}
+}
+
 func recipientRowAPI(x RecipientRow) api.CampaignRecipientRow {
 	out := api.CampaignRecipientRow{Id: x.ID, ContactId: x.ContactID, Phone: str(x.PhoneE164), WaUserId: &x.WaUserID, WaUsername: &x.WaUsername, Name: x.Name, ContactType: x.ContactType,
 		State: x.State, SkipReason: x.SkipReason, MessageId: x.MessageID, MessageStatus: x.MsgStatus, Outcome: Outcome(x.State, x.MsgStatus),
