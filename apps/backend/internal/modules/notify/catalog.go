@@ -327,7 +327,7 @@ var defs = []Def{
 		DE: Words{Title: "Ihre Datei ist fertig: {file}", Body: "Laden Sie die von Ora erstellte Datei innerhalb von 7 Tagen im Chat herunter."},
 		ES: Words{Title: "Su archivo está listo: {file}", Body: "Descargue del chat, en un plazo de 7 días, el archivo que preparó Ora."},
 		FR: Words{Title: "Votre fichier est prêt : {file}", Body: "Téléchargez dans la discussion, sous 7 jours, le fichier préparé par l’assistant."},
-		IT: Words{Title: "Il suo file è pronto: {file}", Body: "Scarichi dalla chat, entro 7 giorni, il file preparato dall’assistente Ora."}},
+		IT: Words{Title: "Il suo file è pronto: {file}", Body: "Scarichi dalla chat, entro 7 giorni, il file dell’assistente Ora."}},
 	{Kind: AssistantFileFailed, Category: "ai", Defaults: Channels{true, true, true, false},
 		TR: Words{Title: "Dosya hazırlanamadı: {file}", Body: "Sohbeti açıp Ora’dan yeniden isteyin."},
 		EN: Words{Title: "The file could not be prepared: {file}", Body: "Open the chat and ask Ora again."},
