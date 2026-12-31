@@ -35,9 +35,13 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	httpx.WriteError(w, r, err, h.log)
 }
 
-func endpointToAPI(ep db.WebhookEndpoint) api.WebhookEndpoint {
-	// The Partner API's events are listed by /partner/webhook-endpoints.
+func endpointToAPI(ctx context.Context, ep db.WebhookEndpoint) api.WebhookEndpoint {
+	// The Partner API's events are listed by /partner/webhook-endpoints; a
+	// ClickFix connection's endpoint (seen by its own key only) has its own.
 	standard, _ := SplitTypes(ep.EventTypes)
+	if connection(ctx) != nil {
+		standard = ep.EventTypes
+	}
 	types := make([]api.WebhookEventType, len(standard))
 	for i, t := range standard {
 		types[i] = api.WebhookEventType(t)
@@ -119,6 +123,14 @@ func actor(r *http.Request) *uuid.UUID {
 
 // ListWebhookEventTypes implements api.ServerInterface.
 func (h *Handler) ListWebhookEventTypes(w http.ResponseWriter, r *http.Request) {
+	if connection(r.Context()) != nil {
+		out := make([]api.WebhookEventTypeInfo, len(ConnectionCatalogue))
+		for i, e := range ConnectionCatalogue {
+			out[i] = api.WebhookEventTypeInfo{Type: api.WebhookEventType(e.Type), Description: e.Description, Available: true}
+		}
+		httpx.JSON(w, r, http.StatusOK, out)
+		return
+	}
 	out := make([]api.WebhookEventTypeInfo, len(Catalogue))
 	states := map[string]bool{}
 	for i, e := range Catalogue {
@@ -153,7 +165,7 @@ func (h *Handler) ListWebhookEndpoints(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]api.WebhookEndpoint, len(eps))
 	for i, ep := range eps {
-		out[i] = endpointToAPI(ep)
+		out[i] = endpointToAPI(r.Context(), ep)
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
@@ -171,7 +183,7 @@ func (h *Handler) CreateWebhookEndpoint(w http.ResponseWriter, r *http.Request, 
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusCreated, api.WebhookEndpointSecret{Endpoint: endpointToAPI(ep), Secret: secret})
+	httpx.JSON(w, r, http.StatusCreated, api.WebhookEndpointSecret{Endpoint: endpointToAPI(r.Context(), ep), Secret: secret})
 }
 
 // GetWebhookEndpoint implements api.ServerInterface.
@@ -181,7 +193,7 @@ func (h *Handler) GetWebhookEndpoint(w http.ResponseWriter, r *http.Request, id 
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, endpointToAPI(ep))
+	httpx.JSON(w, r, http.StatusOK, endpointToAPI(r.Context(), ep))
 }
 
 // UpdateWebhookEndpoint implements api.ServerInterface.
@@ -200,7 +212,7 @@ func (h *Handler) UpdateWebhookEndpoint(w http.ResponseWriter, r *http.Request, 
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, endpointToAPI(ep))
+	httpx.JSON(w, r, http.StatusOK, endpointToAPI(r.Context(), ep))
 }
 
 // DeleteWebhookEndpoint implements api.ServerInterface.
@@ -229,7 +241,7 @@ func (h *Handler) RotateWebhookSecret(w http.ResponseWriter, r *http.Request, id
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, api.WebhookEndpointSecret{Endpoint: endpointToAPI(ep), Secret: secret})
+	httpx.JSON(w, r, http.StatusOK, api.WebhookEndpointSecret{Endpoint: endpointToAPI(r.Context(), ep), Secret: secret})
 }
 
 // SendWebhookTest implements api.ServerInterface.
@@ -343,7 +355,7 @@ func (h *Handler) CreatePartnerWebhookEndpoint(w http.ResponseWriter, r *http.Re
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusCreated, api.PartnerWebhookEndpointCreated{Endpoint: endpointToAPI(ep), Secret: secret,
+	httpx.JSON(w, r, http.StatusCreated, api.PartnerWebhookEndpointCreated{Endpoint: endpointToAPI(r.Context(), ep), Secret: secret,
 		EventTypes: partnerSubscription(ep).EventTypes})
 }
 

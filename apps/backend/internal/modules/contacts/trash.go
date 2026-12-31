@@ -257,8 +257,8 @@ func (s *Service) Erase(ctx context.Context, ids []uuid.UUID) (int64, error) {
 		return 0, err
 	}
 	var n int64
-	err := s.tx(ctx, func(q *db.Queries) (err error) {
-		if n, err = s.eraseIn(ctx, q, ids); err != nil {
+	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) (err error) {
+		if n, err = s.eraseIn(ctx, tx, q, ids); err != nil {
 			return err
 		}
 		if n == 0 {
@@ -279,7 +279,7 @@ func (s *Service) EraseTrashed(ctx context.Context, ids []uuid.UUID) (int64, err
 		return 0, err
 	}
 	var n int64
-	err := s.tx(ctx, func(q *db.Queries) error {
+	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		var gone []uuid.UUID
 		if err := ShowTrash(ctx, q, func() error {
 			rows, err := q.LockTrashedContacts(ctx, ids)
@@ -294,7 +294,7 @@ func (s *Service) EraseTrashed(ctx context.Context, ids []uuid.UUID) (int64, err
 			return errNotInTrash
 		}
 		var err error
-		if n, err = s.eraseIn(ctx, q, gone); err != nil {
+		if n, err = s.eraseIn(ctx, tx, q, gone); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "contact.erase", EntityType: "contact", Changes: map[string]any{"affected": n}})
@@ -303,8 +303,11 @@ func (s *Service) EraseTrashed(ctx context.Context, ids []uuid.UUID) (int64, err
 }
 
 // eraseIn deletes contacts, in the trash or not, with their history.
-func (s *Service) eraseIn(ctx context.Context, q *db.Queries, ids []uuid.UUID) (n int64, err error) {
+func (s *Service) eraseIn(ctx context.Context, tx pgx.Tx, q *db.Queries, ids []uuid.UUID) (n int64, err error) {
 	return n, ShowTrash(ctx, q, func() error {
+		if err := webhooks.ContactsDeleted(ctx, tx, ids); err != nil {
+			return err
+		}
 		if err := s.erasePeople(ctx, q, ids); err != nil {
 			return err
 		}
@@ -319,7 +322,7 @@ func (s *Service) PurgeTrash(ctx context.Context, retention time.Duration) (int6
 	var total int64
 	for total < trashRun {
 		var n int64
-		err := s.tx(ctx, func(q *db.Queries) error {
+		err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 			var ids []uuid.UUID
 			if err := ShowTrash(ctx, q, func() (err error) {
 				ids, err = q.ExpiredTrash(ctx, db.ExpiredTrashParams{Before: time.Now().Add(-retention), Lim: trashBatch})
@@ -328,7 +331,7 @@ func (s *Service) PurgeTrash(ctx context.Context, retention time.Duration) (int6
 				return err
 			}
 			var err error
-			if n, err = s.eraseIn(ctx, q, ids); err != nil {
+			if n, err = s.eraseIn(ctx, tx, q, ids); err != nil {
 				return err
 			}
 			return audit.Record(ctx, q, audit.Entry{Action: "contact.trash_purge", EntityType: "contact", Changes: map[string]any{"affected": n}})

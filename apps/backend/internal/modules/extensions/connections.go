@@ -291,7 +291,7 @@ func displayName(address, fallback string) string {
 
 // Connections lists the installed extension's connections.
 func (s *Service) Connections(ctx context.Context, key string) ([]api.ExtensionConnection, error) {
-	if _, err := s.q.GetExtensionInstallation(ctx, key); errors.Is(err, pgx.ErrNoRows) {
+	if _, err := s.q.GetExtensionInstallation(ctx, key); errors.Is(err, pgx.ErrNoRows) || key == "clickfix" {
 		return []api.ExtensionConnection{}, nil
 	} else if err != nil {
 		return nil, err
@@ -319,7 +319,8 @@ func (s *Service) connection(ctx context.Context, q *db.Queries, key string, id 
 	} else {
 		row, err = q.GetExtensionConnection(ctx, id)
 	}
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.ExtensionKey != key || row.Status == connect.StatusRemoving)) {
+	// ClickFix's connections are managed by their own module.
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.ExtensionKey != key || key == "clickfix" || row.Status == connect.StatusRemoving)) {
 		return row, errConnNotFound
 	}
 	return row, err

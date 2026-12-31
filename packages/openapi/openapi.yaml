@@ -105,6 +105,9 @@ tags:
   - name: extensions
     x-displayName: Market
     description: "Extensions the workspace installs from the market: content packs of ready items (the panel and the app)."
+  - name: clickfix
+    x-displayName: ClickFix
+    description: "The connection with the ClickFix customer support platform (docs/CLICKFIX.md)."
   - name: support
     x-displayName: Support
     description: Support tickets and feedback of the workspace (the panel).
@@ -2221,6 +2224,7 @@ paths:
   /api-keys/whoami:
     get:
       operationId: getApiKeySelf
+      x-messora-connection: setup
       tags: [api-keys]
       summary: Describe the API key used for this request
       description: Lets integrations verify their credentials and scopes.
@@ -2768,6 +2772,7 @@ paths:
   /templates:
     get:
       operationId: listTemplates
+      x-messora-connection: allow
       x-mobile: true
       tags: [templates]
       summary: Message templates mirrored from Meta
@@ -2785,6 +2790,10 @@ paths:
         - name: tag_id
           in: query
           description: Only templates that carry this template tag (GET /template-tags).
+          schema: { type: string, format: uuid }
+        - name: phone_number_id
+          in: query
+          description: Only templates of the WhatsApp account this phone number belongs to.
           schema: { type: string, format: uuid }
         - name: conversation_id
           in: query
@@ -4442,6 +4451,7 @@ paths:
   /messages:
     post:
       operationId: sendMessage
+      x-messora-connection: allow
       x-mobile: true
       tags: [messages]
       summary: Queue a WhatsApp message
@@ -5438,6 +5448,7 @@ paths:
   /media:
     post:
       operationId: uploadMedia
+      x-messora-connection: allow
       x-mobile: true
       tags: [messages]
       summary: Upload a file to send as an image, video, audio, document or sticker
@@ -5889,6 +5900,7 @@ paths:
   /contacts/{contactId}:
     get:
       operationId: getContact
+      x-messora-connection: allow
       x-mobile: true
       tags: [contacts]
       summary: A contact with tags and groups
@@ -8386,6 +8398,7 @@ paths:
   /conversations:
     get:
       operationId: listConversations
+      x-messora-connection: allow
       x-mobile: true
       tags: [conversations]
       summary: Conversations visible to the caller, most recent activity first
@@ -8587,6 +8600,7 @@ paths:
   /conversations/{conversationId}:
     get:
       operationId: getConversation
+      x-messora-connection: allow
       x-mobile: true
       tags: [conversations]
       summary: A conversation with its contact and 24-hour window
@@ -8616,6 +8630,7 @@ paths:
   /conversations/{conversationId}/messages:
     get:
       operationId: listConversationMessages
+      x-messora-connection: allow
       x-mobile: true
       tags: [conversations]
       summary: Message history, newest first
@@ -8648,6 +8663,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: replyToConversation
+      x-messora-connection: allow
       x-mobile: true
       tags: [conversations]
       summary: Send a message in the conversation
@@ -9445,6 +9461,7 @@ paths:
   /conversations/{conversationId}/close:
     post:
       operationId: closeConversation
+      x-messora-connection: allow
       x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
@@ -9471,9 +9488,46 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/{conversationId}/automatic-replies:
+    put:
+      operationId: setAutomaticReplies
+      x-messora-connection: allow
+      tags: [conversations]
+      summary: Pause the automatic replies of a conversation, or let them go on
+      description: >-
+        Only for conversations of a number that is open to a ClickFix connection (409
+        NUMBER_NOT_CONNECTED otherwise). A pause silences the AI and the automations of both
+        sides and drops their replies that were not sent yet; campaigns go on. An agent's message
+        pauses by itself, and a closed conversation goes on when the customer writes again. The
+        connection is told by `conversation.automatic_replies_changed`.
+      security:
+        - { session: [conversations.reply] }
+        - { apiKey: [conversations.reply] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AutomaticRepliesRequest" }
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/{conversationId}/reopen:
     post:
       operationId: reopenConversation
+      x-messora-connection: allow
       x-mobile: true
       tags: [conversations]
       summary: Reopen a closed conversation
@@ -9581,6 +9635,7 @@ paths:
   /conversations/{conversationId}/media/{mediaId}:
     get:
       operationId: downloadConversationMedia
+      x-messora-connection: allow
       x-mobile: true
       tags: [conversations]
       summary: Download a stored media file of a message in the conversation
@@ -10260,6 +10315,7 @@ paths:
   /webhook-event-types:
     get:
       operationId: listWebhookEventTypes
+      x-messora-connection: setup
       tags: [webhooks]
       summary: Event types an endpoint can subscribe to
       description: >-
@@ -10280,6 +10336,7 @@ paths:
   /webhook-endpoints:
     get:
       operationId: listWebhookEndpoints
+      x-messora-connection: setup
       tags: [webhooks]
       summary: Registered endpoints, newest first
       description: >-
@@ -10298,6 +10355,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createWebhookEndpoint
+      x-messora-connection: setup
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Register an endpoint; the signing secret is returned once
@@ -10329,6 +10387,7 @@ paths:
   /webhook-endpoints/{endpointId}:
     get:
       operationId: getWebhookEndpoint
+      x-messora-connection: setup
       tags: [webhooks]
       summary: One endpoint
       description: >-
@@ -10350,6 +10409,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateWebhookEndpoint
+      x-messora-connection: setup
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Change the URL, description, events or active flag
@@ -10378,6 +10438,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteWebhookEndpoint
+      x-messora-connection: setup
       tags: [webhooks]
       summary: Delete an endpoint and its delivery log
       description: >-
@@ -10397,6 +10458,7 @@ paths:
   /webhook-endpoints/{endpointId}/rotate-secret:
     post:
       operationId: rotateWebhookSecret
+      x-messora-connection: setup
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Replace the signing secret; the new one is returned once
@@ -10431,6 +10493,7 @@ paths:
   /webhook-endpoints/{endpointId}/test:
     post:
       operationId: sendWebhookTest
+      x-messora-connection: setup
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Queue a `webhook.test` event for this endpoint only
@@ -10455,6 +10518,7 @@ paths:
   /webhook-endpoints/{endpointId}/deliveries:
     get:
       operationId: listWebhookDeliveries
+      x-messora-connection: setup
       tags: [webhooks]
       summary: Delivery log of an endpoint, newest first
       description: >-
@@ -10482,6 +10546,7 @@ paths:
   /webhook-deliveries/{deliveryId}/redeliver:
     post:
       operationId: redeliverWebhook
+      x-messora-connection: setup
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Send a delivery again with a fresh retry budget
@@ -16348,6 +16413,242 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformReferralCodeResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── The ClickFix connection (docs/CLICKFIX.md) ───────────────────────────
+  /connect/token:
+    post:
+      operationId: exchangeConnectCode
+      tags: [clickfix]
+      summary: Exchange a connect code for the connection's API key
+      description: >-
+        ClickFix's server calls it after a member approved the connection
+        (OAuth 2.1 authorization code with PKCE, docs/CLICKFIX.md §2). The
+        answer is the plain JSON object, without the data envelope. A code
+        works once, for five minutes; a second use ends the connection the
+        first one gave. Errors: `invalid_client`, `invalid_grant`.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      x-messora-unlisted: true
+      x-rate-limit: { limit: 60, window: 1m, per: client address }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConnectTokenRequest" }
+            example:
+              grant_type: authorization_code
+              code: mcc_…
+              redirect_uri: https://getclickfix.com/api/v1/channels/messora/oauth/callback
+              client_id: clickfix
+              client_secret: "…"
+              code_verifier: dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk
+      responses:
+        "200":
+          description: The connection and its API key (shown once)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectToken" }
+              example:
+                connection_id: 0197a3f0-0000-7000-8000-000000000001
+                api_key: msk_live_…
+                api_base: https://app.messora.io/api/v1
+                workspace: { id: 0197a3f0-0000-7000-8000-000000000002, name: Acme }
+                organization_id: 0197a3f0-0000-7000-8000-000000000003
+                scopes: [conversations.reply, messages.send, webhooks.manage]
+                settings_version: 1
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /connect/revoke:
+    post:
+      operationId: revokeConnect
+      tags: [clickfix]
+      summary: End the connection of the calling API key
+      description: >-
+        ClickFix ends its connection with the connection's own key. The key
+        and the webhook endpoint are gone at once.
+      security: [{ apiKey: [] }]
+      x-messora-unlisted: true
+      x-messora-connection: setup
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConnectRevokeRequest" }
+            example: { connection_id: 0197a3f0-0000-7000-8000-000000000001 }
+      responses:
+        "204": { description: Ended }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /connection:
+    get:
+      operationId: getConnection
+      tags: [clickfix]
+      summary: The connection of the calling API key
+      description: >-
+        The numbers open to the connection and who answers automatically on
+        each. `settings_version` rises with every change.
+      security: [{ apiKey: [] }]
+      x-messora-unlisted: true
+      x-messora-connection: setup
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectionStateResponse" }
+              example:
+                data:
+                  connection_id: 0197a3f0-0000-7000-8000-000000000001
+                  status: active
+                  settings_version: 4
+                  numbers:
+                    - { id: 0197a3f0-0000-7000-8000-000000000004, display_phone_number: "+90 555 000 00 00", verified_name: Acme, ai_replies: clickfix, automations: messora }
+                meta: { request_id: 0197a3f0-0000-7000-8000-000000000005 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /connection/activate:
+    post:
+      operationId: activateConnection
+      tags: [clickfix]
+      summary: Activate the connection
+      description: >-
+        Called once the webhook endpoint answered the test event. The
+        connection's numbers open, and an earlier connection of the same
+        organisation ends. A connection that is not activated within 30
+        minutes is deleted. 409 `number_in_use` when a number was opened to
+        another connection meanwhile. Activating again changes nothing.
+      security: [{ apiKey: [] }]
+      x-messora-unlisted: true
+      x-messora-connection: setup
+      x-messora-read-only: allow
+      responses:
+        "200":
+          description: The active connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectionStateResponse" }
+              example:
+                data:
+                  connection_id: 0197a3f0-0000-7000-8000-000000000001
+                  status: active
+                  settings_version: 4
+                  numbers:
+                    - { id: 0197a3f0-0000-7000-8000-000000000004, display_phone_number: "+90 555 000 00 00", verified_name: Acme, ai_replies: clickfix, automations: messora }
+                meta: { request_id: 0197a3f0-0000-7000-8000-000000000005 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /clickfix/connections:
+    get:
+      operationId: listClickfixConnections
+      tags: [clickfix]
+      summary: The workspace's ClickFix connections
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: Active connections, oldest first, and the workspace's numbers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClickfixOverviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /clickfix/connections/{connectionId}:
+    parameters:
+      - { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateClickfixConnection
+      tags: [clickfix]
+      summary: Change a connection's numbers and automatic replies
+      description: >-
+        Replaces the list of open numbers. 409 `number_in_use` when a number
+        is open to another connection.
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateClickfixConnectionRequest" }
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClickfixConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteClickfixConnection
+      tags: [clickfix]
+      summary: End a connection
+      description: ClickFix's key stops working at once; ClickFix is told by the connection.revoked event.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "204": { description: Ended }
+        default: { $ref: "#/components/responses/Error" }
+
+  /clickfix/connect/preview:
+    post:
+      operationId: previewClickfixConnect
+      tags: [clickfix]
+      summary: Check a connect request for the approval page
+      description: >-
+        The panel's page /connect/clickfix sends the request's parameters, or
+        the id of the request it stored. While the extension is not installed
+        the request is kept for 30 minutes, so that it goes on after the
+        installation. An unknown client or return address answers 422
+        without a way back.
+      security: [{ session: [extensions.manage] }]
+      x-messora-read-only: allow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClickfixConnectRequest" }
+      responses:
+        "200":
+          description: The approval page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClickfixConsentResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /clickfix/connect:
+    post:
+      operationId: decideClickfixConnect
+      tags: [clickfix]
+      summary: Approve or refuse a connect request
+      description: >-
+        Approving answers ClickFix's return address with a code that works
+        once; refusing answers it with error=access_denied. Support sessions
+        cannot connect.
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClickfixConnectDecision" }
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClickfixConnectResultResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Partner API: notification providers (docs/PARTNERS.md) ────────────────
   /partner-applications:
     post:
@@ -22119,6 +22420,168 @@ components:
         enabled: { type: boolean }
       example: {"enabled": true}
 
+    ConnectTokenRequest:
+      type: object
+      required: [grant_type, code, redirect_uri, client_id, client_secret, code_verifier]
+      properties:
+        grant_type: { type: string, enum: [authorization_code] }
+        code: { type: string, maxLength: 200 }
+        redirect_uri: { type: string, maxLength: 500 }
+        client_id: { type: string, maxLength: 100 }
+        client_secret: { type: string, maxLength: 500 }
+        code_verifier: { type: string, minLength: 43, maxLength: 128 }
+    ConnectToken:
+      type: object
+      required: [connection_id, api_key, api_base, workspace, organization_id, scopes, settings_version]
+      properties:
+        connection_id: { type: string, format: uuid }
+        api_key: { type: string }
+        api_base: { type: string }
+        workspace:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        organization_id: { type: string, format: uuid }
+        scopes: { type: array, items: { type: string } }
+        settings_version: { type: integer, format: int64 }
+    ConnectRevokeRequest:
+      type: object
+      required: [connection_id]
+      properties:
+        connection_id: { type: string, format: uuid }
+    AutomaticReplyOwner:
+      type: string
+      enum: [messora, clickfix, "off"]
+      x-enum-varnames: [AutomaticReplyOwnerMessora, AutomaticReplyOwnerClickfix, AutomaticReplyOwnerOff]
+      description: Who gives the automatic replies on a number.
+    ConnectionNumber:
+      type: object
+      required: [id, display_phone_number, verified_name, ai_replies, automations]
+      properties:
+        id: { type: string, format: uuid, description: "Messora's id of the number, the phone_number_id of events and messages." }
+        display_phone_number: { type: string }
+        verified_name: { type: string }
+        ai_replies: { $ref: "#/components/schemas/AutomaticReplyOwner" }
+        automations: { $ref: "#/components/schemas/AutomaticReplyOwner" }
+    ConnectionState:
+      type: object
+      required: [connection_id, status, settings_version, numbers]
+      properties:
+        connection_id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, active] }
+        settings_version: { type: integer, format: int64 }
+        numbers: { type: array, items: { $ref: "#/components/schemas/ConnectionNumber" } }
+    ConnectionStateResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ConnectionState" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ClickfixNumberChoice:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+        ai_replies: { $ref: "#/components/schemas/AutomaticReplyOwner" }
+        automations: { $ref: "#/components/schemas/AutomaticReplyOwner" }
+    ClickfixNumber:
+      type: object
+      required: [id, display_phone_number, verified_name, in_use]
+      properties:
+        id: { type: string, format: uuid }
+        display_phone_number: { type: string }
+        verified_name: { type: string }
+        in_use: { type: boolean, description: Open to another connection. }
+        connection_id: { type: string, format: uuid, description: The connection the number is open to. }
+    ClickfixConnection:
+      type: object
+      required: [id, organization_id, organization_name, test, settings_version, numbers, activated_at]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        organization_name: { type: string, description: The name ClickFix gave. }
+        test: { type: boolean, description: Made by ClickFix's development client. }
+        settings_version: { type: integer, format: int64 }
+        numbers: { type: array, items: { $ref: "#/components/schemas/ConnectionNumber" } }
+        activated_at: { type: string, format: date-time }
+    ClickfixConnectionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ClickfixConnection" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ClickfixOverview:
+      type: object
+      required: [connections, numbers]
+      properties:
+        connections: { type: array, items: { $ref: "#/components/schemas/ClickfixConnection" } }
+        numbers: { type: array, items: { $ref: "#/components/schemas/ClickfixNumber" } }
+        waiting_request:
+          type: object
+          description: The member's connect request that waits for the installation.
+          required: [id, organization_name]
+          properties:
+            id: { type: string, format: uuid }
+            organization_name: { type: string }
+    ClickfixOverviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ClickfixOverview" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UpdateClickfixConnectionRequest:
+      type: object
+      required: [numbers]
+      properties:
+        numbers: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/ClickfixNumberChoice" } }
+    ClickfixConnectRequest:
+      type: object
+      description: The connect request's parameters, or request_id for one Messora kept.
+      properties:
+        request_id: { type: string, format: uuid }
+        response_type: { type: string, maxLength: 50 }
+        client_id: { type: string, maxLength: 100 }
+        redirect_uri: { type: string, maxLength: 500 }
+        state: { type: string, maxLength: 1000 }
+        code_challenge: { type: string, maxLength: 128 }
+        code_challenge_method: { type: string, maxLength: 20 }
+        organization_id: { type: string, maxLength: 100 }
+        organization_name: { type: string, maxLength: 200 }
+    ClickfixConsent:
+      type: object
+      required: [organization_id, organization_name, test, workspace, installed, in_plan, replaces, numbers]
+      properties:
+        organization_id: { type: string, format: uuid }
+        organization_name: { type: string }
+        test: { type: boolean }
+        workspace:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        installed: { type: boolean }
+        request_id: { type: string, format: uuid, description: The kept request while the extension is not installed. }
+        in_plan: { type: boolean, description: The plan has the Public API and webhooks. }
+        replaces: { type: boolean, description: An active connection of the organisation ends when this one starts. }
+        numbers: { type: array, items: { $ref: "#/components/schemas/ClickfixNumber" } }
+        current: { type: array, description: The choices of the connection it replaces., items: { $ref: "#/components/schemas/ConnectionNumber" } }
+    ClickfixConsentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/ClickfixConsent" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ClickfixConnectDecision:
+      type: object
+      required: [request, approve]
+      properties:
+        request: { $ref: "#/components/schemas/ClickfixConnectRequest" }
+        approve: { type: boolean }
+        numbers: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/ClickfixNumberChoice" } }
+    ClickfixConnectResultResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [redirect_url]
+          properties: { redirect_url: { type: string } }
+        meta: { $ref: "#/components/schemas/Meta" }
     PartnerWebhookEventType:
       type: string
       enum: [message.sent, message.delivered, message.read, message.failed, message.unknown, credit.low, credit.expired, recipient.opted_out, reply.received]
@@ -22419,6 +22882,60 @@ components:
           items: { $ref: "#/components/schemas/ErrorDetail" }
         explanation:
           $ref: "#/components/schemas/MetaErrorExplanation"
+        advanced:
+          $ref: "#/components/schemas/ConversationAdvanced"
+
+    ConversationAdvanced:
+      type: object
+      description: Only with the code CONVERSATION_ADVANCED. The message somebody else wrote to the customer in the meantime.
+      required: [message_id, author, occurred_at]
+      properties:
+        message_id: { type: string, format: uuid }
+        author: { $ref: "#/components/schemas/MessageAuthor" }
+        occurred_at: { type: string, format: date-time }
+
+    MessageSender:
+      type: object
+      additionalProperties: false
+      description: >-
+        Who wrote the message in the connected system. Required with the key of a ClickFix
+        connection (422 SENDER_REQUIRED), refused for everybody else. The name is shown in
+        Messora, never to the customer. An agent's message pauses the automatic replies of the
+        conversation; ai and automation are refused where ClickFix does not own them
+        (409 AUTOMATIC_REPLIES_NOT_OWNED) and in a paused conversation
+        (409 AUTOMATIC_REPLIES_PAUSED).
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [agent, ai, automation] }
+        id: { type: string, maxLength: 100, description: The writer's id in that system. }
+        name: { type: string, maxLength: 80 }
+    AutomaticRepliesRequest:
+      example: { paused: true }
+      type: object
+      additionalProperties: false
+      required: [paused]
+      properties:
+        paused: { type: boolean }
+    ConversationAutomaticReplies:
+      type: object
+      description: >-
+        Who answers automatically on a number that is open to a ClickFix connection, and whether
+        the conversation's automatic replies are paused for both sides.
+      required: [paused, ai_replies, automations]
+      properties:
+        paused: { type: boolean }
+        ai_replies: { type: string, enum: [messora, clickfix, "off"] }
+        automations: { type: string, enum: [messora, clickfix, "off"] }
+
+    MessageAuthor:
+      type: object
+      description: Who wrote a message to the customer.
+      required: [system, kind, id, name]
+      properties:
+        system: { type: string, enum: [messora, clickfix, phone], description: The system it was written in; phone is the WhatsApp Business app. }
+        kind: { type: string, enum: [agent, ai, automation] }
+        id: { type: [string, "null"], description: The writer's id in that system. }
+        name: { type: string, description: "The writer's name, empty when there is none." }
 
     ErrorEnvelope:
       type: object
@@ -26566,6 +27083,7 @@ components:
         to: { type: string, minLength: 7, maxLength: 24, description: Recipient phone number in international format. }
         contact_id: { type: string, format: uuid, description: "Recipient contact, instead of to: for people WhatsApp shows without a phone number. Their phone is used when they have one." }
         phone_number_id: { type: string, format: uuid, description: Sender; defaults to the default number. }
+        sender: { $ref: "#/components/schemas/MessageSender" }
         type: { type: string, enum: [text, template, image, video, audio, document, sticker, location, reaction, interactive] }
         reply_to: { type: string, maxLength: 200, description: WhatsApp message ID to quote. }
         text:
@@ -28794,6 +29312,11 @@ components:
             Whether automatic greeting and away messages are recognised on this number, so that a
             message can be marked or corrected (PUT …/messages/{messageId}/auto-reply). Always in
             GET /conversations/{conversationId}; absent in lists and in some actions' answers.
+        automatic_replies:
+          $ref: "#/components/schemas/ConversationAutomaticReplies"
+          description: >-
+            Only for a number that is open to a ClickFix connection, in GET
+            /conversations/{conversationId} and the answers of actions; absent in lists.
         id: { type: string, format: uuid }
         contact: { $ref: "#/components/schemas/ConversationContact" }
         phone_number: { $ref: "#/components/schemas/ConversationPhoneNumber" }
@@ -29083,6 +29606,11 @@ components:
             The person of the workspace who wrote an outbound message, in the conversation's
             history; absent when a campaign, an automation, the AI, an API key or the phone
             sent it.
+        connection_author:
+          $ref: "#/components/schemas/MessageAuthor"
+          description: >-
+            Who wrote a message that was sent through a ClickFix connection, in ClickFix; absent
+            for every other message.
         campaign_test:
           type: boolean
           description: >-
@@ -29171,6 +29699,15 @@ components:
       properties:
         type: { type: string, enum: [text, template, image, video, audio, document, reaction] }
         reply_to: { type: string, maxLength: 200, description: WhatsApp message ID to quote. }
+        sender: { $ref: "#/components/schemas/MessageSender" }
+        if_last_message_id:
+          type: string
+          format: uuid
+          description: >-
+            The newest message of the conversation the writer saw (its id in Messora). When somebody else
+            wrote to the customer after it, nothing is sent: `409 CONVERSATION_ADVANCED`, and
+            `error.advanced` names that message. New messages of the customer do not count. Send again
+            without this field to send anyway.
         include_unknown_consent:
           type: boolean
           description: >-
@@ -32583,14 +33120,18 @@ components:
 
     WebhookEventType:
       type: string
-      description: See docs/WEBHOOKS.md for each payload.
+      description: >-
+        See docs/WEBHOOKS.md for each payload. The last six (from message.sent on) only a
+        ClickFix connection's endpoint can subscribe to (docs/CLICKFIX.md).
       enum: [message.received, message.auto_reply, message.status, conversation.assigned, conversation.closed, conversation.reopened,
              campaign.scheduled, campaign.unscheduled, campaign.started,
              campaign.completed, campaign.failed, campaign.cancelled, contact.created, contact.updated,
              contact.opted_out, contact.opted_in, template.status, approval.requested, approval.decided,
              department.created, department.updated, department.archived, conversation.routed,
              conversation.routing_requested, conversation.transferred, ticket.created, ticket.updated,
-             ticket.status_changed, sla.warning, sla.breached]
+             ticket.status_changed, sla.warning, sla.breached,
+             message.sent, message.media_stored, conversation.automatic_replies_changed, contact.deleted,
+             connection.updated, connection.revoked]
       x-enum-varnames: [WebhookMessageReceived, WebhookMessageAutoReply, WebhookMessageStatus, WebhookConversationAssigned, WebhookConversationClosed,
                         WebhookConversationReopened, WebhookCampaignScheduled, WebhookCampaignUnscheduled, WebhookCampaignStarted,
                         WebhookCampaignCompleted, WebhookCampaignFailed, WebhookCampaignCancelled,
@@ -32598,7 +33139,9 @@ components:
                         WebhookTemplateStatus, WebhookApprovalRequested, WebhookApprovalDecided, WebhookDepartmentCreated,
                         WebhookDepartmentUpdated, WebhookDepartmentArchived, WebhookConversationRouted,
                         WebhookConversationRoutingRequested, WebhookConversationTransferred, WebhookTicketCreated,
-                        WebhookTicketUpdated, WebhookTicketStatusChanged, WebhookSLAWarning, WebhookSLABreached]
+                        WebhookTicketUpdated, WebhookTicketStatusChanged, WebhookSLAWarning, WebhookSLABreached,
+                        WebhookMessageSent, WebhookMessageMediaStored, WebhookAutomaticRepliesChanged, WebhookContactDeleted,
+                        WebhookConnectionUpdated, WebhookConnectionRevoked]
 
     WebhookEventTypeInfo:
       example:

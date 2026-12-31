@@ -99,3 +99,15 @@ test('only an answer about the message settles it', () => {
     for (const code of ['NOT_DELIVERED', 'API_UNREACHABLE'])
         assert.ok(!isAnswered({ ok: false, code }));
 });
+
+test('what was seen meanwhile does not make it another message', () => {
+    type Out = { body: string; seen?: string };
+    const same = ({ body }: Out) => ({ body });
+    const first = beginSend<Out>('g', { body: 'Hi', seen: '1' }, newKey, same);
+    endSend('g', first.key, false);
+    const again = beginSend<Out>('g', { body: 'Hi', seen: '2' }, newKey, same);
+    assert.equal(again.key, first.key);
+    // The server refuses the key with another body.
+    assert.equal(again.content.seen, '1');
+    endSend('g', again.key, true);
+});

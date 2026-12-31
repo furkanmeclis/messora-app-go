@@ -156,6 +156,8 @@ const inbox: Messages['inbox'] = {
         cancelled: 'Abgebrochen',
         deferred: 'Von Meta zurückgestellt',
         skipped: 'Nicht gesendet (Einwilligung)',
+        repliesStopped:
+            'Nicht gesendet: automatische Antworten waren angehalten',
         repliedFromPhone: 'Nicht gesendet: am Handy beantwortet',
         viewInApp: 'Öffnen Sie diese Nachricht in WhatsApp auf dem Telefon',
         revoked: 'Diese Nachricht wurde gelöscht',

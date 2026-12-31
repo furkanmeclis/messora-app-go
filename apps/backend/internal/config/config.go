@@ -86,6 +86,8 @@ type Config struct {
 	// ExtensionsAddr is messora-extensions' public listener
 	// (EXTENSIONS_ADDR, extensions role).
 	ExtensionsAddr string
+	// ClickFix are the two connect clients (docs/CLICKFIX.md).
+	ClickFix ClickFixConfig
 	// TenantBaseDomain is the platform domain whose sub-domains are the
 	// tenants' addresses (TENANT_BASE_DOMAIN, e.g. messora.tech); empty
 	// registers no sub-domain for tenant #1.
@@ -271,6 +273,15 @@ type SMTPConfig struct {
 	TLS      string
 }
 
+// ClickFixConfig holds the connect clients' secrets, shared with ClickFix's
+// server. A client without a secret is off.
+type ClickFixConfig struct {
+	ClientSecret    Secret // clickfix
+	DevClientSecret Secret // clickfix-dev
+	// DevWorkspaces are the workspace ids clickfix-dev may be used in.
+	DevWorkspaces []string
+}
+
 // DatabaseConfig describes the PostgreSQL connection.
 type DatabaseConfig struct {
 	URL Secret // full DSN; when set it wins over the discrete fields
@@ -399,8 +410,10 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 		PublicAppURL:        strings.TrimRight(l.str("PUBLIC_APP_URL", "http://localhost"), "/"),
 		ExtensionsPublicURL: strings.TrimRight(l.str("EXTENSIONS_PUBLIC_URL", "https://extensions.messora.tech"), "/"),
 		ExtensionsAddr:      l.str("EXTENSIONS_ADDR", ":8090"),
-		TenantBaseDomain:    strings.Trim(strings.ToLower(l.str("TENANT_BASE_DOMAIN", "")), "."),
-		MobileAppleAppIDs:   l.str("MOBILE_APPLE_APP_IDS", ""), MobileAndroidPackage: l.str("MOBILE_ANDROID_PACKAGE", ""),
+		ClickFix: ClickFixConfig{ClientSecret: Secret(l.str("CLICKFIX_CLIENT_SECRET", "")), DevClientSecret: Secret(l.str("CLICKFIX_DEV_CLIENT_SECRET", "")),
+			DevWorkspaces: strings.FieldsFunc(l.str("CLICKFIX_DEV_WORKSPACES", ""), func(r rune) bool { return r == ',' || r == ' ' })},
+		TenantBaseDomain:  strings.Trim(strings.ToLower(l.str("TENANT_BASE_DOMAIN", "")), "."),
+		MobileAppleAppIDs: l.str("MOBILE_APPLE_APP_IDS", ""), MobileAndroidPackage: l.str("MOBILE_ANDROID_PACKAGE", ""),
 		MobileAndroidCerts: l.str("MOBILE_ANDROID_CERT_SHA256", ""),
 		Database: DatabaseConfig{
 			URL: Secret(l.str("DATABASE_URL", "")),

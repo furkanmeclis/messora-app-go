@@ -45,6 +45,8 @@ export type ActionResult<T = undefined> =
           upgrade?: { href: string; label: string };
           /** A Meta refusal in plain language (title, what, fix, details). */
           explanation?: MetaErrorExplanation;
+          /** The answer that came in between (CONVERSATION_ADVANCED). */
+          advanced?: Schemas['ConversationAdvanced'];
       };
 
 // ── Contacts, tags, groups, segments and imports ───────────────────────────

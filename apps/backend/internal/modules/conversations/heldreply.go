@@ -112,6 +112,9 @@ func (s *Service) stillWanted(ctx context.Context, q *db.Queries, c db.Conversat
 	if c.OwnerType != string(OwnerAI) || c.AiMode != string(ModeAutoReply) || c.Status == "closed" || handled(c, id) {
 		return false, nil
 	}
+	if may, err := aiMayAct(ctx, q, c, true); err != nil || !may {
+		return false, err
+	}
 	latest, err := q.LatestInboundMessage(ctx, db.LatestInboundMessageParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil

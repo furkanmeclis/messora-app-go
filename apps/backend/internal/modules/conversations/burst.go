@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 )
 
 // after reports whether message a was stored after message b: message ids
@@ -21,9 +22,11 @@ func handled(c db.Conversation, id uuid.UUID) bool {
 }
 
 // byTeam reports whether m was written by somebody of the team, in
-// the panel or on the phone (an API key may be a system that only informs).
+// the panel, on the phone or in ClickFix (another API key may be a system
+// that only informs).
 func byTeam(m db.Message) bool {
-	return m.Direction != "inbound" && (m.Source == "panel" || m.Source == "phone")
+	return m.Direction != "inbound" && (m.Source == "panel" || m.Source == "phone" ||
+		(m.SenderKind != nil && *m.SenderKind == webhooks.KindAgent))
 }
 
 // answeredByPerson reports whether somebody of the team wrote after message

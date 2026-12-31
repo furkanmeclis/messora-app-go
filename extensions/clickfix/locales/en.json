@@ -1,0 +1,18 @@
+{
+  "name": "ClickFix",
+  "summary": "Share your WhatsApp conversations with ClickFix and answer from both sides.",
+  "description": "ClickFix is an AI-assisted customer support platform that brings requests from WhatsApp, email, web chat and other channels into one inbox. The conversations of the WhatsApp numbers you choose appear on both sides, and agents of both sides can answer. For each number you decide who gives the automatic replies. The connection is free; a Messora plan is paid.",
+  "privacy.purpose.conversations_to_clickfix": "The messages, files, statuses and contact details of the conversations on the numbers you open are sent to your ClickFix account, so that your team can see and answer them there.",
+  "privacy.purpose.replies_to_messora": "Replies written in ClickFix come to Messora with the writer’s name and are sent to the customer on WhatsApp. The name is not sent to the customer.",
+  "privacy.purpose.settings_to_clickfix": "Your workspace’s name, the numbers you opened and their automatic reply settings are sent to ClickFix.",
+  "privacy.location.clickfix": "The ClickFix organisation you connect",
+  "privacy.purpose.connection": "Which numbers are open to which organisation, and the signing secret of the events (encrypted); deleted when the connection ends or the extension is removed.",
+  "privacy.purpose.author": "The name of the person who wrote from ClickFix is kept with the message, so that your team sees who wrote it.",
+  "privacy.purpose.deliveries": "Events and their delivery log are kept for 30 days.",
+  "privacy.not.other_numbers": "Conversations, messages and contacts of numbers you did not open are not sent to ClickFix.",
+  "privacy.not.campaigns": "ClickFix cannot start a Messora campaign, and campaign messages are not reported to it one by one.",
+  "privacy.responsibility": "Messages already sent to ClickFix stay there for ClickFix’s own retention period after you disconnect. When you permanently delete a contact in Messora, ClickFix is told to delete it too. You are responsible for your use of ClickFix and for informing your customers.",
+  "privacy.role": "You are the controller of your workspace’s data and Messora processes it on your behalf, as for the rest of your workspace.",
+  "privacy.not.sell": "Messora never sells your data or shares it for advertising.",
+  "privacy.not.train": "Messora does not use your data to train AI models."
+}

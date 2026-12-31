@@ -24,7 +24,12 @@ import {
 
 import { autoReplyReasons } from './auto-reply';
 import type { ChatPalette } from './palette';
-import { messageSnippet, messageTimes, senderKey } from './thread';
+import {
+    connectedAuthor,
+    messageSnippet,
+    messageTimes,
+    senderKey,
+} from './thread';
 
 type InboxMessage = Schemas['InboxMessage'];
 
@@ -59,7 +64,9 @@ export function MessageInfoSheet({
     const byTeam =
         m?.auto_reply?.decided_by === 'agent' ||
         m?.auto_reply?.decided_by === 'same_text';
-    const by = m ? t(`inbox.infoSheet.${senderKey(m)}`) : '';
+    const by = m
+        ? connectedAuthor(t, m) || t(`inbox.infoSheet.${senderKey(m)}`)
+        : '';
     return (
         <NativeSheet
             visible={Boolean(m)}

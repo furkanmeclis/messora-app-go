@@ -301,7 +301,38 @@ func (s *Service) AuthenticateAPIKey(ctx context.Context, key string) (*principa
 	if k.ExpiresAt != nil {
 		p.ExpiresAt = *k.ExpiresAt
 	}
+	if k.ConnectionID != nil {
+		if p.Connection, err = s.connectionOf(ctx, *k.ConnectionID); err != nil {
+			return nil, err
+		}
+	}
 	return p, nil
+}
+
+// connectionOf describes the ClickFix connection a key belongs to (nil for
+// another extension's). The key of a connection that ended, or was not
+// activated in time, is no key any more.
+func (s *Service) connectionOf(ctx context.Context, id uuid.UUID) (*principal.Connection, error) {
+	c, err := s.q.GetClickfixConnection(ctx, id)
+	if isNoRows(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if c.Status == "revoked" || c.Status == "pending" && !s.now().Before(c.ActivateBefore) {
+		return nil, errInvalidAPIKey
+	}
+	out := &principal.Connection{ID: c.ConnectionID, Active: c.Status == "active"}
+	if !out.Active {
+		return out, nil
+	}
+	rows, err := s.q.OpenClickfixNumbers(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	out.Numbers = rows
+	return out, nil
 }
 
 // Logout ends the current session. The mobile app's signs its device out

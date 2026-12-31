@@ -1,0 +1,18 @@
+{
+  "name": "ClickFix",
+  "summary": "Teilen Sie Ihre WhatsApp-Unterhaltungen mit ClickFix und antworten Sie von beiden Seiten.",
+  "description": "ClickFix ist eine KI-gestützte Kundensupport-Plattform, die Anfragen aus WhatsApp, E-Mail, Webchat und weiteren Kanälen in einem Posteingang sammelt. Die Unterhaltungen der ausgewählten WhatsApp-Nummern erscheinen auf beiden Seiten, und Mitarbeitende beider Seiten können antworten. Für jede Nummer legen Sie fest, wer automatisch antwortet. Die Verbindung ist kostenlos; ein Messora-Tarif ist kostenpflichtig.",
+  "privacy.purpose.conversations_to_clickfix": "Nachrichten, Dateien, Status und Kontaktdaten der Unterhaltungen auf den freigegebenen Nummern werden an Ihr ClickFix-Konto gesendet, damit Ihr Team sie dort sehen und beantworten kann.",
+  "privacy.purpose.replies_to_messora": "In ClickFix geschriebene Antworten kommen mit dem Namen der schreibenden Person zu Messora und werden per WhatsApp an den Kunden gesendet. Der Name wird dem Kunden nicht übermittelt.",
+  "privacy.purpose.settings_to_clickfix": "Der Name Ihres Workspace, die freigegebenen Nummern und deren Einstellungen für automatische Antworten werden an ClickFix gesendet.",
+  "privacy.location.clickfix": "Die von Ihnen verbundene ClickFix-Organisation",
+  "privacy.purpose.connection": "Welche Nummern für welche Organisation freigegeben sind und das Signaturgeheimnis der Ereignisse (verschlüsselt); wird gelöscht, wenn die Verbindung endet oder die Erweiterung entfernt wird.",
+  "privacy.purpose.author": "Der Name der Person, die aus ClickFix geschrieben hat, wird mit der Nachricht gespeichert, damit Ihr Team sieht, wer geschrieben hat.",
+  "privacy.purpose.deliveries": "Ereignisse und ihr Zustellprotokoll werden 30 Tage aufbewahrt.",
+  "privacy.not.other_numbers": "Unterhaltungen, Nachrichten und Kontakte nicht freigegebener Nummern werden nicht an ClickFix gesendet.",
+  "privacy.not.campaigns": "ClickFix kann keine Messora-Kampagne starten, und Kampagnennachrichten werden nicht einzeln gemeldet.",
+  "privacy.responsibility": "Bereits an ClickFix gesendete Nachrichten bleiben nach dem Trennen für die Aufbewahrungsfrist von ClickFix dort. Wenn Sie einen Kontakt in Messora endgültig löschen, wird ClickFix angewiesen, ihn ebenfalls zu löschen. Für Ihre Nutzung von ClickFix und die Information Ihrer Kunden sind Sie verantwortlich.",
+  "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
+  "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",
+  "privacy.not.train": "Messora verwendet Ihre Daten nicht zum Trainieren von KI-Modellen."
+}

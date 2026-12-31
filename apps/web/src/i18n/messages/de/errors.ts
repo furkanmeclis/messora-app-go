@@ -600,5 +600,30 @@ const errors: Messages['errors'] = {
     IYS_REPORT_STATE: 'Diese İYS-Meldung kann nicht mehr geändert werden.',
     AUTOMATION_CHANGED:
         'Diese Automatisierung wurde während Ihrer Bearbeitung von jemand anderem oder in einem anderen Tab geändert. Ihre Änderungen wurden nicht gespeichert; laden Sie die Seite neu und nehmen Sie sie erneut vor.',
+    number_in_use:
+        'Diese Nummer ist für eine andere ClickFix-Verbindung freigegeben.',
+    CONNECT_REQUEST_EXPIRED:
+        'Diese Verbindungsanfrage ist abgelaufen. Beginnen Sie in ClickFix erneut.',
+    CONNECT_INVALID_CLIENT: 'Diese App ist bei Messora nicht registriert.',
+    CONNECT_INVALID_REDIRECT_URI:
+        'Die Rücksprungadresse ist nicht die registrierte. Es wurde nichts verbunden.',
+    CONNECT_INVALID_REQUEST:
+        'Die Verbindungsanfrage ist unvollständig. Beginnen Sie in ClickFix erneut.',
+    CONNECT_CLIENT_NOT_ALLOWED:
+        'Diese Test-App funktioniert nur in Messoras Test-Arbeitsbereichen.',
+    CONNECTION_ENDPOINT_EXISTS:
+        'Diese Verbindung hat bereits ihre Webhook-Endpunkte.',
+    CONNECTION_NOT_ACTIVE: 'Die Verbindung ist noch nicht aktiv.',
+    CONNECTION_NOT_ALLOWED: 'Das steht einer Verbindung nicht zur Verfügung.',
+    NOT_A_CONNECTION: 'Dieser API-Schlüssel gehört zu keiner Verbindung.',
+    AUTOMATIC_REPLIES_NOT_OWNED:
+        'Messora sendet die automatischen Antworten dieser Nummer nicht. Das können Sie in den Einstellungen der ClickFix-Verbindung ändern.',
+    AUTOMATIC_REPLIES_PAUSED:
+        'Die automatischen Antworten dieser Unterhaltung sind angehalten.',
+    NUMBER_NOT_CONNECTED:
+        'Die Nummer der Unterhaltung ist nicht für ClickFix freigegeben.',
+    SENDER_REQUIRED: 'Es fehlt die Angabe, wer die Nachricht geschrieben hat.',
+    CONVERSATION_ADVANCED:
+        'Inzwischen hat jemand anderes dem Kunden geschrieben. Ihre Nachricht wurde nicht gesendet.',
 };
 export default errors;

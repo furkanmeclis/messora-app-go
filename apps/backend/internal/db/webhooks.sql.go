@@ -52,10 +52,65 @@ func (q *Queries) ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeli
 	return i, err
 }
 
-const countWebhookEndpoints = `-- name: CountWebhookEndpoints :one
-SELECT count(*) FROM webhook_endpoints
+const connectionEventWanted = `-- name: ConnectionEventWanted :one
+SELECT EXISTS (SELECT 1 FROM clickfix_numbers n JOIN webhook_endpoints ep ON ep.connection_id = n.connection_id
+    WHERE n.phone_number_id = $1 AND n.active AND ep.active AND ep.event_types @> ARRAY[$2::text]) AS wanted
 `
 
+type ConnectionEventWantedParams struct {
+	PhoneNumberID uuid.UUID
+	EventType     string
+}
+
+// Whether the active ClickFix connection of a number subscribes to an event
+// only connections get.
+func (q *Queries) ConnectionEventWanted(ctx context.Context, arg ConnectionEventWantedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, connectionEventWanted, arg.PhoneNumberID, arg.EventType)
+	var wanted bool
+	err := row.Scan(&wanted)
+	return wanted, err
+}
+
+const connectionsOfContacts = `-- name: ConnectionsOfContacts :many
+SELECT DISTINCT c.contact_id, n.connection_id FROM clickfix_numbers n
+JOIN conversations c ON c.phone_number_id = n.phone_number_id AND c.contact_id = ANY ($1::uuid[])
+WHERE n.active
+`
+
+type ConnectionsOfContactsRow struct {
+	ContactID    uuid.UUID
+	ConnectionID uuid.UUID
+}
+
+// The active ClickFix connections that see each of the contacts: those with
+// a conversation of it on an open number.
+func (q *Queries) ConnectionsOfContacts(ctx context.Context, contactIds []uuid.UUID) ([]ConnectionsOfContactsRow, error) {
+	rows, err := q.db.Query(ctx, connectionsOfContacts, contactIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ConnectionsOfContactsRow{}
+	for rows.Next() {
+		var i ConnectionsOfContactsRow
+		if err := rows.Scan(&i.ContactID, &i.ConnectionID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countWebhookEndpoints = `-- name: CountWebhookEndpoints :one
+SELECT count(*) FROM webhook_endpoints ep
+WHERE NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = ep.connection_id)
+`
+
+// A ClickFix connection's endpoint does not count for the plan: the
+// connection is free and replacing it needs a second one for a moment.
 func (q *Queries) CountWebhookEndpoints(ctx context.Context) (int64, error) {
 	row := q.db.QueryRow(ctx, countWebhookEndpoints)
 	var count int64
@@ -116,21 +171,18 @@ func (q *Queries) DisableWebhookEndpoint(ctx context.Context, arg DisableWebhook
 
 const fanOutWebhookEvent = `-- name: FanOutWebhookEvent :many
 INSERT INTO webhook_deliveries (event_id, endpoint_id)
-SELECT $1, ep.id FROM webhook_endpoints ep
-WHERE ep.active AND ep.event_types @> ARRAY[$2::text]
+SELECT ev.id, ep.id FROM outgoing_webhook_events ev CROSS JOIN webhook_endpoints ep
+WHERE ev.id = $1 AND ep.active AND ep.event_types @> ARRAY[ev.type]
+  AND webhook_event_reaches(ev, ep.connection_id)
 ON CONFLICT (event_id, endpoint_id) DO NOTHING
 RETURNING id
 `
 
-type FanOutWebhookEventParams struct {
-	EventID   uuid.UUID
-	EventType string
-}
-
 // One delivery per subscribed active endpoint; running it again for the
-// same event inserts nothing.
-func (q *Queries) FanOutWebhookEvent(ctx context.Context, arg FanOutWebhookEventParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, fanOutWebhookEvent, arg.EventID, arg.EventType)
+// same event inserts nothing. A ClickFix connection's endpoint gets only
+// what is about its open numbers (webhook_event_reaches, migration 00405).
+func (q *Queries) FanOutWebhookEvent(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, fanOutWebhookEvent, eventID)
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +240,7 @@ func (q *Queries) FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDe
 }
 
 const getOutgoingWebhookEvent = `-- name: GetOutgoingWebhookEvent :one
-SELECT id, type, payload, created_at, tenant_id FROM outgoing_webhook_events WHERE id = $1
+SELECT id, type, payload, created_at, tenant_id, audience, phone_number_id, contact_id, connection_id FROM outgoing_webhook_events WHERE id = $1
 `
 
 func (q *Queries) GetOutgoingWebhookEvent(ctx context.Context, id uuid.UUID) (OutgoingWebhookEvent, error) {
@@ -200,6 +252,10 @@ func (q *Queries) GetOutgoingWebhookEvent(ctx context.Context, id uuid.UUID) (Ou
 		&i.Payload,
 		&i.CreatedAt,
 		&i.TenantID,
+		&i.Audience,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.ConnectionID,
 	)
 	return i, err
 }
@@ -265,17 +321,30 @@ func (q *Queries) GetWebhookEndpoint(ctx context.Context, id uuid.UUID) (Webhook
 }
 
 const insertOutgoingWebhookEvent = `-- name: InsertOutgoingWebhookEvent :exec
-INSERT INTO outgoing_webhook_events (id, type, payload) VALUES ($1, $2, $3)
+INSERT INTO outgoing_webhook_events (id, type, payload, audience, phone_number_id, contact_id, connection_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type InsertOutgoingWebhookEventParams struct {
-	ID      uuid.UUID
-	Type    string
-	Payload []byte
+	ID            uuid.UUID
+	Type          string
+	Payload       []byte
+	Audience      string
+	PhoneNumberID *uuid.UUID
+	ContactID     *uuid.UUID
+	ConnectionID  *uuid.UUID
 }
 
 func (q *Queries) InsertOutgoingWebhookEvent(ctx context.Context, arg InsertOutgoingWebhookEventParams) error {
-	_, err := q.db.Exec(ctx, insertOutgoingWebhookEvent, arg.ID, arg.Type, arg.Payload)
+	_, err := q.db.Exec(ctx, insertOutgoingWebhookEvent,
+		arg.ID,
+		arg.Type,
+		arg.Payload,
+		arg.Audience,
+		arg.PhoneNumberID,
+		arg.ContactID,
+		arg.ConnectionID,
+	)
 	return err
 }
 
@@ -452,11 +521,16 @@ func (q *Queries) ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeli
 }
 
 const listWebhookEndpoints = `-- name: ListWebhookEndpoints :many
-SELECT id, url, description, event_types, active, secret_enc, secret_last4, disabled_reason, created_by, created_at, updated_at, tenant_id, failure_streak, failing_since, last_success_at, last_failure_at, disabled_at, previous_secret_enc, previous_secret_expires_at, connection_id FROM webhook_endpoints ORDER BY id DESC
+SELECT ep.id, ep.url, ep.description, ep.event_types, ep.active, ep.secret_enc, ep.secret_last4, ep.disabled_reason, ep.created_by, ep.created_at, ep.updated_at, ep.tenant_id, ep.failure_streak, ep.failing_since, ep.last_success_at, ep.last_failure_at, ep.disabled_at, ep.previous_secret_enc, ep.previous_secret_expires_at, ep.connection_id FROM webhook_endpoints ep
+WHERE ($1::uuid IS NOT NULL AND ep.connection_id = $1::uuid)
+   OR ($1::uuid IS NULL AND NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = ep.connection_id))
+ORDER BY ep.id DESC
 `
 
-func (q *Queries) ListWebhookEndpoints(ctx context.Context) ([]WebhookEndpoint, error) {
-	rows, err := q.db.Query(ctx, listWebhookEndpoints)
+// With own the endpoints of that ClickFix connection; without it every
+// endpoint that belongs to none.
+func (q *Queries) ListWebhookEndpoints(ctx context.Context, own *uuid.UUID) ([]WebhookEndpoint, error) {
+	rows, err := q.db.Query(ctx, listWebhookEndpoints, own)
 	if err != nil {
 		return nil, err
 	}
@@ -668,13 +742,37 @@ func (q *Queries) UpdateWebhookEndpoint(ctx context.Context, arg UpdateWebhookEn
 	return i, err
 }
 
-const webhookTypeSubscribed = `-- name: WebhookTypeSubscribed :one
-SELECT EXISTS (SELECT 1 FROM webhook_endpoints WHERE active AND event_types @> ARRAY[$1::text])
+const webhookDeliveryReaches = `-- name: WebhookDeliveryReaches :one
+SELECT webhook_event_reaches(ev, ep.connection_id)::boolean AS reaches
+FROM webhook_deliveries d JOIN outgoing_webhook_events ev ON ev.id = d.event_id JOIN webhook_endpoints ep ON ep.id = d.endpoint_id
+WHERE d.id = $1
 `
 
+// Asked again right before sending: the number may have been closed to the
+// connection, or the connection ended, since the fan-out.
+func (q *Queries) WebhookDeliveryReaches(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, webhookDeliveryReaches, id)
+	var reaches bool
+	err := row.Scan(&reaches)
+	return reaches, err
+}
+
+const webhookTypeSubscribed = `-- name: WebhookTypeSubscribed :one
+SELECT EXISTS (SELECT 1 FROM webhook_endpoints ep WHERE ep.active AND ep.event_types @> ARRAY[$1::text]
+    AND ($2::boolean OR ep.connection_id IS NULL
+        OR NOT EXISTS (SELECT 1 FROM clickfix_connections cc WHERE cc.connection_id = ep.connection_id)))
+`
+
+type WebhookTypeSubscribedParams struct {
+	EventType string
+	Scoped    bool
+}
+
 // Asked by emitters on every domain event; served by a partial GIN index.
-func (q *Queries) WebhookTypeSubscribed(ctx context.Context, eventType string) (bool, error) {
-	row := q.db.QueryRow(ctx, webhookTypeSubscribed, eventType)
+// A ClickFix connection's endpoint counts only when the event is about a
+// number or contact that may be open to it (scoped).
+func (q *Queries) WebhookTypeSubscribed(ctx context.Context, arg WebhookTypeSubscribedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, webhookTypeSubscribed, arg.EventType, arg.Scoped)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

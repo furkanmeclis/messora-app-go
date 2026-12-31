@@ -58,7 +58,7 @@ func (s *Service) sendHandoffMessage(ctx context.Context, tx pgx.Tx, q *db.Queri
 		return err
 	}
 	_, err = s.msg.QueueTx(ctx, sp, messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, ContactID: &c.ContactID, Type: "text",
-		Text: &whatsapp.Text{Body: prof.HandoffOptions.Message}, Source: "automation", SentBy: activity.ActorSystem})
+		Text: &whatsapp.Text{Body: prof.HandoffOptions.Message}, Source: "automation", Automatic: webhooks.KindAI, SentBy: activity.ActorSystem})
 	if _, refused := apperr.As(err); refused {
 		s.log.WarnContext(ctx, "handoff message not sent", "conversation_id", c.ID, "err", err)
 		return sp.Rollback(ctx)

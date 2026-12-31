@@ -881,6 +881,8 @@ const automations: Messages['automations'] = {
                 'Una variable de la plantilla no ha dado ningún valor ({name}).',
             quiet_hours:
                 'Horas de silencio: el mensaje se envía cuando terminan.',
+            automatic_replies_stopped:
+                'Las respuestas automáticas de Messora estaban detenidas en esta conversación.',
             replied_from_phone:
                 'Ya se había respondido al cliente desde el teléfono.',
             template_params:

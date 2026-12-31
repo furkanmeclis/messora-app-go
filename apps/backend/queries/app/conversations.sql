@@ -121,6 +121,8 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
   -- ids: only those of these which the list would show (live updates).
   AND (sqlc.narg(ids)::uuid[] IS NULL OR c.id = ANY (sqlc.narg(ids)::uuid[]))
+  -- numbers: the only ones the viewer sees (a ClickFix connection's key).
+  AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
@@ -179,6 +181,8 @@ WHERE (@see_all::bool OR c.assignee_id = @viewer_id::uuid
   AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
   -- ids: only those of these which the list would show (live updates).
   AND (sqlc.narg(ids)::uuid[] IS NULL OR c.id = ANY (sqlc.narg(ids)::uuid[]))
+  -- numbers: the only ones the viewer sees (a ClickFix connection's key).
+  AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)

@@ -58,15 +58,18 @@ function save<T>(scope: string, list: Unsent<T>[]) {
 /**
  * Notes content as on its way and returns its entry: the one of the first
  * attempt when the same content is unconfirmed, else one with a new key.
+ * identity is the part that makes two contents the same message.
  */
 export function beginSend<T>(
     scope: string,
     content: T,
     newKey: () => string,
+    identity: (content: T) => unknown = (c) => c,
 ): Unsent<T> {
     const list = entries<T>(scope);
     const same = JSON.stringify(content);
-    let entry = list.find((u) => JSON.stringify(u.content) === same);
+    const id = JSON.stringify(identity(content));
+    let entry = list.find((u) => JSON.stringify(identity(u.content)) === id);
     if (!entry) {
         // As it will be read back, so that a retry has the same body.
         entry = { key: newKey(), content: JSON.parse(same), at: Date.now() };

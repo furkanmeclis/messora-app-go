@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -30,6 +31,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/clickfix"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/commerce"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
@@ -132,6 +134,7 @@ type (
 	slaHandler          = sla.Handler
 	iysHandler          = iys.Handler
 	knowledgeHandler    = knowledge.Handler
+	clickfixHandler     = clickfix.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -182,6 +185,7 @@ type apiServer struct {
 	*slaHandler
 	*iysHandler
 	*knowledgeHandler
+	*clickfixHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -291,6 +295,8 @@ type services struct {
 	iys *iys.Service
 	// knowledge is the AI knowledge base (docs/KNOWLEDGE.md).
 	knowledge *knowledge.Service
+	// clickfix is the ClickFix connection (docs/CLICKFIX.md).
+	clickfix *clickfix.Service
 }
 
 // planOf is the services' plan provider as it is at call time.
@@ -419,7 +425,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	msg.SetCampaignWithheld(camp.ScheduleResend)
 	// Campaign analytics: replies, quick replies, opt-outs and spam signals
 	// are attributed in the transactions that record them.
-	msg.SetCampaignHooks(messaging.CampaignHooks{Inbound: camp.RecordInbound, MessageError: camp.MessageSignal, Priced: camp.MessagePriced, Button: camp.RecordButton,
+	msg.SetCampaignHooks(messaging.CampaignHooks{Inbound: camp.RecordInbound, MessageError: camp.MessageSignal, Priced: camp.MessagePriced, Button: camp.RecordButton, Answered: camp.Answered,
 		Account: func(ctx context.Context, tx pgx.Tx, q *db.Queries, sig messaging.AccountSignal) error {
 			return camp.AccountSignal(ctx, tx, q, campaigns.AccountSignalInfo(sig))
 		}})
@@ -483,6 +489,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	inbox.SetAI(aiSvc)
 	storeModel := commerce.New(pool, log)
 	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
+	msg.SetAgentHook(inbox.OnAgentMessage)
 	wireCampaignAI(aiSvc, camp, inbox, q)
 	// Automations: AI steps use the AI module, handoff and note steps the
 	// conversations module.
@@ -855,6 +862,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.knowledge = knowledge.New(pool, knowledge.Options{Plans: func() entitlements.Provider { return out.plans }, Stores: stores,
 		Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log})
 	out.knowledge.RegisterLifecycle(out.market)
+	// The ClickFix connection (docs/CLICKFIX.md): removing the extension
+	// ends every connection.
+	out.clickfix = clickfix.New(pool, clickfix.Options{Clients: clickfixClients(cfg, log), Tenants: out.tenants,
+		Plans: func() entitlements.Provider { return out.plans }, Origin: cmp.Or(out.hosts.SharedURL(), cfg.PublicAppURL),
+		OwnerChanged: inbox.OwnerChanged, Logger: log})
+	out.clickfix.RegisterExtension(out.market)
 	inbox.SetCiter(out.knowledge)
 	// What the AI may look up while it answers (docs/AI.md "Lookups").
 	if err := registerLookups(aiSvc, storeModel, out.knowledge, out.market); err != nil {
@@ -981,7 +994,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 			},
 		}, log),
 		iysHandler:       iys.NewHandler(svc.iys, log),
-		knowledgeHandler: knowledge.NewHandler(svc.knowledge, log),
+		knowledgeHandler: knowledge.NewHandler(svc.knowledge, log), clickfixHandler: clickfix.NewHandler(svc.clickfix, log),
 	}
 	// Templates of members without templates.manage wait for the
 	// company's approval; an approved one is submitted as its requester.
@@ -1152,6 +1165,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// per address and per applicant on top.
 	r.Method(http.MethodPost, PartnerApplicationsPath, publicRoute("partner-applications", srv.CreatePartnerApplication,
 		ratelimit.New(rdb, "messora:rl"), log))
+	// ClickFix's code exchange (docs/CLICKFIX.md §2): the client secret and
+	// the code authenticate it; the code names the workspace.
+	r.Method(http.MethodPost, ConnectTokenPath, publicRoute("connect-token", srv.ExchangeConnectCode, ratelimit.New(rdb, "messora:rl"), log))
 	current := publicRoute("status", srv.GetPublicStatus, ratelimit.New(rdb, "messora:rl"), log)
 	r.Method(http.MethodGet, PublicStatusPath, current)
 	r.Method(http.MethodHead, PublicStatusPath, current)
@@ -1326,6 +1342,24 @@ func campaignCap(fair *fairness.Source, plans entitlements.Provider) func(contex
 
 // MetaRatesPath is the public Meta rate card.
 const MetaRatesPath = "/api/v1/meta-rates"
+
+// ConnectTokenPath is the code exchange of the ClickFix connection.
+const ConnectTokenPath = "/api/v1/connect/token" //nolint:gosec // an address, no credential
+
+// clickfixClients are the registered connect clients with the secrets of
+// the server settings.
+func clickfixClients(cfg *config.Config, log *slog.Logger) []clickfix.Client {
+	var dev []uuid.UUID
+	for _, v := range cfg.ClickFix.DevWorkspaces {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			log.Warn("CLICKFIX_DEV_WORKSPACES holds something that is not a workspace id; it is ignored")
+			continue
+		}
+		dev = append(dev, id)
+	}
+	return clickfix.Clients(string(cfg.ClickFix.ClientSecret), string(cfg.ClickFix.DevClientSecret), dev)
+}
 
 // PartnerApplicationsPath is the provider programme's public application
 // form (operation createPartnerApplication, x-messora-public).

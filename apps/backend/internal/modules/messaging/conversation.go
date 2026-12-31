@@ -103,7 +103,7 @@ func threadLastInbound(ctx context.Context, q *db.Queries, contactID, phoneNumbe
 // conversation; that is recorded in its history. quiet (a number in
 // notification mode) keeps the thread current for the service window but
 // announces nothing to the inbox: no timeline, realtime or assignee
-// notification (the message.received webhook still fires).
+// notification.
 //
 // check is what the autoreply module decided about it (nil: nothing).
 //
@@ -124,6 +124,10 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 		}
 	}
 	c, err := touchThread(ctx, tx, q, m, quiet, st.Reopened, check)
+	if err != nil || !st.Reopened || c.AutomaticRepliesPausedAt == nil {
+		return c, st, err
+	}
+	c, err = resumeAutomatic(ctx, tx, q, c)
 	return c, st, err
 }
 
@@ -161,9 +165,6 @@ func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, qu
 		return c, err
 	}
 	if quiet {
-		if inbound {
-			return c, webhooks.MessageReceived(ctx, tx, m, c.ID)
-		}
 		return c, nil
 	}
 	if err := scheduleLinkPreview(ctx, tx, m); err != nil {
@@ -180,11 +181,12 @@ func touchThread(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, qu
 			return c, err
 		}
 	}
-	if inbound {
-		if err := webhooks.MessageReceived(ctx, tx, m, c.ID); err != nil {
+	if !inbound {
+		if err := webhooks.MessageSent(ctx, tx, m, c.ID, func(q *db.Queries) (webhooks.SentExtras, error) { return sentExtras(ctx, q, m) }); err != nil {
 			return c, err
 		}
-	} else if m.Source != "ai" {
+	}
+	if !inbound && m.Source != "ai" {
 		// AI replies have their own timeline item (ai_reply_sent).
 		d := activity.Data{"message_id": m.ID, "source": m.Source, "type": m.Type}
 		actor := activity.System

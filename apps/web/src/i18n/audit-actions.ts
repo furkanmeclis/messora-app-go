@@ -471,6 +471,11 @@ const ACTIONS: [string, string, string][] = [
         'AI mode of a conversation changed',
         'Konuşmanın AI modu değiştirildi',
     ],
+    [
+        'conversation.automatic_replies',
+        'Automatic replies of a conversation paused or resumed',
+        'Konuşmanın otomatik cevapları durduruldu veya sürdürüldü',
+    ],
     ['conversation.assigned', 'Conversation assigned', 'Konuşma atandı'],
     [
         'conversation.bulk_handover',
@@ -608,6 +613,22 @@ const ACTIONS: [string, string, string][] = [
         'extension.included_credit',
         'Extension included in the plan, unused days credited',
         'Eklenti plana dahil oldu, kalan günler alacak yazıldı',
+    ],
+    [
+        'clickfix.approve',
+        'ClickFix connection approved',
+        'ClickFix bağlantısı onaylandı',
+    ],
+    ['clickfix.connect', 'ClickFix connected', 'ClickFix bağlandı'],
+    [
+        'clickfix.disconnect',
+        'ClickFix disconnected',
+        'ClickFix bağlantısı kesildi',
+    ],
+    [
+        'clickfix.update',
+        'ClickFix connection changed',
+        'ClickFix bağlantısı değiştirildi',
     ],
     ['extension.install', 'Extension installed', 'Eklenti kuruldu'],
     [

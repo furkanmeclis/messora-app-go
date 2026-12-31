@@ -91,6 +91,7 @@ import {
 import { saveableOf, type Saveable } from './save-logic';
 import { REPLY_SWIPE, replyDrag, replyTriggered } from './swipe-logic';
 import {
+    connectedAuthor,
     fromPhone,
     isEdited,
     outboxSnippet,
@@ -1023,13 +1024,14 @@ function MessageBody({
     const { palette } = ctx;
     const ai = m.sent_by === 'ai' || m.source === 'ai';
     const automatic = Boolean(m.auto_reply?.automatic) && !m.revoked_at;
+    const connected = m.revoked_at ? '' : connectedAuthor(t, m);
     const who = automatic
         ? t('inbox.autoReply.label')
         : ai
           ? t('inbox.list.ai')
           : fromPhone(m)
             ? t('inbox.chat.fromPhone')
-            : '';
+            : connected;
     return (
         <Frame
             outbound={outbound}
@@ -1046,7 +1048,9 @@ function MessageBody({
                             ? 'auto-reply-label'
                             : ai
                               ? undefined
-                              : 'from-phone'
+                              : connected
+                                ? 'connected-author'
+                                : 'from-phone'
                     }
                     // Why it is labelled; the menu's "info" for screen readers.
                     disabled={!automatic}
@@ -1063,7 +1067,7 @@ function MessageBody({
                         <Bot color={palette.meta} size={13} />
                     ) : ai ? (
                         <Bot color={colors.ai} size={13} />
-                    ) : (
+                    ) : connected ? null : (
                         <Smartphone color={palette.meta} size={13} />
                     )}
                     <Text

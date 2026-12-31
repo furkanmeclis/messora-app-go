@@ -10315,6 +10315,8 @@ export interface components {
             assignee: components["schemas"]["UserRef"] | null;
             /** @description Whether automatic greeting and away messages are recognised on this number, so that a message can be marked or corrected (PUT …/messages/{messageId}/auto-reply). Always in GET /conversations/{conversationId}; absent in lists and in some actions' answers. */
             auto_reply_recognition?: boolean;
+            /** @description Only for a number that is open to a ClickFix connection, in GET /conversations/{conversationId} and the answers of actions; absent in lists. */
+            automatic_replies?: components["schemas"]["ConversationAutomaticReplies"];
             /** Format: date-time */
             closed_at: string | null;
             contact: components["schemas"]["ConversationContact"];
@@ -10408,6 +10410,22 @@ export interface components {
         ConversationActivityListResponse: {
             data: components["schemas"]["ConversationActivity"][];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description Only with the code CONVERSATION_ADVANCED. The message somebody else wrote to the customer in the meantime. */
+        ConversationAdvanced: {
+            author: components["schemas"]["MessageAuthor"];
+            /** Format: uuid */
+            message_id: string;
+            /** Format: date-time */
+            occurred_at: string;
+        };
+        /** @description Who answers automatically on a number that is open to a ClickFix connection, and whether the conversation's automatic replies are paused for both sides. */
+        ConversationAutomaticReplies: {
+            /** @enum {string} */
+            ai_replies: "messora" | "clickfix" | "off";
+            /** @enum {string} */
+            automations: "messora" | "clickfix" | "off";
+            paused: boolean;
         };
         /**
          * @example {
@@ -11391,6 +11409,7 @@ export interface components {
             meta: components["schemas"]["Meta"];
         };
         ErrorBody: {
+            advanced?: components["schemas"]["ConversationAdvanced"];
             /**
              * @example VALIDATION_ERROR
              * @example UNAUTHORIZED
@@ -12017,6 +12036,8 @@ export interface components {
             body: string;
             /** @description True for a message that was sent to try a campaign out (POST /campaigns/test-messages), in the conversation's history; absent otherwise. */
             campaign_test?: boolean;
+            /** @description Who wrote a message that was sent through a ClickFix connection, in ClickFix; absent for every other message. */
+            connection_author?: components["schemas"]["MessageAuthor"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -12747,6 +12768,20 @@ export interface components {
             wa_username?: string;
             wamid?: string | null;
         };
+        /** @description Who wrote a message to the customer. */
+        MessageAuthor: {
+            /** @description The writer's id in that system. */
+            id: string | null;
+            /** @enum {string} */
+            kind: "agent" | "ai" | "automation";
+            /** @description The writer's name, empty when there is none. */
+            name: string;
+            /**
+             * @description The system it was written in; phone is the WhatsApp Business app.
+             * @enum {string}
+             */
+            system: "messora" | "clickfix" | "phone";
+        };
         /**
          * @description What Messora decided about a customer message that may be an automatic greeting or away message of the WhatsApp Business app. A guess, unless a member decided.
          * @example {
@@ -12828,6 +12863,14 @@ export interface components {
         MessageResponse: {
             data: components["schemas"]["Message"];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description Who wrote the message in the connected system. Required with the key of a ClickFix connection (422 SENDER_REQUIRED), refused for everybody else. The name is shown in Messora, never to the customer. An agent's message pauses the automatic replies of the conversation; ai and automation are refused where ClickFix does not own them (409 AUTOMATIC_REPLIES_NOT_OWNED) and in a paused conversation (409 AUTOMATIC_REPLIES_PAUSED). */
+        MessageSender: {
+            /** @description The writer's id in that system. */
+            id?: string;
+            /** @enum {string} */
+            kind: "agent" | "ai" | "automation";
+            name?: string;
         };
         Meta: {
             next_cursor?: string;
@@ -14915,6 +14958,11 @@ export interface components {
          *     }
          */
         ReplyRequest: {
+            /**
+             * Format: uuid
+             * @description The newest message of the conversation the writer saw (its id in Messora). When somebody else wrote to the customer after it, nothing is sent: `409 CONVERSATION_ADVANCED`, and `error.advanced` names that message. New messages of the customer do not count. Send again without this field to send anyway.
+             */
+            if_last_message_id?: string;
             /** @description Send a marketing template although the contact's marketing consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where the company's consent settings block unknown consent, and never lets a message through to somebody who refused. */
             include_unknown_consent?: boolean;
             media?: components["schemas"]["MediaRef"];
@@ -14929,6 +14977,7 @@ export interface components {
             };
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
+            sender?: components["schemas"]["MessageSender"];
             template?: {
                 /** @description Raw Meta components. Prefer params. */
                 components?: {
@@ -15331,6 +15380,7 @@ export interface components {
             };
             /** @description WhatsApp message ID to quote. */
             reply_to?: string;
+            sender?: components["schemas"]["MessageSender"];
             template?: {
                 /** @description Raw Meta components. With contact_id, prefer params. */
                 components?: {
@@ -26628,6 +26678,8 @@ export interface operations {
                 status?: string;
                 /** @description Only templates that carry this template tag (GET /template-tags). */
                 tag_id?: string;
+                /** @description Only templates of the WhatsApp account this phone number belongs to. */
+                phone_number_id?: string;
                 /** @description Departments mode: the templates the conversation's department may send (owners and admins see every template). Each template then lists its departments. */
                 conversation_id?: string;
             };

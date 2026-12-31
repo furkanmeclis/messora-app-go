@@ -583,5 +583,30 @@ const errors: Messages['errors'] = {
     IYS_REPORT_STATE: 'Cette déclaration İYS ne peut plus être modifiée.',
     AUTOMATION_CHANGED:
         'Cette automatisation a été modifiée par quelqu’un d’autre ou dans un autre onglet pendant votre travail. Vos modifications n’ont pas été enregistrées ; rechargez la page et refaites-les.',
+    number_in_use: 'Ce numéro est ouvert à une autre connexion ClickFix.',
+    CONNECT_REQUEST_EXPIRED:
+        'Cette demande de connexion a expiré. Recommencez dans ClickFix.',
+    CONNECT_INVALID_CLIENT:
+        'Cette application n’est pas enregistrée auprès de Messora.',
+    CONNECT_INVALID_REDIRECT_URI:
+        'L’adresse de retour n’est pas celle enregistrée. Rien n’a été connecté.',
+    CONNECT_INVALID_REQUEST:
+        'La demande de connexion est incomplète. Recommencez dans ClickFix.',
+    CONNECT_CLIENT_NOT_ALLOWED:
+        'Cette application de test ne fonctionne que dans les espaces de test de Messora.',
+    CONNECTION_ENDPOINT_EXISTS:
+        'Cette connexion a déjà ses points de terminaison webhook.',
+    CONNECTION_NOT_ACTIVE: 'La connexion n’est pas encore active.',
+    CONNECTION_NOT_ALLOWED: 'Ceci n’est pas disponible pour une connexion.',
+    NOT_A_CONNECTION: 'Cette clé API n’appartient pas à une connexion.',
+    AUTOMATIC_REPLIES_NOT_OWNED:
+        'Messora n’envoie pas les réponses automatiques de ce numéro. Vous pouvez le modifier dans les paramètres de la connexion ClickFix.',
+    AUTOMATIC_REPLIES_PAUSED:
+        'Les réponses automatiques de cette conversation sont suspendues.',
+    NUMBER_NOT_CONNECTED:
+        'Le numéro de la conversation n’est pas ouvert à ClickFix.',
+    SENDER_REQUIRED: 'L’auteur du message n’est pas indiqué.',
+    CONVERSATION_ADVANCED:
+        'Quelqu’un d’autre a écrit au client entre-temps. Votre message n’a pas été envoyé.',
 };
 export default errors;

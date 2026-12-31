@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 )
 
 // Automatic greeting and away messages (docs/AUTO_REPLIES.md): with the
@@ -53,6 +54,19 @@ func (s *Service) CreditOf(ctx context.Context, q *db.Queries, m db.Message) (ca
 		return nil, nil, err
 	}
 	return &a.CampaignID, &a.RecipientID, nil
+}
+
+// Answered is the campaign message a customer message answers (nil: none).
+func (s *Service) Answered(ctx context.Context, q *db.Queries, m db.Message) (*webhooks.CampaignAnswer, error) {
+	a, err := creditedTo(ctx, q, m)
+	if err != nil || a == nil {
+		return nil, err
+	}
+	r, err := q.CampaignMessageOf(ctx, a.RecipientID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &webhooks.CampaignAnswer{ID: a.CampaignID, Name: r.Name, MessageID: r.MessageID, SentAt: a.SentAt.UTC(), Text: r.Body}, err
 }
 
 // CountReply counts a reply that had been left out as automatic. It starts

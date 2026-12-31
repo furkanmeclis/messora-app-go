@@ -111,6 +111,7 @@ const REASONS = [
     'same_department',
     'quiet_hours',
     'replied_from_phone',
+    'automatic_replies_stopped',
     'template_params',
     'window_closed',
     'already_with_ai',
@@ -173,7 +174,9 @@ export function undeliveredReason(
         ? t(`consent.reasons.${m.error_code}`)
         : m.error_code === 'replied_from_phone'
           ? t('inbox.status.repliedFromPhone')
-          : t('inbox.status.skipped');
+          : m.error_code === 'automatic_replies_stopped'
+            ? t('inbox.status.repliesStopped')
+            : t('inbox.status.skipped');
 }
 
 export function RunList({

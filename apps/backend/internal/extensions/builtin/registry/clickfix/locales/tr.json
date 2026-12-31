@@ -1,0 +1,18 @@
+{
+  "name": "ClickFix",
+  "summary": "WhatsApp konuşmalarınızı ClickFix ile paylaşın; iki taraftan da yanıtlayın.",
+  "description": "ClickFix; WhatsApp, e-posta, web sohbeti ve diğer kanallardan gelen müşteri taleplerini tek gelen kutusunda toplayan, yapay zekâ destekli bir müşteri destek platformudur. Seçtiğiniz WhatsApp numaralarının konuşmaları iki tarafta da görünür, iki taraftaki temsilciler de yanıt yazabilir. Otomatik cevapları kimin vereceğini her numara için siz seçersiniz. Bağlantı ücretsizdir; Messora paketi ücretlidir.",
+  "privacy.purpose.conversations_to_clickfix": "Açtığınız numaralardaki konuşmaların mesajları, dosyaları, durumları ve kişi bilgileri, ekibinizin ClickFix'te görüp yanıtlayabilmesi için ClickFix hesabınıza gönderilir.",
+  "privacy.purpose.replies_to_messora": "ClickFix'te yazılan yanıtlar, yazan kişinin adıyla birlikte Messora'ya gelir ve WhatsApp'tan müşteriye gönderilir. Ad müşteriye gitmez.",
+  "privacy.purpose.settings_to_clickfix": "Çalışma alanınızın adı, açtığınız numaralar ve otomatik cevap ayarları ClickFix'e bildirilir.",
+  "privacy.location.clickfix": "Bağladığınız ClickFix organizasyonu",
+  "privacy.purpose.connection": "Hangi organizasyona hangi numaraların açık olduğu ve olay gönderiminin imza sırrı (şifreli); bağlantı kopunca veya eklenti kaldırılınca silinir.",
+  "privacy.purpose.author": "ClickFix'ten yazan kişinin adı, ekibiniz mesajı kimin yazdığını görsün diye mesajla birlikte saklanır.",
+  "privacy.purpose.deliveries": "Olaylar ve teslim günlüğü 30 gün saklanır.",
+  "privacy.not.other_numbers": "Açmadığınız numaraların konuşmaları, mesajları ve kişileri ClickFix'e gönderilmez.",
+  "privacy.not.campaigns": "ClickFix, Messora'dan kampanya başlatamaz; gönderilen kampanya mesajları tek tek ClickFix'e bildirilmez.",
+  "privacy.responsibility": "Bağlantı kesilince ClickFix'e daha önce gönderilen mesajlar ClickFix'in saklama süresine göre orada kalır. Bir kişiyi Messora'da kalıcı silerseniz ClickFix'e de silmesi bildirilir. ClickFix'teki kullanımdan ve müşterilerinizi bilgilendirmekten siz sorumlusunuz.",
+  "privacy.role": "Çalışma alanınızdaki verilerin sorumlusu sizsiniz; Messora, çalışma alanınızın geri kalanında olduğu gibi bu verileri sizin adınıza işler.",
+  "privacy.not.sell": "Messora verilerinizi asla satmaz ve reklam amacıyla paylaşmaz.",
+  "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz."
+}

@@ -325,7 +325,7 @@ func (s *Service) Bulk(ctx context.Context, req BulkRequest) (BulkResult, error)
 			}
 			// Into the trash, or for good (an erasure request).
 			if req.Erase {
-				res.Affected, err = s.eraseIn(ctx, q, ids)
+				res.Affected, err = s.eraseIn(ctx, tx, q, ids)
 			} else {
 				res.Affected, err = trash(ctx, q, ids, req.Actor)
 			}

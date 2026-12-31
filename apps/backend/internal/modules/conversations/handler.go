@@ -132,6 +132,9 @@ func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.Templat
 		out.Placeholder = &p
 	}
 	out.UnsupportedKind = nonEmpty(messaging.UnsupportedKind(m))
+	if m.ConnectionID != nil && m.SenderKind != nil {
+		out.ConnectionAuthor = &api.MessageAuthor{System: api.MessageAuthorSystemClickfix, Kind: api.MessageAuthorKind(*m.SenderKind), Id: m.SenderID, Name: deref(m.SenderName)}
+	}
 	snap := messaging.ParseTemplateSnapshot(m.TemplateSnapshot)
 	if snap == nil {
 		snap = rebuilt
@@ -331,6 +334,15 @@ func (h *Handler) writeConversation(w http.ResponseWriter, r *http.Request, id u
 		}
 		out.AutoReplyRecognition = &on
 	}
+	auto, err := messaging.AutomaticRepliesOf(ctx, h.svc.q, c.ContactID, c.PhoneNumberID)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if auto.Linked {
+		out.AutomaticReplies = &api.ConversationAutomaticReplies{Paused: auto.Paused, AiReplies: api.ConversationAutomaticRepliesAiReplies(auto.AI),
+			Automations: api.ConversationAutomaticRepliesAutomations(auto.Automations)}
+	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
@@ -416,6 +428,10 @@ func (h *Handler) ReplyToConversation(w http.ResponseWriter, r *http.Request, id
 		h.fail(w, r, err)
 		return
 	}
+	if in.Sender, err = messaging.SenderFrom(principal.From(r.Context()), req.Sender); err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	m, err := h.svc.Reply(r.Context(), principal.From(r.Context()), id, in, params)
 	if err != nil {
 		h.fail(w, r, err)
@@ -434,6 +450,7 @@ func (h *Handler) ReplyToConversation(w http.ResponseWriter, r *http.Request, id
 func replyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, error) {
 	in := messaging.SendInput{Type: string(req.Type), IncludeUnknownConsent: req.IncludeUnknownConsent != nil && *req.IncludeUnknownConsent}
 	var params *campaigns.Params
+	in.Seen = req.IfLastMessageId
 	if req.ReplyTo != nil {
 		in.ReplyTo = *req.ReplyTo
 	}
@@ -565,6 +582,20 @@ func (h *Handler) CloseConversation(w http.ResponseWriter, r *http.Request, id a
 // ReopenConversation implements api.ServerInterface.
 func (h *Handler) ReopenConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
 	h.setStatus(w, r, id, "open")
+}
+
+// SetAutomaticReplies implements api.ServerInterface.
+func (h *Handler) SetAutomaticReplies(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	var req api.AutomaticRepliesRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if err := h.svc.SetAutomaticReplies(r.Context(), principal.From(r.Context()), id, req.Paused); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	h.writeConversation(w, r, id)
 }
 
 // MarkConversationRead implements api.ServerInterface.

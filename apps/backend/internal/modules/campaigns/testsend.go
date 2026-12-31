@@ -83,7 +83,7 @@ func (s *Service) SendTest(ctx context.Context, p *principal.Principal, in TestI
 		return out, err
 	}
 	send := messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, To: to, Type: "template", Template: &tpl, Source: "api",
-		CreatedBy: &p.ID, SentBy: string(p.Kind), IncludeUnknownConsent: in.IncludeUnknownConsent || p.InPerson()}
+		CreatedBy: &p.ID, SentBy: string(p.Kind), Aside: true, IncludeUnknownConsent: in.IncludeUnknownConsent || p.InPerson()}
 	if p.Kind == principal.KindUser {
 		send.Source = "panel"
 	}

@@ -60,6 +60,34 @@ type Principal struct {
 	// Assistant is set while the in-panel AI assistant runs a tool for the
 	// member (docs/ASSISTANT.md); the member's role still decides.
 	Assistant *Assistant
+	// Connection is set for the API key of a ClickFix connection
+	// (docs/CLICKFIX.md): it sees the connection's open numbers only.
+	Connection *Connection
+}
+
+// Connection describes the ClickFix connection an API key belongs to.
+type Connection struct {
+	ID uuid.UUID
+	// Active is false until ClickFix has activated the connection: no
+	// number is open to it before.
+	Active bool
+	// Numbers are the open phone numbers.
+	Numbers []uuid.UUID
+}
+
+// Sees reports whether p may see what belongs to the phone number: always,
+// unless p is a connection's key and the number is not open to it.
+func (p *Principal) Sees(phoneNumber uuid.UUID) bool {
+	return p == nil || p.Connection == nil || slices.Contains(p.Connection.Numbers, phoneNumber)
+}
+
+// OpenNumbers are the only numbers p may see: nil without a restriction,
+// never nil with one.
+func (p *Principal) OpenNumbers() []uuid.UUID {
+	if p == nil || p.Connection == nil {
+		return nil
+	}
+	return append([]uuid.UUID{}, p.Connection.Numbers...)
 }
 
 // Assistant describes the assistant thread a member's tool call came from.

@@ -8,6 +8,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **ClickFix connection** (docs/CLICKFIX.md): the free ClickFix extension opens the
+  WhatsApp numbers you choose to one ClickFix organisation, connected with an
+  authorization code and PKCE. Conversations are shared; the connection's key and
+  webhooks reach its numbers only, and one number belongs to one organisation at a
+  time. New events for connections (`message.sent`, `message.media_stored`,
+  `contact.deleted`, `connection.updated`, `connection.revoked`); `message.received`
+  also tells the file, the end of the service window and the campaign it answers.
+  Who answers automatically (AI, automations) is chosen per number: Messora, ClickFix
+  or nobody. An agent of either side who writes pauses both sides' automatic replies
+  until they are resumed (`PUT /conversations/{id}/automatic-replies`), or the
+  conversation is closed and the customer writes again. The inbox and the app name the
+  writer: "ClickFix · Ali". Messages through a connection carry a `sender`.
+  The platform admin opens the extension for workspaces. Server settings:
+  `CLICKFIX_CLIENT_SECRET`, `CLICKFIX_DEV_CLIENT_SECRET`, `CLICKFIX_DEV_WORKSPACES`.
+- **A warning when somebody else answered in the meantime**: a reply can name the
+  newest message its writer saw (`if_last_message_id`); it is refused with
+  `409 CONVERSATION_ADVANCED` when the customer has been answered since. The inbox
+  asks before it sends anyway.
 - **AI profiles: natural reply speed** (docs/AI.md), off by default: the AI
   sends its reply after a wait you choose, by the reply's length or at random,
   and can show "typing…" meanwhile. Several messages in a row get one answer; a

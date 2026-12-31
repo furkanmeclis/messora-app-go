@@ -1,0 +1,31 @@
+# The data declaration the customer accepts before installing ClickFix.
+# Texts are locale keys (locales/*.json). It lists exactly what flows
+# (docs/CLICKFIX.md).
+version: 1
+role: privacy.role
+flows:
+  - id: conversations_to_clickfix
+    direction: messora_to_third_party
+    data: [message.text, message.media, message.status, message.author, contact.name, contact.phone, contact.email, contact.marketing_consent, conversation.id, conversation.status, campaign.name, template.status]
+    purpose: privacy.purpose.conversations_to_clickfix
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.clickfix }
+  - id: replies_to_messora
+    direction: third_party_to_messora
+    data: [message.text, message.media, representative.name, representative.id]
+    purpose: privacy.purpose.replies_to_messora
+    trigger: on_event
+  - id: settings_to_clickfix
+    direction: messora_to_third_party
+    data: [workspace.name, phone_number.display, phone_number.verified_name, phone_number.automatic_replies]
+    purpose: privacy.purpose.settings_to_clickfix
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.clickfix }
+stored_by_messora:
+  - { data: [organization.id, organization.name, phone_number.automatic_replies], form: plain, retention: until_uninstalled, purpose: privacy.purpose.connection }
+  - { data: [credentials.webhook_secret], form: encrypted, retention: until_uninstalled, purpose: privacy.purpose.connection }
+  - { data: [representative.name, representative.id], form: plain, retention: until_deleted, purpose: privacy.purpose.author }
+  - { data: [webhook.event, webhook.delivery_log], form: plain, retention: 30_days, purpose: privacy.purpose.deliveries }
+not_done: [privacy.not.other_numbers, privacy.not.campaigns, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: false        # the company's own ClickFix account, not Messora's

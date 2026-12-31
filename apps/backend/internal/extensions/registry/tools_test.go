@@ -15,7 +15,7 @@ func TestConnectionKeyNeverStartsCampaigns(t *testing.T) {
 	}
 }
 
-// The extension that is made for some workspaces is published closed.
+// The extensions made for some workspaces are published closed.
 func TestSeedRollout(t *testing.T) {
 	exts, err := LoadDir("../../../../../extensions")
 	if err != nil {
@@ -23,7 +23,7 @@ func TestSeedRollout(t *testing.T) {
 	}
 	for _, e := range exts {
 		want := RolloutAll
-		if e.Key == "easytrade-crm" {
+		if e.Key == "easytrade-crm" || e.Key == "clickfix" {
 			want = RolloutWorkspaces
 		}
 		if got := SeedRollout(e.Manifest); got != want {

@@ -36,6 +36,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -171,6 +172,9 @@ type CampaignHooks struct {
 	// before automations and the AI see it. start is false while nothing may
 	// start; the message comes again from ResumeInbound.
 	Button func(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, start bool) (ButtonTap, error)
+	// Answered is the campaign message a customer message answers (nil:
+	// none), for message.received.
+	Answered func(ctx context.Context, q *db.Queries, m db.Message) (*webhooks.CampaignAnswer, error)
 }
 
 // ButtonTap is what a tap on a template button started.
@@ -245,6 +249,7 @@ type Service struct {
 	reopenHook       ReopenHook
 	routingHook      RoutingHook
 	phoneReplyHook   PhoneReplyHook
+	agentHook        AgentHook
 	autoReplyHook    AutoReplyHook
 	deliveryHook     DeliveryHook
 	pool             *pgxpool.Pool
@@ -366,6 +371,20 @@ type SendInput struct {
 	// or a deliberate choice of an API caller or automation. Without it only
 	// recorded consent is enough. Refusals stay refusals either way.
 	IncludeUnknownConsent bool
+	// Seen is the last message of the conversation the writer saw (nil: not
+	// asked): when somebody else wrote to the customer after it, nothing is
+	// sent and the error names that message (CONVERSATION_ADVANCED).
+	Seen *uuid.UUID
+	// Sender is who wrote a message sent through a connection.
+	Sender *Sender
+	// Automatic marks an automatic reply of Messora's own (webhooks.KindAI,
+	// KindAutomation): it is refused where Messora does not answer
+	// automatically. Empty for what always goes out: people's messages,
+	// consent answers and the automations of template buttons.
+	Automatic string
+	// Aside marks a person's message that does not answer the customer: a
+	// campaign test, or an AI reply they approved.
+	Aside bool
 	// DryRun is a send the caller rolls back (trying an automation):
 	// nothing outside the transaction changes and İYS is not asked.
 	DryRun bool
@@ -575,6 +594,14 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		if err != nil {
 			return err
 		}
+		if in.Seen != nil {
+			if err := checkSeen(ctx, q, in, c.ID, pn.ID); err != nil {
+				return err
+			}
+		}
+		if err := checkAutomatic(ctx, q, in, c.ID, pn.ID); err != nil {
+			return err
+		}
 		// The window belongs to the thread between this customer and the
 		// sending number (the conversation).
 		lastInbound, err := threadLastInbound(ctx, q, c.ID, pn.ID)
@@ -606,10 +633,14 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		if in.ID != nil {
 			id = *in.ID
 		}
-		out, err = q.InsertOutboundMessage(ctx, db.InsertOutboundMessageParams{ID: id, PhoneNumberID: pn.ID,
+		row := db.InsertOutboundMessageParams{ID: id, PhoneNumberID: pn.ID,
 			ContactID: c.ID, Type: in.Type, Body: body, Payload: payload, ReplyToWamid: nonEmpty(in.ReplyTo),
 			Source: in.Source, CreatedBy: in.CreatedBy, ConsentCategory: &category, SentBy: nonEmpty(in.SentBy), AiUsageID: in.AIUsageID,
-			TemplateSnapshot: snapJSON})
+			TemplateSnapshot: snapJSON}
+		if by := in.Sender; by != nil {
+			row.ConnectionID, row.SenderKind, row.SenderID, row.SenderName = &by.Connection, &by.Kind, by.ID, &by.Name
+		}
+		out, err = q.InsertOutboundMessage(ctx, row)
 		if err != nil {
 			return err
 		}
@@ -624,8 +655,16 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 			return err
 		}
 		conv, _, err := recordNew(ctx, tx, q, out, pn.NotificationOnly, nil)
-		if err != nil || s.outboundHook == nil {
+		if err != nil {
 			return err
+		}
+		if s.agentHook != nil && in.byAgent() && !in.DryRun {
+			if err := s.agentHook(ctx, tx, q, conv, out); err != nil {
+				return err
+			}
+		}
+		if s.outboundHook == nil {
+			return nil
 		}
 		return s.outboundHook(ctx, tx, q, conv, out)
 	}()
@@ -725,6 +764,12 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	// Last, so an answer from the phone counts until the message goes out.
 	if cur.Source == "ai" || cur.Source == "automation" {
 		if skipped, err := s.skipAnswered(ctx, id); err != nil || skipped {
+			return err
+		}
+	}
+	// Likewise when the other side answers automatically now, or nobody.
+	if cur.Source == "ai" || cur.Source == "automation" || cur.ConnectionID != nil {
+		if skipped, err := s.stopped(ctx, cur); err != nil || skipped {
 			return err
 		}
 	}

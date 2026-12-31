@@ -21,6 +21,7 @@ var mcpExcludedTags = map[string]string{
 	"iys":               "İYS credentials, reporting approvals and enforcement are a person's decision.",
 	"knowledge":         "What the company's AI answers from is chosen by a person in the panel.",
 	"auth":              "Sign-in, sessions and two-factor: security, never a tool.",
+	"clickfix":          "Which numbers another company's platform may use, and who answers on them, is a person's decision.",
 	"billing":           "Plan, payments and checkout stay with people.",
 	"mcp":               "Managing connected apps and their consent is a person's decision.",
 	"mobile":            "Mobile app sign-in, devices and widgets; app-only endpoints.",

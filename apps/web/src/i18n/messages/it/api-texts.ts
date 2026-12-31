@@ -1226,6 +1226,8 @@ const apiTexts: ApiTexts = {
         'contact.update': 'Contatto modificato',
         'contact.verify_fields': 'Dati del contatto confermati',
         'conversation.ai_mode': 'Modalità IA di una conversazione modificata',
+        'conversation.automatic_replies':
+            'Risposte automatiche di una conversazione sospese o riprese',
         'conversation.assigned': 'Conversazione assegnata',
         'conversation.close': 'Conversazione chiusa',
         'conversation.escalate': 'Conversazione inoltrata a una persona',
@@ -1582,6 +1584,10 @@ const apiTexts: ApiTexts = {
         'extension.grace': 'Estensione mantenuta fino alla fine del periodo',
         'extension.included_credit':
             'Estensione inclusa nel piano, giorni non usati accreditati',
+        'clickfix.approve': 'Collegamento ClickFix approvato',
+        'clickfix.connect': 'ClickFix collegato',
+        'clickfix.disconnect': 'ClickFix scollegato',
+        'clickfix.update': 'Collegamento ClickFix modificato',
         'extension.install': 'Estensione installata',
         'extension.late_payment_credit':
             'Pagamento tardivo di un’estensione convertito in credito',

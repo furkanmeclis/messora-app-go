@@ -23,6 +23,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -765,6 +766,12 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 			return uuid.Nil, err
 		}
 		media = f.ID
+	}
+	// Last, when the message's file and the campaign it answers are known.
+	if err := webhooks.MessageReceived(ctx, tx, row, conv.ID, func(q *db.Queries) (webhooks.ReceivedExtras, error) {
+		return s.receivedExtras(ctx, q, conv, row)
+	}); err != nil {
+		return uuid.Nil, err
 	}
 	if s.partner.Inbound != nil {
 		in := PartnerInbound{Number: pn, Contact: c, Message: row, Keyword: keyword, Media: md}

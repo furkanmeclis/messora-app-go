@@ -84,7 +84,16 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request, _ api.Send
 		return
 	}
 	p := principal.From(r.Context())
+	if err := h.svc.checkOpen(r.Context(), p, req.PhoneNumberId, req.ContactId); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	in := SendInput{PhoneNumberID: req.PhoneNumberId, To: deref(req.To), ContactID: req.ContactId, Type: string(req.Type), Source: "api"}
+	var err error
+	if in.Sender, err = SenderFrom(p, req.Sender); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	if p.Kind == principal.KindUser {
 		in.Source, in.CreatedBy = "panel", &p.ID
 	} else {
@@ -159,6 +168,10 @@ func (h *Handler) GetMessage(w http.ResponseWriter, r *http.Request, id api.Mess
 
 // UploadMedia implements api.ServerInterface; the body is the file.
 func (h *Handler) UploadMedia(w http.ResponseWriter, r *http.Request, p api.UploadMediaParams) {
+	if err := h.svc.checkOpen(r.Context(), principal.From(r.Context()), p.PhoneNumberId, nil); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	m, err := h.svc.Upload(r.Context(), p.PhoneNumberId, p.Filename, r.Header.Get("Content-Type"), r.ContentLength, r.Body)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)

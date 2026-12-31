@@ -250,6 +250,7 @@ A customer sent a message.
   "status": "received",
   "contact": {"id": "01a2…", "phone": "+905551112233", "wa_user_id": "", "wa_username": "", "name": "Ali"},
   "text": "Where is my order?", "reply_to_wamid": null,
+  "media": null, "window_expires_at": "2026-11-24T09:30:04Z", "campaign": null,
   "occurred_at": "2026-11-23T09:30:04Z"
 }
 ```
@@ -259,6 +260,14 @@ media message, the title of a tapped button or list item, a reaction emoji
 or a location's name and address (empty when there is none). `message_type` is WhatsApp's type (`text`, `image`,
 `button`, `interactive`, …). Media files are not included; read them through
 the API.
+
+- `media` describes the message's file:
+  `{"id": "01a2…", "mime_type": "image/jpeg", "filename": "", "size_bytes": null, "status": "pending"}`.
+  `status` is `pending`, `stored` or `failed`; it carries neither the file nor an address.
+- `window_expires_at` is when the customer service window ends: until then you may
+  answer without a template.
+- `campaign` is set when the message answers a campaign:
+  `{"id": "01a2…", "name": "Summer", "message_id": "01a2…", "sent_at": "2026-11-23T09:00:00Z", "text": "…"}`.
 
 When automatic replies are recognised (docs/AUTO_REPLIES.md), a message that
 was looked at also has
@@ -295,7 +304,8 @@ Meta that do not advance the state are not.
 `conversation.assigned` is also sent when a conversation is unassigned
 (`assignee_id` is `null`). `actor.type` is `user`, `api_key` or `system`; a
 closed conversation reopened by a new customer message has the `system`
-actor.
+actor. A change made by a ClickFix connection has
+`"actor": {"type": "api_key", "id": "01a2…", "connection_id": "01a2…"}`.
 
 ### `campaign.scheduled`, `campaign.unscheduled`, `campaign.started`, `campaign.completed`, `campaign.failed`, `campaign.cancelled`
 
@@ -548,6 +558,78 @@ payload names the sub-customer. The events of this page (for example
 `standard_event_types`. `GET /webhook-endpoints` lists only the
 events of this page. Payloads and rules: docs/PARTNERS.md "Webhook
 events".
+
+### Events of a ClickFix connection
+
+The endpoint of a ClickFix connection (docs/CLICKFIX.md §5) is made with the
+connection's own API key, does not show in the panel's list and ends with the
+connection. It gets only what concerns the numbers open to the connection, and
+`message.status` leaves campaigns out. It can subscribe to `message.received`,
+`message.status`, `conversation.assigned`, `.closed`, `.reopened`,
+`contact.updated`, `contact.opted_out`, `contact.opted_in` and these events, which
+no other endpoint gets:
+
+`message.sent`: a message to a customer was queued, or written on the phone;
+once per message, whoever wrote it, campaigns excepted.
+
+```json
+{
+  "message_id": "01a2…", "conversation_id": "01a2…", "phone_number_id": "01a2…",
+  "contact": {"id": "01a2…", "phone": "+905551112233", "wa_user_id": "", "wa_username": "", "name": "Ali"},
+  "message_type": "text", "text": "Your order ships tomorrow.",
+  "media": null, "template": null, "reply_to_wamid": null, "wamid": null,
+  "author": {"system": "messora", "kind": "agent", "id": "01a2…", "name": "Ayşe"},
+  "occurred_at": "2026-11-23T09:31:00Z"
+}
+```
+
+`author.system` is `messora`, `clickfix` or `phone` (the WhatsApp Business app),
+`author.kind` is `agent`, `ai` or `automation`; another API key writes as
+`automation` under its own name. `template` is `{"name": "order_update", "language": "en"}`.
+
+`message.media_stored`: a received file can be read, or could not be fetched
+(`"status": "failed"`).
+
+```json
+{
+  "message_id": "01a2…", "conversation_id": "01a2…", "phone_number_id": "01a2…",
+  "media": {"id": "01a2…", "mime_type": "image/jpeg", "filename": "", "size_bytes": 48213, "status": "stored"}
+}
+```
+
+`conversation.automatic_replies_changed`: the automatic replies of a
+conversation were paused or switched on again.
+
+```json
+{"conversation_id": "01a2…", "phone_number_id": "01a2…", "paused": true, "actor": {"type": "user", "id": "01a2…"}}
+```
+
+`contact.deleted`: a contact was deleted for good (not when it only went to the
+trash). Delete its texts and files too.
+
+```json
+{"contact_id": "01a2…"}
+```
+
+`connection.updated`: the numbers or who answers automatically changed; the
+body of `GET /connection`. Apply it only when its `settings_version` is higher than yours.
+
+```json
+{
+  "connection_id": "01a2…", "status": "active", "settings_version": 7,
+  "numbers": [{"id": "01a2…", "display_phone_number": "+90 555 000 00 00", "verified_name": "Acme",
+               "ai_replies": "clickfix", "automations": "messora"}]
+}
+```
+
+`connection.revoked`: the connection ended and its key no longer works. `reason` is
+`disconnected`, `uninstalled`, `replaced` or `plan`.
+
+```json
+{"connection_id": "01a2…", "reason": "disconnected"}
+```
+
+The order is not guaranteed: `message.status` may come before `message.sent`.
 
 ## The departments classifier
 

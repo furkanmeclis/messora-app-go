@@ -340,8 +340,26 @@ func (h *Handler) BatchUpsertContacts(w http.ResponseWriter, r *http.Request, _ 
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
+// Seen refuses a contact the key of a ClickFix connection may not know of:
+// one without a conversation on a number that is open to it.
+func Seen(ctx context.Context, q *db.Queries, id uuid.UUID) error {
+	numbers := principal.From(ctx).OpenNumbers()
+	if numbers == nil {
+		return nil
+	}
+	ok, err := q.ContactHasThreadOn(ctx, db.ContactHasThreadOnParams{ContactID: id, Numbers: numbers})
+	if err == nil && !ok {
+		return apperr.NotFound("Contact not found.")
+	}
+	return err
+}
+
 // GetContact implements api.ServerInterface.
 func (h *Handler) GetContact(w http.ResponseWriter, r *http.Request, id api.ContactId) {
+	if err := Seen(r.Context(), h.svc.q, id); err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	h.writeContact(w, r, http.StatusOK, id)
 }
 

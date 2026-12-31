@@ -291,7 +291,7 @@ SELECT m.id, m.contact_id, m.phone_number_id, m.direction, m.type, m.body, m.sou
     coalesce(k.verdict, '')::text AS verdict
 FROM unnest($1::uuid[]) AS c (id)
 CROSS JOIN LATERAL (
-    SELECT x.id, x.phone_number_id, x.contact_id, x.direction, x.wamid, x.type, x.body, x.payload, x.status, x.status_rank, x.reply_to_wamid, x.error_code, x.error_title, x.attempts, x.source, x.created_by, x.sent_at, x.delivered_at, x.read_at, x.failed_at, x.occurred_at, x.created_at, x.updated_at, x.campaign_id, x.meta_status, x.pricing_type, x.pricing_category, x.pricing_model, x.billable, x.recipient_country, x.cost_amount, x.cost_currency, x.cost_source, x.failure_class, x.consent_category, x.next_attempt_at, x.retry_of, x.sent_by, x.ai_usage_id, x.tenant_id, x.template_snapshot, x.edited_at, x.revoked_at, x.department_id FROM messages x WHERE x.contact_id = c.id AND x.occurred_at > $2::timestamptz
+    SELECT x.id, x.phone_number_id, x.contact_id, x.direction, x.wamid, x.type, x.body, x.payload, x.status, x.status_rank, x.reply_to_wamid, x.error_code, x.error_title, x.attempts, x.source, x.created_by, x.sent_at, x.delivered_at, x.read_at, x.failed_at, x.occurred_at, x.created_at, x.updated_at, x.campaign_id, x.meta_status, x.pricing_type, x.pricing_category, x.pricing_model, x.billable, x.recipient_country, x.cost_amount, x.cost_currency, x.cost_source, x.failure_class, x.consent_category, x.next_attempt_at, x.retry_of, x.sent_by, x.ai_usage_id, x.tenant_id, x.template_snapshot, x.edited_at, x.revoked_at, x.department_id, x.connection_id, x.sender_kind, x.sender_id, x.sender_name FROM messages x WHERE x.contact_id = c.id AND x.occurred_at > $2::timestamptz
       AND x.type <> 'reaction'
     ORDER BY x.id DESC LIMIT $3
 ) m
@@ -680,7 +680,7 @@ func (q *Queries) LockAutoReplyCheck(ctx context.Context, messageID uuid.UUID) (
 }
 
 const nextCountedReply = `-- name: NextCountedReply :one
-SELECT m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at, m.department_id FROM messages m LEFT JOIN auto_reply_checks k ON k.message_id = m.id
+SELECT m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at, m.department_id, m.connection_id, m.sender_kind, m.sender_id, m.sender_name FROM messages m LEFT JOIN auto_reply_checks k ON k.message_id = m.id
 WHERE m.contact_id = $1 AND m.phone_number_id = $2 AND m.direction = 'inbound' AND m.source <> 'history'
   AND m.id > $3 AND m.type NOT IN ('unsupported', 'system') AND NOT ('campaign' = ANY (coalesce(k.skipped, '{}')))
 ORDER BY m.id LIMIT 1
@@ -741,6 +741,10 @@ func (q *Queries) NextCountedReply(ctx context.Context, arg NextCountedReplyPara
 		&i.EditedAt,
 		&i.RevokedAt,
 		&i.DepartmentID,
+		&i.ConnectionID,
+		&i.SenderKind,
+		&i.SenderID,
+		&i.SenderName,
 	)
 	return i, err
 }
@@ -792,7 +796,7 @@ UPDATE conversations c SET waiting_since = first.at,
     no_reply_at = CASE WHEN first.at IS NULL THEN c.no_reply_at END,
     no_reply_from = CASE WHEN first.at IS NULL THEN c.no_reply_from END, updated_at = now()
 FROM first WHERE c.id = $1
-RETURNING c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back
+RETURNING c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, c.department_id, c.routing_state, c.routing_reason, c.routing_started_at, c.routed_at, c.routing_resumed_at, c.window_warned_at, c.waiting_since, c.trashed_at, c.no_reply_at, c.no_reply_from, c.wait_alerted_for, c.pool_alerted_for, c.ai_asked_back, c.automatic_replies_paused_at
 `
 
 // Since when the customer waits, after a message began or stopped to count:
@@ -839,6 +843,7 @@ func (q *Queries) RefreshWaiting(ctx context.Context, id uuid.UUID) (Conversatio
 		&i.WaitAlertedFor,
 		&i.PoolAlertedFor,
 		&i.AiAskedBack,
+		&i.AutomaticRepliesPausedAt,
 	)
 	return i, err
 }
