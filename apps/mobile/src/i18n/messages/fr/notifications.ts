@@ -8,6 +8,7 @@ const notifications: Messages['notifications'] = {
     markAllRead: 'Tout marquer comme lu',
     markRead: 'Marquer comme lu',
     markedAllRead: 'Toutes les notifications sont lues',
+    unreadCount: '{count} non lue|{count} non lues',
     unread: 'Non lue',
     coalesced: '+{count} autre|+{count} autres',
     emptyTitle: 'Vous êtes à jour',
@@ -59,6 +60,7 @@ const notifications: Messages['notifications'] = {
     saveFailed:
         'Enregistrement impossible. Vos paramètres précédents sont rétablis.',
     categories: {
+        assistant: 'Ora',
         compliance: 'Conformité (İYS)',
         inbox: 'Boîte de réception',
         campaigns: 'Campagnes',

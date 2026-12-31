@@ -5,7 +5,6 @@ import {
     Lock,
     Mail,
     Plug,
-    Sparkles,
     type LucideIcon,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
@@ -17,6 +16,8 @@ import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { MAX_FONT_SCALE, systemType, useBottomSpace } from '@/ui/kit';
 
+import { OraMono } from '@/features/assistant/ora-icon';
+
 import { planHas, type GatedFeature } from './gates';
 
 const ICONS: Record<GatedFeature, LucideIcon> = {
@@ -25,7 +26,7 @@ const ICONS: Record<GatedFeature, LucideIcon> = {
     custom_smtp: Mail,
     custom_domain: Globe,
     mcp_server: Plug,
-    ai_assistant: Sparkles,
+    ai_assistant: OraMono,
 };
 
 /** Whether the active workspace's plan includes a feature. */

@@ -40,6 +40,15 @@ function Shell() {
                 {/* The assistant's and support's chats cover it too. */}
                 <Stack.Screen name="assistant/[id]" options={{ title: '' }} />
                 <Stack.Screen name="support/[id]" options={{ title: '' }} />
+                {/* So do the notifications: the bell's place for everyone. */}
+                <Stack.Screen
+                    name="notifications/index"
+                    options={{ title: t('notifications.title') }}
+                />
+                <Stack.Screen
+                    name="notifications/preferences"
+                    options={{ title: '' }}
+                />
             </Stack>
             <InAppMessageBanner />
         </RealtimeProvider>

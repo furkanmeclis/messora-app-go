@@ -16,7 +16,7 @@ const audit: Messages['audit'] = {
     system: 'Sistema',
     unknown: 'Sconosciuto',
     apiKey: 'Chiave API',
-    assistant: 'Assistente IA',
+    assistant: 'Ora',
     when: 'Quando',
     who: 'Chi',
     action: 'Azione',

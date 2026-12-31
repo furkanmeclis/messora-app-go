@@ -1,7 +1,19 @@
 import type { Messages } from '../en';
 
 const assistant: Messages['assistant'] = {
-    title: 'AI asistan',
+    title: 'Ora',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Hazır',
+        working: 'Çalışıyor',
+        question:
+            'Bir sorusu yanıtınızı bekliyor|{count} sorusu yanıtınızı bekliyor',
+        approval: 'Onayınızı bekliyor',
+        news: 'Size bir haberi var',
+        done: 'Halledildi',
+        problem: 'Bir sorun var',
+        off: 'Şu anda kapalı',
+    },
     subtitle:
         'Çalışma alanınız hakkında sorun. Rolünüzün yetkileriyle çalışır; değişiklikler yalnızca onayınızdan sonra yapılır.',
     newChat: 'Yeni sohbet',
@@ -22,7 +34,7 @@ const assistant: Messages['assistant'] = {
     send: 'Gönder',
     stop: 'Durdur',
     disclaimer:
-        'Asistan hata yapabilir; önemli yanıtları kontrol edin. Her değişiklik onayınızı bekler.',
+        'Ora hata yapabilir; önemli yanıtları kontrol edin. Her değişiklik onayınızı bekler.',
     thinking: 'Düşünüyor…',
     welcome: {
         title: 'Merhaba {name}, nasıl yardımcı olabilirim?',
@@ -86,7 +98,7 @@ const assistant: Messages['assistant'] = {
     },
     approval: {
         title: 'Bu işlem onaylansın mı?',
-        body: 'Asistan “{tool}” işlemini sizin adınıza çalıştırmak istiyor. İşlem denetim kaydına yazılır.',
+        body: 'Ora “{tool}” işlemini sizin adınıza çalıştırmak istiyor. İşlem denetim kaydına yazılır.',
         approve: 'Onayla ve çalıştır',
         deny: 'Reddet',
         privacy: '“{name}” gizlilik beyanı (sürüm {version})',
@@ -103,11 +115,11 @@ const assistant: Messages['assistant'] = {
         AI_BUSY: 'Yapay zekâ sağlayıcısı yoğun. Biraz sonra yeniden deneyin.',
         AI_REFUSED: 'Model yanıt vermeyi reddetti.',
         AI_DISABLED: 'Çalışma alanında yapay zekâ kapalı.',
-        ASSISTANT_BUSY: 'Asistan bu sohbette hâlâ yanıt veriyor.',
+        ASSISTANT_BUSY: 'Ora bu sohbette hâlâ yanıt veriyor.',
         ASSISTANT_RATE_LIMITED: 'Bir dakikada çok fazla soru. Biraz bekleyin.',
-        ASSISTANT_NOT_CONFIGURED: 'Asistanın henüz bir AI modeli yok.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora’nın henüz bir AI modeli yok.',
         network: 'Bağlantı koptu. Yeniden deneyin.',
-        generic: 'Asistan yanıt veremedi. Yeniden deneyin.',
+        generic: 'Ora yanıt veremedi. Yeniden deneyin.',
         ASSISTANT_QUESTION_CLOSED: 'Bu soru artık yanıtlanamıyor.',
     },
     unavailable: {
@@ -121,19 +133,19 @@ const assistant: Messages['assistant'] = {
         },
         credits_exhausted: {
             title: 'AI kredisi bitti',
-            body: 'Asistan, kredi yenilenene kadar duraklar.',
+            body: 'Ora, kredi yenilenene kadar duraklar.',
         },
         not_configured: {
-            title: 'Asistan henüz hazır değil',
-            body: 'Messora asistanın AI modelini henüz seçmedi. Daha sonra yeniden deneyin.',
+            title: 'Ora henüz hazır değil',
+            body: 'Messora, Ora’nın AI modelini henüz seçmedi. Daha sonra yeniden deneyin.',
         },
         support_session: {
             title: 'Destek oturumunda kullanılamaz',
-            body: 'Asistan yalnızca üyelerin kendi oturumlarında çalışır.',
+            body: 'Ora yalnızca üyelerin kendi oturumlarında çalışır.',
         },
         not_in_plan: {
             title: 'Planınızda yok',
-            body: 'Çalışma alanının planı AI asistanını içermiyor.',
+            body: 'Çalışma alanının planı Ora’yı içermiyor.',
         },
     },
     copy: 'Kopyala',
@@ -410,7 +422,7 @@ const assistant: Messages['assistant'] = {
         VALIDATION_ERROR: 'Bazı bilgiler eksik ya da hatalıydı.',
         NOT_FOUND: 'Kayıt bulunamadı.',
         FORBIDDEN: 'Rolünüz buna izin vermiyor.',
-        UNKNOWN_TOOL: 'Asistan bunu yapamaz.',
+        UNKNOWN_TOOL: 'Ora bunu yapamaz.',
         RESULT_TOO_LARGE: 'Tek seferde çok fazla kayıt vardı.',
         RATE_LIMITED: 'Çok fazla istek yapıldı, biraz sonra yeniden deneyin.',
         PAID_EXTENSION: 'Bu eklenti ücretli, Market’ten bir üye satın alır.',
