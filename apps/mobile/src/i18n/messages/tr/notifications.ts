@@ -109,6 +109,7 @@ const notifications: Messages['notifications'] = {
         ai_access_lost: 'Şirketin yapay zekâ erişimi kesilir',
         classifier_unavailable: 'Harici sınıflandırıcı yanıt vermez',
         conversation_waiting: 'Müşterim uzun süredir yanıt beklediğinde',
+        conversation_ai_handoff: 'Yapay zekâ bir müşteriyi ekibe devrettiğinde',
         conversation_unassigned: 'Bir konuşmayı kimse üstlenmediğinde',
         conversation_bulk_handover:
             'Bir ekip arkadaşımın konuşmaları bana devredildiğinde',

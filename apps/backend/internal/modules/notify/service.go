@@ -383,7 +383,7 @@ type pushMessage struct {
 
 // HandlePush sends a notification to every browser of its recipient.
 func (s *Service) HandlePush(ctx context.Context, raw []byte) error {
-	var p idPayload
+	var p pushPayload
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return fmt.Errorf("%w: %w", ErrBadPayload, err)
 	}
@@ -394,13 +394,10 @@ func (s *Service) HandlePush(ctx context.Context, raw []byte) error {
 	if err != nil {
 		return err
 	}
-	if n.ReadAt != nil {
+	if n.ReadAt != nil && p.Waiting == 0 {
 		return nil // seen in the panel already
 	}
-	tag := n.Kind + ":" + n.GroupKey
-	if n.GroupKey == "" {
-		tag = n.ID.String()
-	}
+	tag := pushTag(n, p)
 	locale := ""
 	if rs, err := s.q.ListNotifyRecipients(ctx, db.ListNotifyRecipientsParams{Ids: []uuid.UUID{n.UserID}}); err == nil && len(rs) == 1 {
 		locale = rs[0].Locale
@@ -408,6 +405,9 @@ func (s *Service) HandlePush(ctx context.Context, raw []byte) error {
 	title, body, link, err := s.pushLine(ctx, n, locale, true)
 	if err != nil {
 		return err
+	}
+	if p.Waiting > 0 {
+		title, body, link = waitingLine(locale, p.Waiting), "", p.Link
 	}
 	msg := pushMessage{Title: title, Body: body, URL: s.link(ctx, link), Tag: tag, NotificationID: n.ID}
 	_, _, err = s.pushTo(ctx, n.UserID, msg)

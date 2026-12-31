@@ -110,6 +110,7 @@ const notifications: Messages['notifications'] = {
         ai_access_lost: 'L’entreprise perd l’accès à l’IA',
         classifier_unavailable: 'Le classificateur externe ne répond plus',
         conversation_waiting: 'Mon client attend depuis trop longtemps',
+        conversation_ai_handoff: 'L’IA transmet un client à l’équipe',
         conversation_unassigned: 'Personne n’a pris une conversation',
         conversation_bulk_handover:
             'Les conversations d’un collègue me sont transférées',

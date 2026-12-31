@@ -129,8 +129,10 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id *uuid
 var ConversationKinds = []Kind{ConversationMessage, ConversationAssigned, HandoffToMe, NoteMention, NoteDepartmentMention}
 
 // gatheringKinds tell of many conversations at once (GroupKey names the kind
-// of wait); one that is still about a single conversation is read with it.
-var gatheringKinds = map[Kind]string{ConversationWaiting: "waiting", ConversationUnassigned: "unassigned"}
+// of wait; waits.go); one that is still about a single conversation is read
+// with it.
+var gatheringKinds = map[Kind]string{ConversationWaiting: "waiting", ConversationUnassigned: "unassigned",
+	ConversationAIHandoff: "handed_over", ConversationWindowClosing: "window"}
 
 // ReadConversation marks user's unread in-app notifications about
 // conversation read, in tx (the transaction that reads the conversation),

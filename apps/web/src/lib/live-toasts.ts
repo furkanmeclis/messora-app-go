@@ -62,7 +62,7 @@ export type Tone = 'danger' | 'warning' | 'success' | 'default';
 const DANGER =
     /\.(failed|disconnected|rejected|disabled|payment_failed|report_failed|connection_failed|sync_failed|limit_reached|not_resumed)$/;
 const WARNING =
-    /\.(paused|quality_dropped|category_changed|limit_approaching|payment_due|extension_pause|report_due|waiting|window_closing|unassigned)$/;
+    /\.(paused|quality_dropped|category_changed|limit_approaching|payment_due|extension_pause|report_due|waiting|window_closing|unassigned|ai_handoff)$/;
 const SUCCESS = /\.(finished|approved|resumed)$/;
 
 /** The colour of a kind: what broke, what needs care, what went well. */

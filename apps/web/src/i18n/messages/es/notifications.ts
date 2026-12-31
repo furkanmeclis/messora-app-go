@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Avisa a la persona responsable de la conversación. Este tiempo decide también qué marca la bandeja como retrasado.',
         untaken: 'Nadie ha tomado la conversación',
         untakenHint:
-            'Avisa a los miembros del departamento o, si no hay, a todos los que pueden responder.',
+            'Avisa a los miembros del departamento o, si no hay, a todos los que pueden responder. Cuando la IA pasa un cliente al equipo, este aviso sale al momento y se repite una vez al cabo de una hora. Dos horas antes de que se cierre la ventana de 24 horas de un cliente que espera llega un último aviso.',
         after: 'Después de cuántos minutos',
         minutes: 'minutos',
     },
@@ -68,6 +68,7 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'La conexión con İYS deja de funcionar',
         'conversation.assigned': 'Se me asigna una conversación',
         'conversation.waiting': 'Mi cliente lleva demasiado tiempo esperando',
+        'conversation.ai_handoff': 'La IA pasa un cliente al equipo',
         'conversation.unassigned': 'Nadie ha tomado una conversación',
         'conversation.bulk_handover':
             'Se me traspasan las conversaciones de un compañero',

@@ -107,6 +107,7 @@ const notifications = {
         ai_access_lost: 'The company loses AI access',
         classifier_unavailable: 'The external classifier stops answering',
         conversation_waiting: 'My customer has waited too long',
+        conversation_ai_handoff: 'The AI hands a customer over to the team',
         conversation_unassigned: 'Nobody has taken a conversation',
         conversation_bulk_handover:
             'A colleague’s conversations are handed over to me',

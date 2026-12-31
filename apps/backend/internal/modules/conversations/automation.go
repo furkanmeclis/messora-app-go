@@ -137,7 +137,7 @@ func (s *Service) AutomationHandOff(ctx context.Context, tx pgx.Tx, q *db.Querie
 	if h.To == "ai" {
 		return automation.HandoffResult{HandoffID: &ho.ID}, s.scheduleUnanswered(ctx, tx, q, updated)
 	}
-	return automation.HandoffResult{HandoffID: &ho.ID}, s.notify(ctx, tx, q, updated, "conversation.handed_over", h.AssigneeID)
+	return automation.HandoffResult{HandoffID: &ho.ID}, s.notify(ctx, tx, q, updated, NoticeHandedOver, h.AssigneeID)
 }
 
 // AutomationNote implements automation.Inbox.

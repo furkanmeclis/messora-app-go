@@ -49,11 +49,19 @@ func (s *Service) tx(ctx context.Context, fn func(pgx.Tx, *db.Queries) error) er
 // warn_before minutes ahead, the leads 5 minutes later; a passed target
 // is breached for good (assignee and leads told). Open conversations
 // whose customer window closes within two hours tell their assignee
-// (wall clock, never a breach).
+// (wall clock, never a breach), unless the inbox does (its customer waits
+// for an answer: conversations.Service.AnnounceWaiting).
 func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 	var res TickResult
 	if on, err := s.on(ctx); err != nil || !on {
 		return res, err
+	}
+	inbox := false
+	if s.inboxWarns != nil {
+		var err error
+		if inbox, err = s.inboxWarns(ctx); err != nil {
+			return res, err
+		}
 	}
 	now := s.now()
 	loc := s.loc(ctx)
@@ -140,7 +148,7 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			}
 		}
 		closing, err := q.WindowsClosing(ctx, db.WindowsClosingParams{ClosingFrom: ptr(now.Add(WindowWarnBefore - 24*time.Hour)),
-			ExpiredBefore: ptr(now.Add(-24 * time.Hour))})
+			ExpiredBefore: ptr(now.Add(-24 * time.Hour)), Inbox: inbox})
 		if err != nil {
 			return err
 		}

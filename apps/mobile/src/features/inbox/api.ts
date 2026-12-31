@@ -36,6 +36,7 @@ export function matchesFilters(
     // The server decides which windows end soon; a row only leaves here
     // when its window is gone.
     if (f.window === 'closing' && !c.window_open) return false;
+    if (f.ai === 'waiting_human' && !c.pending_handoff_id) return false;
     if (tagContacts && !tagContacts.has(c.contact.id)) return false;
     if (f.departmentId && c.department?.id !== f.departmentId) return false;
     return true;
@@ -50,6 +51,7 @@ export function conversationQuery(f: ConversationFilters) {
             : {}),
         ...(f.unread ? { unread: true } : {}),
         ...(f.window ? { window: f.window } : {}),
+        ...(f.ai ? { ai: f.ai } : {}),
         ...(f.q?.trim() ? { q: f.q.trim() } : {}),
         ...(f.departmentId ? { department_id: f.departmentId } : {}),
     };
@@ -95,6 +97,19 @@ export function useUnreadConversationCount(): number {
                     }),
                 )
             ).data.length,
+    });
+    return q.data ?? 0;
+}
+
+/** Open conversations handed over that nobody has taken (up to 100). */
+export function useWaitingHumanCount(): number {
+    const { api, ws } = useApi();
+    const q = useQuery({
+        queryKey: [...qk.conversations(ws.id), 'waiting-human-count'],
+        staleTime: 30_000,
+        queryFn: async () =>
+            (await unwrap(api.GET('/conversations/unread-count'))).data
+                .waiting_human ?? 0,
     });
     return q.data ?? 0;
 }

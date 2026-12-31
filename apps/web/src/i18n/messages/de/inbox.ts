@@ -111,6 +111,11 @@ const inbox: Messages['inbox'] = {
         next: 'Nächste Unterhaltung',
         previous: 'Vorherige Unterhaltung',
         shown: '{count} Unterhaltung in der Liste|{count} Unterhaltungen in der Liste',
+        left: {
+            minutes: 'noch {count} Min.',
+            hours: 'noch {count} Std.',
+            hint: 'Nach dem 24-Stunden-Fenster können nur genehmigte Vorlagen gesendet werden',
+        },
         waiting: {
             minutes: 'wartet {count} Min.',
             hours: 'wartet {count} Std.',
@@ -391,6 +396,8 @@ const inbox: Messages['inbox'] = {
             label: 'KI',
             ai: 'Mit KI',
             waiting: 'Wartet auf eine Person',
+            waitingHint:
+                'Offene Unterhaltungen, die die KI oder ein Teammitglied übergeben hat und die noch niemand übernommen hat; die längste Wartezeit zuerst',
         },
         waiting: 'wartet',
         banner: {

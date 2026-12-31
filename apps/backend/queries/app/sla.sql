@@ -60,12 +60,15 @@ INSERT INTO sla_events (clock_id, kind, at, data) VALUES (@clock_id, @kind, @at,
 -- name: WindowsClosing :many
 -- Open, assigned conversations whose customer's 24-hour window closes
 -- within two hours and whose assignee was not told yet since the
--- customer's last message.
+-- customer's last message. With inbox, those whose customer waits for an
+-- answer are left to the inbox's own warning (ClaimWindowsClosing).
 SELECT * FROM conversations
 WHERE status = 'open' AND assignee_id IS NOT NULL AND last_inbound_at IS NOT NULL
   AND last_inbound_at <= @closing_from AND last_inbound_at > @expired_before
   AND (window_warned_at IS NULL OR window_warned_at < last_inbound_at)
-LIMIT 500;
+  AND NOT (@inbox::bool AND (waiting_since IS NOT NULL OR pending_handoff_id IS NOT NULL) AND no_reply_at IS NULL
+       AND owner_type <> 'ai' AND routing_state <> 'pending')
+LIMIT 500 FOR UPDATE SKIP LOCKED;
 
 -- name: SetWindowWarned :exec
 UPDATE conversations SET window_warned_at = @at WHERE id = @id;

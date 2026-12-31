@@ -54,8 +54,10 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 | --- | --- | --- | --- | --- |
 | `conversation.assigned` | inbox | on / on / on | 10 min per conversation | assignment (not to oneself) |
 | `conversation.message` | inbox | on / on / off | 15 min per conversation | customer message of an assigned conversation, to the assignee |
-| `conversation.waiting` | inbox | on / on / off | 1 h | a customer has waited longer than the company's limit (`settings.waiting_alerts`, 30 minutes to begin with): to the assignee, once per wait ([INBOX.md](INBOX.md#waiting-customers)). Six languages |
-| `conversation.unassigned` | inbox | on / on / off | 1 h | nobody has taken a waiting conversation (10 minutes to begin with): to the members of its department, else to everyone who can reply, once per wait. Six languages |
+| `conversation.ai_handoff` | inbox | on / on / off | [who waits](#customers-who-wait) | the AI handed a conversation over that nobody is responsible for: at once, and once more an hour later when nobody has taken it, to those who can see and answer it, with the reason in plain words. Six languages |
+| `conversation.waiting` | inbox | on / on / off | [who waits](#customers-who-wait) | a customer has waited longer than the company's limit (`settings.waiting_alerts`, 30 minutes to begin with): to the assignee, once per wait ([INBOX.md](INBOX.md#waiting-customers)). Six languages |
+| `conversation.unassigned` | inbox | on / on / off | [who waits](#customers-who-wait) | nobody has taken a waiting conversation (10 minutes to begin with): to the members of its department, else to everyone who can reply, once per wait; not for one the AI handed over. Six languages |
+| `conversation.window_closing` | inbox | on / on / off | [who waits](#customers-who-wait); per conversation from departments-sla | the 24-hour window of a customer who waits closes within two hours: to the assignee, else to those who can answer, once per customer message. departments-sla also tells the assignee when nobody waits for an answer. Wall-clock time, never an SLA breach. Six languages |
 | `conversation.bulk_handover` | inbox | on / on / on | — | all open conversations of a member were handed over to the person: one notification with the count. Six languages |
 | `note.mention` | inbox | on / on / on | 10 min | `@name` in an internal note (e-mail local part, first name, full name without spaces; only members who may open the conversation; not the author) |
 | `conversation.handoff` | inbox | on / on / on | 10 min | AI escalation or a person's handover to someone |
@@ -80,7 +82,6 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 | `ticket.customer_replied` | departments | on / on / off | 15 min per ticket | the customer wrote in the conversation of an open ticket assigned to the person. Six languages |
 | `sla.warning` | departments | on / on / off | — | an SLA target (first response, next response, resolution) is due within the department's `warn_before_minutes` (departments-sla): to the conversation's or ticket's assignee, and 5 minutes later to the department's leads when it is still not met. Six languages |
 | `sla.breached` | departments | on / on / on | — | an SLA target passed: to the assignee and the department's leads, once; the breach stays even after a late answer. Six languages |
-| `conversation.window_closing` | departments | on / on / off | once per customer message | the customer's 24-hour window of an open conversation closes within two hours (departments-sla): to its assignee. Wall-clock time, never an SLA breach. Six languages |
 | `iys.opt_out` | compliance | on / off / on | 1 h | a +90 contact stopped marketing; a report is queued or awaits approval ([IYS.md](IYS.md)) |
 | `iys.report_due` | compliance | on / on / on | 24 h | reports awaiting approval one business day before their deadline, once per report |
 | `iys.report_failed` | compliance | on / on / on | — | a report failed three times |
@@ -98,6 +99,40 @@ Adding a kind: a `Def` in `catalog.go` (category, defaults, window, words
 in all six languages with `{param}` placeholders and `{count}`; a sentence
 built by the producer goes in per language with `notify.InLanguages`), its label in the panel's
 `notifications.kinds`, then `notify.Send` where it happens.
+
+## Customers who wait
+
+`conversation.ai_handoff`, `conversation.unassigned`, `conversation.waiting`
+and `conversation.window_closing` do not count events. They say how many
+customers wait **now**, of those the reader may see. Code: `notify/waits.go`
+(what a person was told, table `notification_waits`, migration `00430`) and
+`conversations/waitnotices.go` (who waits, who hears of it).
+
+- **One unread notification of a kind per person.** The first customer rings at
+  once. Further ones ring together with the number of that moment ("12
+  customers are waiting for the team"), 15 minutes after the last ring at the
+  earliest (`RenotifyAfter`): a new notification takes the old one's place.
+- **The number stays right by itself.** The minute task `conversations:waiting`
+  corrects it without a sound when somebody takes, answers or closes a
+  conversation or marks it as needing no reply. When nobody waits any more the
+  notification counts as read.
+- **The link** opens the conversation when it is one, else the list.
+- **Quiet hours.** Nothing rings; the panel shows everything. When they end and
+  customers still wait, one push says how many, whatever the kinds.
+- **Without previews** the phone shows how many wait, never a name. The push
+  never carries a message or the AI's summary.
+
+`conversations.NotifyTeam`, called in the transaction that hands a
+conversation over, queues `conversations:tell_team`: it announces the pending
+handoff by the AI and shows the toast in open panels
+(`conversation.escalated`, `conversation.handed_over`) to the same people.
+
+A run marks what is new (`conversation_handoffs.announced_at`, `reminded_at`,
+`conversations.pool_alerted_for`, `wait_alerted_for`, `window_warned_at`) and
+writes the notifications in one transaction, so a repeated task tells nothing
+twice. It counts with one query for the whole company; its cost follows the
+number of members, not of customers. Runs of a company take turns (an advisory
+lock, taken before any row).
 
 ## Plan limits
 

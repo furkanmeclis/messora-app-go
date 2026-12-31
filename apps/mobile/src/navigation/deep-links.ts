@@ -68,15 +68,18 @@ function settingsRoute(page: string | undefined): AppRoute {
 }
 
 /** The inbox chips a link may open with (src/features/inbox/list-logic.ts). */
-export type InboxLinkFilter = 'unread' | 'mine' | 'unassigned';
+export type InboxLinkFilter =
+    'unread' | 'mine' | 'unassigned' | 'waitingHuman' | 'closing';
 
 /**
- * The panel's inbox filters (`unread=true`, `assignee=me|unassigned`) as
- * the inbox chip to open with. Anything else: none, plain `/inbox`.
+ * The panel's inbox filters (`unread=true`, `ai=waiting_human`,
+ * `window=closing`, `assignee=me|unassigned`) as the inbox chip to open with. Anything else: none, plain `/inbox`.
  */
 export function inboxFilter(query: URLSearchParams): InboxLinkFilter | null {
     const unread = query.get('unread');
     if (unread === '1' || unread === 'true') return 'unread';
+    if (query.get('ai') === 'waiting_human') return 'waitingHuman';
+    if (query.get('window') === 'closing') return 'closing';
     const assignee = query.get('assignee');
     if (assignee === 'me') return 'mine';
     if (assignee === 'unassigned') return 'unassigned';

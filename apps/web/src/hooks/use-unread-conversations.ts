@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import {
     RESYNCED,
     useRealtimeEvents,
@@ -11,7 +17,28 @@ import { changesUnread, readIn, titleWithCount } from '@/lib/unread';
 
 type Unread = Schemas['UnreadConversations'];
 
-const NONE: Unread = { unread: 0, department_ids: [] };
+const NONE: Unread = { unread: 0, waiting_human: 0, department_ids: [] };
+
+// The menu reads the numbers; the inbox shows one of them, too.
+let waitingHuman = 0;
+const listeners = new Set<() => void>();
+function shareWaitingHuman(n: number) {
+    if (n === waitingHuman) return;
+    waitingHuman = n;
+    for (const l of listeners) l();
+}
+
+/** Open conversations handed over that nobody has taken, live with the
+ * menu's count. */
+export const useWaitingHuman = () =>
+    useSyncExternalStore(
+        (l) => {
+            listeners.add(l);
+            return () => listeners.delete(l);
+        },
+        () => waitingHuman,
+        () => 0,
+    );
 
 /**
  * Open conversations with unread messages the member may see, live over the
@@ -36,7 +63,9 @@ export function useUnreadConversations(enabled: boolean): Unread {
                 const out = (await res.json()) as { data?: Unread };
                 // A failed read keeps the last number; the next change reads
                 // again.
-                if (out.data) setState(out.data);
+                if (!out.data) return;
+                setState(out.data);
+                shareWaitingHuman(out.data.waiting_human);
             })
             .catch(() => {});
     }, []);

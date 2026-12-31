@@ -29,6 +29,7 @@ export function parseInboxFilters(
         status:
             (sp.waiting !== '1' &&
                 sp.overdue !== '1' &&
+                sp.ai !== 'waiting_human' &&
                 pick(sp.status, ['closed', 'all'] as const)) ||
             'open',
         assignee:
@@ -87,14 +88,14 @@ export function inboxApiQuery(f: InboxFilterState): URLSearchParams {
 export type FilterKey = 'status' | 'person' | 'ai' | 'window' | 'department';
 
 /** The filters of the filter panel that are on (the view, the search and
- * the two buttons under it show themselves). */
+ * the buttons under it show themselves). */
 export function activeFilters(f: InboxFilterState): FilterKey[] {
     const on: FilterKey[] = [];
     if (f.status !== 'open') on.push('status');
     if (UUID.test(f.assignee)) on.push('person');
     if (f.department) on.push('department');
     if (f.window) on.push('window');
-    if (f.ai) on.push('ai');
+    if (f.ai === 'ai') on.push('ai');
     return on;
 }
 
@@ -111,6 +112,7 @@ export function withoutFilter(
     key?: FilterKey,
 ): InboxFilterState {
     const person = UUID.test(f.assignee) ? { assignee: '' } : {};
+    const ai = f.ai === 'waiting_human' ? { ai: f.ai } : {};
     if (key === 'person') return { ...f, ...person };
-    return key ? { ...f, [key]: OFF[key] } : { ...f, ...OFF, ...person };
+    return key ? { ...f, [key]: OFF[key] } : { ...f, ...OFF, ...ai, ...person };
 }

@@ -4,7 +4,7 @@ seoTitle: "Using the team inbox"
 description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
 category: "inbox"
 order: 1
-updated: 2026-12-28
+updated: 2026-12-31
 faq:
   - q: "Which conversations do agents see?"
     a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
@@ -28,6 +28,7 @@ The list on the left shows the most recently active conversations first. Search 
 |---|---|
 | **Status** | **Open**, **Closed**, **All** |
 | **Assignee** | **Everyone**, **Mine**, **Unassigned**; also one colleague if you see every conversation |
+| **Waiting for a person** | Open conversations handed over by the AI or a colleague that nobody has taken yet, longest wait first. The button shows how many, each row how much of the 24-hour window is left |
 | **Waiting for a reply** | Open conversations where the customer wrote last, longest wait first |
 | **Overdue** | Open conversations where the customer has waited longer than your workspace allows |
 | **Unread** | Only conversations with unread messages |

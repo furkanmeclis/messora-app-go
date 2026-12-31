@@ -4,7 +4,7 @@ seoTitle: "Ekip gelen kutusu kullanımı"
 description: "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
 category: "inbox"
 order: 1
-updated: 2026-12-28
+updated: 2026-12-31
 faq:
   - q: "Temsilciler hangi konuşmaları görür?"
     a: "Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür rolleri bütün konuşmaları görür."
@@ -28,6 +28,7 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 |---|---|
 | **Durum** | **Açık**, **Kapalı**, **Tümü** |
 | **Atanan kişi** | **Herkes**, **Bana atananlar**, **Atanmamış**; bütün konuşmaları görüyorsanız tek bir ekip arkadaşınız da |
+| **İnsan bekleyen** | Yapay zekânın ya da bir ekip arkadaşınızın devrettiği, henüz kimsenin almadığı açık konuşmalar; en uzun bekleyen en üstte. Düğmede sayıları, satırda 24 saatlik sürenin ne kadarının kaldığı yazar |
 | **Yanıt bekleyen** | Son mesajı müşterinin yazdığı açık konuşmalar; en uzun bekleyen en üstte |
 | **Geciken** | Müşterinin, çalışma alanınızda belirlenen süreden uzun beklediği açık konuşmalar |
 | **Okunmamış** | Yalnızca okunmamış mesajı olan konuşmalar |

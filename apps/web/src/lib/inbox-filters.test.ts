@@ -14,7 +14,7 @@ const all = parseInboxFilters({
     status: 'closed',
     assignee: 'me',
     unread: '1',
-    ai: 'waiting_human',
+    ai: 'ai',
     window: 'closing',
     department: DEP,
     q: ' ada ',
@@ -66,6 +66,15 @@ test('waiting shows open conversations only, and a search closed ones too', () =
         inboxApiQuery(parseInboxFilters({ q: 'ada' })).has('status'),
         false,
     );
+});
+
+test('waiting for a person shows open conversations only and has its own button', () => {
+    const f = parseInboxFilters({ ai: 'waiting_human', status: 'closed' });
+    assert.equal(f.status, 'open');
+    assert.equal(inboxFiltersHref(f), '/inbox?ai=waiting_human');
+    assert.equal(inboxApiQuery(f).get('ai'), 'waiting_human');
+    assert.deepEqual(activeFilters(f), []);
+    assert.equal(withoutFilter(f).ai, 'waiting_human');
 });
 
 test("a colleague's conversations are a filter that can be taken off", () => {

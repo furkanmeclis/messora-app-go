@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Konuşmadan sorumlu kişiye bildirilir. Bu süre, gelen kutusundaki “Geciken” işaretini de belirler.',
         untaken: 'Konuşmayı kimse üstlenmedi',
         untakenHint:
-            'Departmanın üyelerine, departman yoksa yanıt yazabilen herkese bildirilir.',
+            'Departmanın üyelerine, departman yoksa yanıt yazabilen herkese bildirilir. Yapay zekâ bir müşteriyi devrettiğinde bu bildirim beklemeden gider, bir saat sonra bir kez hatırlatılır. Bekleyen bir müşterinin 24 saatlik süresi dolmadan iki saat önce son bir uyarı gelir.',
         after: 'Kaç dakika sonra',
         minutes: 'dakika',
     },
@@ -68,6 +68,8 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'İYS bağlantısı çalışmayı bırakıyor',
         'conversation.assigned': 'Bana bir konuşma atandığında',
         'conversation.waiting': 'Müşterim uzun süredir yanıt beklediğinde',
+        'conversation.ai_handoff':
+            'Yapay zekâ bir müşteriyi ekibe devrettiğinde',
         'conversation.unassigned': 'Bir konuşmayı kimse üstlenmediğinde',
         'conversation.bulk_handover':
             'Bir ekip arkadaşımın konuşmaları bana devredildiğinde',

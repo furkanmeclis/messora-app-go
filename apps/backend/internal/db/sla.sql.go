@@ -604,19 +604,23 @@ SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, la
 WHERE status = 'open' AND assignee_id IS NOT NULL AND last_inbound_at IS NOT NULL
   AND last_inbound_at <= $1 AND last_inbound_at > $2
   AND (window_warned_at IS NULL OR window_warned_at < last_inbound_at)
-LIMIT 500
+  AND NOT ($3::bool AND (waiting_since IS NOT NULL OR pending_handoff_id IS NOT NULL) AND no_reply_at IS NULL
+       AND owner_type <> 'ai' AND routing_state <> 'pending')
+LIMIT 500 FOR UPDATE SKIP LOCKED
 `
 
 type WindowsClosingParams struct {
 	ClosingFrom   *time.Time
 	ExpiredBefore *time.Time
+	Inbox         bool
 }
 
 // Open, assigned conversations whose customer's 24-hour window closes
 // within two hours and whose assignee was not told yet since the
-// customer's last message.
+// customer's last message. With inbox, those whose customer waits for an
+// answer are left to the inbox's own warning (ClaimWindowsClosing).
 func (q *Queries) WindowsClosing(ctx context.Context, arg WindowsClosingParams) ([]Conversation, error) {
-	rows, err := q.db.Query(ctx, windowsClosing, arg.ClosingFrom, arg.ExpiredBefore)
+	rows, err := q.db.Query(ctx, windowsClosing, arg.ClosingFrom, arg.ExpiredBefore, arg.Inbox)
 	if err != nil {
 		return nil, err
 	}

@@ -367,7 +367,7 @@ SELECT c.id, c.contact_id, c.assignee_id, c.owner_type, c.ai_mode, c.last_messag
 FROM conversations c
 JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
 JOIN contacts ct ON ct.id = c.contact_id
-WHERE c.pending_handoff_id IS NOT NULL
+WHERE c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND ($1::bool OR c.assignee_id = $2::uuid
        OR (NOT $3::bool AND c.assignee_id IS NULL)
@@ -404,7 +404,8 @@ type OpsAwaitingHumanRow struct {
 	Total         int64
 }
 
-// Conversations whose escalation no person accepted yet, oldest first.
+// Open conversations whose escalation no person accepted yet and that need an
+// answer, oldest first: the inbox's filter ai=waiting_human.
 func (q *Queries) OpsAwaitingHuman(ctx context.Context, arg OpsAwaitingHumanParams) ([]OpsAwaitingHumanRow, error) {
 	rows, err := q.db.Query(ctx, opsAwaitingHuman,
 		arg.SeeAll,

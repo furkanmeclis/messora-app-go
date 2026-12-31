@@ -19,6 +19,9 @@ const (
 	// nobody has taken one (to those who can). Once per wait.
 	ConversationWaiting    Kind = "conversation.waiting"
 	ConversationUnassigned Kind = "conversation.unassigned"
+	// ConversationAIHandoff: the AI handed a conversation over and nobody has
+	// taken it yet (to those who can), at once and an hour later.
+	ConversationAIHandoff Kind = "conversation.ai_handoff"
 	// ConversationsHandedOver: a colleague's open conversations were handed
 	// to the person (or their department) at once.
 	ConversationsHandedOver Kind = "conversation.bulk_handover"
@@ -158,9 +161,9 @@ func (c *Channels) Set(ch Channel, on bool) {
 
 // Words are a kind's title and body in one language. Placeholders are
 // {name}; {count} is the number of events a coalesced notification
-// gathers. TitleMany, when set, is used for count > 1.
+// gathers. TitleMany and BodyMany, when set, are used for count > 1.
 type Words struct {
-	Title, TitleMany, Body string
+	Title, TitleMany, Body, BodyMany string
 }
 
 // Def describes a kind.
@@ -200,22 +203,38 @@ var defs = []Def{
 		ES: Words{Title: "Mensaje nuevo de {contact}", TitleMany: "{count} mensajes nuevos de {contact}", Body: "{preview}"},
 		FR: Words{Title: "Nouveau message de {contact}", TitleMany: "{count} nouveaux messages de {contact}", Body: "{preview}"},
 		IT: Words{Title: "Nuovo messaggio da {contact}", TitleMany: "{count} nuovi messaggi da {contact}", Body: "{preview}"}},
-	// One notification for everybody who waits: the window is long, and what
-	// joins an unread one sends no further push.
-	{Kind: ConversationWaiting, Category: "inbox", Defaults: Channels{true, true, true, false}, Coalesce: time.Hour, Urgency: "high",
+	// Customers who wait: one notification of a kind with how many there are
+	// now (waits.go).
+	{Kind: ConversationAIHandoff, Category: "inbox", Defaults: Channels{true, true, true, false}, Urgency: "high",
+		TR: Words{Title: "{contact} ekip bekliyor", TitleMany: "{count} müşteri ekip bekliyor", Body: "{reason}", BodyMany: "Bu konuşmaları henüz kimse almadı."},
+		EN: Words{Title: "{contact} is waiting for the team", TitleMany: "{count} customers are waiting for the team", Body: "{reason}", BodyMany: "Nobody has taken these conversations yet."},
+		DE: Words{Title: "{contact} wartet auf das Team", TitleMany: "{count} Kunden warten auf das Team", Body: "{reason}", BodyMany: "Diese Unterhaltungen hat noch niemand übernommen."},
+		ES: Words{Title: "{contact} espera al equipo", TitleMany: "{count} clientes esperan al equipo", Body: "{reason}", BodyMany: "Nadie se ha hecho cargo todavía de estas conversaciones."}, //nolint:misspell // Spanish "clientes"
+		FR: Words{Title: "{contact} attend l’équipe", TitleMany: "{count} clients attendent l’équipe", Body: "{reason}", BodyMany: "Personne n’a encore pris ces conversations en charge."},     //nolint:misspell // French "attendent"
+		IT: Words{Title: "{contact} attende il team", TitleMany: "{count} clienti attendono il team", Body: "{reason}", BodyMany: "Nessuno ha ancora preso in carico queste conversazioni."}},
+	{Kind: ConversationWaiting, Category: "inbox", Defaults: Channels{true, true, true, false}, Urgency: "high",
 		TR: Words{Title: "{contact} yanıtınızı bekliyor", TitleMany: "{count} müşteri yanıtınızı bekliyor", Body: "Belirlenen bekleme süresi doldu."},
 		EN: Words{Title: "{contact} is waiting for your reply", TitleMany: "{count} customers are waiting for your reply", Body: "The set waiting time has passed."},
 		DE: Words{Title: "{contact} wartet auf Ihre Antwort", TitleMany: "{count} Kunden warten auf Ihre Antwort", Body: "Die festgelegte Wartezeit ist überschritten."},
 		ES: Words{Title: "{contact} espera su respuesta", TitleMany: "{count} clientes esperan su respuesta", Body: "Se ha superado el tiempo de espera establecido."}, //nolint:misspell // Spanish "clientes"
 		FR: Words{Title: "{contact} attend votre réponse", TitleMany: "{count} clients attendent votre réponse", Body: "Le délai d’attente défini est dépassé."},       //nolint:misspell // French "attendent"
 		IT: Words{Title: "{contact} attende la Sua risposta", TitleMany: "{count} clienti attendono la Sua risposta", Body: "Il tempo di attesa stabilito è trascorso."}},
-	{Kind: ConversationUnassigned, Category: "inbox", Defaults: Channels{true, true, true, false}, Coalesce: time.Hour, Urgency: "high",
+	{Kind: ConversationUnassigned, Category: "inbox", Defaults: Channels{true, true, true, false}, Urgency: "high",
 		TR: Words{Title: "{contact} ile henüz kimse ilgilenmiyor", TitleMany: "{count} konuşmayla henüz kimse ilgilenmiyor", Body: "Yanıt yazan kişi konuşmayı üstlenir."},
 		EN: Words{Title: "Nobody has taken the conversation with {contact} yet", TitleMany: "Nobody has taken {count} conversations yet", Body: "Whoever replies takes the conversation."},
 		DE: Words{Title: "Um {contact} kümmert sich noch niemand", TitleMany: "Um {count} Unterhaltungen kümmert sich noch niemand", Body: "Wer antwortet, übernimmt die Unterhaltung."},
 		ES: Words{Title: "Nadie atiende todavía a {contact}", TitleMany: "Nadie atiende todavía {count} conversaciones", Body: "Quien responde se hace cargo de la conversación."},
 		FR: Words{Title: "Personne ne s’occupe encore de {contact}", TitleMany: "Personne ne s’occupe encore de {count} conversations", Body: "La personne qui répond prend la conversation en charge."},
 		IT: Words{Title: "Nessuno segue ancora {contact}", TitleMany: "Nessuno segue ancora {count} conversazioni", Body: "Chi risponde prende in carico la conversazione."}},
+	// The customer's 24-hour window closes within two hours (wall clock, never
+	// a breach).
+	{Kind: ConversationWindowClosing, Category: "inbox", Defaults: Channels{true, true, true, false}, Urgency: "high",
+		TR: Words{Title: "{contact} ile 24 saatlik pencere kapanıyor", TitleMany: "{count} müşteriyle 24 saatlik pencere kapanıyor", Body: "{expires} saatinden sonra yalnızca onaylı şablon gönderilebilir.", BodyMany: "Süre dolunca yalnızca onaylı şablon gönderilebilir."},
+		EN: Words{Title: "The 24-hour window with {contact} is closing", TitleMany: "The 24-hour window with {count} customers is closing", Body: "After {expires} only approved templates can be sent.", BodyMany: "After that only approved templates can be sent."},
+		DE: Words{Title: "Das 24-Stunden-Fenster mit {contact} schließt sich", TitleMany: "Das 24-Stunden-Fenster mit {count} Kunden schließt sich", Body: "Nach {expires} können nur genehmigte Vorlagen gesendet werden.", BodyMany: "Danach können nur genehmigte Vorlagen gesendet werden."},
+		ES: Words{Title: "La ventana de 24 horas con {contact} se está cerrando", TitleMany: "La ventana de 24 horas con {count} clientes se está cerrando", Body: "Después de las {expires} solo se pueden enviar plantillas aprobadas.", BodyMany: "Después solo se pueden enviar plantillas aprobadas."}, //nolint:misspell // Spanish "clientes"
+		FR: Words{Title: "La fenêtre de 24 heures avec {contact} se ferme", TitleMany: "La fenêtre de 24 heures avec {count} clients se ferme", Body: "Après {expires}, seuls des modèles approuvés peuvent être envoyés.", BodyMany: "Ensuite, seuls des modèles approuvés peuvent être envoyés."},
+		IT: Words{Title: "La finestra di 24 ore con {contact} si sta chiudendo", TitleMany: "La finestra di 24 ore con {count} clienti si sta chiudendo", Body: "Dopo le {expires} si possono inviare solo modelli approvati.", BodyMany: "Dopo si possono inviare solo modelli approvati."}},
 	{Kind: ConversationsHandedOver, Category: "inbox", Defaults: Channels{true, true, true, true}, Urgency: "high",
 		TR: Words{Title: "{from} adlı kişinin açık konuşmaları devredildi", Body: "Size veya departmanınıza geçen konuşma sayısı: {conversations} · {actor}"},
 		EN: Words{Title: "The open conversations of {from} were handed over", Body: "Now with you or your department: {conversations} · {actor}"},
@@ -498,15 +517,6 @@ var defs = []Def{
 		ES: Words{Title: "Se incumplió el objetivo de {subject}", Body: "El objetivo {target} venció."},
 		FR: Words{Title: "L’objectif de {subject} est dépassé", Body: "L’objectif {target} est échu."},
 		IT: Words{Title: "L’obiettivo per {subject} è stato mancato", Body: "L’obiettivo {target} è scaduto."}},
-	// The customer's 24-hour window closes in two hours (wall clock, never a
-	// breach).
-	{Kind: ConversationWindowClosing, Category: "departments", Defaults: Channels{true, true, true, false}, Urgency: "normal",
-		TR: Words{Title: "{contact} ile 24 saatlik pencere kapanıyor", Body: "{expires} saatinden sonra yalnızca onaylı şablon gönderilebilir."},
-		EN: Words{Title: "The 24-hour window with {contact} is closing", Body: "After {expires} only approved templates can be sent."},
-		DE: Words{Title: "Das 24-Stunden-Fenster mit {contact} schließt sich", Body: "Nach {expires} können nur genehmigte Vorlagen gesendet werden."},
-		ES: Words{Title: "La ventana de 24 horas con {contact} se está cerrando", Body: "Después de las {expires} solo se pueden enviar plantillas aprobadas."},
-		FR: Words{Title: "La fenêtre de 24 heures avec {contact} se ferme", Body: "Après {expires}, seuls des modèles approuvés peuvent être envoyés."},
-		IT: Words{Title: "La finestra di 24 ore con {contact} si sta chiudendo", Body: "Dopo le {expires} si possono inviare solo modelli approvati."}},
 	// The routing chain skips the classifier until it answers again.
 	{Kind: ClassifierUnavailable, Category: "departments", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour, Urgency: "high",
 		TR: Words{Title: "Yönlendirme sisteminiz yanıt vermiyor", Body: "Yönlendirmenin sorduğu kendi sisteminiz art arda 5 kez başarısız oldu; yönlendirme 5 dakika onu atlayıp sonraki yöntemle devam ediyor."},
@@ -590,7 +600,11 @@ func (d Def) Render(locale string, params map[string]string, count int) (title, 
 		tpl = w.TitleMany
 	}
 	title = clip(fill(tpl, params, lang, count), 200)
-	body = clip(fill(w.Body, params, lang, count), 1000)
+	text := w.Body
+	if count > 1 && w.BodyMany != "" {
+		text = w.BodyMany
+	}
+	body = clip(fill(text, params, lang, count), 1000)
 	if strings.Trim(title, " ·:") == "" {
 		title = string(d.Kind)
 	}

@@ -60,11 +60,12 @@ import {
     useConversationAction,
     useConversations,
     useTagContacts,
+    useWaitingHumanCount,
 } from './api';
 import { ActionsSheet, type ActionsView } from './actions-sheet';
 import { chatPalette } from './chat/palette';
 import { TickIcon } from './chat/ticks';
-import { timeLabel, windowState } from './format';
+import { formatDuration, timeLabel, windowState } from './format';
 import {
     chipFilters,
     chipsFor,
@@ -285,6 +286,15 @@ const Row = memo(function Row({
             onActions(c, id);
     };
 
+    // Handed over: how long the customer can still be written to freely.
+    const win = windowState(c, now);
+    const left =
+        c.pending_handoff_id && c.status === 'open' && win.open
+            ? t('inbox.chat.windowLeft', {
+                  time: formatDuration(win.msLeft, intl),
+              })
+            : '';
+
     const a11y = [
         name,
         preview.text,
@@ -292,6 +302,7 @@ const Row = memo(function Row({
         c.owner_type === 'ai' ? t('inbox.list.ai') : '',
         c.assignee ? t('inbox.list.assignedTo', { name: c.assignee.name }) : '',
         c.pending_handoff_id ? t('inbox.list.waitingHuman') : '',
+        left,
         departments && c.department ? c.department.name : '',
         departments && c.routing_state === 'pending'
             ? t('departments.inbox.routing')
@@ -367,7 +378,28 @@ const Row = memo(function Row({
                         strong={unread}
                         meta={timeLabel(t, c.last_message_at, now, intl)}
                         metaAccent={unread}
-                        subtitle={subtitle}
+                        subtitle={
+                            left ? (
+                                <View style={{ gap: 2 }}>
+                                    {subtitle}
+                                    <Text
+                                        testID="window-left"
+                                        numberOfLines={1}
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={[
+                                            systemType.footnote,
+                                            {
+                                                color: colors.warning,
+                                            },
+                                        ]}
+                                    >
+                                        {left}
+                                    </Text>
+                                </View>
+                            ) : (
+                                subtitle
+                            )
+                        }
                         accessories={accessories}
                         selected={selected}
                         onPress={() => onPress(c)}
@@ -476,6 +508,7 @@ export function ConversationList({
         ...chipFilters(chip, { readAll, status, tagId, q: query }),
         ...(mode && departmentId ? { departmentId } : {}),
     };
+    const waitingHuman = useWaitingHumanCount();
     const list = useConversations({ ...f, tagId: undefined });
     const tagContacts = useTagContacts(tagId);
     const [now] = useState(() => Date.now());
@@ -520,7 +553,11 @@ export function ConversationList({
                     <FilterChip
                         key={c}
                         testID={`inbox-chip-${c}`}
-                        label={t(`inbox.chips.${c}`)}
+                        label={
+                            c === 'waitingHuman' && waitingHuman > 0
+                                ? `${t('inbox.chips.waitingHuman')} (${waitingHuman > 99 ? '99+' : waitingHuman})`
+                                : t(`inbox.chips.${c}`)
+                        }
                         selected={chip === c}
                         onPress={() => setChip(c)}
                     />

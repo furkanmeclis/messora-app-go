@@ -29,7 +29,8 @@ ORDER BY CASE c.status WHEN 'running' THEN 0 WHEN 'preparing' THEN 1 WHEN 'pause
 LIMIT @lim;
 
 -- name: OpsAwaitingHuman :many
--- Conversations whose escalation no person accepted yet, oldest first.
+-- Open conversations whose escalation no person accepted yet and that need an
+-- answer, oldest first: the inbox's filter ai=waiting_human.
 SELECT c.id, c.contact_id, c.assignee_id, c.owner_type, c.ai_mode, c.last_message_at,
     h.id AS handoff_id, h.reason, h.reason_detail, h.created_at AS escalated_at, h.to_user_id,
     coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
@@ -37,7 +38,7 @@ SELECT c.id, c.contact_id, c.assignee_id, c.owner_type, c.ai_mode, c.last_messag
 FROM conversations c
 JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
 JOIN contacts ct ON ct.id = c.contact_id
-WHERE c.pending_handoff_id IS NOT NULL
+WHERE c.pending_handoff_id IS NOT NULL AND c.status = 'open' AND c.no_reply_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
   AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
        OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)

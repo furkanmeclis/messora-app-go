@@ -113,6 +113,11 @@ const inbox: Messages['inbox'] = {
         next: 'Conversación siguiente',
         previous: 'Conversación anterior',
         shown: '{count} conversación en la lista|{count} conversaciones en la lista',
+        left: {
+            minutes: 'quedan {count} min',
+            hours: 'quedan {count} h',
+            hint: 'Pasada la ventana de 24 horas solo se pueden enviar plantillas aprobadas',
+        },
         waiting: {
             minutes: 'espera {count} min',
             hours: 'espera {count} h',
@@ -391,6 +396,8 @@ const inbox: Messages['inbox'] = {
             label: 'IA',
             ai: 'Con IA',
             waiting: 'Esperando a una persona',
+            waitingHint:
+                'Conversaciones abiertas que la IA o un compañero ha traspasado y que nadie ha tomado todavía; primero la espera más larga',
         },
         waiting: 'en espera',
         banner: {

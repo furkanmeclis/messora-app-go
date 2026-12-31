@@ -111,14 +111,16 @@ with `WorkspaceLink`. Their "settings" link is `/account/notifications`.
 | --- | --- | --- |
 | `conversation.assigned`, `conversation.handoff`, `note.mention` | `/inbox?status=all&c=<id>` | `/inbox/<id>` |
 | `conversation.message` | `/inbox?status=all&c=<id>` | `/inbox/<id>` |
-| `conversation.waiting`, `conversation.unassigned` | `/inbox?assignee=me\|unassigned&waiting=1&c=<id>` | `/inbox/<id>` |
+| `conversation.waiting`, `conversation.unassigned` | `/inbox?assignee=me\|unassigned&waiting=1`, with `&c=<id>` for one | `/inbox/<id>`, else `/inbox?filter=mine\|unassigned` |
+| `conversation.ai_handoff` | `/inbox?assignee=unassigned&ai=waiting_human`, with `&c=<id>` for one | `/inbox/<id>`, else `/inbox?filter=waitingHuman` |
+| `conversation.window_closing` | `/inbox?waiting=1&window=closing`, with `&c=<id>` for one; from departments-sla `/inbox?status=all&c=<id>` | `/inbox/<id>`, else `/inbox?filter=closing` |
 | `conversation.bulk_handover` | `/inbox?assignee=me\|unassigned` | `/inbox?filter=mine\|unassigned` |
 | `campaign.awaiting_approval`, `campaign.finished`, `campaign.failed`, `campaign.resumed`, `campaign.not_resumed`, `campaign.category_changed` | `/campaigns/<id>` | `/campaigns/<id>` (report) |
 | `import.finished` | `/contacts/import/<id>` | `/contacts` |
 | `automation.failed` | `/automations/<id>` | `/automations/<id>` |
 | `channel.disconnected` | `/settings/phone-numbers` | `/channels` |
 | `support.reply` | `/support/<id>` | `/support/<id>` |
-| `conversation.transferred_in`, `conversation.window_closing`, `note.department_mention`, `sla.warning`, `sla.breached` (conversation) | `/inbox?status=all&c=<id>` | `/inbox/<id>` |
+| `conversation.transferred_in`, `note.department_mention`, `sla.warning`, `sla.breached` (conversation) | `/inbox?status=all&c=<id>` | `/inbox/<id>` |
 | `ticket.assigned`, `ticket.customer_replied`, `sla.warning`, `sla.breached` (ticket) | `/tickets/<id>` | `/tickets/<id>` (Departmanlar tickets; push only, `/tickets` is not in the app-link allow-list) |
 | `approval.requested`, `approval.decided` | `/settings/approvals?request=<id>` | `/templates` (my requests; deciding stays on the web) |
 | `template.*` | `/templates/<id>`; several at once `/templates` | the same |

@@ -667,6 +667,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		v, err := st.Get(ctx)
 		return v.WaitingAlerts, err
 	}, out.sla.Active)
+	inbox.SetWaitDelivery(notes.DeliverWaits)
+	out.sla.SetInboxWarnings(func(ctx context.Context) (bool, error) {
+		v, err := st.Get(ctx)
+		return v.WaitingAlerts.UnassignedEnabled, err
+	})
 	inbox.SetNoReplyHook(out.sla.OnNoReply)
 	// Automatic greeting and away messages: decided before a customer
 	// message changes its conversation.

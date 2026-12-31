@@ -305,6 +305,7 @@ const inbox: Messages['inbox'] = {
         unread: 'Okunmamış',
         mine: 'Bana atanan',
         unassigned: 'Atanmamış',
+        waitingHuman: 'İnsan bekleyen',
         closing: 'Pencere kapanıyor',
         labels: 'Etiketler',
         filters: 'Konuşmaları filtrele',
