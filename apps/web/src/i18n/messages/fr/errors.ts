@@ -629,5 +629,13 @@ const errors: Messages['errors'] = {
         'Une réponse à cette question attend une approbation. Il faut d’abord en décider.',
     ANSWER_DECIDED: 'Cette réponse a déjà été traitée.',
     QUESTION_CLOSED: 'Cette question est fermée. Rouvrez-la d’abord.',
+    TEAM_QUESTION_CLOSED: 'Cette question est déjà réglée.',
+    TEAM_QUESTION_CLAIMED: 'Un collègue s’occupe de cette question.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Prenez d’abord la question.',
+    TEAM_QUESTION_EXTENDED: 'Le délai a déjà été prolongé une fois.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Répondez d’abord à la question.',
+    CUSTOMER_WROTE_AGAIN:
+        'Le client a réécrit entre-temps. Rien n’a été envoyé.',
+    CONVERSATION_CLOSED: 'La conversation est fermée.',
 };
 export default errors;

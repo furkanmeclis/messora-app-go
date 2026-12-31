@@ -318,6 +318,13 @@ const ai: Messages['ai'] = {
             askFirst: 'Hacer antes una pregunta cuando no sabe',
             askFirstHint:
                 'Si no sabe la respuesta o no está segura, hace una pregunta aclaratoria antes de transferir; si no basta, transfiere. Las peticiones de una persona, los temas críticos y las acciones no permitidas se transfieren siempre al momento.',
+            askTeam: 'Preguntar al equipo cuando no sabe',
+            askTeamHint:
+                'Todos los que pueden responder al cliente reciben la pregunta. La respuesta llega al cliente y la IA continúa. El cliente puede esperar hasta 10 minutos; sin respuesta, la conversación se transfiere como siempre. Las peticiones de una persona y los temas delicados se transfieren siempre al momento. No funciona en números conectados a ClickFix ni fuera del horario del departamento.',
+            askTeamNotice: 'Mensaje al cliente mientras tanto',
+            askTeamNoticeHint:
+                'Se envía una vez al preguntar al equipo. Déjalo vacío para no enviar nada.',
+            askTeamNoticePlaceholder: 'Estoy preguntando a nuestro equipo.',
         },
         lookupsNoStore:
             'Todavía no hay ninguna tienda conectada; la IA la usará en cuanto conecte una.',

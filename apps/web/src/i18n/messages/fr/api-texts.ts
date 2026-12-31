@@ -1271,6 +1271,7 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Conversation transmise à une personne',
         'conversation.handoff': 'Conversation transférée',
         'conversation.reopen': 'Conversation rouverte',
+        'team_question.answer': 'Question de l’IA à l’équipe : réponse donnée',
         'conversation.takeover': 'Conversation reprise en main',
         'conversation.unassigned': 'Attribution de la conversation retirée',
         'data_request.approved': 'Demande de données approuvée',

@@ -473,6 +473,15 @@ const inbox: Messages['inbox'] = {
         activity: {
             no_reply_needed: 'Yanıt gerekmiyor olarak işaretlendi.',
             reply_needed: 'Yeniden yanıt bekliyor olarak işaretlendi.',
+            team_question: {
+                asked: 'Yapay zekâ ekibe sordu.',
+                claimed: 'Yapay zekânın sorusuna bakıyor.',
+                released: 'Yapay zekânın sorusu yeniden herkese açık.',
+                answered: 'Yapay zekânın sorusu yanıtlandı.',
+                handed_over: 'Yapay zekânın sorusu devirle bitti.',
+                taken_over: 'Yanıt vermek yerine konuşmayı devraldı.',
+                cancelled: 'Yapay zekânın sorusuna gerek kalmadı.',
+            },
             handed_to_ai: 'Konuşma AI asistanına devredildi.',
             handed_to_ai_profile:
                 'Konuşma AI asistanına devredildi ({name} profili).',

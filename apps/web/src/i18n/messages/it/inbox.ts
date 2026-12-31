@@ -483,6 +483,17 @@ const inbox: Messages['inbox'] = {
         activity: {
             no_reply_needed: 'Segnata come senza risposta necessaria.',
             reply_needed: 'Segnata di nuovo come in attesa di risposta.',
+            team_question: {
+                asked: 'L’IA ha chiesto al team.',
+                claimed: 'Si occupa della domanda dell’IA.',
+                released: 'La domanda dell’IA è di nuovo aperta a tutti.',
+                answered: 'La domanda dell’IA ha avuto risposta.',
+                handed_over:
+                    'La domanda dell’IA si è conclusa con un passaggio.',
+                taken_over:
+                    'È subentrato alla conversazione invece di rispondere.',
+                cancelled: 'La domanda dell’IA non serve più.',
+            },
             handed_to_ai: 'La conversazione è stata passata all’assistente IA.',
             handed_to_ai_profile:
                 'La conversazione è stata passata all’assistente IA (profilo {name}).',

@@ -646,5 +646,13 @@ const errors: Messages['errors'] = {
     ANSWER_DECIDED: 'Über diese Antwort wurde bereits entschieden.',
     QUESTION_CLOSED:
         'Diese Frage ist geschlossen. Öffnen Sie sie zuerst wieder.',
+    TEAM_QUESTION_CLOSED: 'Diese Frage ist bereits erledigt.',
+    TEAM_QUESTION_CLAIMED: 'Jemand aus dem Team kümmert sich um diese Frage.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Übernehmen Sie zuerst die Frage.',
+    TEAM_QUESTION_EXTENDED: 'Die Zeit wurde bereits einmal verlängert.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Beantworten Sie zuerst die Frage.',
+    CUSTOMER_WROTE_AGAIN:
+        'Der Kunde hat inzwischen noch einmal geschrieben. Es wurde nichts gesendet.',
+    CONVERSATION_CLOSED: 'Die Unterhaltung ist geschlossen.',
 };
 export default errors;

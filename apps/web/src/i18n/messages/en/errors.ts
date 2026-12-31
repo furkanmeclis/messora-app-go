@@ -565,5 +565,13 @@ const errors = {
         'An answer to this question is waiting for approval. It has to be decided first.',
     ANSWER_DECIDED: 'This answer was decided already.',
     QUESTION_CLOSED: 'This question is closed. Open it again first.',
+    TEAM_QUESTION_CLOSED: 'This question is settled already.',
+    TEAM_QUESTION_CLAIMED: 'A colleague is on this question.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Take the question first.',
+    TEAM_QUESTION_EXTENDED: 'The time was extended once already.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Answer the question first.',
+    CUSTOMER_WROTE_AGAIN:
+        'The customer wrote again in the meantime. Nothing was sent.',
+    CONVERSATION_CLOSED: 'The conversation is closed.',
 };
 export default errors;

@@ -317,6 +317,13 @@ const ai: Messages['ai'] = {
             askFirst: 'Fai prima una domanda quando non sa',
             askFirstHint:
                 'Se non conosce la risposta o non è sicura, fa una domanda di chiarimento prima di passare la conversazione; se non basta, la passa. Le richieste di una persona, i temi critici e le azioni non consentite vengono sempre passati subito.',
+            askTeam: 'Chiedi al team quando non sa',
+            askTeamHint:
+                'Tutti quelli che possono rispondere al cliente ricevono la domanda. La risposta va al cliente e l’IA continua. Il cliente può attendere fino a 10 minuti; senza risposta la conversazione viene passata come al solito. Le richieste di una persona e i temi delicati vengono sempre passati subito. Non funziona sui numeri collegati a ClickFix e fuori dall’orario del reparto.',
+            askTeamNotice: 'Messaggio al cliente nel frattempo',
+            askTeamNoticeHint:
+                'Inviato una volta quando si chiede al team. Lascia vuoto per non inviare nulla.',
+            askTeamNoticePlaceholder: 'Sto chiedendo al nostro team.',
         },
         lookupsNoStore:
             'Nessun negozio è ancora collegato; l’IA lo userà appena ne collegate uno.',

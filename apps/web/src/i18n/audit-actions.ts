@@ -1371,6 +1371,11 @@ const ACTIONS: [string, string, string][] = [
         'Şablon taslağı değiştirildi',
     ],
     ['tag.merged', 'Tags merged', 'Etiketler birleştirildi'],
+    [
+        'team_question.answer',
+        'AI question to the team answered',
+        'Yapay zekânın ekibe sorusu yanıtlandı',
+    ],
     ['template.create', 'Template created', 'Şablon oluşturuldu'],
     ['template.delete', 'Template deleted', 'Şablon silindi'],
     ['template.update', 'Template edited', 'Şablon düzenlendi'],

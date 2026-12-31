@@ -1252,6 +1252,7 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Conversazione inoltrata a una persona',
         'conversation.handoff': 'Conversazione passata a un altro',
         'conversation.reopen': 'Conversazione riaperta',
+        'team_question.answer': 'Domanda dell’IA al team: risposta data',
         'conversation.takeover': 'Conversazione presa in carico',
         'conversation.unassigned': 'Assegnazione della conversazione rimossa',
         'data_request.approved': 'Richiesta di dati approvata',

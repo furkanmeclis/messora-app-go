@@ -61,6 +61,7 @@ import approvals from './approvals';
 import sla from './sla';
 import stores from './stores';
 import tickets from './tickets';
+import teamQuestions from './team-questions';
 import referrals from './referrals';
 import partners from './partners';
 import provider from './provider';
@@ -131,6 +132,7 @@ export const tr: Messages = {
     sla,
     stores,
     tickets,
+    teamQuestions,
     referrals,
     partners,
     provider,

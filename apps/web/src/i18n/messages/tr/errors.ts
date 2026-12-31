@@ -550,5 +550,13 @@ const errors: Messages['errors'] = {
         'Bu soru için onay bekleyen bir yanıt var. Önce ona karar verilmeli.',
     ANSWER_DECIDED: 'Bu yanıta zaten karar verildi.',
     QUESTION_CLOSED: 'Bu soru kapatılmış. Önce yeniden açın.',
+    TEAM_QUESTION_CLOSED: 'Bu soru zaten halledildi.',
+    TEAM_QUESTION_CLAIMED: 'Bu soruya bir ekip arkadaşınız bakıyor.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Önce soruyu üstlenin.',
+    TEAM_QUESTION_EXTENDED: 'Süre zaten bir kez uzatıldı.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Önce soruyu yanıtlayın.',
+    CUSTOMER_WROTE_AGAIN:
+        'Müşteri bu arada yeniden yazdı. Hiçbir şey gönderilmedi.',
+    CONVERSATION_CLOSED: 'Konuşma kapalı.',
 };
 export default errors;

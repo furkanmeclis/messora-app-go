@@ -34,6 +34,7 @@ import { prefsFor } from '@/lib/format';
 import { myMemberships } from '@/lib/server/memberships';
 import { lockOf, locksFor } from '@/lib/feature-gates';
 import { AssistantSheet } from '@/components/assistant/assistant-sheet';
+import { TeamQuestions } from '@/components/team-questions/team-questions';
 import { Feedback } from '@/components/support/feedback';
 import { FeedbackEngine } from '@/components/feedback/engine';
 import { NAV } from '@/lib/navigation';
@@ -241,6 +242,11 @@ export default async function PanelLayout({
                                                         }
                                                     />
                                                 )}
+                                                {!me.mfa_required &&
+                                                    !me.support &&
+                                                    me.permissions.includes(
+                                                        'conversations.reply',
+                                                    ) && <TeamQuestions />}
                                                 {!me.mfa_required && (
                                                     <Feedback />
                                                 )}
