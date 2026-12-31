@@ -170,23 +170,35 @@ read at every request, so a change applies immediately.
 
 | Pack (scope) | Feature | Tools |
 |---|---|---|
-| `contacts` | `mcp_contacts` | search_contacts, get_contact, create_contact, update_contact, tag_contacts, group_contacts, list_tags, create_tag, list_groups, create_group, update_group, list_segments, get_segment, preview_segment, create_segment, list_contact_identity_conflicts, list_contact_notes, add_contact_note |
-| `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, set_message_auto_reply, list_conversation_notes, add_conversation_note, list_quick_replies, create_quick_reply, update_quick_reply |
-| `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message |
-| `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_approval_requests, get_approval_request, list_offers, get_offer, create_offer, update_offer |
-| `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_button_automations, get_campaign_stats, list_campaign_labels, create_campaign_label, assign_campaign_labels, compare_campaigns |
-| `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_runs |
-| `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
-| `library` | `mcp_library` | list_media_assets, get_media_asset |
-| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, get_auto_reply_settings, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers |
-| `market` | `mcp_market` (comes with `mcp`) | list_extensions, get_extension, list_installed_extensions, list_extension_connections, list_extension_states, suggest_extension, get_extension_settings, update_extension_settings; install_extension (ready free content packs only) in the in-panel assistant alone |
-| `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
-| `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
-| `departments` | extension `mcp-departments` (needs `mcp` and `departments`) | list_departments, get_department, create_department, update_department (name, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days), set_department_members, get_department_routing, transfer_conversation, take_conversation, list_conversation_transfers (these three also need `inbox`), get_my_status, set_my_status, list_department_presence |
-| `tickets` | extension `mcp-tickets` (needs `mcp` and `departments-tickets`) | list_tickets, get_ticket, create_ticket, update_ticket, send_ticket_message (also needs `inbox`), add_ticket_note (needs `departments-notes`) |
+| `contacts` | `mcp_contacts` | search_contacts, get_contact, create_contact, update_contact, tag_contacts, group_contacts, list_tags, create_tag, list_groups, create_group, update_group, list_segments, get_segment, preview_segment, create_segment, list_contact_identity_conflicts, list_contact_notes, add_contact_note; since level 2: list_contact_attribute_keys, list_deleted_contacts, list_contact_consent_history, list_contact_imports, get_contact_import, restore_contacts, set_contact_ai, verify_contact_fields, record_contact_consent, update_tag, update_segment |
+| `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, set_message_auto_reply, list_conversation_notes, add_conversation_note, list_quick_replies, create_quick_reply, update_quick_reply; since level 2: get_quick_reply, count_unread_conversations, list_conversation_assignees, list_conversation_activity, list_conversation_handoffs, list_conversation_ai_sources, list_conversation_ai_drafts, list_contact_cards, get_customer_requests, hand_over_conversations, set_no_reply_needed, set_automatic_replies, hand_off_conversation, take_over_conversation, accept_ai_draft, reject_ai_draft, run_contact_card_action |
+| `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message; since level 2: list_whatsapp_accounts, check_whatsapp_account, sync_whatsapp_account, set_default_phone_number |
+| `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_approval_requests, get_approval_request, list_offers, get_offer, create_offer, update_offer; since level 2: get_template, get_template_timeline, get_template_usage, get_template_stats, list_template_tags, get_template_defaults, estimate_template_fee, list_approval_policies, set_template_tags, create_template_tag, update_template_tag, update_template_defaults (assistant only), cancel_approval_request |
+| `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_button_automations, get_campaign_stats, list_campaign_labels, create_campaign_label, assign_campaign_labels, compare_campaigns; since level 2: list_campaign_recipients, get_campaign_queue, compare_campaign_signals, list_campaign_tests, list_campaign_failures, list_campaign_pauses, list_campaign_events, get_campaign_health, get_campaign_breakdown, get_campaigns_breakdown, get_campaign_forecast, get_campaign_protection, forecast_campaign, send_campaign_test, cancel_campaign, unschedule_campaign, update_campaign_settings, set_campaign_resend_plan, preview_campaign_resume, set_campaign_recipient_reaction, set_campaign_reaction_map, update_campaign_label, update_campaign_protection (assistant only), preview_campaign_protection (assistant only) |
+| `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_runs; since level 2: get_automation_run, list_conversation_automation_runs (also needs `inbox`), get_template_button_automations (also needs `templates`), list_extension_automation_points, try_automation, set_template_button_automations |
+| `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries; since level 2: redeliver_webhook |
+| `library` | `mcp_library` | list_media_assets, get_media_asset; since level 2: get_media_library, list_media_folders, update_library_settings (assistant only), create_media_folder, rename_media_folder, update_media_asset |
+| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, get_auto_reply_settings, list_meta_rates, get_referrals, list_data_requests, get_data_request; get_partner_usage for providers; since level 2: get_dashboard |
+| `market` | `mcp_market` (comes with `mcp`) | list_extensions, get_extension, list_installed_extensions, list_extension_connections, list_extension_states, suggest_extension, get_extension_settings, update_extension_settings; install_extension (ready free content packs only) in the in-panel assistant alone; since level 2: list_extension_people, list_extension_log, retry_extension_log_entry |
+| `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`); since level 2: create_ai_profile, test_ai_profile |
+| `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket; since level 2: close_support_ticket, reopen_support_ticket |
+| `departments` | extension `mcp-departments` (needs `mcp` and `departments`) | list_departments, get_department, create_department, update_department (name, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days), set_department_members, get_department_routing, transfer_conversation, take_conversation, list_conversation_transfers (these three also need `inbox`), get_my_status, set_my_status, list_department_presence; since level 2: get_department_settings, list_department_member_candidates, list_sla_policies, get_conversation_sla, get_sla_report, get_presence_report, set_sla_policies, set_template_departments |
+| `tickets` | extension `mcp-tickets` (needs `mcp` and `departments-tickets`) | list_tickets, get_ticket, create_ticket, update_ticket, send_ticket_message (also needs `inbox`), add_ticket_note (needs `departments-notes`); since level 2: list_ticket_notes, list_ticket_events, get_ticket_sla, list_conversation_tickets, link_ticket_messages |
+| `knowledge` | extension `ai-knowledge` (needs `mcp`) | since level 2: get_knowledge_usage, list_knowledge_profiles, list_knowledge_sources, get_knowledge_source, list_knowledge_documents, get_knowledge_document, update_knowledge_profile, ask_knowledge, create_knowledge_source, preview_knowledge_website, update_knowledge_source, refresh_knowledge_source, create_knowledge_entry, update_knowledge_entry; in the in-panel assistant alone: list_unanswered_questions, suggest_question_groups, merge_unanswered_questions, split_unanswered_question, answer_unanswered_question, list_question_answers (they also need `ai_agents`) |
+| `iys` | extension `iys` (needs `mcp`) | since level 2: get_iys_status, list_iys_template_checks, list_iys_reports, get_iys_settings |
+| `stores` | `mcp_market` (comes with `mcp`) | since level 2: list_stores, get_store, list_conversation_orders, sync_store |
+| `workspace` | `mcp_market` (comes with `mcp`) | since level 2: get_workspace_settings, get_workspace_region, get_consent_settings, get_waiting_alerts, get_email_settings, get_notification_defaults, get_notification_preferences, get_ai_settings, list_ai_settings_editors, get_ai_usage, list_members, list_invitations, list_roles, list_audit_log (assistant only), list_support_access (assistant only), list_failed_jobs, update_workspace_settings (assistant only), update_consent_settings (assistant only), update_quiet_hours (assistant only), update_auto_reply_settings (assistant only), preview_auto_reply_settings (assistant only), update_waiting_alerts (assistant only), update_email_settings (assistant only), update_notification_defaults (assistant only), update_notification_preferences (assistant only), update_ai_settings (assistant only), retry_failed_job (assistant only) |
 
-114 tools in all, 113 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
-gets them without asking again, within the member's role. Each addition is in
+281 tools in all, 257 for connected apps (install_extension, the six for unanswered questions, the two that read the audit log and Messora support's access, and the 15 that change the workspace's settings are the assistant's only).
+
+**New tools and earlier connections.** A pack may gain tools later. A connected
+app does not get them by itself, even when it was granted the pack: a
+connection keeps the tools of the level its member approved
+(`oauth_grants.tools_level`, migration 00460), and gets the newer ones when the
+member approves the app again (connecting it once more). A tool added to the
+catalogue carries the level that brought it (`toolDef.Level`,
+`ToolsLevel`; `TestNewToolsNeedANewApproval`). The in-panel assistant has no
+level: it asks the member before every change. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
 
@@ -231,8 +243,7 @@ downgraded workspace's profiles so they can be removed. update_ai_profile
 replaces the whole configuration (`PUT`): its description tells the model to
 read the profile first and send every field. set_conversation_ai_mode hands a
 conversation to the AI or takes it back; it answers with the conversation, so
-a connected app also needs `inbox`. Creating, deleting and testing a profile
-stay in the panel.
+a connected app also needs `inbox`. Deleting a profile stays in the panel.
 
 **Departments.** The Departmanlar package's pack comes with its own
 extension (`mcp-departments`), not a plan feature: it is in the plan while
@@ -246,7 +257,7 @@ department and the company-wide settings are never tools
 every member sees them in the panel (no permission; replying needs the
 ticket's creator or support.manage, as in the panel). Internal notes of the
 support team are never part of a ticket, and the support team's side
-(`/platform/support/*`) is never a tool. Closing, reopening, rating and files
+(`/platform/support/*`) is never a tool. Rating and files
 stay in the panel; tickets get no attachments through a tool. An AI client
 (a connected app or the assistant) reads no member's e-mail in a ticket (the
 creator's, and the one stored with the ticket's context), and the support
@@ -288,6 +299,28 @@ name) has none. A platform admin who decided the request reads as
 ZIP password or the requester's address
 (`TestMCPPartnerReferralAndPrivacyReads`). The panel and the platform keep
 the full view.
+
+**Settings, team and audit log.** A connected app only reads the `workspace` pack:
+the tools that change settings are the in-panel assistant's, whose card shows
+each value before it is saved; two-factor and session rules are no tool's
+(update_workspace_settings). A tool's
+answer leaves out what an AI client must not hold (`toolDef.Hide`): members'
+e-mail addresses (list_members, list_invitations, list_ai_settings_editors,
+list_support_access, list_extension_people), network addresses in the audit
+log, a new webhook's signing secret, and İYS credentials with their hint and the webhook address.
+`TestAnswersHoldNoSecrets` walks every added answer's schema for such fields.
+Roles, members and invitations are changed by a person in the panel.
+
+**The declaration covers what leaves.** What a connected app can receive is in
+the privacy declaration of the pack's extension, and in MCP's own for the packs
+that come with it (`extensions/mcp*/privacy.yaml`, in six languages; an existing
+connection gets the new tools only after a new approval).
+`TestConnectedAppsGetOnlyDeclaredData` reads the response schema of every tool a
+connected app may call: `testdata/schema_data.txt` says what data each schema
+holds, and data the declaration does not name fails the test, as does a schema
+nobody classified. Then declare it (a new version of the extension), hide the
+field, or make the tool `AssistantOnly`. The audit log is never declared and
+never leaves (`TestAuditLogNeverLeavesForConnectedApps`).
 
 **Tools that need more than their pack.** The insights of a tag, a segment
 and a group (get_tag_insights, get_segment_insights, get_group_insights) name
@@ -378,8 +411,8 @@ a place in `categoryPack` (`internal/modules/notify/api.go`,
 **Never tools** (critical operations, docs/PHASE-18.md §2): deleting
 anything (the workspace, contacts, campaigns …), ownership, members, roles
 and invitations, API keys and sessions, billing, payments and the plan,
-security and two-factor settings, workspace settings (except reading the quiet
-hours, Meta's prices and the automatic-reply settings, three exact paths), data exports and imports, rotating
+security and two-factor settings, workspace settings (reading them by
+exact path aside; mail server credentials are not read either), data exports and imports, rotating
 secrets, buying, granting or adjusting credits (partners', the platform's),
 installing a paid extension. `TestCatalogueExcludesCriticalOperations` keeps
 the catalogue that way; bulk tools accept ids (≤ 1000), never a filter.
@@ -389,7 +422,7 @@ text and structured content; errors are tool errors with the API's code and
 message, so the model can correct itself. Results are cut at 200 KB, with a
 note to ask for fewer items; answers over 800 KB are refused
 (`RESULT_TOO_LARGE`). The in-panel assistant cuts a result at 24,000
-characters.
+characters and reads on in it (docs/ASSISTANT.md, "Long results").
 
 ## Limits and idempotency
 

@@ -17,6 +17,7 @@ import {
     ComposerPrimitive,
     MessagePrimitive,
     ThreadPrimitive,
+    useAuiState,
     useExternalStoreRuntime,
     type AppendMessage,
     type ThreadMessageLike,
@@ -39,6 +40,7 @@ import {
     Megaphone,
     MessageSquarePlus,
     MoreHorizontal,
+    Paperclip,
     Pencil,
     Puzzle,
     ShieldAlert,
@@ -73,7 +75,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { OraLogo } from '@/components/ora/ora-icon';
 import { oraDone, tellOra } from '@/components/ora/ora-live';
-import { useLocale, useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
     applyEvent,
@@ -90,6 +92,7 @@ import {
     type LiveState,
     type SuggestionKey,
 } from '@/lib/assistant';
+import type { AssistantFile } from '@/lib/assistant-files';
 import { approvalFacts, stepProblem, toolTitle } from '@/lib/assistant-facts';
 import { chatFacts } from '@/lib/ora-state';
 import { formatCredits } from '@/lib/plan';
@@ -102,8 +105,18 @@ import {
     listAssistantThreadsAction,
     renameAssistantThreadAction,
 } from './actions';
+import { assistantWorked, FeedbackPlace } from '@/components/feedback/in-chat';
+import { finishedWork } from '@/lib/feedback';
 import { ChartPart } from './chart-part';
 import { OPEN_EVENT, type OpenDetail } from './events';
+import {
+    chooseFiles,
+    DropArea,
+    GivenFiles,
+    PreparedFile,
+    SentFiles,
+    useGivenFiles,
+} from './files';
 import { QuestionPart } from './question-part';
 import { TablePart } from './table-part';
 import { contentLocale } from '@/i18n/config';
@@ -141,6 +154,11 @@ function convert(
                 role: 'user',
                 content: [{ type: 'text', text }],
                 createdAt: new Date(m.created_at),
+                metadata: {
+                    custom: {
+                        files: m.parts.flatMap((p) => (p.file ? [p.file] : [])),
+                    },
+                },
             };
         }
         const content = m.parts.map((p) =>
@@ -261,6 +279,8 @@ function PartView(props: ToolCallMessagePartProps) {
                 onAnswer={(ids, other) => answer(part.id ?? '', ids, other)}
             />
         ) : null;
+    if (part.type === 'file')
+        return part.file ? <PreparedFile file={part.file} /> : null;
     return part.type === 'tool' ? <ToolCard part={part} /> : null;
 }
 
@@ -272,6 +292,7 @@ function ToolCard({ part }: { part: AssistantPart }) {
     const t = useT();
     const { decide, running } = useContext(Ctx);
     const formatDateTime = useFormatDateTime();
+    const numbers = useNumbers();
     const state = part.state ?? 'running';
     const title = toolTitle(t, part);
     const callId = part.id ?? '';
@@ -285,6 +306,9 @@ function ToolCard({ part }: { part: AssistantPart }) {
                       step: (type) => stepLabel(type, t),
                       trigger: (type) => triggerLabel(type, t),
                       records: part.records,
+                      people: part.people,
+                      cost: part.cost,
+                      money: numbers.amount,
                   },
                   part.name ?? '',
                   part.args,
@@ -466,16 +490,61 @@ function PrivacyNotice({ ext }: { ext: AssistantExtensionNotice }) {
 
 // ── Messages ──────────────────────────────────────────────────────────────
 
+const NO_FILES: AssistantFile[] = [];
+
 function UserMessage() {
+    const files = useAuiState(
+        (s) =>
+            (s.message.metadata.custom.files as AssistantFile[] | undefined) ??
+            NO_FILES,
+    );
+    const wrote = useAuiState((s) =>
+        s.message.content.some((c) => c.type === 'text' && c.text !== ''),
+    );
     return (
         <MessagePrimitive.Root
-            className="flex justify-end py-2"
+            className="flex flex-col items-end py-2"
             data-testid="assistant-user-message"
         >
-            <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground">
-                <MessagePrimitive.Parts />
-            </div>
+            <SentFiles files={files} />
+            {wrote && (
+                <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap text-primary-foreground">
+                    <MessagePrimitive.Parts />
+                </div>
+            )}
         </MessagePrimitive.Root>
+    );
+}
+
+/**
+ * Sends the message. Files alone are a message too, which the composer's own
+ * button does not know.
+ */
+function SendButton({
+    busy,
+    withFiles,
+    onFiles,
+}: {
+    busy: boolean;
+    withFiles: boolean;
+    onFiles: () => void;
+}) {
+    const t = useT();
+    const empty = useAuiState((s) => s.composer.text.trim() === '');
+    const props = {
+        size: 'icon' as const,
+        className: 'rounded-xl',
+        'aria-label': t('assistant.send'),
+        'data-testid': 'assistant-send',
+        children: <ArrowUp />,
+    };
+    if (busy) return <Button type="button" {...props} disabled />;
+    if (empty && withFiles)
+        return <Button type="button" {...props} onClick={onFiles} />;
+    return (
+        <ComposerPrimitive.Send asChild>
+            <Button {...props} />
+        </ComposerPrimitive.Send>
     );
 }
 
@@ -523,6 +592,7 @@ const KNOWN_ERRORS = [
     'ASSISTANT_RATE_LIMITED',
     'ASSISTANT_NOT_CONFIGURED',
     'ASSISTANT_QUESTION_CLOSED',
+    'ASSISTANT_FILE_READING',
 ];
 
 const UNAVAILABLE_LINK: Record<string, string> = {
@@ -615,6 +685,12 @@ export function AssistantChat({
     const [loading, setLoading] = useState(false);
     const [renaming, setRenaming] = useState<AssistantThread | null>(null);
     const abort = useRef<AbortController | null>(null);
+    const given = useGivenFiles({
+        max: info?.limits.max_files ?? 0,
+        bytes: info?.limits.max_file_bytes ?? 0,
+        readsImages: info?.reads_images,
+    });
+    const takesFiles = !!info?.available && !!info.limits.max_files;
 
     // The top bar's icon shows what this chat does. Closing the chat ends its
     // run; a change that waits for approval goes on waiting.
@@ -702,6 +778,7 @@ export function AssistantChat({
     const stream = useCallback(async (url: string, body: unknown) => {
         const ctrl = new AbortController();
         abort.current = ctrl;
+        let worked = false;
         setRunning(true);
         let ended = false;
         try {
@@ -749,6 +826,9 @@ export function AssistantChat({
                         ),
                 );
                 if (events.length) setLive((s) => events.reduce(applyEvent, s));
+                worked ||= events.some(
+                    (e) => e.event === 'done' && finishedWork(e.data.message),
+                );
             }
         } catch {
             if (!ctrl.signal.aborted)
@@ -762,13 +842,19 @@ export function AssistantChat({
             setRunning(false);
             setLive((s) => ({ ...s, streaming: null }));
             if (ended) oraDone();
+            // A moment later the answer stands on the screen.
+            if (worked && !ctrl.signal.aborted)
+                setTimeout(assistantWorked, 1000);
         }
     }, []);
 
     const send = useCallback(
         async (text: string, fresh = false) => {
             const body = text.trim();
-            if (!body || (!fresh && (running || loading))) return;
+            // A question of the palette leaves waiting files alone.
+            const withFiles = !fresh && given.sendable;
+            if (!body && !withFiles) return;
+            if (!fresh && (running || loading || given.busy)) return;
             let id = fresh ? null : threadId;
             if (!id) {
                 const r = await createAssistantThreadAction();
@@ -776,6 +862,7 @@ export function AssistantChat({
                 id = r.data.id;
                 select(id);
             }
+            const files = withFiles ? given.take() : [];
             setLive((s) => ({
                 ...s,
                 error: null,
@@ -785,7 +872,16 @@ export function AssistantChat({
                         id: `local-${Date.now()}`,
                         role: 'user',
                         status: 'complete',
-                        parts: [{ type: 'text', text: body }],
+                        parts: [
+                            ...files.map((file) => ({
+                                type: 'file' as const,
+                                id: file.id,
+                                file,
+                            })),
+                            ...(body
+                                ? [{ type: 'text' as const, text: body }]
+                                : []),
+                        ],
                         created_at: new Date().toISOString(),
                         error_code: null,
                         usage: {
@@ -800,7 +896,9 @@ export function AssistantChat({
             }));
             await stream(`/bff/assistant/threads/${id}/messages`, {
                 text: body,
+                ...(files.length ? { file_ids: files.map((f) => f.id) } : {}),
                 locale: contentLocale(locale),
+                file_locale: locale,
                 page: pathname,
             });
             void loadThreads();
@@ -814,6 +912,7 @@ export function AssistantChat({
             locale,
             pathname,
             loadThreads,
+            given,
         ],
     );
 
@@ -822,7 +921,7 @@ export function AssistantChat({
             if (!threadId || running) return;
             void stream(
                 `/bff/assistant/threads/${threadId}/tool-calls/${encodeURIComponent(callId)}`,
-                { approve, locale: contentLocale(locale) },
+                { approve, locale: contentLocale(locale), file_locale: locale },
             );
         },
         [threadId, running, stream, locale],
@@ -837,6 +936,7 @@ export function AssistantChat({
                     option_ids: optionIds,
                     ...(other ? { other } : {}),
                     locale: contentLocale(locale),
+                    file_locale: locale,
                     page: pathname,
                 },
             );
@@ -1031,7 +1131,9 @@ export function AssistantChat({
     return (
         <Ctx.Provider value={{ decide, answer, running }}>
             <AssistantRuntimeProvider runtime={runtime}>
-                <div
+                <DropArea
+                    enabled={takesFiles}
+                    onFiles={given.add}
                     className={cn(
                         'flex min-h-0 flex-1 overflow-hidden',
                         !compact && 'rounded-2xl border bg-card',
@@ -1135,6 +1237,9 @@ export function AssistantChat({
                                                 ` · ${t('assistant.status.maxSteps')}`}
                                         </p>
                                     )}
+                                {lastAssistant && (
+                                    <FeedbackPlace hidden={running} />
+                                )}
                             </div>
                             <div className="min-h-4 flex-1" />
                             <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mx-auto w-full max-w-3xl bg-gradient-to-t from-card via-card to-transparent pt-2 pb-3">
@@ -1187,53 +1292,109 @@ export function AssistantChat({
                                         )}
                                     </div>
                                 ) : (
-                                    <ComposerPrimitive.Root className="flex items-end gap-2 rounded-2xl border bg-background p-2 shadow-xs focus-within:ring-3 focus-within:ring-ring/30">
-                                        <ComposerPrimitive.Input
-                                            autoFocus={focus}
-                                            rows={1}
-                                            maxRows={8}
-                                            maxLength={
-                                                info?.limits
-                                                    .max_message_length ?? 4000
-                                            }
-                                            placeholder={t(
-                                                'assistant.placeholder',
-                                            )}
-                                            aria-label={t(
-                                                'assistant.placeholder',
-                                            )}
-                                            data-testid="assistant-input"
-                                            className="max-h-48 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                                    <ComposerPrimitive.Root className="rounded-2xl border bg-background p-2 shadow-xs focus-within:ring-3 focus-within:ring-ring/30">
+                                        <GivenFiles
+                                            files={given.files}
+                                            onRemove={given.remove}
                                         />
-                                        <ThreadPrimitive.If running={false}>
-                                            <ComposerPrimitive.Send asChild>
+                                        {given.blind && (
+                                            <p
+                                                className="mb-2 flex items-start gap-1.5 rounded-lg bg-warning/10 px-2.5 py-2 text-xs"
+                                                data-testid="assistant-blind"
+                                            >
+                                                <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning" />
+                                                {t('assistant.files.blind')}
+                                            </p>
+                                        )}
+                                        <div className="flex items-end gap-1.5">
+                                            {takesFiles && (
                                                 <Button
+                                                    type="button"
                                                     size="icon"
-                                                    className="rounded-xl"
+                                                    variant="ghost"
+                                                    className="shrink-0 rounded-xl text-muted-foreground"
                                                     aria-label={t(
-                                                        'assistant.send',
+                                                        'assistant.files.add',
                                                     )}
-                                                    data-testid="assistant-send"
-                                                >
-                                                    <ArrowUp />
-                                                </Button>
-                                            </ComposerPrimitive.Send>
-                                        </ThreadPrimitive.If>
-                                        <ThreadPrimitive.If running>
-                                            <ComposerPrimitive.Cancel asChild>
-                                                <Button
-                                                    size="icon"
-                                                    variant="outline"
-                                                    className="rounded-xl"
-                                                    aria-label={t(
-                                                        'assistant.stop',
+                                                    title={t(
+                                                        'assistant.files.add',
                                                     )}
-                                                    data-testid="assistant-stop"
+                                                    disabled={
+                                                        given.files.length >=
+                                                        (info?.limits
+                                                            .max_files ?? 0)
+                                                    }
+                                                    onClick={() =>
+                                                        chooseFiles(given.add)
+                                                    }
+                                                    data-testid="assistant-attach"
                                                 >
-                                                    <Square className="fill-current" />
+                                                    <Paperclip />
                                                 </Button>
-                                            </ComposerPrimitive.Cancel>
-                                        </ThreadPrimitive.If>
+                                            )}
+                                            <ComposerPrimitive.Input
+                                                submitMode={
+                                                    given.busy
+                                                        ? 'none'
+                                                        : 'enter'
+                                                }
+                                                onPaste={(e) => {
+                                                    const files = [
+                                                        ...e.clipboardData
+                                                            .files,
+                                                    ];
+                                                    if (
+                                                        !takesFiles ||
+                                                        !files.length
+                                                    )
+                                                        return;
+                                                    e.preventDefault();
+                                                    given.add(files);
+                                                }}
+                                                autoFocus={focus}
+                                                rows={1}
+                                                maxRows={8}
+                                                maxLength={
+                                                    info?.limits
+                                                        .max_message_length ??
+                                                    4000
+                                                }
+                                                placeholder={t(
+                                                    'assistant.placeholder',
+                                                )}
+                                                aria-label={t(
+                                                    'assistant.placeholder',
+                                                )}
+                                                data-testid="assistant-input"
+                                                className="max-h-48 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+                                            />
+                                            <ThreadPrimitive.If running={false}>
+                                                <SendButton
+                                                    busy={given.busy}
+                                                    withFiles={given.sendable}
+                                                    onFiles={() =>
+                                                        void send('')
+                                                    }
+                                                />
+                                            </ThreadPrimitive.If>
+                                            <ThreadPrimitive.If running>
+                                                <ComposerPrimitive.Cancel
+                                                    asChild
+                                                >
+                                                    <Button
+                                                        size="icon"
+                                                        variant="outline"
+                                                        className="rounded-xl"
+                                                        aria-label={t(
+                                                            'assistant.stop',
+                                                        )}
+                                                        data-testid="assistant-stop"
+                                                    >
+                                                        <Square className="fill-current" />
+                                                    </Button>
+                                                </ComposerPrimitive.Cancel>
+                                            </ThreadPrimitive.If>
+                                        </div>
                                     </ComposerPrimitive.Root>
                                 )}
                                 <p className="mt-1.5 px-1 text-center text-[11px] text-muted-foreground">
@@ -1242,7 +1403,7 @@ export function AssistantChat({
                             </ThreadPrimitive.ViewportFooter>
                         </ThreadPrimitive.Viewport>
                     </ThreadPrimitive.Root>
-                </div>
+                </DropArea>
                 <RenameDialog
                     thread={renaming}
                     onClose={() => setRenaming(null)}

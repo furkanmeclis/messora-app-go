@@ -182,6 +182,13 @@ const errors: Messages['errors'] = {
         'Diese Erweiterung ist pausiert. Ein Admin kann sie im Webpanel fortsetzen.',
     extensionRequiresInactive:
         'Diese Erweiterung benötigt eine andere Erweiterung, die nicht aktiv ist.',
+    ANSWER_WARNINGS:
+        'Die Antwort enthält offenbar einen Preis, ein Datum oder persönliche Daten. Bitte prüfen und bestätigen.',
+    ANSWER_WAITING:
+        'Eine Antwort auf diese Frage wartet auf Freigabe. Darüber muss zuerst entschieden werden.',
+    ANSWER_DECIDED: 'Über diese Antwort wurde bereits entschieden.',
+    QUESTION_CLOSED:
+        'Diese Frage ist geschlossen. Öffnen Sie sie zuerst wieder.',
     CONVERSATION_READ_ONLY:
         'Sie können dieses Gespräch lesen, aber nicht bearbeiten: Es wurde an eine andere Abteilung übergeben.',
     DEPARTMENTS_MODE_OFF:

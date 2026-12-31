@@ -61,7 +61,7 @@ var personalTables = []string{
 	"webhook_events", "coexistence_events", "coexistence_imports", "coexistence_forgotten", "webhook_forget", "outgoing_webhook_events", "webhook_deliveries", "idempotency_keys", "outbox_events",
 	"user_invitations", "user_sessions", "mobile_devices", "mobile_refresh_tokens", "push_subscriptions",
 	"oauth_codes", "oauth_tokens", "oauth_grants", "api_keys", "notification_receipts", "notification_preferences",
-	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports", "campaign_comparison_exports", "contact_exports",
+	"notifications", "assistant_files", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports", "campaign_comparison_exports", "contact_exports",
 	"media_asset_uses", "media_asset_meta", "media_assets", "media_folders", "media_files", "link_previews", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
@@ -73,6 +73,9 @@ var personalTables = []string{
 	"auto_reply_corrections",
 	// Replies of the AI that wait to be sent.
 	"ai_held_replies",
+	// What customers asked and the AI could not answer, with the team's
+	// answers that wait (docs/KNOWLEDGE.md §11).
+	"knowledge_questions", "knowledge_topics",
 	// What erased contacts had refused, by a digest of their number.
 	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and

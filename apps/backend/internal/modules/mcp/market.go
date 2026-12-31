@@ -22,6 +22,12 @@ type Preparation struct {
 	// the privacy declaration in the call's language): the approval card
 	// shows it, and approving accepts it.
 	Extension json.RawMessage
+	// People is how many people the call reaches, nil for a tool that does
+	// not count them (people.go).
+	People *People
+	// Cost is what Meta is estimated to charge, nil for a tool that starts
+	// no campaign.
+	Cost *Cost
 }
 
 // extensionTool reads an extension as the member (GET /extensions/{key}).
@@ -42,10 +48,11 @@ const CodeRequiresInactive = "REQUIRES_INACTIVE"
 // all with the Market's link (tools install free content only; preflight
 // F-07, owner's answer O-1). A content pack an extension it requires is
 // not active for is refused with REQUIRES_INACTIVE. A ready one comes back
-// with its privacy declaration. Other tools need nothing.
+// with its privacy declaration. Tools that reach many people come back with
+// their number.
 func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Preparation {
 	if !t.FreeOnly {
-		return Preparation{}
+		return Preparation{People: s.peopleOf(ctx, t, args), Cost: s.costOf(ctx, t, args)}
 	}
 	key, _ := args["extensionKey"].(string)
 	query := map[string]any{"extensionKey": key}

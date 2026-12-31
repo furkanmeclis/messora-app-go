@@ -167,6 +167,12 @@ func TestAssistant(t *testing.T) {
 		}
 		r := h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{"assistant": map[string]any{"provider_id": platformID, "model": "fake-small"}}})
 		h.expect(r, 200, "")
+		// A call may read the model's own output limit (ai.Service.Assist).
+		var most int64
+		if err := h.pool.QueryRow(h.ctx(), `SELECT max_output FROM platform_ai_models WHERE provider_id = $1 AND model_id = 'fake-small'`, platformID).
+			Scan(&most); err != nil || most != 4096 {
+			t.Fatalf("the model's output limit: %d %v", most, err)
+		}
 		if a := r.data()["assistant"].(map[string]any); a["provider_id"] != platformID || a["model"] != "fake-small" {
 			t.Fatalf("platform setting: %s", r.raw)
 		}

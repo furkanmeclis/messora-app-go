@@ -303,6 +303,11 @@ const ai: Messages['ai'] = {
         paceTyping: 'Währenddessen „schreibt …“ anzeigen',
         paceTypingHint:
             'Die Anzeige markiert die Nachricht des Kunden als gelesen. Sind Lesebestätigungen in den allgemeinen Einstellungen ausgeschaltet, erscheint sie nicht.',
+        readFiles: {
+            title: 'Dateien der Kunden',
+            label: 'Dateien der Kunden lesen',
+            hint: 'Liest Bilder, PDF-, Word-, Excel- und CSV-Dateien, die ein Kunde sendet, und nutzt sie in der Antwort. Bei Zahlungsbelegen, Ausweisen und Gesundheitsdokumenten entscheidet die KI nichts und übergibt das Gespräch. Auch eine unlesbare Datei wird übergeben, nie erraten.',
+        },
         handoffOptions: {
             title: 'Bei der Übergabe',
             message: 'Übergabenachricht',

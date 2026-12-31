@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
     output: 'standalone',
     poweredByHeader: false,
     reactStrictMode: true,
+    // A streamed page may name its icon after the browser has already asked
+    // for the default address.
+    async rewrites() {
+        return [{ source: '/favicon.ico', destination: '/bff/favicon' }];
+    },
     async headers() {
         return [
             { source: '/:path*', headers: securityHeaders },

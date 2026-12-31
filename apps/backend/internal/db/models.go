@@ -118,6 +118,7 @@ type AiProfile struct {
 	Lookups            []byte
 	ReplyPace          []byte
 	HandoffOptions     []byte
+	ReadFiles          bool
 }
 
 type AiProvider struct {
@@ -225,6 +226,28 @@ type ApprovalRequest struct {
 	Result        []byte
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+}
+
+type AssistantFile struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	UserID     *uuid.UUID
+	ThreadID   *uuid.UUID
+	Kind       string
+	Status     string
+	Problem    *string
+	Name       string
+	MimeType   string
+	SizeBytes  int64
+	StorageKey *string
+	Content    []byte
+	Permission *string
+	RowCount   *int64
+	Partial    bool
+	Notify     bool
+	ExpiresAt  *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type AssistantMessage struct {
@@ -2012,6 +2035,23 @@ type IysStatus struct {
 	CheckedAt     time.Time
 }
 
+type KnowledgeAnswer struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	Status     string
+	TopicID    *uuid.UUID
+	DocumentID *uuid.UUID
+	Question   string
+	Answer     string
+	Via        string
+	Asked      int64
+	WrittenBy  *uuid.UUID
+	WrittenAt  time.Time
+	DecidedBy  *uuid.UUID
+	DecidedAt  *time.Time
+	Reason     string
+}
+
 type KnowledgeCitation struct {
 	AiUsageID      uuid.UUID
 	DocumentID     uuid.UUID
@@ -2066,6 +2106,8 @@ type KnowledgeQuestion struct {
 	Question       string
 	Norm           string
 	AskedAt        time.Time
+	TopicID        uuid.UUID
+	ProfileID      *uuid.UUID
 }
 
 type KnowledgeSource struct {
@@ -2091,6 +2133,21 @@ type KnowledgeSource struct {
 	CreatedBy    *uuid.UUID
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type KnowledgeTopic struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	ClosedAt  *time.Time
+	ClosedBy  *uuid.UUID
+	CreatedAt time.Time
+}
+
+type KnowledgeTopicsApart struct {
+	FirstID   uuid.UUID
+	SecondID  uuid.UUID
+	TenantID  uuid.UUID
+	CreatedAt time.Time
 }
 
 type LinkPreview struct {
@@ -2663,6 +2720,7 @@ type OauthGrant struct {
 	ToolCalls  int64
 	RevokedAt  *time.Time
 	RevokedBy  *string
+	ToolsLevel int64
 }
 
 type OauthToken struct {

@@ -433,7 +433,7 @@ func profileToAPI(p Profile) api.AIProfile {
 			MayCreateContact: p.DataCollection.MayCreateContact, MayUpdateFields: p.DataCollection.MayUpdateFields,
 			HandoffWhenComplete: ptr(p.DataCollection.HandoffWhenComplete)},
 		AllowedActions: p.AllowedActions, DisclosureMode: api.AIDisclosureMode(p.DisclosureMode), Status: api.AIProfileStatus(p.Status),
-		Lookups: p.Lookups, ReplyPace: paceToAPI(p.ReplyPace), HandoffOptions: optionsToAPI(p.HandoffOptions), Warnings: warnings, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+		Lookups: p.Lookups, ReplyPace: paceToAPI(p.ReplyPace), HandoffOptions: optionsToAPI(p.HandoffOptions), ReadFiles: ptr(p.ReadsFiles()), Warnings: warnings, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
 }
 
 func optionsToAPI(o *HandoffOptions) *api.AIHandoffOptions {
@@ -501,6 +501,7 @@ func profileFromAPI(in api.AIProfileInput) (Profile, error) {
 	if o := in.HandoffOptions; o != nil {
 		p.HandoffOptions = &HandoffOptions{Message: o.Message, AssignTo: o.AssignTo, AskFirst: o.AskFirst}
 	}
+	p.ReadFiles = in.ReadFiles
 	if r := in.ReplyPace; r != nil {
 		p.ReplyPace = &ReplyPace{Enabled: r.Enabled, MinSeconds: r.MinSeconds, MaxSeconds: r.MaxSeconds, ByLength: r.ByLength, Typing: r.Typing}
 	}

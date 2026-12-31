@@ -3,6 +3,17 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Italian (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The file is protected by a password':
+            'Il file è protetto da password.',
+        'The file is damaged': 'Il file è danneggiato.',
+        'The file is empty': 'Il file è vuoto.',
+        'The file is larger than %d MB': 'Il file supera i {1} MB.',
+        'Ora reads JPEG, PNG and WebP pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files':
+            'L’assistente Ora legge immagini JPEG, PNG e WebP e file PDF, Word (.docx), Excel (.xlsx), CSV e di testo.',
+        'A message carries at most %d files':
+            'Un messaggio contiene al massimo {1} file.',
+        'This file is not there any more: add it again':
+            'Questo file non c’è più. Lo aggiunga di nuovo.',
         'Trying again is automatic (auto), at a chosen time (at) or off.':
             'Il nuovo tentativo è automatico (auto), a un orario scelto (at) o disattivato (off).',
         'Choose one or two more tries.': 'Scelga uno o due altri tentativi.',
@@ -1108,6 +1119,8 @@ const apiTexts: ApiTexts = {
         'ai.settings.update': 'Impostazioni IA modificate',
         'api_key.create': 'Chiave API creata',
         'api_key.revoke': 'Chiave API revocata',
+        'assistant.file_download': 'File di Ora scaricato',
+        'assistant.file_export': 'File preparato con Ora',
         'assistant.tool_call': 'Ora ha usato uno strumento',
         'assistant.tool_denied': 'Azione di Ora rifiutata',
         'automation.create': 'Automazione creata',
@@ -1268,6 +1281,14 @@ const apiTexts: ApiTexts = {
         'invitation.accept': 'Invito accettato',
         'invitation.create': 'Invito inviato',
         'invitation.revoke': 'Invito ritirato',
+        'knowledge.answer_approve':
+            'Risposta a una domanda senza risposta approvata',
+        'knowledge.answer_reject':
+            'Risposta a una domanda senza risposta rifiutata',
+        'knowledge.answer_request':
+            'Risposta a una domanda senza risposta scritta, in attesa di approvazione',
+        'knowledge.answer_withdraw':
+            'Risposta in attesa di approvazione ritirata',
         'knowledge.entry_create': 'Domanda aggiunta alla base di conoscenza',
         'knowledge.entry_delete': 'Domanda della base di conoscenza eliminata',
         'knowledge.entry_update': 'Domanda della base di conoscenza modificata',
@@ -1276,6 +1297,11 @@ const apiTexts: ApiTexts = {
             'Fonti della base di conoscenza di un profilo IA modificate',
         'knowledge.question_dismiss':
             'Domanda senza risposta tolta dall’elenco',
+        'knowledge.question_close':
+            'Domanda senza risposta chiusa perché non necessaria',
+        'knowledge.question_merge': 'Domande senza risposta unite',
+        'knowledge.question_reopen': 'Domanda chiusa riaperta',
+        'knowledge.question_split': 'Domande unite separate',
         'knowledge.source_create': 'Fonte aggiunta alla base di conoscenza',
         'knowledge.source_delete': 'Fonte della base di conoscenza eliminata',
         'knowledge.source_refresh': 'Fonte della base di conoscenza aggiornata',

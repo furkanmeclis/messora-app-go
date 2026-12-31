@@ -147,7 +147,7 @@ func TestMCPAudienceInsightsNeedTheirPacks(t *testing.T) {
 			got := 0
 			for _, n := range names {
 				if slices.Contains([]string{"search", "get_overview", "list_notifications", "get_quiet_hours", "get_auto_reply_settings", "list_meta_rates",
-					"get_referrals", "list_data_requests", "get_data_request", "get_partner_usage"}, n) || slices.Contains(insights, n) {
+					"get_referrals", "list_data_requests", "get_data_request", "get_partner_usage", "get_dashboard"}, n) || slices.Contains(insights, n) {
 					got++
 				}
 			}

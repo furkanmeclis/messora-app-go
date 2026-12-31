@@ -370,6 +370,12 @@ const errors: Messages['errors'] = {
         'No se puede acceder a la API de Messora. Inténtelo de nuevo en un momento.',
     AI_BUDGET_EXCEEDED:
         'Se ha agotado el presupuesto mensual de IA del espacio de trabajo.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Hay demasiados archivos pendientes de envío. Envíe o quite algunos primero.',
+    ASSISTANT_FILE_READING:
+        'Todavía se está leyendo un archivo. Espere un momento.',
+    ASSISTANT_FILE_NOT_READY:
+        'El archivo no está listo o su descarga ha caducado.',
     ASSISTANT_BUSY: 'Ora todavía está respondiendo en este chat.',
     ASSISTANT_NOT_CONFIGURED: 'Ora aún no tiene un modelo de IA.',
     ASSISTANT_QUESTION_CLOSED: 'Esta pregunta ya no admite respuesta.',
@@ -619,5 +625,11 @@ const errors: Messages['errors'] = {
     SENDER_REQUIRED: 'No se indica quién escribió el mensaje.',
     CONVERSATION_ADVANCED:
         'Mientras tanto otra persona ha escrito al cliente. Tu mensaje no se ha enviado.',
+    ANSWER_WARNINGS:
+        'La respuesta parece contener un precio, una fecha o datos personales. Compruébala y confírmala.',
+    ANSWER_WAITING:
+        'Una respuesta a esta pregunta espera aprobación. Primero hay que decidir sobre ella.',
+    ANSWER_DECIDED: 'Ya se decidió sobre esta respuesta.',
+    QUESTION_CLOSED: 'Esta pregunta está cerrada. Vuelve a abrirla primero.',
 };
 export default errors;

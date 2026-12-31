@@ -4,11 +4,11 @@ const aiApps: Messages['aiApps'] = {
     packs: {
         contacts: {
             name: 'Kontakte',
-            desc: 'Kontakte suchen, erstellen und aktualisieren; Tags, Gruppen, Segmente, Notizen.',
+            desc: 'Kontakte suchen, anlegen, ändern und wiederherstellen; ihre Einwilligung ändern; Tags, Gruppen, Segmente, Notizen.',
         },
         inbox: {
             name: 'Posteingang',
-            desc: 'Unterhaltungen lesen, antworten, zuweisen, schließen, interne Notizen, Schnellantworten.',
+            desc: 'Unterhaltungen lesen, beantworten, zuweisen, übergeben und schließen; Entwürfe der KI senden; interne Notizen, Schnellantworten.',
         },
         messaging: {
             name: 'Nachrichten',
@@ -20,7 +20,7 @@ const aiApps: Messages['aiApps'] = {
         },
         campaigns: {
             name: 'Kampagnen',
-            desc: 'Kampagnenentwürfe, Vorabprüfung, Planung, Ergebnisse.',
+            desc: 'Kampagnenentwürfe, Prüfung, Testnachrichten, starten und planen, pausieren, abbrechen; Ergebnisse.',
         },
         automations: {
             name: 'Automatisierungen',
@@ -32,7 +32,7 @@ const aiApps: Messages['aiApps'] = {
         },
         library: {
             name: 'Mediathek',
-            desc: 'Die Dateien des Workspace auflisten.',
+            desc: 'Dateien des Workspace sehen, umbenennen, verschieben und teilen; Ordner.',
         },
         insights: {
             name: 'Suche und Analysen',
@@ -57,6 +57,22 @@ const aiApps: Messages['aiApps'] = {
         tickets: {
             name: 'Tickets',
             desc: 'Tickets lesen, eröffnen und ändern, ihrem Kontakt schreiben und Notizen hinzufügen.',
+        },
+        knowledge: {
+            name: 'Wissensdatenbank',
+            desc: 'Die Quellen, Seiten und Antworten, aus denen Ihre KI antwortet: lesen, hinzufügen und ändern.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Ob İYS für Sie gilt, zu meldende Abmeldungen und was Vorlagen fehlt; Zugangsdaten werden nie angezeigt.',
+        },
+        stores: {
+            name: 'Shops',
+            desc: 'Ihre verbundenen Onlineshops und die Bestellungen des Kunden einer Unterhaltung.',
+        },
+        workspace: {
+            name: 'Arbeitsbereich und Team',
+            desc: 'Einstellungen, Mitglieder und Rollen, KI-Nutzung und fehlgeschlagene Aufgaben. Nur lesen, ohne E-Mail-Adressen.',
         },
     },
     title: 'KI-Apps',

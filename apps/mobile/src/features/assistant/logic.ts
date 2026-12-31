@@ -11,6 +11,7 @@ export type AssistantMessage = Schemas['AssistantMessage'];
 export type AssistantPart = Schemas['AssistantPart'];
 export type AssistantThread = Schemas['AssistantThread'];
 export type AssistantInfo = Schemas['AssistantInfo'];
+export type AssistantFile = Schemas['AssistantFile'];
 
 export type RunEvent =
     | { event: 'message'; data: AssistantMessage }
@@ -132,12 +133,22 @@ const noUsage = {
     tool_calls: 0,
 };
 
-export function localUserMessage(text: string): AssistantMessage {
+export function localUserMessage(
+    text: string,
+    files: AssistantFile[] = [],
+): AssistantMessage {
     return {
         id: `local-${Date.now()}`,
         role: 'user',
         status: 'complete',
-        parts: [{ type: 'text', text }],
+        parts: [
+            ...files.map((file) => ({
+                type: 'file' as const,
+                id: file.id,
+                file,
+            })),
+            ...(text ? [{ type: 'text' as const, text }] : []),
+        ],
         created_at: new Date().toISOString(),
         error_code: null,
         usage: noUsage,
@@ -298,5 +309,38 @@ export const KNOWN_ERRORS = new Set([
     'ASSISTANT_RATE_LIMITED',
     'ASSISTANT_NOT_CONFIGURED',
     'ASSISTANT_QUESTION_CLOSED',
+    'ASSISTANT_FILE_READING',
     'network',
 ]);
+
+/** Why a file was not read or made, as assistant.files.problems.*. */
+export const FILE_PROBLEMS = [
+    'type',
+    'broken',
+    'password',
+    'empty',
+    'too_big',
+    'no_rows',
+    'forbidden',
+    'lost',
+    'internal',
+] as const;
+
+export const fileProblem = (code: string | undefined) =>
+    FILE_PROBLEMS.find((p) => p === code) ?? 'internal';
+
+/** Whether the API is still at work on a file. */
+export const fileWorking = (f: Pick<AssistantFile, 'status'>) =>
+    f.status === 'reading' || f.status === 'preparing';
+
+export type FileKind = 'image' | 'pdf' | 'sheet' | 'doc' | 'text';
+
+export function fileKind(mime: string, name = ''): FileKind {
+    const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '';
+    if (mime.startsWith('image/')) return 'image';
+    if (mime === 'application/pdf' || ext === 'pdf') return 'pdf';
+    if (/spreadsheetml|csv/.test(mime) || ext === 'xlsx' || ext === 'csv')
+        return 'sheet';
+    if (/wordprocessingml/.test(mime) || ext === 'docx') return 'doc';
+    return 'text';
+}

@@ -322,6 +322,10 @@ const errors: Messages['errors'] = {
     ACCESS_TOKEN_EXPIRED: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
     API_UNREACHABLE: 'Messora’ya şu an ulaşılamıyor. Birazdan tekrar deneyin.',
     AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık AI bütçesi doldu.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Gönderilmeyi bekleyen çok fazla dosya var. Önce birkaçını gönderin ya da kaldırın.',
+    ASSISTANT_FILE_READING: 'Bir dosya hâlâ okunuyor. Biraz bekleyin.',
+    ASSISTANT_FILE_NOT_READY: 'Dosya hazır değil ya da indirme süresi doldu.',
     ASSISTANT_BUSY: 'Ora bu sohbette hâlâ yanıt veriyor.',
     ASSISTANT_NOT_CONFIGURED: 'Ora için henüz bir AI modeli seçilmedi.',
     ASSISTANT_QUESTION_CLOSED: 'Bu soru artık yanıtlanamıyor.',
@@ -540,5 +544,11 @@ const errors: Messages['errors'] = {
     SENDER_REQUIRED: 'Mesajı kimin yazdığı belirtilmemiş.',
     CONVERSATION_ADVANCED:
         'Bu arada başkası müşteriye yazdı. Mesajınız gönderilmedi.',
+    ANSWER_WARNINGS:
+        'Yanıtta fiyat, tarih ya da kişisel bilgi görünüyor. Kontrol edip onaylayın.',
+    ANSWER_WAITING:
+        'Bu soru için onay bekleyen bir yanıt var. Önce ona karar verilmeli.',
+    ANSWER_DECIDED: 'Bu yanıta zaten karar verildi.',
+    QUESTION_CLOSED: 'Bu soru kapatılmış. Önce yeniden açın.',
 };
 export default errors;

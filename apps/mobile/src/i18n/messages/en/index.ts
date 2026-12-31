@@ -34,6 +34,7 @@ import market from './market';
 import ui from './ui';
 import links from './links';
 import tickets from './tickets';
+import questions from './questions';
 import departments from './departments';
 
 /**
@@ -77,6 +78,7 @@ export const en = {
     links,
     departments,
     tickets,
+    questions,
 };
 
 export type Messages = DeepString<typeof en>;

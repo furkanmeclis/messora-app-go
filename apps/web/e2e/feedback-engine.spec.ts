@@ -77,11 +77,15 @@ test('an invitation, the form beside the page, and a permission taken back', asy
     const adminCtx = await browser.newContext();
     const admin = await adminCtx.newPage();
     await signInAdmin(admin);
-    await admin.goto(PLATFORM.adminUrl + '/feedback/settings');
-    // Everything is off at first.
+    // Everything is off at first. The API keeps the settings for 15 seconds,
+    // so those of another spec may still stand for a moment.
     const switches = admin.getByTestId('feedback-switches').getByRole('switch');
-    await expect(switches).toHaveCount(8);
-    for (const s of await switches.all()) await expect(s).not.toBeChecked();
+    await expect(async () => {
+        await admin.goto(PLATFORM.adminUrl + '/feedback/settings');
+        await expect(switches).toHaveCount(8);
+        for (const s of await switches.all())
+            await expect(s).not.toBeChecked({ timeout: 500 });
+    }).toPass({ timeout: 40_000 });
     for (const id of ['enabled', 'general', 'general-publish', 'module']) {
         const s = admin.getByTestId(`feedback-switch-${id}`);
         await expect(s).toBeEnabled();

@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { unwrap, unwrapEmpty } from '@/api/client';
+import { unwrap, unwrapEmpty, type ApiClient } from '@/api/client';
 import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
 
-import type { AssistantThread } from './logic';
+import { fileWorking, type AssistantFile, type AssistantThread } from './logic';
 
 export const assistantKeys = {
     info: (ws: string) => wsKey(ws, 'assistant', 'info'),
     threads: (ws: string) => wsKey(ws, 'assistant', 'threads'),
     thread: (ws: string, id: string) => wsKey(ws, 'assistant', 'thread', id),
+    file: (ws: string, id: string) => wsKey(ws, 'assistant', 'file', id),
 };
 
 /** Whether the assistant can answer, with which model and tools. */
@@ -117,4 +118,28 @@ export function useDeleteThread() {
             qc.removeQueries({ queryKey: assistantKeys.thread(ws.id, id) });
         },
     });
+}
+
+/** How a file stands. */
+export const getAssistantFile = async (api: ApiClient, id: string) =>
+    (
+        await unwrap(
+            api.GET('/assistant/files/{assistantFileId}', {
+                params: { path: { assistantFileId: id } },
+            }),
+        )
+    ).data;
+
+/** A file of a message, followed while the API is at work on it. */
+export function useAssistantFile(file: AssistantFile): AssistantFile {
+    const { api, ws } = useApi();
+    const q = useQuery({
+        queryKey: assistantKeys.file(ws.id, file.id),
+        enabled: fileWorking(file),
+        meta: { persist: false },
+        queryFn: () => getAssistantFile(api, file.id),
+        refetchInterval: (query) =>
+            query.state.data && !fileWorking(query.state.data) ? false : 4000,
+    });
+    return fileWorking(file) ? (q.data ?? file) : file;
 }

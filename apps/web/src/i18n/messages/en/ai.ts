@@ -292,6 +292,11 @@ const ai = {
         paceTyping: 'Show “typing…” while it waits',
         paceTypingHint:
             'The indicator marks the customer’s message as read. It is not shown when read receipts are off in the general settings.',
+        readFiles: {
+            title: 'Customers’ files',
+            label: 'Read the customer’s files',
+            hint: 'Reads the pictures, PDF, Word, Excel and CSV files a customer sends and uses them in its reply. It decides nothing on receipts, identity or health documents and hands the conversation over. A file it cannot read is handed over too, never guessed.',
+        },
         handoffOptions: {
             title: 'On handoff',
             message: 'Handoff message',

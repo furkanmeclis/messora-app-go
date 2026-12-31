@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Unanswered questions as a team's list** (docs/KNOWLEDGE.md §11): questions that
+  may ask the same are suggested side by side; a person joins them and can undo it.
+  Closing as not needed and opening again, filters, and the AI profile that could not
+  answer. An answer is shown with a warning for prices, dates and personal data before
+  it is added. Agents can answer too (new permission `knowledge.answer`); without
+  `knowledge.manage` an answer waits for approval. The new tab "Answers given" says who
+  wrote and approved each answer and in how many conversations the AI used it. In the
+  panel, the mobile app (list, answer, approval) and as tools of the AI assistant. No
+  message goes to a customer. API: `GET /knowledge/questions` filters by `status`, `q`
+  and `profile_id` and tells more about each question.
+- **Feedback in Ora's chat** (docs/SUPPORT.md): once Ora finished something, the
+  feedback invitation may come as a small card under the answer, in the panel and
+  the app, by the same rules and without AI credits.
 - **The team hears at once when the AI hands a customer over** (docs/NOTIFICATIONS.md
   "Customers who wait"): a lasting notification with the reason, also as push, to
   everybody who can see and answer the conversation; a reminder after an hour, and a
@@ -31,6 +44,65 @@ All notable changes to this project are documented here. The format follows
   answers. Admin panel: answers with averages, texts for the website, question
   texts; three read tools for the admin MCP gate. In the panel and the app. API:
   `/feedback*`, `/platform/feedback/*`; `POST /support/feedback` is unchanged.
+- **The assistant reads every module** (docs/ASSISTANT.md "Every panel
+  operation"): 81 new reading tools. New areas: the knowledge base, stores and
+  orders, İYS, and the workspace (settings, members and roles, AI usage, the
+  audit log, failed jobs); more in contacts, inbox, templates, campaigns,
+  automations, the library, the Market, departments and tickets. Members' e-mail
+  addresses and credentials are never in an answer. Connected apps get the new
+  tools only when a member approves the app again.
+- **The assistant does what the panel does, after your approval**: 69 new
+  changing tools, among them consent, cancelling and testing campaigns, handing
+  over conversations, the knowledge base, tags, the library, AI profiles and the
+  workspace's settings. Deleting, members and roles, security, payment and
+  credentials stay with a person. Only the in-panel assistant changes settings,
+  never a connected app.
+- **The assistant answers questions about many customers at once**
+  (docs/ASSISTANT.md "Questions about customers"): which sector, tag or kind of
+  customer a period's campaigns did well or badly with (`GET
+  /campaigns/breakdown`), and what customers asked for most (`GET
+  /conversations/requests`: buttons they tapped, why a person took over, the
+  needs noted then), only from conversations the member may read.
+- **Approval cards say everything in the member's words** (docs/ASSISTANT.md
+  "What cannot be undone"): sending an AI draft shows its whole text, records are
+  named instead of shown by id, fixed words ("opted_out") are said in six
+  languages, and cancelling a campaign that has not started says how many people
+  it would have reached. Starting or scheduling a campaign shows the panel's
+  estimate of what Meta charges. The consent screen for connected apps names what the
+  packs can change.
+- **MCP's privacy declarations name everything a connected app can read**, in six
+  languages: orders, members and roles, İYS, the knowledge base, workspace
+  settings and what the packs' tools return. The audit log never goes to a
+  connected app, only the in-panel assistant reads it. The signing secret of a
+  webhook an AI client creates is no longer in its answer: make a new one in the
+  panel and copy it.
+- **Long answers of the assistant no longer end in the middle** (docs/ASSISTANT.md
+  "Long answers"): an answer that reaches the length limit goes on by itself, and
+  one that is still not finished says so in your language. An action that was cut
+  while it was written never runs and is never put up for approval. Stopping an
+  answer keeps what was written.
+- **The assistant reads long results to the end** (docs/ASSISTANT.md "Long
+  results"): a template or a list that was cut says so, and the assistant reads
+  on instead of answering from the first part.
+- **The assistant gets the tools that fit the question** (docs/ASSISTANT.md
+  "Which tools a question gets") instead of the whole catalogue, which costs
+  fewer AI credits; it loads the others itself when it needs them.
+- **Ora: files** (docs/ASSISTANT.md): give Ora pictures, PDF, Word,
+  Excel, CSV and text files (choose, drag and drop, or paste) and ask about them; it
+  names the page or row, and says when a file or a part of it was not read. API:
+  `/assistant/files`, `file_ids` of a message, the part type `file`,
+  `AssistantInfo.reads_images`.
+- **Ora: Excel and PDF files** with your company's logo and name. The rows,
+  sums and averages come from your workspace's data, never from the model's text.
+  Large files are finished in the background with a notification; each can be
+  downloaded for 7 days, only by who asked for it, and needs the usual export
+  permission.
+- **Ora’s files in the mobile app**: add files from the camera, the photo library
+  or the phone's files, and open or save the Excel and PDF files the assistant
+  prepared.
+- **AI profiles: read customers' files** (docs/AI.md), off by default. Payment
+  receipts, identity and health documents always go to a person, and so does a
+  file the AI could not read. API: `AIProfile.read_files`.
 - **Assistant: charts, tables and questions** (docs/ASSISTANT.md), in the panel
   and the app: the assistant draws line, bar, stacked bar and donut charts and
   tables you sort, search and page, and asks with choices (one, several or
@@ -480,6 +552,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The panel answers `/favicon.ico`, which some browsers ask for by themselves.
+
+- Two unanswered questions that differ only in a single digit or in a word's ending
+  ("3 taksit" and "6 taksit") were counted as one. Only the same question is now.
+- The anonymization of a company also deletes the questions the AI could not answer.
 - `ai=waiting_human` no longer lists closed conversations, those marked as needing no
   reply, and those another system answered through the API.
 - In Departments mode the toast about a handover reached members of other departments.

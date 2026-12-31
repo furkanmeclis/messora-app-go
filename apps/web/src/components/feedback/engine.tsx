@@ -8,6 +8,7 @@ import {
     useSyncExternalStore,
 } from 'react';
 import { usePathname } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import {
     CircleCheck,
     MessageSquareHeart,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/select';
 import { useSheetPin } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from 'cn';
 import { useBeside } from '@/hooks/use-dock';
 import { useT } from '@/i18n/client';
 import { busyPath, quiet, type Form } from '@/lib/feedback';
@@ -40,6 +42,7 @@ import {
     laterAction,
 } from './actions';
 import { FrequencyField } from './frequency';
+import { onAssistantWork, useChatPlace } from './in-chat';
 import { emptyDraft, ListingForm, SurveyForm, type Draft } from './survey-form';
 import { useModuleUsage } from './usage';
 
@@ -80,6 +83,8 @@ type Kept = {
     view: 'closed' | 'card' | 'panel';
     form: Form | null;
     invited: boolean;
+    /** The card stands in Ora's chat while one is open. */
+    inChat: boolean;
     draft: Draft;
     listingText: string;
 };
@@ -87,6 +92,7 @@ const NOTHING: Kept = {
     view: 'closed',
     form: null,
     invited: false,
+    inChat: false,
     draft: { parts: [], files: [] },
     listingText: '',
 };
@@ -125,11 +131,10 @@ function save(key: string, v: Kept) {
     }
 }
 
+const WINDOWS =
+    '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
 /** Whether another window is open: a dialog, a menu, another offer. */
-const otherWindow = () =>
-    !!document.querySelector(
-        '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]',
-    );
+const otherWindow = () => !!document.querySelector(WINDOWS);
 
 /** Whether somebody writes: a field with the focus or an unsent text. */
 function writing(): boolean {
@@ -139,9 +144,17 @@ function writing(): boolean {
         (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
     )
         return true;
+    return unsent('#page');
+}
+
+/**
+ * Whether a text stands in a field that was not sent. The chat measures its
+ * field's height with a hidden copy, which is never empty.
+ */
+function unsent(within: string): boolean {
     return [
         ...document.querySelectorAll<HTMLElement>(
-            '#page textarea, #page [contenteditable="true"]',
+            `${within} textarea:not([aria-hidden="true"]), ${within} [contenteditable="true"]`,
         ),
     ].some(
         (f) =>
@@ -204,12 +217,48 @@ export function FeedbackEngine({ userId }: { userId: string }) {
         return () => window.removeEventListener(OPEN_EVENT, show);
     }, [keep]);
 
-    // The invitation: once one is due, look for a quiet moment, then take
-    // it. Taking it is what counts, so it is never taken and not shown.
     const where = useRef(path);
     useEffect(() => {
         where.current = path;
     }, [path]);
+    // In Ora's chat the invitation may come right after a finished
+    // piece of work. The chat's field has the focus then, so only a text that
+    // was not sent counts as writing; the rest of the rules is the same.
+    const place = useChatPlace();
+    const mayAsk = !!state?.invitation_due && kept.view === 'closed';
+    useEffect(() => {
+        if (!mayAsk) return;
+        let asking = false;
+        return onAssistantWork(() => {
+            const page = where.current;
+            if (
+                asking ||
+                !place ||
+                document.visibilityState !== 'visible' ||
+                (page !== '/assistant' && busyPath(page)) ||
+                unsent('body') ||
+                [...document.querySelectorAll(WINDOWS)].some(
+                    (w) => !w.contains(place),
+                )
+            )
+                return;
+            asking = true;
+            void claimInvitationAction().then((form) => {
+                setState((s) => s && { ...s, invitation_due: false });
+                if (form)
+                    keep({
+                        view: 'card',
+                        form,
+                        invited: true,
+                        inChat: true,
+                        draft: emptyDraft(),
+                    });
+            });
+        });
+    }, [mayAsk, place, keep]);
+
+    // The invitation: once one is due, look for a quiet moment, then take
+    // it. Taking it is what counts, so it is never taken and not shown.
     const due = !!state?.invitation_due && kept.view === 'closed';
     useEffect(() => {
         if (!due) return;
@@ -267,19 +316,32 @@ export function FeedbackEngine({ userId }: { userId: string }) {
             void feedbackStateAction().then((v) => v && setState(v));
         }
     };
+    const answer = () => keep({ view: 'panel' });
     const later = () => {
         keep(null);
         void laterAction();
     };
     return (
         <>
-            {kept.view === 'card' && form && !busyPath(path) && (
-                <Invitation
-                    form={form}
-                    onAnswer={() => keep({ view: 'panel' })}
-                    onLater={later}
-                />
-            )}
+            {kept.view === 'card' &&
+                form &&
+                (kept.inChat && place
+                    ? createPortal(
+                          <Invitation
+                              inChat
+                              form={form}
+                              onAnswer={answer}
+                              onLater={later}
+                          />,
+                          place,
+                      )
+                    : !busyPath(path) && (
+                          <Invitation
+                              form={form}
+                              onAnswer={answer}
+                              onLater={later}
+                          />
+                      ))}
             <SidePanel
                 dock="sheet"
                 beside={beside}
@@ -423,10 +485,12 @@ function title(t: Translate, form: Form | null): string | undefined {
 /** The small card that asks first; the form never opens by itself. */
 function Invitation({
     form,
+    inChat = false,
     onAnswer,
     onLater,
 }: {
     form: Form;
+    inChat?: boolean;
     onAnswer: () => void;
     onLater: () => void;
 }) {
@@ -436,10 +500,20 @@ function Invitation({
             aria-labelledby="feedback-invite-title"
             data-testid="feedback-invite"
             data-kind={form.kind}
-            style={{
-                right: 'calc(1rem + var(--dock-assistant, 0px) + var(--dock-sheet, 0px))',
-            }}
-            className="fixed bottom-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border bg-card p-4 text-card-foreground shadow-lg"
+            data-in-chat={inChat || undefined}
+            style={
+                inChat
+                    ? undefined
+                    : {
+                          right: 'calc(1rem + var(--dock-assistant, 0px) + var(--dock-sheet, 0px))',
+                      }
+            }
+            className={cn(
+                'rounded-xl border bg-card p-4 text-card-foreground',
+                inChat
+                    ? 'max-w-md'
+                    : 'fixed bottom-4 z-40 w-[min(22rem,calc(100vw-2rem))] shadow-lg',
+            )}
         >
             <div className="flex gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">

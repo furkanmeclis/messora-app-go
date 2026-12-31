@@ -45,6 +45,8 @@ const apiKeys = {
     /** What each permission allows; the same keys as the API's catalogue. */
     permissions: {
         'knowledge.read': 'View the AI knowledge base',
+        'knowledge.answer':
+            'See and answer the questions the AI could not; without the right to manage the knowledge base an answer waits for approval',
         'knowledge.manage':
             'Add, refresh and delete sources of the AI knowledge base',
         'iys.read': 'See İYS settings, opt-out reports and template checks',

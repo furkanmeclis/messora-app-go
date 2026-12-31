@@ -1,5 +1,10 @@
 # MCP
 
+## 1.1.0
+
+- New tools: stores and orders, the team and its roles, workspace settings and AI usage, İYS and the knowledge base. The privacy declaration names them. Apps connected before get them only when the member approves them again.
+- The audit log never goes to a connected app.
+
 ## 1.0.1
 
 - The assistant is called Ora in the texts. Nothing else changes.

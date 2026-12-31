@@ -367,6 +367,12 @@ const errors: Messages['errors'] = {
         'L’API Messora est injoignable. Réessayez dans un instant.',
     AI_BUDGET_EXCEEDED:
         'Le budget IA mensuel de l’espace de travail est épuisé.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Trop de fichiers attendent d’être envoyés. Envoyez-en ou retirez-en d’abord.',
+    ASSISTANT_FILE_READING:
+        'Un fichier est encore en cours de lecture. Patientez un instant.',
+    ASSISTANT_FILE_NOT_READY:
+        'Le fichier n’est pas prêt ou son téléchargement a expiré.',
     ASSISTANT_BUSY:
         'Ora est encore en train de répondre dans cette discussion.',
     ASSISTANT_NOT_CONFIGURED: 'Ora n’a pas encore de modèle d’IA.',
@@ -617,5 +623,11 @@ const errors: Messages['errors'] = {
     SENDER_REQUIRED: 'L’auteur du message n’est pas indiqué.',
     CONVERSATION_ADVANCED:
         'Quelqu’un d’autre a écrit au client entre-temps. Votre message n’a pas été envoyé.',
+    ANSWER_WARNINGS:
+        'La réponse semble contenir un prix, une date ou des données personnelles. Vérifiez et confirmez.',
+    ANSWER_WAITING:
+        'Une réponse à cette question attend une approbation. Il faut d’abord en décider.',
+    ANSWER_DECIDED: 'Cette réponse a déjà été traitée.',
+    QUESTION_CLOSED: 'Cette question est fermée. Rouvrez-la d’abord.',
 };
 export default errors;

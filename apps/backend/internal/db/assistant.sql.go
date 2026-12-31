@@ -12,6 +12,124 @@ import (
 	"github.com/google/uuid"
 )
 
+const assistantExportsToExpire = `-- name: AssistantExportsToExpire :many
+SELECT id, storage_key FROM assistant_files
+WHERE kind = 'export' AND status = 'ready' AND thread_id IS NOT NULL AND expires_at < now() ORDER BY id LIMIT 200
+`
+
+type AssistantExportsToExpireRow struct {
+	ID         uuid.UUID
+	StorageKey *string
+}
+
+func (q *Queries) AssistantExportsToExpire(ctx context.Context) ([]AssistantExportsToExpireRow, error) {
+	rows, err := q.db.Query(ctx, assistantExportsToExpire)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AssistantExportsToExpireRow{}
+	for rows.Next() {
+		var i AssistantExportsToExpireRow
+		if err := rows.Scan(&i.ID, &i.StorageKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const assistantFileContent = `-- name: AssistantFileContent :one
+SELECT content, status, name, mime_type, storage_key, problem FROM assistant_files
+WHERE id = $1 AND thread_id = $2 AND kind = 'upload'
+`
+
+type AssistantFileContentParams struct {
+	ID       uuid.UUID
+	ThreadID *uuid.UUID
+}
+
+type AssistantFileContentRow struct {
+	Content    []byte
+	Status     string
+	Name       string
+	MimeType   string
+	StorageKey *string
+	Problem    *string
+}
+
+func (q *Queries) AssistantFileContent(ctx context.Context, arg AssistantFileContentParams) (AssistantFileContentRow, error) {
+	row := q.db.QueryRow(ctx, assistantFileContent, arg.ID, arg.ThreadID)
+	var i AssistantFileContentRow
+	err := row.Scan(
+		&i.Content,
+		&i.Status,
+		&i.Name,
+		&i.MimeType,
+		&i.StorageKey,
+		&i.Problem,
+	)
+	return i, err
+}
+
+const assistantFileToRead = `-- name: AssistantFileToRead :one
+SELECT id, name, mime_type, storage_key FROM assistant_files WHERE id = $1 AND kind = 'upload' AND status = 'reading'
+`
+
+type AssistantFileToReadRow struct {
+	ID         uuid.UUID
+	Name       string
+	MimeType   string
+	StorageKey *string
+}
+
+func (q *Queries) AssistantFileToRead(ctx context.Context, id uuid.UUID) (AssistantFileToReadRow, error) {
+	row := q.db.QueryRow(ctx, assistantFileToRead, id)
+	var i AssistantFileToReadRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.MimeType,
+		&i.StorageKey,
+	)
+	return i, err
+}
+
+const assistantFilesToDelete = `-- name: AssistantFilesToDelete :many
+SELECT id, storage_key FROM assistant_files
+WHERE user_id IS NULL OR (thread_id IS NULL AND (kind = 'export' OR expires_at IS NULL OR expires_at < now()))
+ORDER BY id LIMIT 200
+`
+
+type AssistantFilesToDeleteRow struct {
+	ID         uuid.UUID
+	StorageKey *string
+}
+
+// Files whose chat or member is gone, and uploads nobody sent.
+func (q *Queries) AssistantFilesToDelete(ctx context.Context) ([]AssistantFilesToDeleteRow, error) {
+	rows, err := q.db.Query(ctx, assistantFilesToDelete)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AssistantFilesToDeleteRow{}
+	for rows.Next() {
+		var i AssistantFilesToDeleteRow
+		if err := rows.Scan(&i.ID, &i.StorageKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const assistantUsageSince = `-- name: AssistantUsageSince :one
 SELECT count(*)::bigint AS turns, coalesce(sum(m.credits), 0)::bigint AS credits
 FROM assistant_messages m JOIN assistant_threads t ON t.id = m.thread_id
@@ -36,6 +154,24 @@ func (q *Queries) AssistantUsageSince(ctx context.Context, arg AssistantUsageSin
 	return i, err
 }
 
+const countAssistantFilesInWork = `-- name: CountAssistantFilesInWork :one
+SELECT count(*) FROM assistant_files
+WHERE user_id = $1 AND kind = $2 AND status IN ('reading', 'preparing') AND created_at > now() - interval '15 minutes'
+`
+
+type CountAssistantFilesInWorkParams struct {
+	UserID *uuid.UUID
+	Kind   string
+}
+
+// What the member still waits for.
+func (q *Queries) CountAssistantFilesInWork(ctx context.Context, arg CountAssistantFilesInWorkParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAssistantFilesInWork, arg.UserID, arg.Kind)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countAssistantThreads = `-- name: CountAssistantThreads :one
 SELECT count(*) FROM assistant_threads WHERE user_id = $1
 `
@@ -45,6 +181,26 @@ func (q *Queries) CountAssistantThreads(ctx context.Context, userID uuid.UUID) (
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const countUnsentAssistantFiles = `-- name: CountUnsentAssistantFiles :one
+SELECT count(*) FROM assistant_files WHERE user_id = $1 AND kind = 'upload' AND thread_id IS NULL
+`
+
+func (q *Queries) CountUnsentAssistantFiles(ctx context.Context, userID *uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnsentAssistantFiles, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const deleteAssistantFile = `-- name: DeleteAssistantFile :exec
+DELETE FROM assistant_files WHERE id = $1
+`
+
+func (q *Queries) DeleteAssistantFile(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAssistantFile, id)
+	return err
 }
 
 const deleteAssistantThread = `-- name: DeleteAssistantThread :execrows
@@ -79,6 +235,175 @@ type DeleteOldestAssistantThreadsParams struct {
 func (q *Queries) DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error {
 	_, err := q.db.Exec(ctx, deleteOldestAssistantThreads, arg.OwnerID, arg.Keep)
 	return err
+}
+
+const deleteUnsentAssistantFile = `-- name: DeleteUnsentAssistantFile :one
+DELETE FROM assistant_files WHERE id = $1 AND user_id = $2 AND kind = 'upload' AND thread_id IS NULL RETURNING storage_key
+`
+
+type DeleteUnsentAssistantFileParams struct {
+	ID     uuid.UUID
+	UserID *uuid.UUID
+}
+
+func (q *Queries) DeleteUnsentAssistantFile(ctx context.Context, arg DeleteUnsentAssistantFileParams) (*string, error) {
+	row := q.db.QueryRow(ctx, deleteUnsentAssistantFile, arg.ID, arg.UserID)
+	var storage_key *string
+	err := row.Scan(&storage_key)
+	return storage_key, err
+}
+
+const expireAssistantExport = `-- name: ExpireAssistantExport :exec
+UPDATE assistant_files SET status = 'expired', storage_key = NULL, size_bytes = 0, updated_at = now() WHERE id = $1
+`
+
+func (q *Queries) ExpireAssistantExport(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, expireAssistantExport, id)
+	return err
+}
+
+const failAssistantUpload = `-- name: FailAssistantUpload :exec
+UPDATE assistant_files SET status = 'failed', problem = $1, updated_at = now() WHERE id = $2 AND status = 'reading'
+`
+
+type FailAssistantUploadParams struct {
+	Problem *string
+	ID      uuid.UUID
+}
+
+func (q *Queries) FailAssistantUpload(ctx context.Context, arg FailAssistantUploadParams) error {
+	_, err := q.db.Exec(ctx, failAssistantUpload, arg.Problem, arg.ID)
+	return err
+}
+
+const finishAssistantExport = `-- name: FinishAssistantExport :one
+UPDATE assistant_files SET status = $1, problem = $2, storage_key = $3, size_bytes = $4,
+    row_count = $5, partial = $6, expires_at = $7, updated_at = now()
+WHERE id = $8 AND status = 'preparing'
+RETURNING user_id, thread_id, name, notify
+`
+
+type FinishAssistantExportParams struct {
+	Status     string
+	Problem    *string
+	StorageKey *string
+	SizeBytes  int64
+	RowCount   *int64
+	Partial    bool
+	ExpiresAt  *time.Time
+	ID         uuid.UUID
+}
+
+type FinishAssistantExportRow struct {
+	UserID   *uuid.UUID
+	ThreadID *uuid.UUID
+	Name     string
+	Notify   bool
+}
+
+func (q *Queries) FinishAssistantExport(ctx context.Context, arg FinishAssistantExportParams) (FinishAssistantExportRow, error) {
+	row := q.db.QueryRow(ctx, finishAssistantExport,
+		arg.Status,
+		arg.Problem,
+		arg.StorageKey,
+		arg.SizeBytes,
+		arg.RowCount,
+		arg.Partial,
+		arg.ExpiresAt,
+		arg.ID,
+	)
+	var i FinishAssistantExportRow
+	err := row.Scan(
+		&i.UserID,
+		&i.ThreadID,
+		&i.Name,
+		&i.Notify,
+	)
+	return i, err
+}
+
+const finishReadingAssistantFile = `-- name: FinishReadingAssistantFile :execrows
+UPDATE assistant_files SET status = $1, problem = $2, content = $3::jsonb, mime_type = $4,
+    storage_key = $5, size_bytes = $6, updated_at = now()
+WHERE id = $7 AND status = 'reading'
+`
+
+type FinishReadingAssistantFileParams struct {
+	Status     string
+	Problem    *string
+	Content    []byte
+	MimeType   string
+	StorageKey *string
+	SizeBytes  int64
+	ID         uuid.UUID
+}
+
+func (q *Queries) FinishReadingAssistantFile(ctx context.Context, arg FinishReadingAssistantFileParams) (int64, error) {
+	result, err := q.db.Exec(ctx, finishReadingAssistantFile,
+		arg.Status,
+		arg.Problem,
+		arg.Content,
+		arg.MimeType,
+		arg.StorageKey,
+		arg.SizeBytes,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getAssistantFile = `-- name: GetAssistantFile :one
+SELECT id, user_id, thread_id, kind, status, problem, name, mime_type, size_bytes, storage_key, permission, row_count, partial, expires_at, created_at
+FROM assistant_files WHERE id = $1 AND user_id = $2
+`
+
+type GetAssistantFileParams struct {
+	ID     uuid.UUID
+	UserID *uuid.UUID
+}
+
+type GetAssistantFileRow struct {
+	ID         uuid.UUID
+	UserID     *uuid.UUID
+	ThreadID   *uuid.UUID
+	Kind       string
+	Status     string
+	Problem    *string
+	Name       string
+	MimeType   string
+	SizeBytes  int64
+	StorageKey *string
+	Permission *string
+	RowCount   *int64
+	Partial    bool
+	ExpiresAt  *time.Time
+	CreatedAt  time.Time
+}
+
+// One of the member's own files.
+func (q *Queries) GetAssistantFile(ctx context.Context, arg GetAssistantFileParams) (GetAssistantFileRow, error) {
+	row := q.db.QueryRow(ctx, getAssistantFile, arg.ID, arg.UserID)
+	var i GetAssistantFileRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ThreadID,
+		&i.Kind,
+		&i.Status,
+		&i.Problem,
+		&i.Name,
+		&i.MimeType,
+		&i.SizeBytes,
+		&i.StorageKey,
+		&i.Permission,
+		&i.RowCount,
+		&i.Partial,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getAssistantMessage = `-- name: GetAssistantMessage :one
@@ -134,6 +459,81 @@ func (q *Queries) GetAssistantThread(ctx context.Context, arg GetAssistantThread
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LastMessageAt,
+	)
+	return i, err
+}
+
+const insertAssistantFile = `-- name: InsertAssistantFile :one
+
+INSERT INTO assistant_files (id, user_id, thread_id, kind, status, name, mime_type, size_bytes, storage_key, permission, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, user_id, thread_id, kind, status, problem, name, mime_type, size_bytes, storage_key, permission, row_count, partial, expires_at, created_at
+`
+
+type InsertAssistantFileParams struct {
+	ID         uuid.UUID
+	UserID     *uuid.UUID
+	ThreadID   *uuid.UUID
+	Kind       string
+	Status     string
+	Name       string
+	MimeType   string
+	SizeBytes  int64
+	StorageKey *string
+	Permission *string
+	ExpiresAt  *time.Time
+}
+
+type InsertAssistantFileRow struct {
+	ID         uuid.UUID
+	UserID     *uuid.UUID
+	ThreadID   *uuid.UUID
+	Kind       string
+	Status     string
+	Problem    *string
+	Name       string
+	MimeType   string
+	SizeBytes  int64
+	StorageKey *string
+	Permission *string
+	RowCount   *int64
+	Partial    bool
+	ExpiresAt  *time.Time
+	CreatedAt  time.Time
+}
+
+// ── Files ──────────────────────────────────────────────────────────────────
+func (q *Queries) InsertAssistantFile(ctx context.Context, arg InsertAssistantFileParams) (InsertAssistantFileRow, error) {
+	row := q.db.QueryRow(ctx, insertAssistantFile,
+		arg.ID,
+		arg.UserID,
+		arg.ThreadID,
+		arg.Kind,
+		arg.Status,
+		arg.Name,
+		arg.MimeType,
+		arg.SizeBytes,
+		arg.StorageKey,
+		arg.Permission,
+		arg.ExpiresAt,
+	)
+	var i InsertAssistantFileRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ThreadID,
+		&i.Kind,
+		&i.Status,
+		&i.Problem,
+		&i.Name,
+		&i.MimeType,
+		&i.SizeBytes,
+		&i.StorageKey,
+		&i.Permission,
+		&i.RowCount,
+		&i.Partial,
+		&i.ExpiresAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -241,6 +641,70 @@ func (q *Queries) LastAssistantMessage(ctx context.Context, threadID uuid.UUID) 
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listAssistantFilesOf = `-- name: ListAssistantFilesOf :many
+SELECT id, user_id, thread_id, kind, status, problem, name, mime_type, size_bytes, storage_key, permission, row_count, partial, expires_at, created_at
+FROM assistant_files WHERE user_id = $1 AND id = ANY ($2::uuid[])
+`
+
+type ListAssistantFilesOfParams struct {
+	UserID *uuid.UUID
+	Ids    []uuid.UUID
+}
+
+type ListAssistantFilesOfRow struct {
+	ID         uuid.UUID
+	UserID     *uuid.UUID
+	ThreadID   *uuid.UUID
+	Kind       string
+	Status     string
+	Problem    *string
+	Name       string
+	MimeType   string
+	SizeBytes  int64
+	StorageKey *string
+	Permission *string
+	RowCount   *int64
+	Partial    bool
+	ExpiresAt  *time.Time
+	CreatedAt  time.Time
+}
+
+func (q *Queries) ListAssistantFilesOf(ctx context.Context, arg ListAssistantFilesOfParams) ([]ListAssistantFilesOfRow, error) {
+	rows, err := q.db.Query(ctx, listAssistantFilesOf, arg.UserID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAssistantFilesOfRow{}
+	for rows.Next() {
+		var i ListAssistantFilesOfRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ThreadID,
+			&i.Kind,
+			&i.Status,
+			&i.Problem,
+			&i.Name,
+			&i.MimeType,
+			&i.SizeBytes,
+			&i.StorageKey,
+			&i.Permission,
+			&i.RowCount,
+			&i.Partial,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAssistantMessages = `-- name: ListAssistantMessages :many
@@ -474,6 +938,56 @@ func (q *Queries) RenameAssistantThread(ctx context.Context, arg RenameAssistant
 	return i, err
 }
 
+const sendAssistantFiles = `-- name: SendAssistantFiles :execrows
+UPDATE assistant_files SET thread_id = $1, expires_at = NULL, updated_at = now()
+WHERE user_id = $2 AND kind = 'upload' AND status IN ('ready', 'failed') AND thread_id IS NULL AND id = ANY ($3::uuid[])
+`
+
+type SendAssistantFilesParams struct {
+	ThreadID *uuid.UUID
+	UserID   *uuid.UUID
+	Ids      []uuid.UUID
+}
+
+// The files of a message belong to its chat from now on.
+func (q *Queries) SendAssistantFiles(ctx context.Context, arg SendAssistantFilesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, sendAssistantFiles, arg.ThreadID, arg.UserID, arg.Ids)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const staleAssistantFiles = `-- name: StaleAssistantFiles :many
+SELECT id, kind FROM assistant_files WHERE status IN ('reading', 'preparing') AND created_at < now() - interval '20 minutes' ORDER BY id LIMIT 100
+`
+
+type StaleAssistantFilesRow struct {
+	ID   uuid.UUID
+	Kind string
+}
+
+// Work that was lost with its process.
+func (q *Queries) StaleAssistantFiles(ctx context.Context) ([]StaleAssistantFilesRow, error) {
+	rows, err := q.db.Query(ctx, staleAssistantFiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []StaleAssistantFilesRow{}
+	for rows.Next() {
+		var i StaleAssistantFilesRow
+		if err := rows.Scan(&i.ID, &i.Kind); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const titleAssistantThread = `-- name: TitleAssistantThread :exec
 UPDATE assistant_threads SET title = $1 WHERE id = $2 AND title = ''
 `
@@ -535,4 +1049,17 @@ func (q *Queries) UpdateAssistantMessage(ctx context.Context, arg UpdateAssistan
 		arg.ID,
 	)
 	return err
+}
+
+const waitForAssistantFile = `-- name: WaitForAssistantFile :execrows
+UPDATE assistant_files SET notify = true, updated_at = now() WHERE id = $1 AND status = 'preparing'
+`
+
+// The member stops waiting in the chat: they are told when it is ready.
+func (q *Queries) WaitForAssistantFile(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, waitForAssistantFile, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

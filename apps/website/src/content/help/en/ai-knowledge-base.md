@@ -4,7 +4,7 @@ seoTitle: "How to set up the AI knowledge base | Messora"
 description: "Add your website, PDF, Word and text files and questions with answers to the Messora AI knowledge base; see what was read, refresh it and fix problems."
 category: "ai"
 order: 3
-updated: 2026-12-25
+updated: 2026-12-31
 howto:
   name: "How to add a source to the AI knowledge base"
   steps:
@@ -29,7 +29,7 @@ The knowledge base collects what your AI should know in one place: your website,
 
 ## Before you start
 
-The knowledge base is a free extension that needs **AI agents**. Install it from **Market → AI knowledge base**. **Owner**, **Admin** and **Manager** can see and change it.
+The knowledge base is a free extension that needs **AI agents**. Install it from **Market → AI knowledge base**. **Owner**, **Admin** and **Manager** can see and change it; the **Agent** role only answers unanswered questions.
 
 ## Adding a source
 
@@ -83,13 +83,30 @@ In the inbox, an AI message or draft that rests on the knowledge base shows its 
 
 ## Unanswered questions
 
-This list is how your knowledge base gets better. It collects what customers asked and the AI could not answer, most asked first. Phone numbers, e-mail addresses and links are removed, and a question is deleted after 180 days or with its conversation.
+This list is how your knowledge base gets better. It collects what customers asked and the AI could not answer, most asked first. Each line says in how many conversations it was asked, when last, and which AI profile could not answer it. Phone numbers, e-mail addresses and links are removed, and a question is deleted after 180 days or with its conversation.
 
 1. Open **Unanswered questions**.
 2. Click **Add the answer**, change the question if needed and write the answer.
-3. Choose the list it goes into and click **Save**.
+3. Make sure that the answer is **For everyone who asks**, choose the list and click **Check**.
+4. Read the question and answer that will be added, then click **Add to the knowledge base**.
 
-The AI knows the answer from the next question on. **Remove from the list** in the row's menu takes away a question you do not want to answer; it comes back when a customer asks it again.
+The AI knows the answer from the next question on. Customers who asked before get no message. When there seems to be a price, a date or personal data in the answer, you see a warning before you add it. An answer that concerns one customer only does not go into the knowledge base; write to them in the conversation.
+
+### Joining the same question
+
+Messora shows questions with similar words side by side under **May be the same question**. **Join** makes one answer cover both; **Different questions** means they are not suggested again. No question is joined by itself because it looks alike. You can take it back at once with **Undo**, or later with **Show the wordings** in the row's menu.
+
+### Closing what you do not need
+
+**Not needed** in the row's menu takes a question off the list; it stays closed when a customer asks it again. You find closed questions under the filter **Not needed** and bring them back with **Open again**.
+
+### Your team's answers and approval
+
+The **Agent** role can answer too: the questions of the conversations they see in the inbox. These answers go under **Waiting for approval**, and the AI does not use them until an **Owner**, **Admin** or **Manager** approves them. Whoever approves can change the answer, or reject it with a reason.
+
+The tab **Answers given** shows who wrote each answer, who approved it, and in how many conversations the AI used it. Deleted conversations do not count.
+
+In the mobile app you find the list under **Unanswered questions** and can answer and approve there. Ora can list the questions, suggest which to join and add your answer after you approve it.
 
 ## Common problems
 

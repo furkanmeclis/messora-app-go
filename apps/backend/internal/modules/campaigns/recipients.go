@@ -1,10 +1,12 @@
 package campaigns
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -397,16 +399,61 @@ const (
 	DimAttribute   = "attribute"
 )
 
+// maxBuckets is how many rows of a breakdown are shown.
+const maxBuckets = 100
+
 // Bucket is one row of a breakdown.
 type Bucket struct {
 	Key, Label                                                               string
 	Recipients, Sent, Delivered, Read, Replied, Positive, Negative, OptedOut int64
 	Cost                                                                     string
+	// Blocked were never written to (consent), Failed were rejected or did
+	// not arrive.
+	Blocked, Failed int64
 }
 
-const bucketMetrics = `count(*), count(r.sent_at), count(r.delivered_at), count(r.read_at), count(r.replied_at),
-	count(*) FILTER (WHERE r.reaction = 'positive'), count(*) FILTER (WHERE r.reaction = 'negative'), count(r.opted_out_at),
-	coalesce(sum(r.cost_amount), 0)::text`
+// bucketMetrics are the figures of a Bucket after its key and label, in the
+// order of Bucket.fields.
+var bucketMetrics = []struct{ sum, where string }{
+	{"count(*)", ""},
+	{"count(*)", "r.sent_at IS NOT NULL"},
+	{"count(*)", "r.delivered_at IS NOT NULL"},
+	{"count(*)", "r.read_at IS NOT NULL"},
+	{"count(*)", "r.replied_at IS NOT NULL"},
+	{"count(*)", "r.reaction = 'positive'"},
+	{"count(*)", "r.reaction = 'negative'"},
+	{"count(*)", "r.opted_out_at IS NOT NULL"},
+	{"sum(r.cost_amount)", ""},
+	{"count(*)", recipientStatuses["blocked"]},
+	{"count(*)", "r.state <> 'retry' AND r.msg_status = 'failed'"},
+}
+
+func (b *Bucket) fields() []any {
+	return []any{&b.Recipients, &b.Sent, &b.Delivered, &b.Read, &b.Replied, &b.Positive, &b.Negative, &b.OptedOut, &b.Cost, &b.Blocked, &b.Failed}
+}
+
+// metricsOf selects the figures of the recipients that also meet cond ("":
+// of all of them).
+func metricsOf(cond string) string {
+	cols := make([]string, len(bucketMetrics))
+	for i, m := range bucketMetrics {
+		where := m.where
+		switch {
+		case where == "":
+			where = cond
+		case cond != "":
+			where += " AND (" + cond + ")"
+		}
+		cols[i] = m.sum
+		if where != "" {
+			cols[i] += " FILTER (WHERE " + where + ")"
+		}
+		if strings.HasPrefix(m.sum, "sum") {
+			cols[i] = "coalesce(" + cols[i] + ", 0)::text"
+		}
+	}
+	return strings.Join(cols, ", ")
+}
 
 // Breakdown computes a campaign's figures per group, segment, tag, contact
 // type or value of a custom attribute in one query over its recipients. A
@@ -415,54 +462,62 @@ func (s *Service) Breakdown(ctx context.Context, id uuid.UUID, dim, attrKey stri
 	if _, err := s.q.GetCampaign(ctx, id); errors.Is(err, pgx.ErrNoRows) {
 		return nil, apperr.NotFound("Campaign not found.")
 	}
-	var sql string
-	args := []any{id}
+	out, _, err := s.breakdown(ctx, s.pool, []uuid.UUID{id}, dim, attrKey)
+	return out, err
+}
+
+// querier is a pool or a transaction.
+type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// breakdown is the figures of campaigns per value of the dimension, largest
+// first, at most maxBuckets, and how many values there are.
+func (s *Service) breakdown(ctx context.Context, on querier, ids []uuid.UUID, dim, attrKey string) ([]Bucket, int, error) {
+	var key, label, join string
+	args := []any{ids}
 	switch dim {
 	case DimTag:
-		sql = `SELECT t.id::text, t.name, ` + bucketMetrics + ` FROM campaign_recipients r
-			JOIN contact_tags ct ON ct.contact_id = r.contact_id JOIN tags t ON t.id = ct.tag_id
-			WHERE r.campaign_id = $1 GROUP BY t.id, t.name ORDER BY count(*) DESC, t.name LIMIT 100`
+		key, label, join = "t.id::text", "t.name", "JOIN contact_tags ct ON ct.contact_id = r.contact_id JOIN tags t ON t.id = ct.tag_id"
 	case DimGroup:
-		sql = `SELECT g.id::text, g.name, ` + bucketMetrics + ` FROM campaign_recipients r
-			JOIN contact_group_members gm ON gm.contact_id = r.contact_id JOIN contact_groups g ON g.id = gm.group_id
-			WHERE r.campaign_id = $1 GROUP BY g.id, g.name ORDER BY count(*) DESC, g.name LIMIT 100`
+		key, label, join = "g.id::text", "g.name", "JOIN contact_group_members gm ON gm.contact_id = r.contact_id JOIN contact_groups g ON g.id = gm.group_id"
 	case DimContactType:
-		sql = `SELECT coalesce(c.contact_type, ''), coalesce(c.contact_type, ''), ` + bucketMetrics + ` FROM campaign_recipients r
-			LEFT JOIN contacts c ON c.id = r.contact_id
-			WHERE r.campaign_id = $1 GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 100`
+		key, join = "coalesce(c.contact_type, '')", "LEFT JOIN contacts c ON c.id = r.contact_id"
+		label = key
 	case DimAttribute:
 		if strings.TrimSpace(attrKey) == "" || len(attrKey) > 100 {
-			return nil, apperr.Validation("attr_key", "Choose the attribute.")
+			return nil, 0, apperr.Validation("attr_key", "Choose the attribute.")
 		}
 		args = append(args, attrKey)
-		sql = `SELECT coalesce(c.attributes ->> $2, ''), coalesce(c.attributes ->> $2, ''), ` + bucketMetrics + ` FROM campaign_recipients r
-			LEFT JOIN contacts c ON c.id = r.contact_id
-			WHERE r.campaign_id = $1 GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 100`
+		key, join = "coalesce(c.attributes ->> $2, '')", "LEFT JOIN contacts c ON c.id = r.contact_id"
+		label = key
 	case DimSegment:
-		return s.segmentBreakdown(ctx, id)
+		out, err := s.segmentBreakdown(ctx, on, ids)
+		return out, len(out), err
 	default:
-		return nil, apperr.Validation("dimension", "Break down by group, segment, tag, contact_type or attribute.")
+		return nil, 0, apperr.Validation("dimension", "Break down by group, segment, tag, contact_type or attribute.")
 	}
-	rows, err := s.pool.Query(ctx, sql, args...)
+	rows, err := on.Query(ctx, "SELECT "+key+", "+label+", "+metricsOf("")+", count(*) OVER () FROM campaign_recipients r "+join+
+		" WHERE r.campaign_id = ANY($1) GROUP BY 1, 2 ORDER BY count(*) DESC, 2 LIMIT "+strconv.Itoa(maxBuckets), args...)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
-	out := []Bucket{}
+	out, all := []Bucket{}, 0
 	for rows.Next() {
 		var b Bucket
-		if err := rows.Scan(&b.Key, &b.Label, &b.Recipients, &b.Sent, &b.Delivered, &b.Read, &b.Replied, &b.Positive, &b.Negative,
-			&b.OptedOut, &b.Cost); err != nil {
-			return nil, err
+		if err := rows.Scan(append(append([]any{&b.Key, &b.Label}, b.fields()...), &all)...); err != nil {
+			return nil, 0, err
 		}
 		out = append(out, b)
 	}
-	return out, rows.Err()
+	return out, all, rows.Err()
 }
 
 // segmentBreakdown evaluates every segment (at most 30) as a FILTER over
-// the campaign's recipients, all in one query.
-func (s *Service) segmentBreakdown(ctx context.Context, id uuid.UUID) ([]Bucket, error) {
+// the campaigns' recipients, all in one query.
+func (s *Service) segmentBreakdown(ctx context.Context, on querier, ids []uuid.UUID) ([]Bucket, error) {
 	segs, err := s.q.ListSegments(ctx)
 	if err != nil {
 		return nil, err
@@ -470,7 +525,7 @@ func (s *Service) segmentBreakdown(ctx context.Context, id uuid.UUID) ([]Bucket,
 	if len(segs) > 30 {
 		segs = segs[:30]
 	}
-	args := []any{id}
+	args := []any{ids}
 	var cols []string
 	var kept []db.Segment
 	for _, sg := range segs {
@@ -478,30 +533,26 @@ func (s *Service) segmentBreakdown(ctx context.Context, id uuid.UUID) ([]Bucket,
 		if err != nil {
 			continue
 		}
-		cmp, err := segment.Compile(n, len(args)+1)
+		c, err := segment.Compile(n, len(args)+1)
 		if err != nil {
 			continue
 		}
-		args = append(args, cmp.Args...)
-		f := "FILTER (WHERE " + cmp.SQL + ")"
-		cols = append(cols, "count(*) "+f, "count(r.sent_at) "+f, "count(r.delivered_at) "+f, "count(r.read_at) "+f,
-			"count(r.replied_at) "+f, "count(*) FILTER (WHERE r.reaction = 'positive' AND ("+cmp.SQL+"))",
-			"count(*) FILTER (WHERE r.reaction = 'negative' AND ("+cmp.SQL+"))", "count(r.opted_out_at) "+f,
-			"coalesce(sum(r.cost_amount) "+f+", 0)::text")
+		args = append(args, c.Args...)
+		cols = append(cols, metricsOf(c.SQL))
 		kept = append(kept, sg)
 	}
 	out := []Bucket{}
 	if len(kept) == 0 {
 		return out, nil
 	}
-	row := s.pool.QueryRow(ctx, "SELECT "+strings.Join(cols, ", ")+
-		" FROM campaign_recipients r JOIN contacts c ON c.id = r.contact_id WHERE r.campaign_id = $1", args...)
-	vals := make([]any, 0, len(kept)*9)
+	row := on.QueryRow(ctx, "SELECT "+strings.Join(cols, ", ")+
+		" FROM campaign_recipients r JOIN contacts c ON c.id = r.contact_id WHERE r.campaign_id = ANY($1)", args...)
+	vals := make([]any, 0, len(kept)*len(bucketMetrics))
 	buckets := make([]Bucket, len(kept))
 	for i := range kept {
 		b := &buckets[i]
 		b.Key, b.Label = kept[i].ID.String(), kept[i].Name
-		vals = append(vals, &b.Recipients, &b.Sent, &b.Delivered, &b.Read, &b.Replied, &b.Positive, &b.Negative, &b.OptedOut, &b.Cost)
+		vals = append(vals, b.fields()...)
 	}
 	if err := row.Scan(vals...); err != nil {
 		return nil, err
@@ -511,8 +562,51 @@ func (s *Service) segmentBreakdown(ctx context.Context, id uuid.UUID) ([]Bucket,
 			out = append(out, b)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b Bucket) int { return int(b.Recipients - a.Recipients) })
+	slices.SortStableFunc(out, func(a, b Bucket) int { return cmp.Compare(b.Recipients, a.Recipients) })
 	return out, nil
+}
+
+// PeriodBreakdown is the figures of every campaign that started in a period
+// together, per value of a dimension.
+type PeriodBreakdown struct {
+	Campaigns int
+	// Total counts every message once; a contact in two tags is in both of
+	// their buckets.
+	Total   Bucket
+	Buckets []Bucket
+	// Values is how many buckets there are; Buckets has the largest.
+	Values int
+}
+
+// BreakdownBetween is Breakdown over the campaigns started in [from, to).
+func (s *Service) BreakdownBetween(ctx context.Context, from, to time.Time, dim, attrKey string) (PeriodBreakdown, error) {
+	out := PeriodBreakdown{Buckets: []Bucket{}, Total: Bucket{Cost: "0"}}
+	if !from.Before(to) {
+		return out, apperr.Validation("to", "The end must be after the start.")
+	}
+	err := s.stopAt(ctx, time.Now().Add(20*time.Second), func(tx pgx.Tx, _ *db.Queries) error {
+		rows, err := tx.Query(ctx, "SELECT id FROM campaigns WHERE started_at >= $1 AND started_at < $2 LIMIT $3", from, to, MaxCompareCampaigns+1)
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		if err != nil {
+			return err
+		}
+		if len(ids) > MaxCompareCampaigns {
+			return apperr.Conflict("COMPARE_TOO_LARGE", "More than 500 campaigns started in this period; choose a shorter one.")
+		}
+		out.Campaigns = len(ids)
+		if ids == nil {
+			ids = []uuid.UUID{}
+		}
+		if err := tx.QueryRow(ctx, "SELECT "+metricsOf("")+" FROM campaign_recipients r WHERE r.campaign_id = ANY($1)", ids).Scan(out.Total.fields()...); err != nil {
+			return err
+		}
+		out.Buckets, out.Values, err = s.breakdown(ctx, tx, ids, dim, attrKey)
+		return err
+	})
+	return out, err
 }
 
 // HourlyPoint is one hour of a campaign's activity.

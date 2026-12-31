@@ -997,7 +997,8 @@ test('with only resends left the sending reads as done', async () => {
     expect(screen.getByText('11 people are tried again later')).toBeTruthy();
     // No rate and no time left; pausing is still possible.
     expect(screen.queryByText(/left$|messages\/s/)).toBeNull();
-    expect(screen.getByTestId('campaign-pause')).toBeTruthy();
+    // The button waits for the member's permissions.
+    expect(await screen.findByTestId('campaign-pause')).toBeTruthy();
     // A server without plans: nothing to change.
     expect(screen.queryByTestId('campaign-resend-plan')).toBeNull();
 });

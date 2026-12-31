@@ -38,18 +38,22 @@ const (
 	// somebody who may start campaigns checks it.
 	CampaignAwaitingApproval Kind = "campaign.awaiting_approval"
 	ImportFinished           Kind = "import.finished"
-	AutomationFailed         Kind = "automation.failed"
-	ChannelDisconnected      Kind = "channel.disconnected"
-	ChannelSyncFailed        Kind = "channel.sync_failed"
-	PlanLimitApproaching     Kind = "plan.limit_approaching"
-	PlanLimitReached         Kind = "plan.limit_reached"
-	PaymentDue               Kind = "billing.payment_due"
-	PaymentFailed            Kind = "billing.payment_failed"
-	ExtensionPause           Kind = "billing.extension_pause"
-	SupportReply             Kind = "support.reply"
-	SecurityNewLogin         Kind = "security.new_login"
-	ApprovalRequested        Kind = "approval.requested"
-	ApprovalDecided          Kind = "approval.decided"
+	// AssistantFileReady, AssistantFileFailed: a file the assistant prepared
+	// in the background, to the member who asked for it.
+	AssistantFileReady   Kind = "assistant.file_ready"
+	AssistantFileFailed  Kind = "assistant.file_failed"
+	AutomationFailed     Kind = "automation.failed"
+	ChannelDisconnected  Kind = "channel.disconnected"
+	ChannelSyncFailed    Kind = "channel.sync_failed"
+	PlanLimitApproaching Kind = "plan.limit_approaching"
+	PlanLimitReached     Kind = "plan.limit_reached"
+	PaymentDue           Kind = "billing.payment_due"
+	PaymentFailed        Kind = "billing.payment_failed"
+	ExtensionPause       Kind = "billing.extension_pause"
+	SupportReply         Kind = "support.reply"
+	SecurityNewLogin     Kind = "security.new_login"
+	ApprovalRequested    Kind = "approval.requested"
+	ApprovalDecided      Kind = "approval.decided"
 	// AIAccessLost: the company lost AI access (departments spec D24).
 	AIAccessLost Kind = "ai.access_lost"
 	// ClassifierUnavailable: the external classifier failed five times in
@@ -317,6 +321,20 @@ var defs = []Def{
 		ES: Words{Title: "Importación de contactos terminada: {file}", Body: "{created} nuevos, {updated} actualizados, {skipped} ya existían, {failed} con errores"}, //nolint:misspell // Spanish
 		FR: Words{Title: "Import de contacts terminé : {file}", Body: "{created} nouveaux, {updated} mis à jour, {skipped} déjà existants, {failed} en erreur"},
 		IT: Words{Title: "Importazione dei contatti terminata: {file}", Body: "{created} nuovi, {updated} aggiornati, {skipped} già presenti, {failed} con errori"}},
+	{Kind: AssistantFileReady, Category: "ai", Defaults: Channels{true, true, true, false},
+		TR: Words{Title: "Dosyanız hazır: {file}", Body: "Ora’nın hazırladığı dosyayı sohbetten 7 gün içinde indirebilirsiniz."},
+		EN: Words{Title: "Your file is ready: {file}", Body: "Download the file Ora prepared from the chat within 7 days."},
+		DE: Words{Title: "Ihre Datei ist fertig: {file}", Body: "Laden Sie die von Ora erstellte Datei innerhalb von 7 Tagen im Chat herunter."},
+		ES: Words{Title: "Su archivo está listo: {file}", Body: "Descargue del chat, en un plazo de 7 días, el archivo que preparó Ora."},
+		FR: Words{Title: "Votre fichier est prêt : {file}", Body: "Téléchargez dans la discussion, sous 7 jours, le fichier préparé par l’assistant."},
+		IT: Words{Title: "Il suo file è pronto: {file}", Body: "Scarichi dalla chat, entro 7 giorni, il file dell’assistente Ora."}},
+	{Kind: AssistantFileFailed, Category: "ai", Defaults: Channels{true, true, true, false},
+		TR: Words{Title: "Dosya hazırlanamadı: {file}", Body: "Sohbeti açıp Ora’dan yeniden isteyin."},
+		EN: Words{Title: "The file could not be prepared: {file}", Body: "Open the chat and ask Ora again."},
+		DE: Words{Title: "Die Datei konnte nicht erstellt werden: {file}", Body: "Öffnen Sie den Chat und bitten Sie Ora erneut."},
+		ES: Words{Title: "No se pudo preparar el archivo: {file}", Body: "Abra el chat y pídaselo de nuevo a Ora."},
+		FR: Words{Title: "Le fichier n’a pas pu être préparé : {file}", Body: "Ouvrez la discussion et redemandez-le à l’assistant."},
+		IT: Words{Title: "Il file non è stato creato: {file}", Body: "Apra la chat e lo chieda di nuovo all’assistente Ora."}},
 	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,
 		TR: Words{Title: "Otomasyon hata verdi: {automation}", TitleMany: "Otomasyon {count} kez hata verdi: {automation}", Body: "{reason}"},
 		EN: Words{Title: "Automation failed: {automation}", TitleMany: "Automation failed {count} times: {automation}", Body: "{reason}"},

@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
@@ -112,6 +113,10 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.autoReplies.AskAI(ctx, id("message_id"))
 		case "task:" + ai.TypeClassifyReply:
 			err = h.svc.ai.RunClassification(ctx, id("classification_id"))
+		case "task:" + assistant.TypeReadFile:
+			err = h.svc.assistantFiles.Read(ctx, id("file_id"))
+		case "task:" + assistant.TypeFilesTick:
+			err = h.svc.assistantFiles.Tick(ctx)
 		case "task:" + knowledge.TypeRead:
 			err = h.svc.knowledge.Read(ctx, knowledge.ReadPayload{SourceID: id("source_id"), RunID: id("run_id")})
 		case "task:" + knowledge.TypeDeleteFiles:

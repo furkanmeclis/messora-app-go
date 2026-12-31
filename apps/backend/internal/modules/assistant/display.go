@@ -26,6 +26,9 @@ const (
 	toolChart    = "show_chart"
 	toolTable    = "show_table"
 	toolQuestion = "ask_member"
+	// The two that work with files (reading.go, export.go).
+	toolReadFile    = "read_file"
+	toolPrepareFile = "prepare_file"
 )
 
 // Limits of what the assistant can show.
@@ -57,7 +60,7 @@ const (
 )
 
 func isDisplayTool(name string) bool {
-	return name == toolChart || name == toolTable || name == toolQuestion
+	return name == toolChart || name == toolTable || name == toolQuestion || name == toolReadFile || name == toolPrepareFile
 }
 
 // View is what a display tool shows, stored on its part.
@@ -65,6 +68,7 @@ type View struct {
 	Chart    *Chart    `json:"chart,omitempty"`
 	Table    *Table    `json:"table,omitempty"`
 	Question *Question `json:"question,omitempty"`
+	File     *FileRef  `json:"file,omitempty"`
 }
 
 // Chart is one drawing with one scale.
@@ -1245,6 +1249,8 @@ func (v *View) fallback() string {
 		if len(t.Rows) > fallbackRows {
 			b.WriteString("\n…\n")
 		}
+	case v.File != nil:
+		b.WriteString("**" + plain(v.File.Name) + "**\n")
 	case v.Question != nil:
 		b.WriteString("**" + plain(v.Question.Text) + "**\n\n")
 		for _, o := range v.Question.Options {

@@ -20,6 +20,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/ledongthuc/pdf"
 	"github.com/xuri/excelize/v2"
+
+	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 )
 
 func near(t *testing.T, name string, got, want, tol float64) {
@@ -368,7 +370,7 @@ func testLogo(t *testing.T) []byte {
 	if err := png.Encode(&b, img); err != nil {
 		t.Fatal(err)
 	}
-	return logoPNG(b.Bytes())
+	return settings.LogoPNG(b.Bytes())
 }
 
 func TestComparisonPDF(t *testing.T) {

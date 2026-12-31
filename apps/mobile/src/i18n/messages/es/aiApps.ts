@@ -4,11 +4,11 @@ const aiApps: Messages['aiApps'] = {
     packs: {
         contacts: {
             name: 'Contactos',
-            desc: 'Buscar, crear y actualizar contactos; etiquetas, grupos, segmentos, notas.',
+            desc: 'Buscar, añadir, cambiar y restaurar contactos; cambiar su consentimiento; etiquetas, grupos, segmentos, notas.',
         },
         inbox: {
             name: 'Bandeja de entrada',
-            desc: 'Leer conversaciones, responder, asignar, cerrar, notas internas, respuestas rápidas.',
+            desc: 'Leer, responder, asignar, traspasar y cerrar conversaciones; enviar los borradores de la IA; notas internas, respuestas rápidas.',
         },
         messaging: {
             name: 'Mensajes',
@@ -20,7 +20,7 @@ const aiApps: Messages['aiApps'] = {
         },
         campaigns: {
             name: 'Campañas',
-            desc: 'Borradores de campañas, comprobación previa, programación, resultados.',
+            desc: 'Borradores de campaña, comprobación, mensajes de prueba, iniciar y programar, pausar, cancelar; resultados.',
         },
         automations: {
             name: 'Automatizaciones',
@@ -32,7 +32,7 @@ const aiApps: Messages['aiApps'] = {
         },
         library: {
             name: 'Biblioteca multimedia',
-            desc: 'Listar los archivos del espacio de trabajo.',
+            desc: 'Ver los archivos del espacio de trabajo, cambiarles el nombre, moverlos y compartirlos; carpetas.',
         },
         insights: {
             name: 'Búsqueda y análisis',
@@ -57,6 +57,22 @@ const aiApps: Messages['aiApps'] = {
         tickets: {
             name: 'Tickets',
             desc: 'Leer, abrir y cambiar tickets, escribir a su contacto y añadir notas.',
+        },
+        knowledge: {
+            name: 'Base de conocimiento',
+            desc: 'Las fuentes, páginas y respuestas que usa tu IA: leer, añadir y cambiar.',
+        },
+        iys: {
+            name: 'İYS',
+            desc: 'Si el İYS te afecta, las bajas por comunicar y lo que falta en las plantillas; las credenciales nunca se muestran.',
+        },
+        stores: {
+            name: 'Tiendas',
+            desc: 'Tus tiendas en línea conectadas y los pedidos del cliente de una conversación.',
+        },
+        workspace: {
+            name: 'Espacio de trabajo y equipo',
+            desc: 'Ajustes, miembros y roles, uso de la IA y tareas fallidas. Solo lectura, sin direcciones de correo.',
         },
     },
     title: 'Aplicaciones de IA',

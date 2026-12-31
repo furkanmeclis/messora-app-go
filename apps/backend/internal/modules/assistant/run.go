@@ -42,6 +42,10 @@ type Input struct {
 	Text   string
 	Locale string
 	Page   string
+	// FileLocale is the language of prepared files.
+	FileLocale string
+	// Files are uploads the message carries.
+	Files []uuid.UUID
 }
 
 // Msg is a stored message as the run works on it.
@@ -131,6 +135,20 @@ type session struct {
 	locale string
 	page   string
 	thread db.AssistantThread
+	// fileLocale is the language of the files the assistant prepares.
+	fileLocale string
+	// memberLocale is the language of the member's profile.
+	memberLocale string
+}
+
+// noteLocale is the language of the assistant's own notes. The panel and the
+// app ask for Turkish or English only; a member who uses one of the other
+// four has it in their profile.
+func (s *session) noteLocale() string {
+	if s.locale == "en" && s.memberLocale != "" && s.memberLocale != "tr" {
+		return s.memberLocale
+	}
+	return s.locale
 }
 
 // prepare checks the member, the rate and the AI service before a run and
@@ -162,6 +180,9 @@ func (s *Service) prepare(ctx context.Context, p *principal.Principal, threadID 
 		return nil, nil, apperr.Conflict("ASSISTANT_BUSY", "The assistant is still answering in this thread")
 	}
 	sess := &session{p: p, plan: plan, thread: t, byName: map[string]*mcp.Tool{}}
+	if u, err := s.q.GetUserByID(ctx, p.ID); err == nil {
+		sess.memberLocale = u.Locale
+	}
 	sess.tools = s.ToolSet(p, plan)
 	for _, tool := range sess.tools {
 		sess.byName[tool.Name] = tool
@@ -195,7 +216,10 @@ func (s *Service) rate(ctx context.Context, p *principal.Principal) error {
 // member moved on). The user message is emitted before the run starts.
 func (s *Service) Send(ctx context.Context, p *principal.Principal, threadID uuid.UUID, in Input, emit Emit) error {
 	text := strings.TrimSpace(in.Text)
-	if text == "" || utf8.RuneCountInString(text) > MaxMessageLength {
+	if len(in.Files) > MaxFiles || len(in.Files) > 0 && s.o.Files == nil {
+		return apperr.Validation("file_ids", fmt.Sprintf("A message carries at most %d files", MaxFiles))
+	}
+	if text == "" && len(in.Files) == 0 || utf8.RuneCountInString(text) > MaxMessageLength {
 		return apperr.Validation("text", fmt.Sprintf("Write a message of at most %d characters", MaxMessageLength))
 	}
 	return s.start(ctx, p, threadID, in, emit, func(*Msg) (string, error) { return text, nil })
@@ -203,10 +227,11 @@ func (s *Service) Send(ctx context.Context, p *principal.Principal, threadID uui
 
 // Answer is a member's answer to a question of the assistant.
 type Answer struct {
-	OptionIDs []string
-	Other     string
-	Locale    string
-	Page      string
+	OptionIDs  []string
+	Other      string
+	Locale     string
+	Page       string
+	FileLocale string
 }
 
 // AnswerQuestion stores the member's choice as their own message and runs
@@ -214,7 +239,7 @@ type Answer struct {
 // answer, once. A choice approves nothing: a tool that changes something
 // still waits on its own card.
 func (s *Service) AnswerQuestion(ctx context.Context, p *principal.Principal, threadID uuid.UUID, questionID string, a Answer, emit Emit) error {
-	return s.start(ctx, p, threadID, Input{Locale: a.Locale, Page: a.Page}, emit, func(last *Msg) (string, error) {
+	return s.start(ctx, p, threadID, Input{Locale: a.Locale, Page: a.Page, FileLocale: a.FileLocale}, emit, func(last *Msg) (string, error) {
 		if last != nil {
 			for i := range last.Parts {
 				if q := last.Parts[i].question(); q != nil && last.Parts[i].ID == questionID {
@@ -273,7 +298,7 @@ func (s *Service) start(ctx context.Context, p *principal.Principal, threadID uu
 		return err
 	}
 	defer done()
-	sess.locale, sess.page = in.Locale, cleanPage(in.Page)
+	sess.locale, sess.page, sess.fileLocale = in.Locale, cleanPage(in.Page), in.FileLocale
 	user := &Msg{ThreadID: threadID, Role: "user", Status: StatusComplete}
 	reply := &Msg{ThreadID: threadID, Role: "assistant", Status: StatusComplete}
 	var closed *Msg // the turn the message closed
@@ -294,7 +319,15 @@ func (s *Service) start(ctx context.Context, p *principal.Principal, threadID uu
 		if err != nil {
 			return err
 		}
-		user.Parts = []Part{{Type: PartText, Text: text}}
+		files, err := sendFiles(ctx, q, p.ID, threadID, in.Files)
+		if err != nil {
+			return err
+		}
+		if user.Parts = files; text != "" {
+			user.Parts = append(user.Parts, Part{Type: PartText, Text: text})
+		} else {
+			text = files[0].File.Name // names the chat
+		}
 		// The member moved on: calls that still wait never run, and a
 		// question closes (an answered one stays answered).
 		if m != nil {
@@ -339,13 +372,13 @@ func answered(parts []Part) bool {
 
 // Decide approves or denies a pending tool call. An approved call runs as
 // the member; once no call of the message is pending the run continues.
-func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID uuid.UUID, callID string, approve bool, locale string, emit Emit) error {
+func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID uuid.UUID, callID string, approve bool, in Input, emit Emit) error {
 	sess, done, err := s.prepare(ctx, p, threadID)
 	if err != nil {
 		return err
 	}
 	defer done()
-	sess.locale = locale
+	sess.locale, sess.fileLocale = in.Locale, in.FileLocale
 	var m *Msg
 	idx := -1
 	err = s.tx(ctx, func(q *db.Queries) error {
@@ -453,6 +486,7 @@ func (s *Service) historyDB(ctx context.Context, threadID, before uuid.UUID) ([]
 		return nil, err
 	}
 	var out []ai.Message
+	files := map[int][]Part{}
 	for _, r := range rows {
 		if r.ID == before {
 			break
@@ -460,7 +494,16 @@ func (s *Service) historyDB(ctx context.Context, threadID, before uuid.UUID) ([]
 		if r.Role == "assistant" && r.Status == StatusError && len(decodeParts(r.Parts)) == 0 {
 			continue
 		}
-		out = append(out, turnMessages(r.Role, decodeParts(r.Parts), historyResultChars)...)
+		parts := decodeParts(r.Parts)
+		if given := slices.DeleteFunc(slices.Clone(parts), func(p Part) bool { return p.Type != PartFile }); r.Role == "user" && len(given) > 0 {
+			files[len(out)] = given
+		}
+		out = append(out, turnMessages(r.Role, parts, historyResultChars)...)
+	}
+	if len(files) > 0 && s.o.Files != nil {
+		if err := s.attach(ctx, threadID, out, files); err != nil {
+			return nil, err
+		}
 	}
 	// The model's conversation starts with the member.
 	for len(out) > 0 && out[0].Role != ai.RoleUser {
@@ -496,7 +539,13 @@ func (s *Service) display(ctx context.Context, sess *session, m *Msg, part *Part
 		part.State, part.Result = StateError, errorJSON("NOT_NOW", "Ask one question at a time, and not beside an action that waits for approval")
 		return nil
 	}
-	res := results{allowed: func(name string) bool { return sess.byName[name] != nil }}
+	switch part.Name {
+	case toolReadFile:
+		return s.readFile(ctx, m.ThreadID, part)
+	case toolPrepareFile:
+		return s.prepareFile(ctx, sess, part)
+	}
+	res := results{allowed: func(name string) bool { return sess.byName[name] != nil || name == toolReadFile }}
 	if part.Name != toolQuestion {
 		earlier, err := s.hooks.parts(ctx, m.ThreadID, m.ID)
 		if err != nil {
@@ -508,9 +557,10 @@ func (s *Service) display(ctx context.Context, sess *session, m *Msg, part *Part
 	return nil
 }
 
-func (s *Service) aiTools(sess *session) []ai.Tool {
-	out := make([]ai.Tool, 0, len(sess.tools)+3)
-	for _, t := range sess.tools {
+// aiTools describes tools to the model.
+func aiTools(tools []*mcp.Tool) []ai.Tool {
+	out := make([]ai.Tool, 0, len(tools)+2)
+	for _, t := range tools {
 		var params map[string]any
 		_ = json.Unmarshal(t.Schema(), &params)
 		desc := t.Description()
@@ -522,7 +572,35 @@ func (s *Service) aiTools(sess *session) []ai.Tool {
 		}
 		out = append(out, ai.Tool{Name: t.Name, Description: desc, Parameters: params})
 	}
-	return append(out, displayTools(len(sess.tools) > 0)...)
+	return out
+}
+
+// offer is what a model call may use: the member's tools that fit the
+// conversation (chooseTools), the assistant's own and, always, the two that
+// work with files.
+func (s *Service) offer(sess *session, hist []ai.Message, m *Msg) []ai.Tool {
+	some := len(sess.tools) > 0
+	var out []ai.Tool
+	var closed []string
+	if some {
+		var chosen []*mcp.Tool
+		chosen, closed = chooseTools(sess.tools, topicOf(hist, m.Parts, sess.page))
+		out = aiTools(chosen)
+	}
+	out = append(out, displayTools(some)...)
+	if s.o.Files != nil {
+		out = append(out, readFileTool)
+		if some {
+			out = append(out, prepareFileTool())
+		}
+	}
+	if some {
+		out = append(out, readMoreTool)
+	}
+	if len(closed) > 0 {
+		out = append(out, openTool(sess.tools, closed))
+	}
+	return out
 }
 
 func (s *Service) workspaceName(ctx context.Context) string {
@@ -547,18 +625,40 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 	}
 	system := systemPrompt(promptContext{Workspace: s.workspaceName(ctx), Member: sess.p.Name, Role: roleName(sess.p),
 		Locale: sess.locale, Page: sess.page, Now: s.o.Now(), Tools: len(sess.tools)})
-	tools := s.aiTools(sess)
+	// An answer cut at the output limit that the next call goes on with, and
+	// how often that happened in this run.
+	var cont *unfinished
+	continued := 0
+	cutShort := func(code string) error {
+		return s.finish(ctx, m, StatusComplete, code, closeFence(m.Parts)+limitNote(sess.noteLocale(), "cut"), emit)
+	}
 	for {
 		if m.Steps >= MaxSteps {
-			return s.finish(ctx, m, StatusComplete, "MAX_STEPS", limitNote(sess.locale, "steps"), emit)
+			if cont != nil {
+				return cutShort("MAX_STEPS")
+			}
+			return s.finish(ctx, m, StatusComplete, "MAX_STEPS", limitNote(sess.noteLocale(), "steps"), emit)
 		}
 		if m.InputTokens+m.OutputTokens >= maxRunTokens {
-			return s.finish(ctx, m, StatusComplete, "TOKEN_BUDGET", limitNote(sess.locale, "tokens"), emit)
+			if cont != nil {
+				return cutShort("TOKEN_BUDGET")
+			}
+			return s.finish(ctx, m, StatusComplete, "TOKEN_BUDGET", limitNote(sess.noteLocale(), "tokens"), emit)
 		}
 		step := lastStep(m.Parts) + 1
 		msgs := append(slices.Clone(hist), turnMessages("assistant", m.Parts, maxResultChars)...)
-		textIdx := -1
-		onText := func(d string) {
+		textIdx, before := -1, ""
+		if cont != nil {
+			msgs = append(msgs, ai.Message{Role: ai.RoleUser, Text: cont.note()})
+			if textIdx = cont.text; textIdx >= 0 {
+				before = m.Parts[textIdx].Text
+			}
+		}
+		join, streamed := newJoiner(before), false
+		add := func(d string) {
+			if d == "" {
+				return
+			}
 			if textIdx < 0 {
 				m.Parts = append(m.Parts, Part{Type: PartText, Step: step})
 				textIdx = len(m.Parts) - 1
@@ -566,7 +666,11 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			m.Parts[textIdx].Text += d
 			emit(Event{"text", map[string]any{"delta": d}})
 		}
-		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: tools, MaxTokens: maxStepOutput}, onText)
+		onText := func(d string) {
+			streamed = true
+			add(join.write(d))
+		}
+		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: s.offer(sess, hist, m), MaxTokens: maxStepOutput}, onText)
 		m.Steps++
 		m.InputTokens += res.Usage.TotalInput()
 		m.OutputTokens += res.Usage.OutputTokens
@@ -582,35 +686,65 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 		if res.Model != "" {
 			m.Model = res.Model
 		}
-		// The answer's text is the provider's final word.
-		if textIdx >= 0 {
-			m.Parts[textIdx].Text = res.Text
-		} else if res.Text != "" {
-			m.Parts = append(m.Parts, Part{Type: PartText, Step: step, Text: res.Text})
-			emit(Event{"text", map[string]any{"delta": res.Text}})
+		if streamed {
+			add(join.flush())
+			// The answer's text is the provider's final word. A call that
+			// failed or was stopped has none: what was streamed stays.
+			if res.Text != "" && textIdx >= 0 {
+				m.Parts[textIdx].Text = before + withoutRepetition(before, res.Text)
+			}
+		} else {
+			add(withoutRepetition(before, res.Text))
 		}
 		if err != nil {
 			if ctx.Err() != nil {
 				code := "CANCELLED"
+				note := ""
 				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-					code = "TIME_BUDGET"
+					code, note = "TIME_BUDGET", closeFence(m.Parts)+limitNote(sess.noteLocale(), "cut")
 				}
-				return s.finish(ctx, m, StatusCancelled, code, "", emit)
+				return s.finish(ctx, m, StatusCancelled, code, note, emit)
 			}
 			return s.fail(ctx, m, errorCode(err), err, emit)
 		}
+		if res.StopReason == ai.StopMaxTokens {
+			// Whichever call was cut, none of this answer's runs: the last one
+			// may look whole and not be.
+			cut := len(res.ToolCalls) > 0
+			wrote := textIdx >= 0 && m.Parts[textIdx].Text != before
+			if continued >= maxContinuations {
+				return cutShort(codeOutputLimit)
+			}
+			continued++
+			cont = &unfinished{text: textIdx, call: cut, empty: !cut && !wrote}
+			if err := s.save(ctx, m); err != nil {
+				return err
+			}
+			continue
+		}
+		cont = nil
 		if len(res.ToolCalls) == 0 {
 			return s.finish(ctx, m, StatusComplete, "", "", emit)
 		}
 		// Calls of this step that will wait for approval.
 		waits := slices.ContainsFunc(res.ToolCalls, func(c ai.ToolCall) bool {
 			t := sess.byName[c.Name]
-			return t != nil && !t.ReadOnly()
+			return t != nil && !t.ReadOnly() && !brokenCall(c)
 		})
 		for _, call := range res.ToolCalls {
 			part := Part{Type: PartTool, Step: step, ID: call.ID, Name: call.Name, Args: normArgs(call.Arguments), Signature: call.Signature}
 			if part.ID == "" {
 				part.ID = "call_" + strconv.Itoa(step) + "_" + strconv.Itoa(len(m.Parts))
+			}
+			if brokenCall(call) {
+				part.State, part.Result = StateError, errorJSON("INVALID_ARGUMENTS", "The arguments are not a complete JSON object: nothing ran. Make the call again")
+				if t := sess.byName[call.Name]; t != nil {
+					part.Title = t.Title
+				}
+				m.Parts = append(m.Parts, part)
+				emit(Event{"tool", &m.Parts[len(m.Parts)-1]})
+				m.ToolCalls++
+				continue
 			}
 			if isDisplayTool(call.Name) {
 				if err := s.display(ctx, sess, m, &part, waits); err != nil {
@@ -624,7 +758,10 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 				continue
 			}
 			tool := sess.byName[call.Name]
-			if tool == nil {
+			own := ownTools[call.Name]
+			if own != "" {
+				part.Title, part.State = own, StateRunning
+			} else if tool == nil {
 				part.State, part.Result = StateError, errorJSON("UNKNOWN_TOOL", "There is no tool "+quote(call.Name)+" for this member")
 			} else {
 				part.Title, part.Write = tool.Title, !tool.ChangesNothing()
@@ -638,14 +775,20 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 					part.Extension = prep.Extension
 					if part.State == StatePending {
 						part.Records = s.records(ctx, sess, tool, &part)
+						part.People, part.Cost = prep.People, prep.Cost
 					}
 				}
 			}
 			m.Parts = append(m.Parts, part)
 			p := &m.Parts[len(m.Parts)-1]
-			emit(Event{"tool", p})
-			if p.State == StateRunning {
+			switch {
+			case own != "": // nobody sees it (partToAPI), so nothing is sent
+				s.executeOwn(ctx, sess, m.Parts, hist, p)
+			case p.State == StateRunning:
+				emit(Event{"tool", p})
 				s.execute(ctx, sess, tool, p)
+				emit(Event{"tool", p})
+			default:
 				emit(Event{"tool", p})
 			}
 			m.ToolCalls++
@@ -677,25 +820,78 @@ func normArgs(a json.RawMessage) json.RawMessage {
 // execute runs a tool for the member, in-process through the API guard,
 // and stores its outcome on the part. A write tool is audited.
 func (s *Service) execute(ctx context.Context, sess *session, tool *mcp.Tool, part *Part) {
-	var args map[string]any
-	_ = json.Unmarshal(part.Args, &args)
-	if args == nil {
-		args = map[string]any{}
-	}
-	// Every tool call is the member's own, marked as the assistant's
-	// (audit via=assistant), with the member's session budget.
-	d := *sess.p
-	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
-	cctx := apiguard.WithDelegate(principal.With(ctx, &d), &d)
-	out := s.o.Tools.Invoke(cctx, tool, args)
-	part.Result = cut(out.Text, maxResultChars)
+	cctx, out := s.invoke(ctx, sess, tool, part.Args)
 	part.State = StateDone
-	if out.IsError {
+	switch {
+	case out.IsError:
 		part.State = StateError
+		part.Result = cut(out.Text, maxResultChars)
+	case tool.ReadOnly():
+		part.Result = piece(out.Text, part.ID, 0, maxResultChars, listNote(out.Structured))
+	default:
+		part.Result = cut(out.Text, maxResultChars)
 	}
 	if !tool.ReadOnly() && out.Status != 0 {
 		s.hooks.audit(cctx, sess, actionToolCall, part, tool, out.Status)
 	}
+}
+
+// invoke runs a tool as the member. Every tool call is the member's own,
+// marked as the assistant's (audit via=assistant), with the member's session
+// budget.
+func (s *Service) invoke(ctx context.Context, sess *session, tool *mcp.Tool, raw json.RawMessage) (context.Context, mcp.Outcome) {
+	var args map[string]any
+	_ = json.Unmarshal(raw, &args)
+	if args == nil {
+		args = map[string]any{}
+	}
+	cctx := asMember(ctx, sess)
+	return cctx, s.o.Tools.Invoke(cctx, tool, args)
+}
+
+// ownTools are the assistant's own tools with their titles. They change
+// nothing and reach nothing the member's tools do not.
+var ownTools = map[string]string{toolOpenTools: "Load more tools", toolReadMore: "Read on in a long result"}
+
+// executeOwn runs one of the assistant's own tools.
+func (s *Service) executeOwn(ctx context.Context, sess *session, parts []Part, hist []ai.Message, part *Part) {
+	ok := true
+	switch part.Name {
+	case toolOpenTools:
+		part.Result, ok = openedResult(sess.tools, openArgs(part.Args))
+	case toolReadMore:
+		part.Result, ok = s.readMore(ctx, sess, parts, hist, part.Args)
+	}
+	part.State = StateDone
+	if !ok {
+		part.State = StateError
+	}
+}
+
+// readMore answers the next piece of an earlier read, run again as the
+// member. A call that changed something is never repeated.
+func (s *Service) readMore(ctx context.Context, sess *session, parts []Part, hist []ai.Message, raw json.RawMessage) (string, bool) {
+	var a readMoreArgs
+	if json.Unmarshal(raw, &a) != nil || a.Result == "" || a.From < 1 {
+		return errorJSON("VALIDATION_ERROR", "Give result and from as the cut note names them"), false
+	}
+	name, args, ok := findCall(a.Result, parts, hist)
+	tool := sess.byName[name]
+	if !ok || tool == nil || !tool.ReadOnly() {
+		return errorJSON("NOT_READABLE", "There is no such result to read on in: call the tool again"), false
+	}
+	_, out := s.invoke(ctx, sess, tool, args)
+	if out.IsError {
+		return cut(out.Text, maxResultChars), false
+	}
+	return piece(out.Text, a.Result, a.From, maxResultChars, listNote(out.Structured)), true
+}
+
+// asMember marks ctx as the member's own call through the assistant.
+func asMember(ctx context.Context, sess *session) context.Context {
+	d := *sess.p
+	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
+	return apiguard.WithDelegate(principal.With(ctx, &d), &d)
 }
 
 // prepareCall checks a call that changes data as the member before it waits
@@ -706,9 +902,7 @@ func (s *Service) prepareCall(ctx context.Context, sess *session, tool *mcp.Tool
 	if args == nil {
 		args = map[string]any{}
 	}
-	d := *sess.p
-	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
-	return s.o.Tools.Prepare(apiguard.WithDelegate(principal.With(ctx, &d), &d), tool, args)
+	return s.o.Tools.Prepare(asMember(ctx, sess), tool, args)
 }
 
 // auditTool records an approved (or denied) write tool in the workspace's
@@ -801,16 +995,45 @@ func errorMessage(code string) string {
 	return "The assistant could not answer: try again."
 }
 
-// limitNote ends a run that reached a budget, in the member's language.
+// limitNotes end a run that reached a limit: steps, the size of the whole
+// answer (tokens), or an answer that stops in the middle (cut).
+//
+//nolint:misspell // six languages
+var limitNotes = map[string]map[string]string{
+	"steps": {
+		"tr": "%d adımdan sonra durdum. Devam etmemi isterseniz yazın.",
+		"en": "I stopped after %d steps. Ask me to continue if you need more.",
+		"de": "Ich habe nach %d Schritten angehalten. Schreiben Sie mir, wenn ich weitermachen soll.",
+		"fr": "Je me suis arrêté après %d étapes. Écrivez-moi si je dois continuer.",
+		"es": "Me detuve después de %d pasos. Escríbame si quiere que siga.",
+		"it": "Mi sono fermato dopo %d passaggi. Scrivimi se devo continuare.",
+	},
+	"tokens": {
+		"tr": "Durdum: bu yanıt boyut sınırına ulaştı. Daha dar bir soru sorun.",
+		"en": "I stopped: this answer reached its size limit. Ask a narrower question.",
+		"de": "Ich habe angehalten: Diese Antwort hat ihre Größengrenze erreicht. Stellen Sie eine engere Frage.",
+		"fr": "Je me suis arrêté : cette réponse a atteint sa taille limite. Posez une question plus précise.",
+		"es": "Me detuve: esta respuesta alcanzó su límite de tamaño. Haga una pregunta más concreta.",
+		"it": "Mi sono fermato: questa risposta ha raggiunto il limite di dimensione. Fai una domanda più mirata.",
+	},
+	"cut": {
+		"tr": "Bu yanıt uzunluk sınırında kesildi, tamamlanmadı. Kalanı için “devam et” yazın.",
+		"en": "This answer was cut at the length limit and is not complete. Write “continue” for the rest.",
+		"de": "Diese Antwort wurde an der Längengrenze abgeschnitten und ist nicht vollständig. Schreiben Sie „weiter“ für den Rest.",
+		"fr": "Cette réponse a été coupée à la limite de longueur et n’est pas complète. Écrivez « continue » pour la suite.",
+		"es": "Esta respuesta se cortó en el límite de longitud y no está completa. Escriba «continúa» para ver el resto.",
+		"it": "Questa risposta è stata tagliata al limite di lunghezza e non è completa. Scrivi “continua” per il resto.",
+	},
+}
+
+// limitNote is a note of limitNotes in locale.
 func limitNote(locale, which string) string {
-	if locale == "en" {
-		if which == "steps" {
-			return fmt.Sprintf("\n\n_I stopped after %d steps. Ask me to continue if you need more._", MaxSteps)
-		}
-		return "\n\n_I stopped: this answer reached its size limit. Ask a narrower question._"
+	note, ok := limitNotes[which][locale]
+	if !ok {
+		note = limitNotes[which]["tr"]
 	}
 	if which == "steps" {
-		return fmt.Sprintf("\n\n_%d adımdan sonra durdum. Devam etmemi isterseniz yazın._", MaxSteps)
+		note = fmt.Sprintf(note, MaxSteps)
 	}
-	return "\n\n_Durdum: bu yanıt boyut sınırına ulaştı. Daha dar bir soru sorun._"
+	return "\n\n_" + note + "_"
 }

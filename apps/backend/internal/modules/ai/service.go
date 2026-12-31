@@ -463,7 +463,7 @@ func (s *Service) Generate(ctx context.Context, c Call) (Result, error) {
 					timeout = c.Timeout
 				}
 				cctx, cancel := context.WithTimeout(ctx, timeout)
-				res.Response, err = client.Generate(cctx, req)
+				res.Response, err = s.callWithImages(ctx, rt, req, func(r Request) (Response, error) { return client.Generate(cctx, r) })
 				cancel()
 			}
 		}

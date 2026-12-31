@@ -83,39 +83,45 @@ func (s *Service) needText(ctx context.Context, q *db.Queries, old, n int64) err
 
 // AddEntry adds a question with its answer to a list.
 func (s *Service) AddEntry(ctx context.Context, id uuid.UUID, question, answer string) (db.KnowledgeDocument, error) {
-	question, answer, problem := cleanEntry(question, answer)
-	if problem != "" {
-		return db.KnowledgeDocument{}, entryError(problem)
-	}
 	var out db.KnowledgeDocument
-	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
-		src, err := s.lockList(ctx, q, id)
-		if err != nil {
-			return err
-		}
-		st, err := q.KnowledgeDocumentStats(ctx, id)
-		if err != nil {
-			return err
-		}
-		if st.Documents >= maxEntries {
-			return invalid("source", "list_full", "A list has at most 2,000 questions; start another one.")
-		}
-		if err := s.needText(ctx, q, 0, int64(len(question)+len(answer))); err != nil {
-			return err
-		}
-		if out, err = q.InsertKnowledgeDocument(ctx, db.InsertKnowledgeDocumentParams{SourceID: id, Position: st.LastPosition + 1, Title: question,
-			Content: answer, ContentHash: hash(question, answer)}); err != nil {
-			return err
-		}
-		if err := index(ctx, q, id, out.ID, question, answer); err != nil {
-			return err
-		}
-		if err := q.TouchKnowledgeSource(ctx, id); err != nil {
-			return err
-		}
-		return record(ctx, q, "knowledge.entry_create", src, nil)
+	err := s.tx(ctx, func(_ pgx.Tx, q *db.Queries) (err error) {
+		out, err = s.addEntry(ctx, q, id, question, answer)
+		return err
 	})
 	return out, err
+}
+
+func (s *Service) addEntry(ctx context.Context, q *db.Queries, id uuid.UUID, question, answer string) (db.KnowledgeDocument, error) {
+	var out db.KnowledgeDocument
+	question, answer, problem := cleanEntry(question, answer)
+	if problem != "" {
+		return out, entryError(problem)
+	}
+	src, err := s.lockList(ctx, q, id)
+	if err != nil {
+		return out, err
+	}
+	st, err := q.KnowledgeDocumentStats(ctx, id)
+	if err != nil {
+		return out, err
+	}
+	if st.Documents >= maxEntries {
+		return out, invalid("source", "list_full", "A list has at most 2,000 questions; start another one.")
+	}
+	if err := s.needText(ctx, q, 0, int64(len(question)+len(answer))); err != nil {
+		return out, err
+	}
+	if out, err = q.InsertKnowledgeDocument(ctx, db.InsertKnowledgeDocumentParams{SourceID: id, Position: st.LastPosition + 1, Title: question,
+		Content: answer, ContentHash: hash(question, answer)}); err != nil {
+		return out, err
+	}
+	if err := index(ctx, q, id, out.ID, question, answer); err != nil {
+		return out, err
+	}
+	if err := q.TouchKnowledgeSource(ctx, id); err != nil {
+		return out, err
+	}
+	return out, record(ctx, q, "knowledge.entry_create", src, nil)
 }
 
 // UpdateEntry changes a question or its answer.

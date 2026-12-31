@@ -28,5 +28,6 @@ const nav: Messages['nav'] = {
     more: 'Diğer',
     tabHint: 'Sekme {index} / {count}',
     aiApps: 'Yapay zekâ uygulamaları',
+    questions: 'Yanıtlanamayan sorular',
 };
 export default nav;

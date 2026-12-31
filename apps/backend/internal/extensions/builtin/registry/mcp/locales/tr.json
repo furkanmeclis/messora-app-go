@@ -1,7 +1,7 @@
 {
   "name": "MCP sunucusu",
   "summary": "Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile çalışma alanında çalışır.",
-  "description": "Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve Ora yanına tek tek kurulur.",
+  "description": "Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve Ora yanına tek tek kurulur. Mağaza ve siparişler, ekip, çalışma alanı ayarları, İYS ve bilgi bankası araçlarıyla bunları da okur.",
   "privacy.purpose.results_to_app": "Bir üyenin bağladığı yapay zekâ uygulaması MCP'nin kendi araçlarının sonuçlarını alır: arama sonuçları, raporlar, Market kataloğu ve destek talepleriniz.",
   "privacy.purpose.connections": "Bağlı uygulamalar ve erişimleri, token'ları yalnızca hash olarak saklanır; bir üye veya yönetici uygulamanın bağlantısını kesene kadar tutulur.",
   "privacy.not.install": "Bağlı bir uygulama sizin adınıza eklenti kuramaz veya gizlilik beyanını kabul edemez.",
@@ -10,5 +10,13 @@
   "privacy.not.train": "Messora verilerinizi yapay zekâ modellerini eğitmek için kullanmaz.",
   "privacy.not.mcp_role": "Bağlı bir uygulama yalnızca üyenin rolünün izin verdiklerini ve yalnızca çalışma alanınızın kurduğu paketlerle yapabilir.",
   "privacy.location.ai_app": "Çalışma alanınızın bir üyesinin bağladığı yapay zekâ uygulaması (örneğin Claude, ChatGPT veya Cursor) ve sağlayıcısı",
-  "privacy.responsibility": "Yalnızca güvendiğiniz yapay zekâ uygulamalarını bağlayın: araçlarının okuduğu veriler, o sağlayıcıyla yaptığınız kendi sözleşmeniz kapsamında uygulamanın sağlayıcısına gider. Üyeler uygulamaları kendi hesapları ve rolleriyle bağlar; herhangi bir uygulamanın bağlantısını panelden kesebilirsiniz."
+  "privacy.responsibility": "Yalnızca güvendiğiniz yapay zekâ uygulamalarını bağlayın: araçlarının okuduğu veriler, o sağlayıcıyla yaptığınız kendi sözleşmeniz kapsamında uygulamanın sağlayıcısına gider. Üyeler uygulamaları kendi hesapları ve rolleriyle bağlar; herhangi bir uygulamanın bağlantısını panelden kesebilirsiniz.",
+  "privacy.purpose.account_to_app": "Ayrıca üyenin kendi bildirimlerini, numaralarınızın ve kampanyalarınızın durumunu, Meta fiyatlarını, davet programınızı, veri taleplerinizin durumunu ve sağlayıcıysanız müşterilerinizin kullanımını alır.",
+  "privacy.purpose.extensions_to_app": "Ayrıca kurulu eklentilerinizi ve eklediklerini, hassas olanlar dışındaki ayarlarını, bağlantılarının durumunu, kayıtlarını ve bağlı bir sistemde hangi üyenin kim olduğunu alır.",
+  "privacy.purpose.orders_to_app": "Mağaza araçlarıyla: bağlı online mağazalarınız ve bir konuşmadaki müşterinin siparişleri; ürünleri, tutarları, ödeme durumu ve kargolarıyla birlikte.",
+  "privacy.purpose.team_to_app": "Çalışma alanı ve ekip araçlarıyla: üyelerinizin adları, rolleri ve durumları, rollerin neye izin verdiği ve bekleyen davetlerin rolleri.",
+  "privacy.purpose.workspace_to_app": "Çalışma alanı ve ekip araçlarıyla: çalışma alanı ayarları, üyenin bildirim tercihleri, yapay zekâ ayarları, yapay zekâ kullanımı ve kredileri ve başarısız arka plan işleri.",
+  "privacy.purpose.iys_to_app": "İYS araçlarıyla: İYS’nin sizin için geçerli olup olmadığı, ticaret unvanı, MERSİS numarası ve marka kodu gibi İYS ayarlarınız, telefon numarası ve tarihiyle bildirilecek retler ve şablonlarınızdaki eksikler. İYS kimlik bilgileriniz hiçbir zaman gönderilmez.",
+  "privacy.purpose.knowledge_to_app": "Bilgi bankası araçlarıyla: bilgi bankanızın kaynakları, sayfaları, soruları ve cevapları, bunları hangi AI profilinin kullandığı ve ne kadar yer tuttukları.",
+  "privacy.not.audit": "Denetim kaydı, üyelerin e-posta adresleri, parolalar ve diğer kimlik bilgileri bağlı bir uygulamaya hiçbir zaman gitmez."
 }

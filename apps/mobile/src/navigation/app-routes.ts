@@ -32,6 +32,7 @@ export const MORE_ROUTES = [
     'ora',
     'analytics',
     'agents',
+    'questions',
     'team',
     'channels',
     'ai-apps',

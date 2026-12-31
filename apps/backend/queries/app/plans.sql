@@ -126,7 +126,7 @@ SELECT count(*) FROM automations WHERE active AND (sqlc.narg(except_id)::uuid IS
 
 -- name: StorageBytesUsed :one
 -- Bytes of the files the tenant keeps: received media, contact import
--- files (kept 30 days), finished campaign exports, the files of the AI
+-- files (kept 30 days), finished campaign exports, the assistant's files, the files of the AI
 -- knowledge base and the media library (each stored object once, with its
 -- preview). Logos and template samples
 -- are small and not counted.
@@ -135,6 +135,7 @@ SELECT (coalesce((SELECT sum(size_bytes) FROM media_files WHERE status = 'stored
       + coalesce((SELECT sum(size_bytes) FROM campaign_exports WHERE status = 'done'), 0)
       + coalesce((SELECT sum(size_bytes) FROM campaign_comparison_exports WHERE status = 'done'), 0)
       + coalesce((SELECT sum(size_bytes) FROM knowledge_sources), 0)
+      + coalesce((SELECT sum(size_bytes) FROM assistant_files), 0)
       + coalesce((SELECT sum(o.size_bytes + o.thumb_bytes) FROM (SELECT DISTINCT ON (storage_key) size_bytes, thumb_bytes
                     FROM media_assets ORDER BY storage_key) o), 0))::bigint;
 
@@ -259,6 +260,9 @@ FROM platform_ai_models m JOIN platform_ai_providers p ON p.id = m.provider_id
 WHERE p.enabled OR @include_disabled::boolean
 ORDER BY p.kind, m.model_id;
 
+-- name: PlatformAIModelCapabilities :one
+SELECT capabilities FROM platform_ai_models WHERE provider_id = @provider_id AND model_id = @model_id;
+
 -- name: UpsertPlatformAIModel :exec
 INSERT INTO platform_ai_models (provider_id, model_id, display_name, context_window, max_output, capabilities, lifecycle, synced_at)
 VALUES (@provider_id, @model_id, @display_name, sqlc.narg(context_window), sqlc.narg(max_output), @capabilities, sqlc.narg(lifecycle), now())
@@ -285,3 +289,7 @@ UPDATE plan_limit_templates SET name = @name, overrides = @overrides, updated_at
 
 -- name: DeleteLimitTemplate :one
 DELETE FROM plan_limit_templates WHERE id = @id RETURNING *;
+
+-- name: GetPlatformAIModelMaxOutput :one
+-- The most a synced model writes in one answer (null: the provider does not say).
+SELECT max_output FROM platform_ai_models WHERE provider_id = @provider_id AND model_id = @model_id;

@@ -1305,6 +1305,7 @@ paths:
   /ai/settings/editors:
     get:
       operationId: listAISettingsEditors
+      x-mobile: true
       tags: [ai]
       summary: Who may change the AI settings
       description: >-
@@ -1616,6 +1617,7 @@ paths:
   /iys/templates:
     get:
       operationId: listIysTemplateChecks
+      x-mobile: true
       tags: [iys]
       summary: What İYS-related items the marketing templates seem to lack
       description: >-
@@ -1682,6 +1684,7 @@ paths:
   /iys/reports:
     get:
       operationId: listIysReports
+      x-mobile: true
       tags: [iys]
       summary: Opt-outs to report to İYS (newest first)
       description: >-
@@ -1756,6 +1759,7 @@ paths:
   /iys/settings:
     get:
       operationId: getIysSettings
+      x-mobile: true
       tags: [iys]
       summary: The workspace's İYS settings (never a secret)
       description: Needs the İYS extension (403 EXTENSION_NOT_ACTIVE otherwise).
@@ -2002,6 +2006,7 @@ paths:
   /settings/auto-replies/preview:
     post:
       operationId: previewAutoReplies
+      x-mobile: true
       tags: [settings]
       summary: Which messages of the last 7 days these settings would mark
       description: >-
@@ -2090,6 +2095,7 @@ paths:
   /settings/waiting-alerts:
     get:
       operationId: getWaitingAlerts
+      x-mobile: true
       tags: [settings]
       summary: When the team hears that a customer waits
       description: >-
@@ -2107,6 +2113,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     put:
       operationId: updateWaitingAlerts
+      x-mobile: true
       tags: [settings]
       summary: Change when the team hears that a customer waits
       security: [{ session: [settings.update] }]
@@ -2355,6 +2362,7 @@ paths:
   /ops/dashboard:
     get:
       operationId: getOpsDashboard
+      x-mobile: true
       tags: [system]
       summary: The home dashboard's figures for a range of days
       description: >-
@@ -3047,6 +3055,7 @@ paths:
   /approval-policies:
     get:
       operationId: listApprovalPolicies
+      x-mobile: true
       tags: [approvals]
       summary: Always-allow rules
       description: Members or roles that take an action without approval.
@@ -3512,6 +3521,7 @@ paths:
   /sla/report:
     get:
       operationId: getSLAReport
+      x-mobile: true
       tags: [departments]
       summary: Missed targets per day, department and member
       description: >-
@@ -3536,6 +3546,7 @@ paths:
   /departments/reports/presence:
     get:
       operationId: getPresenceReport
+      x-mobile: true
       tags: [departments]
       summary: Time per member and status
       description: >-
@@ -3783,6 +3794,7 @@ paths:
   /departments/{departmentId}/member-candidates:
     get:
       operationId: listDepartmentMemberCandidates
+      x-mobile: true
       tags: [departments]
       summary: Who can join a department
       description: >-
@@ -4500,6 +4512,7 @@ paths:
   /templates/fee:
     get:
       operationId: estimateTemplateFee
+      x-mobile: true
       x-messora-read-only: allow
       tags: [templates]
       summary: What Meta would charge for one template message
@@ -4576,6 +4589,7 @@ paths:
   /knowledge/usage:
     get:
       operationId: getKnowledgeUsage
+      x-mobile: true
       tags: [knowledge]
       summary: What the knowledge base uses of the plan
       description: >-
@@ -4596,6 +4610,7 @@ paths:
   /knowledge/profiles:
     get:
       operationId: listKnowledgeProfiles
+      x-mobile: true
       tags: [knowledge]
       summary: Which AI profiles answer from the knowledge base
       description: >-
@@ -4616,6 +4631,7 @@ paths:
   /knowledge/profiles/{profileId}:
     put:
       operationId: updateKnowledgeProfile
+      x-mobile: true
       tags: [knowledge]
       summary: Choose what an AI profile uses of the knowledge base
       description: >-
@@ -4641,30 +4657,60 @@ paths:
   /knowledge/questions:
     get:
       operationId: listUnansweredQuestions
+      x-mobile: true
       tags: [knowledge]
       summary: Questions the AI could not answer, most asked first
       description: >-
         What customers asked and neither the instructions nor the knowledge base answered, at most 200. The same question of
-        several conversations is one line. Phone numbers, e-mail addresses and links are removed; a question goes with its conversation, and after 180 days.
-      security: [{ session: [knowledge.read] }, { apiKey: [knowledge.read] }]
+        several conversations is one line, and so are wordings a member joined. Phone numbers, e-mail addresses and links are
+        removed; a question goes with its conversation, and after 180 days. A member with knowledge.answer alone gets the
+        questions of the conversations they see in the inbox.
+      security: [{ session: [knowledge.read] }, { session: [knowledge.answer] }, { apiKey: [knowledge.read] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/QuestionStatus" }, description: "`open` (default), `waiting` (an answer waits for approval), `closed` (not needed) or `all`." }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Only questions with this text in one of their wordings. }
+        - { name: profile_id, in: query, schema: { type: string, format: uuid }, description: Only questions this AI profile could not answer. }
       responses:
         "200":
           description: Questions
           content:
             application/json:
               schema: { $ref: "#/components/schemas/UnansweredQuestionListResponse" }
-              example: {"data": [{"id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000005", "question": "Hediye paketi yapıyor musunuz?", "asked": 4, "last_asked_at": "2026-12-20T09:30:00Z", "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000006"}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
+              example: {"data": [{"id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000005", "question": "Hediye paketi yapıyor musunuz?", "asked": 4, "last_asked_at": "2026-12-20T09:30:00Z", "conversation_id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000006", "wordings": 2, "closed": false, "profiles": [{"id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000004", "name": "Destek"}], "answer": null}], "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
   /knowledge/questions/{questionId}:
+    get:
+      operationId: getUnansweredQuestion
+      x-mobile: true
+      tags: [knowledge]
+      summary: One unanswered question with its wordings
+      description: >-
+        The wordings a member joined, or the one it has, most asked first.
+      security: [{ session: [knowledge.read] }, { session: [knowledge.answer] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      responses:
+        "200":
+          description: The question
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnansweredQuestionDetailResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: dismissUnansweredQuestion
       tags: [knowledge]
       summary: Take a question off the list
-      description: It comes back when a customer asks it again.
+      description: It comes back when a customer asks it again; to keep it off, close it in the panel.
       security: [{ session: [knowledge.manage] }, { apiKey: [knowledge.manage] }]
       parameters:
         - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: The question. }
@@ -4707,9 +4753,319 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /knowledge/questions/{questionId}/merge:
+    post:
+      operationId: mergeUnansweredQuestions
+      x-mobile: true
+      tags: [knowledge]
+      summary: Join two questions that ask the same
+      description: >-
+        Joins the question named in the body to this one; both must be open. Nothing is sent to a customer. `moved_wording_ids` undoes it (splitUnansweredQuestion). 409 ANSWER_WAITING when both have an answer waiting for approval, QUESTION_CLOSED when one is closed.
+      security: [{ session: [knowledge.manage] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OtherQuestionRequest" }
+      responses:
+        "200":
+          description: The joined question
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MergedQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}/split:
+    post:
+      operationId: splitUnansweredQuestion
+      x-mobile: true
+      tags: [knowledge]
+      summary: Take wordings out of a joined question
+      description: >-
+        Undoes a merge: the wordings become a question of their own, and the two are not suggested as the same again.
+      security: [{ session: [knowledge.manage] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SplitQuestionRequest" }
+      responses:
+        "200":
+          description: The new question
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnansweredQuestionDetailResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}/keep-apart:
+    post:
+      operationId: keepUnansweredQuestionsApart
+      x-mobile: true
+      tags: [knowledge]
+      summary: Say that two questions are different
+      description: >-
+        They are not suggested as the same again.
+      security: [{ session: [knowledge.manage] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OtherQuestionRequest" }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}/close:
+    post:
+      operationId: closeUnansweredQuestion
+      x-mobile: true
+      tags: [knowledge]
+      summary: Close a question that needs no answer
+      description: >-
+        It stays closed when a customer asks it again. 409 ANSWER_WAITING while an answer waits for approval.
+      security: [{ session: [knowledge.manage] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}/reopen:
+    post:
+      operationId: reopenUnansweredQuestion
+      x-mobile: true
+      tags: [knowledge]
+      summary: Open a closed question again
+      description: >-
+        Puts it back on the open list.
+      security: [{ session: [knowledge.manage] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}/answers/check:
+    post:
+      operationId: checkQuestionAnswer
+      x-mobile: true
+      tags: [knowledge]
+      summary: What adding an answer would do
+      description: >-
+        Adds nothing. Answers with the question and answer as they would be added, the list they go into, what looks like a price, a date or personal data, and whether the answer needs approval.
+      security: [{ session: [knowledge.manage] }, { session: [knowledge.answer] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CheckQuestionAnswerRequest" }
+      responses:
+        "200":
+          description: What would be added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionAnswerCheckResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/questions/{questionId}/answers:
+    post:
+      operationId: addQuestionAnswer
+      x-mobile: true
+      tags: [knowledge]
+      summary: Answer a question the AI could not
+      description: >-
+        Adds the question with its answer to the knowledge base, from which the AI profiles answer from then on. With knowledge.manage at once, otherwise after an approval (`status` pending). The answer must hold for every customer (`scope` general). 409 ANSWER_WARNINGS (`details` codes price, date, personal) until `accepted_warnings` names them; 409 ANSWER_WAITING when a colleague’s answer waits. Nothing is sent to a customer.
+      security: [{ session: [knowledge.manage] }, { session: [knowledge.answer] }]
+      parameters:
+        - { name: questionId, in: path, required: true, schema: { type: string, format: uuid }, description: "The question, by the id of any of its wordings." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddQuestionAnswerRequest" }
+      responses:
+        "201":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionAnswerResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/question-suggestions:
+    get:
+      operationId: listQuestionSuggestions
+      x-mobile: true
+      tags: [knowledge]
+      summary: Questions that may ask the same
+      description: >-
+        Pairs of open questions with mostly the same words, at most 20. Pairs that differ in a number, a currency, a size or a negation are left out; `only_first` and `only_second` are the words that differ. Nothing is joined until a member does it.
+      security: [{ session: [knowledge.manage] }]
+      responses:
+        "200":
+          description: Pairs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionSuggestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/answers:
+    get:
+      operationId: listQuestionAnswers
+      x-mobile: true
+      tags: [knowledge]
+      summary: The team’s answers to unanswered questions
+      description: >-
+        Those that wait for approval first, then the newest, at most 200: who wrote and who approved each, and in how many conversations the AI used it. A member with knowledge.answer alone gets their own.
+      security: [{ session: [knowledge.read] }, { session: [knowledge.answer] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/QuestionAnswerStatus" } }
+      responses:
+        "200":
+          description: Answers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionAnswerListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/answers/{answerId}:
+    delete:
+      operationId: withdrawQuestionAnswer
+      x-mobile: true
+      tags: [knowledge]
+      summary: Take back one’s own answer that waits
+      description: >-
+        Only its writer can. 409 ANSWER_DECIDED once it was approved or rejected.
+      security: [{ session: [knowledge.manage] }, { session: [knowledge.answer] }]
+      parameters:
+        - { name: answerId, in: path, required: true, schema: { type: string, format: uuid }, description: The answer. }
+      responses:
+        "204": { description: Done }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/answers/{answerId}/approve:
+    post:
+      operationId: approveQuestionAnswer
+      x-mobile: true
+      tags: [knowledge]
+      summary: Approve an answer
+      description: >-
+        Adds it to the knowledge base, with the changes in the body. 409 ANSWER_WARNINGS as in addQuestionAnswer, ANSWER_DECIDED when somebody was faster.
+      security: [{ session: [knowledge.manage] }]
+      parameters:
+        - { name: answerId, in: path, required: true, schema: { type: string, format: uuid }, description: The answer. }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApproveQuestionAnswerRequest" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionAnswerResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /knowledge/answers/{answerId}/reject:
+    post:
+      operationId: rejectQuestionAnswer
+      x-mobile: true
+      tags: [knowledge]
+      summary: Reject an answer
+      description: >-
+        The question stays on the list; the writer sees the reason.
+      security: [{ session: [knowledge.manage] }]
+      parameters:
+        - { name: answerId, in: path, required: true, schema: { type: string, format: uuid }, description: The answer. }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RejectQuestionAnswerRequest" }
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuestionAnswerResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /knowledge/ask:
     post:
       operationId: askKnowledge
+      x-mobile: true
       tags: [knowledge]
       summary: Try a question
       description: >-
@@ -4739,6 +5095,7 @@ paths:
   /knowledge/sources:
     get:
       operationId: listKnowledgeSources
+      x-mobile: true
       tags: [knowledge]
       summary: Sources of the AI knowledge base, newest first
       description: >-
@@ -4757,6 +5114,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Add a website or a list of questions
       description: >-
@@ -4785,6 +5143,7 @@ paths:
   /knowledge/sources/preview:
     post:
       operationId: previewKnowledgeWebsite
+      x-mobile: true
       tags: [knowledge]
       summary: What a website source would read
       description: >-
@@ -4843,6 +5202,7 @@ paths:
   /knowledge/sources/{sourceId}:
     get:
       operationId: getKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: One source
       description: >-
@@ -4865,6 +5225,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Change a source
       description: >-
@@ -4912,6 +5273,7 @@ paths:
   /knowledge/sources/{sourceId}/refresh:
     post:
       operationId: refreshKnowledgeSource
+      x-mobile: true
       tags: [knowledge]
       summary: Read a source again now
       description: >-
@@ -4937,6 +5299,7 @@ paths:
   /knowledge/sources/{sourceId}/documents:
     get:
       operationId: listKnowledgeDocuments
+      x-mobile: true
       tags: [knowledge]
       summary: What was read from a source
       description: >-
@@ -4965,6 +5328,7 @@ paths:
   /knowledge/sources/{sourceId}/documents/{documentId}:
     get:
       operationId: getKnowledgeDocument
+      x-mobile: true
       tags: [knowledge]
       summary: The whole text of one page, file or answer
       description: >-
@@ -4990,6 +5354,7 @@ paths:
   /knowledge/sources/{sourceId}/entries:
     post:
       operationId: createKnowledgeEntry
+      x-mobile: true
       tags: [knowledge]
       summary: Add a question with its answer
       description: >-
@@ -5052,6 +5417,7 @@ paths:
   /knowledge/sources/{sourceId}/entries/{documentId}:
     put:
       operationId: updateKnowledgeEntry
+      x-mobile: true
       tags: [knowledge]
       summary: Change a question or its answer
       description: >-
@@ -5142,6 +5508,7 @@ paths:
   /library/folders:
     get:
       operationId: listMediaFolders
+      x-mobile: true
       tags: [library]
       summary: Folders of the library
       description: >-
@@ -5158,6 +5525,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createMediaFolder
+      x-mobile: true
       tags: [library]
       summary: Create a folder
       description: >-
@@ -5177,6 +5545,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: renameMediaFolder
+      x-mobile: true
       tags: [library]
       summary: Rename or move a folder
       description: >-
@@ -5727,6 +6096,7 @@ paths:
   /contacts/trash:
     get:
       operationId: listTrashedContacts
+      x-mobile: true
       tags: [contacts]
       summary: Deleted contacts that can be restored
       description: >-
@@ -5752,6 +6122,7 @@ paths:
   /contacts/trash/restore:
     post:
       operationId: restoreContacts
+      x-mobile: true
       tags: [contacts]
       summary: Restore deleted contacts
       description: >-
@@ -7249,6 +7620,42 @@ paths:
               schema: { type: string, format: binary }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/breakdown:
+    get:
+      operationId: getCampaignsBreakdown
+      x-mobile: true
+      tags: [campaigns]
+      summary: Figures of a period's campaigns per group, segment, tag, contact type or attribute value
+      description: >-
+        Every campaign that started between `from` (inclusive) and `to` (exclusive) together, its messages
+        grouped by `dimension` (group, segment, tag, contact_type, or attribute with `attr_key` naming the
+        custom attribute, for example the sector): which kind of customer a week's campaigns did well or
+        badly with. Everything counted is what happened until now. A person two campaigns wrote to counts
+        twice, and a contact in two groups (tags, segments) counts in both buckets; `total` counts every
+        message once. Contacts without a type (or without the attribute) form the bucket with key "".
+        Buckets are ordered by recipients, largest first, at most 100; `bucket_count` says how many there
+        are. Rates are between 0 and 1 and null without anything to take them from; those of a bucket with
+        few messages say little. At most 500 campaigns (`COMPARE_TOO_LARGE`) and 20 seconds
+        (`COMPARE_TOO_SLOW`): choose a shorter period then. Only totals are returned, never a recipient.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: dimension, in: query, required: true, schema: { type: string, enum: [group, segment, tag, contact_type, attribute] } }
+        - { name: attr_key, in: query, schema: { type: string, maxLength: 100 }, description: The custom attribute of dimension attribute. }
+      responses:
+        "200":
+          description: The figures
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignsBreakdownResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/queue:
     get:
       operationId: getCampaignQueue
@@ -7376,6 +7783,7 @@ paths:
   /campaigns/test-messages:
     get:
       operationId: listCampaignTests
+      x-mobile: true
       tags: [campaigns]
       summary: Test messages of a campaign, and the number tests went to last
       description: >-
@@ -7401,6 +7809,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: sendCampaignTest
+      x-mobile: true
       tags: [campaigns]
       summary: Send a campaign's message to one number as a test
       description: >-
@@ -7716,6 +8125,7 @@ paths:
   /campaigns/{campaignId}/unschedule:
     post:
       operationId: unscheduleCampaign
+      x-mobile: true
       x-messora-read-only: allow
       tags: [campaigns]
       summary: Take a scheduled campaign back to draft
@@ -7742,6 +8152,7 @@ paths:
   /campaigns/{campaignId}/failures:
     get:
       operationId: listCampaignFailures
+      x-mobile: true
       tags: [campaigns]
       summary: Why recipients did not get the message, by reason
       description: >-
@@ -8513,9 +8924,44 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
+  /conversations/requests:
+    get:
+      operationId: getCustomerRequests
+      x-mobile: true
+      tags: [conversations]
+      summary: What customers asked for in a period
+      description: >-
+        What customers asked for between `from` (inclusive) and `to` (exclusive), at most 93 days, in the
+        conversations the caller may read. `choices` counts the buttons and list options customers tapped,
+        most tapped first, at most 50 (`choice_count` says how many there are). `reasons` counts why
+        conversations were handed to a person. `needs` are the needs noted at those handovers, in the words
+        of the AI's summary, newest first and paged with `meta.next_cursor`; `need_count` says how many
+        there are. The counts are exact. The needs are free text that Messora does not group, and nothing
+        is noted for conversations that were never handed over. The first three parts are the same on
+        every page. `REQUESTS_TOO_SLOW`: choose a shorter period.
+      security: [{ session: [conversations.read] }, { apiKey: [conversations.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerRequestsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/assignees:
     get:
       operationId: listConversationAssignees
+      x-mobile: true
       tags: [conversations]
       summary: Who a conversation can be given to
       description: >-
@@ -8541,6 +8987,7 @@ paths:
   /conversations/handover:
     post:
       operationId: handOverConversations
+      x-mobile: true
       x-messora-read-only: allow
       tags: [conversations]
       summary: Hand over all open conversations of a team member
@@ -9297,6 +9744,7 @@ paths:
   /conversations/{conversationId}/orders:
     get:
       operationId: listConversationOrders
+      x-mobile: true
       tags: [stores]
       summary: The orders of the conversation's customer
       description: >-
@@ -9326,6 +9774,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listContactCards
+      x-mobile: true
       tags: [extensions]
       summary: The customer's records in connected systems
       description: >-
@@ -9381,6 +9830,7 @@ paths:
       - { name: connectionId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: runContactCardAction
+      x-mobile: true
       tags: [extensions]
       summary: Write to the customer's record in a connected system
       description: >-
@@ -9410,6 +9860,7 @@ paths:
   /stores:
     get:
       operationId: listStores
+      x-mobile: true
       tags: [stores]
       summary: The connected online stores
       description: >-
@@ -9430,6 +9881,7 @@ paths:
   /stores/{storeId}:
     get:
       operationId: getStore
+      x-mobile: true
       tags: [stores]
       summary: A connected online store
       description: One connected store with the state of its import and how much is stored.
@@ -9452,6 +9904,7 @@ paths:
   /stores/{storeId}/sync:
     post:
       operationId: syncStore
+      x-mobile: true
       tags: [stores]
       summary: Read a store again
       description: >-
@@ -9562,6 +10015,7 @@ paths:
   /conversations/{conversationId}/automatic-replies:
     put:
       operationId: setAutomaticReplies
+      x-mobile: true
       x-messora-connection: allow
       tags: [conversations]
       summary: Pause the automatic replies of a conversation, or let them go on
@@ -9995,6 +10449,7 @@ paths:
   /conversations/{conversationId}/ai-sources:
     get:
       operationId: listConversationAISources
+      x-mobile: true
       tags: [conversations]
       summary: What the AI's answers in a conversation are based on
       description: >-
@@ -10273,6 +10728,7 @@ paths:
   /automations/try:
     post:
       operationId: tryAutomation
+      x-mobile: true
       tags: [automations]
       summary: Run an automation step by step without doing anything
       description: >-
@@ -18979,7 +19435,7 @@ paths:
         message, when this one closed what waited in it), `start` (the
         assistant message's id), `text`
         ({"delta"}), `tool` (a tool call part as it runs or waits for
-        approval), `part` (a chart, table or question part), `done`
+        approval), `part` (a chart, table, question or file part), `done`
         ({"message"}: the stored assistant message) and
         `error` ({"code","message"}). A write tool stops the run with the
         call pending (status pending_approval) until the member decides; a
@@ -19083,6 +19539,94 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/files:
+    post:
+      operationId: uploadAssistantFile
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [assistant]
+      summary: Give the assistant a file to read
+      description: >-
+        Send the raw file with its Content-Type: a JPEG, PNG or WebP picture, a PDF, a Word (.docx)
+        or Excel (.xlsx) file, CSV, plain text or Markdown, at most 20 MB. The type is taken from
+        the content. The file is read in the background: ask getAssistantFile until its status is
+        ready or failed, then name it in file_ids of sendAssistantMessage. One that is not sent
+        within a day is removed.
+      security: [{ session: [] }]
+      x-messora-feature: ai_assistant
+      x-messora-raw-body: 20971520
+      parameters:
+        - { name: filename, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 240 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Stored; it is being read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantFileResponse" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/files/{assistantFileId}:
+    parameters:
+      - { $ref: "#/components/parameters/AssistantFileId" }
+    get:
+      operationId: getAssistantFile
+      x-mobile: true
+      tags: [assistant]
+      summary: How far a file of the assistant is
+      description: Only the member's own files, given to the assistant or prepared by it.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantFileResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAssistantFile
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [assistant]
+      summary: Take back a file that was not sent yet
+      security: [{ session: [] }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/files/{assistantFileId}/content:
+    parameters:
+      - { $ref: "#/components/parameters/AssistantFileId" }
+    get:
+      operationId: downloadAssistantFile
+      x-mobile: true
+      tags: [assistant]
+      summary: Download a file of the assistant
+      description: >-
+        Only the member who gave it or asked for it. A prepared file can be downloaded for 7 days;
+        the member still needs the permission it was prepared with (contacts.export, or
+        campaigns.read for campaign data), and each download is audited.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/assistant/usage:
@@ -19521,6 +20065,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listExtensionPeople
+      x-mobile: true
       tags: [extensions]
       summary: The third party's people and the members they are
       description: >-
@@ -19571,6 +20116,7 @@ paths:
       - { $ref: "#/components/parameters/ExtensionLang" }
     get:
       operationId: listExtensionLog
+      x-mobile: true
       tags: [extensions]
       summary: What an extension's connections received and did
       description: >-
@@ -19601,6 +20147,7 @@ paths:
       - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: retryExtensionLogEntry
+      x-mobile: true
       tags: [extensions]
       summary: Try a failed entry again
       description: >-
@@ -20788,6 +21335,11 @@ components:
       in: query
       description: Opaque cursor from `meta.next_cursor`.
       schema: { type: string, maxLength: 200 }
+    AssistantFileId:
+      name: assistantFileId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     Limit:
       name: limit
       in: query
@@ -24208,7 +24760,7 @@ components:
     MCPCategory:
       type: string
       enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support,
-             departments, tickets]
+             departments, tickets, knowledge, iys, stores, workspace]
       description: A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
     OAuthAuthorizationRequest:
       type: object
@@ -24479,6 +25031,11 @@ components:
           properties:
             max_steps: { type: integer, description: Model calls of one run at most. }
             max_message_length: { type: integer }
+            max_files: { type: integer, description: Files of one message at most. }
+            max_file_bytes: { type: integer, format: int64 }
+        reads_images:
+          type: boolean
+          description: "false: the model in use cannot see pictures; say so before one is sent. Absent when unknown."
     AssistantTool:
       type: object
       required: [name, title, category, write]
@@ -24520,12 +25077,13 @@ components:
       required: [type]
       description: >-
         A piece of a message: text (markdown, rendered sanitised), a tool call
-        with its state, or a chart, a table or a question. What a tool was
+        with its state, a chart, a table or a question, or a file the member gave or the
+        assistant prepared. What a tool was
         given and what it answered are not sent, but for the arguments of a
         call that waits for approval. Skip a type you do not know, or show its
         text.
       properties:
-        type: { type: string, enum: [text, tool, chart, table, question] }
+        type: { type: string, enum: [text, tool, chart, table, question, file] }
         text: { type: string, description: "The text; of a chart, table or question the same in markdown, for apps that cannot draw it (at most 20 rows)." }
         id: { type: string, description: "The id of the tool call, chart, table or question." }
         name: { type: string }
@@ -24539,6 +25097,8 @@ components:
           type: array
           description: "Only while state is pending: names of the records whose ids are in args, as far as the member may read them."
           items: { $ref: "#/components/schemas/AssistantRecord" }
+        people: { $ref: "#/components/schemas/AssistantPeople" }
+        cost: { $ref: "#/components/schemas/AssistantCost" }
         state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
         result: { deprecated: true, description: Never sent any more; see summary. }
         summary: { $ref: "#/components/schemas/AssistantStepSummary" }
@@ -24547,6 +25107,50 @@ components:
         chart: { $ref: "#/components/schemas/AssistantChart" }
         table: { $ref: "#/components/schemas/AssistantTable" }
         question: { $ref: "#/components/schemas/AssistantQuestion" }
+        file: { $ref: "#/components/schemas/AssistantFile" }
+    AssistantPeople:
+      type: object
+      description: >-
+        Only while state is pending, for a call that reaches people (starting or
+        cancelling a campaign, a consent, changes to many contacts): how many.
+      required: [count]
+      properties:
+        count: { type: [integer, "null"], format: int64, description: Null when it could not be counted; say so. }
+    AssistantCost:
+      type: object
+      description: >-
+        Only while state is pending, for a call that starts or schedules a campaign: what Meta is
+        estimated to charge, the figure of POST /campaigns/forecast as far as the member may read it.
+      required: [amount, currency, unpriced]
+      properties:
+        amount: { type: [string, "null"], description: "A decimal amount; null when it is not known: say so, never 0." }
+        currency: { type: string, description: ISO 4217; empty when nothing has a price. }
+        unpriced: { type: integer, format: int64, description: "Messages without a price; above 0 the amount is \"at least\"." }
+    AssistantFile:
+      type: object
+      required: [id, kind, status, name, mime_type, size_bytes, partial]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [upload, export], description: "upload: the member gave it; export: the assistant prepared it." }
+        status:
+          type: string
+          enum: [reading, preparing, ready, failed, expired]
+          description: "The state at that moment; ask getAssistantFile while it is reading or preparing."
+        problem:
+          type: string
+          description: >-
+            Why it failed: type, broken, password, empty (no text, such as a scan), too_big, no_rows,
+            forbidden, lost or internal. Of a ready upload: truncated (only its beginning was read).
+        name: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        rows: { type: integer, format: int64, description: Rows of a prepared file. }
+        partial: { type: boolean, description: There were more rows than the file holds. }
+        expires_at: { type: string, format: date-time, description: How long a prepared file can be downloaded. }
+    AssistantFileResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantFile" }, meta: { $ref: "#/components/schemas/Meta" } }
     AssistantRecord:
       type: object
       required: [id, name]
@@ -24640,6 +25244,7 @@ components:
         option_ids: { type: array, maxItems: 8, items: { type: string, maxLength: 20 } }
         other: { type: string, maxLength: 1000 }
         locale: { type: string, enum: [tr, en] }
+        file_locale: { type: string, enum: [tr, en, de, fr, es, it] }
         page: { type: string, maxLength: 200 }
     AssistantExtensionNotice:
       type: object
@@ -24689,7 +25294,13 @@ components:
       additionalProperties: false
       required: [text]
       properties:
-        text: { type: string, minLength: 1, maxLength: 4000 }
+        text: { type: string, maxLength: 4000, description: May be empty when file_ids names a file. }
+        file_ids:
+          type: array
+          maxItems: 5
+          items: { type: string, format: uuid }
+          description: Files of uploadAssistantFile whose reading ended (ready or failed); each is sent once.
+        file_locale: { type: string, enum: [tr, en, de, fr, es, it], description: The language of the files the assistant prepares (default locale). }
         locale: { type: string, enum: [tr, en], description: The panel's language (the answer's language when the message does not decide). }
         page: { type: string, maxLength: 200, description: "The panel page the member is on (e.g. /contacts), as context." }
     AssistantToolDecision:
@@ -24699,6 +25310,7 @@ components:
       properties:
         approve: { type: boolean }
         locale: { type: string, enum: [tr, en] }
+        file_locale: { type: string, enum: [tr, en, de, fr, es, it] }
     PlatformAssistantUsage:
       type: object
       required: [tenant, members, threads, turns, tool_calls, input_tokens, output_tokens, credits, cost, errors, last_used_at]
@@ -27500,15 +28112,183 @@ components:
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/AIAnswerSource" } }
         meta: { $ref: "#/components/schemas/Meta" }
+    NamedRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    QuestionStatus:
+      type: string
+      enum: [open, waiting, closed, all]
+      x-enum-varnames: [QuestionOpen, QuestionWaiting, QuestionClosed, QuestionAll]
+    QuestionAnswerStatus:
+      type: string
+      enum: [pending, published, rejected]
+      x-enum-varnames: [QuestionAnswerPending, QuestionAnswerPublished, QuestionAnswerRejected]
+    AnswerWarning:
+      type: string
+      enum: [price, date, personal]
+      x-enum-varnames: [AnswerWarningPrice, AnswerWarningDate, AnswerWarningPersonal]
     UnansweredQuestion:
       type: object
-      required: [id, question, asked, last_asked_at, conversation_id]
+      required: [id, question, asked, last_asked_at, conversation_id, wordings, closed, profiles, answer]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string, description: The latest wording. }
+        asked: { type: integer, format: int64, description: In how many conversations. }
+        last_asked_at: { type: string, format: date-time }
+        conversation_id: { type: string, format: uuid, description: The latest conversation. }
+        wordings: { type: integer, format: int64, description: "How many different wordings it has; more than one after a merge." }
+        closed: { type: boolean, description: Closed because it needs no answer. }
+        profiles: { type: array, items: { $ref: "#/components/schemas/NamedRef" }, description: The AI profiles that could not answer it. }
+        answer:
+          description: The team's answer that waits for approval, or the one that was rejected last.
+          oneOf: [{ $ref: "#/components/schemas/QuestionAnswer" }, { type: "null" }]
+    UnansweredQuestionDetail:
+      type: object
+      required: [question, wordings]
+      properties:
+        question: { $ref: "#/components/schemas/UnansweredQuestion" }
+        wordings: { type: array, items: { $ref: "#/components/schemas/QuestionWording" } }
+    QuestionWording:
+      type: object
+      required: [id, question, asked, last_asked_at]
       properties:
         id: { type: string, format: uuid }
         question: { type: string }
         asked: { type: integer, format: int64, description: In how many conversations. }
         last_asked_at: { type: string, format: date-time }
-        conversation_id: { type: string, format: uuid, description: The latest conversation. }
+    MergedQuestion:
+      type: object
+      required: [question, moved_wording_ids]
+      properties:
+        question: { $ref: "#/components/schemas/UnansweredQuestion" }
+        moved_wording_ids: { type: array, items: { type: string, format: uuid }, description: The wordings that moved; splitUnansweredQuestion takes them out again. }
+    OtherQuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [question_id]
+      properties:
+        question_id: { type: string, format: uuid, description: The other question. }
+    SplitQuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [wording_ids]
+      properties:
+        wording_ids: { type: array, minItems: 1, maxItems: 200, items: { type: string, format: uuid }, description: "The wordings to take out, not all of them." }
+    QuestionSuggestion:
+      type: object
+      required: [first, second, only_first, only_second]
+      properties:
+        first: { $ref: "#/components/schemas/UnansweredQuestion" }
+        second: { $ref: "#/components/schemas/UnansweredQuestion" }
+        only_first: { type: array, items: { type: string }, description: Words only the first one has. }
+        only_second: { type: array, items: { type: string }, description: Words only the second one has. }
+    QuestionAnswer:
+      type: object
+      required: [id, status, question, answer, via, asked, used, written_by, written_at, decided_by, decided_at, reason, question_id, document_id, source]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/QuestionAnswerStatus" }
+        question: { type: string }
+        answer: { type: string }
+        via: { type: string, enum: [panel, mobile, assistant, api], x-enum-varnames: [ViaPanel, ViaMobile, ViaAssistant, ViaApi], description: Where it was written. }
+        asked: { type: integer, format: int64, description: "Published: in how many conversations the question had been asked by then." }
+        used: { type: integer, format: int64, description: "Published: in how many conversations the AI answered with it (conversations that were deleted do not count)." }
+        written_by:
+          oneOf: [{ $ref: "#/components/schemas/NamedRef" }, { type: "null" }]
+        written_at: { type: string, format: date-time }
+        decided_by:
+          oneOf: [{ $ref: "#/components/schemas/NamedRef" }, { type: "null" }]
+        decided_at: { type: [string, "null"], format: date-time }
+        reason: { type: string, description: Why it was rejected. }
+        question_id: { type: [string, "null"], format: uuid, description: "The unanswered question, while the answer waits or was rejected." }
+        document_id: { type: [string, "null"], format: uuid, description: "Published: the entry of the knowledge base." }
+        source:
+          description: "Published: the list it is in."
+          oneOf: [{ $ref: "#/components/schemas/NamedRef" }, { type: "null" }]
+    CheckQuestionAnswerRequest:
+      type: object
+      additionalProperties: false
+      required: [question, answer]
+      properties:
+        question: { type: string, maxLength: 500 }
+        answer: { type: string, maxLength: 8000 }
+        source_id: { type: string, format: uuid, description: The list it goes into. }
+        list_name: { type: string, maxLength: 200, description: "Without source_id: the name of a new list." }
+    QuestionAnswerCheck:
+      type: object
+      required: [question, answer, warnings, needs_approval, source_id, list_name, unused_by]
+      properties:
+        question: { type: string }
+        answer: { type: string }
+        warnings: { type: array, items: { $ref: "#/components/schemas/AnswerWarning" } }
+        needs_approval: { type: boolean }
+        source_id: { type: [string, "null"], format: uuid, description: The list it goes into; null for a new one. }
+        list_name: { type: string }
+        unused_by: { type: array, items: { $ref: "#/components/schemas/NamedRef" }, description: The AI profiles that could not answer the question and do not search this list either. }
+    AddQuestionAnswerRequest:
+      type: object
+      additionalProperties: false
+      required: [question, answer, scope]
+      properties:
+        question: { type: string, maxLength: 500, description: "As every customer could ask it, without names or numbers of a person." }
+        answer: { type: string, maxLength: 8000, description: What the AI tells every customer who asks. }
+        scope: { type: string, enum: [general, customer], x-enum-varnames: [AnswerGeneral, AnswerCustomer], description: "`general`: it holds for every customer. `customer`: for this one only; it is refused (422), because it does not belong into the knowledge base." }
+        accepted_warnings: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/AnswerWarning" }, description: The warnings the member has seen and accepts. }
+        source_id: { type: string, format: uuid, description: "The list it goes into (default: the one that got an answer last). Only with knowledge.manage; otherwise the approver chooses." }
+        list_name: { type: string, maxLength: 200, description: "Without source_id: the name of a new list." }
+    ApproveQuestionAnswerRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        question: { type: string, maxLength: 500, description: Default as it was written. }
+        answer: { type: string, maxLength: 8000, description: Default as it was written. }
+        accepted_warnings: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/AnswerWarning" } }
+        source_id: { type: string, format: uuid, description: The list it goes into. }
+        list_name: { type: string, maxLength: 200, description: "Without source_id: the name of a new list." }
+    RejectQuestionAnswerRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: { type: string, maxLength: 1000 }
+    UnansweredQuestionDetailResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/UnansweredQuestionDetail" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    MergedQuestionResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/MergedQuestion" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    QuestionSuggestionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/QuestionSuggestion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    QuestionAnswerCheckResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/QuestionAnswerCheck" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    QuestionAnswerResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/QuestionAnswer" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    QuestionAnswerListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/QuestionAnswer" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     UnansweredQuestionListResponse:
       type: object
       required: [data, meta]
@@ -28401,6 +29181,7 @@ components:
           description: "What the AI may look up while it answers: store (orders and products of the connected stores)."
         reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
         handoff_options: { $ref: "#/components/schemas/AIHandoffOptions", x-mobile: false }
+        read_files: { type: boolean, x-mobile: false, description: "The AI reads the pictures, PDFs and sheets customers send. Receipts, identity and health documents always go to a person." }
         warnings:
           type: array
           items: { type: string, enum: [disclosure_off, no_number] }
@@ -28430,6 +29211,7 @@ components:
           description: "What the AI may look up while it answers, e.g. store. An update without it keeps the stored value."
         reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
         handoff_options: { $ref: "#/components/schemas/AIHandoffOptions", x-mobile: false }
+        read_files: { type: boolean, x-mobile: false, description: "Read customers' files (default false). An update without it keeps the stored value." }
 
     AIProfileResponse:
       type: object
@@ -30602,6 +31384,57 @@ components:
       enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, manual,
              ai_budget, ai_credits, profile_complete, automation, extension_inactive]
       description: "ai_budget: older records only (a monthly budget was used up); ai_credits: the company's AI credits are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive)."
+    CustomerChoice:
+      type: object
+      required: [text, taps, customers]
+      example: { text: Kargom nerede?, taps: 42, customers: 37 }
+      properties:
+        text: { type: string, description: The button's or the list option's text. }
+        taps: { type: integer, format: int64 }
+        customers: { type: integer, format: int64, description: How many different customers tapped it. }
+    CustomerRequestReason:
+      type: object
+      required: [reason, count]
+      example: { reason: no_answer, count: 12 }
+      properties:
+        reason: { $ref: "#/components/schemas/HandoffReason" }
+        count: { type: integer, format: int64 }
+    CustomerNeed:
+      type: object
+      required: [conversation_id, need, reason, at]
+      example: { conversation_id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e", need: Siparişin teslim tarihi, reason: customer_request, at: "2026-11-25T14:32:00Z" }
+      properties:
+        conversation_id: { type: string, format: uuid }
+        need: { type: string }
+        reason: { $ref: "#/components/schemas/HandoffReason" }
+        at: { type: string, format: date-time }
+    CustomerRequests:
+      type: object
+      example:
+        from: "2026-11-23T00:00:00Z"
+        to: "2026-11-30T00:00:00Z"
+        customers: 184
+        choices: [{ text: Kargom nerede?, taps: 42, customers: 37 }]
+        choice_count: 1
+        reasons: [{ reason: customer_request, count: 12 }]
+        needs: [{ conversation_id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e", need: Siparişin teslim tarihi, reason: customer_request, at: "2026-11-25T14:32:00Z" }]
+        need_count: 12
+      required: [from, to, customers, choices, choice_count, reasons, needs, need_count]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        customers: { type: integer, format: int64, description: How many customers wrote in the period. }
+        choices: { type: array, items: { $ref: "#/components/schemas/CustomerChoice" } }
+        choice_count: { type: integer, format: int64 }
+        reasons: { type: array, items: { $ref: "#/components/schemas/CustomerRequestReason" } }
+        needs: { type: array, items: { $ref: "#/components/schemas/CustomerNeed" } }
+        need_count: { type: integer, format: int64 }
+    CustomerRequestsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CustomerRequests" }
+        meta: { $ref: "#/components/schemas/Meta" }
     ConversationHandoff:
       type: object
       required: [id, from_type, from_user, to_type, to_user, reason, reason_detail, summary, summary_source, detected_need,
@@ -33043,6 +33876,65 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/CampaignBreakdownBucket" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignsBreakdownFigures:
+      type: object
+      required: [recipients, blocked, sent, failed, delivered, read, replied, positive, negative, opted_out, delivery_rate, failed_rate,
+                 read_rate, reply_rate, positive_rate, negative_rate, opt_out_rate]
+      example: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9,
+                 opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063,
+                 negative_rate: 0.007, opt_out_rate: 0.002 }
+      properties:
+        recipients: { type: integer, format: int64, description: "Planned messages, the blocked ones too." }
+        blocked: { type: integer, format: int64, description: "Not written to: no consent, or opted out." }
+        sent: { type: integer, format: int64 }
+        failed: { type: integer, format: int64, description: Rejected by Meta or undeliverable. }
+        delivered: { type: integer, format: int64 }
+        read: { type: integer, format: int64 }
+        replied: { type: integer, format: int64 }
+        positive: { type: integer, format: int64 }
+        negative: { type: integer, format: int64 }
+        opted_out: { type: integer, format: int64 }
+        delivery_rate: { type: [number, "null"], format: double, description: Delivered of sent. }
+        failed_rate: { type: [number, "null"], format: double, description: Failed of recipients less blocked. }
+        read_rate: { type: [number, "null"], format: double, description: Read of delivered. }
+        reply_rate: { type: [number, "null"], format: double, description: Replied of delivered. }
+        positive_rate: { type: [number, "null"], format: double, description: Positive of delivered. }
+        negative_rate: { type: [number, "null"], format: double, description: Negative of delivered. }
+        opt_out_rate: { type: [number, "null"], format: double, description: Opted out of delivered. }
+
+    CampaignsBreakdownBucket:
+      type: object
+      required: [key, label, figures]
+      properties:
+        key: { type: string, description: "The id of the group, segment or tag, or the value itself; \"\" = without one." }
+        label: { type: string }
+        figures: { $ref: "#/components/schemas/CampaignsBreakdownFigures" }
+
+    CampaignsBreakdown:
+      type: object
+      example:
+        from: "2026-11-23T00:00:00Z"
+        to: "2026-11-30T00:00:00Z"
+        campaigns: 3
+        total: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9, opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063, negative_rate: 0.007, opt_out_rate: 0.002 }
+        buckets: [{ key: tekstil, label: tekstil, figures: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9, opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063, negative_rate: 0.007, opt_out_rate: 0.002 } }]
+        bucket_count: 1
+      required: [from, to, campaigns, total, buckets, bucket_count]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        campaigns: { type: integer, description: How many campaigns started in the period. }
+        total: { $ref: "#/components/schemas/CampaignsBreakdownFigures" }
+        buckets: { type: array, items: { $ref: "#/components/schemas/CampaignsBreakdownBucket" } }
+        bucket_count: { type: integer, description: "All buckets; more than 100 are not all in `buckets`." }
+
+    CampaignsBreakdownResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CampaignsBreakdown" }
         meta: { $ref: "#/components/schemas/Meta" }
 
     CampaignRecipientFilter:
