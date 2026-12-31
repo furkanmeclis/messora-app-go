@@ -203,10 +203,11 @@ func parseOpenAIResponse(raw []byte, structured bool) (Response, error) {
 			}
 		case "function_call":
 			args := json.RawMessage(o.Arguments)
+			broken := len(args) > 0 && !json.Valid(args)
 			if !json.Valid(args) {
 				args = json.RawMessage("{}")
 			}
-			r.ToolCalls = append(r.ToolCalls, ToolCall{ID: o.CallID, Name: o.Name, Arguments: args})
+			r.ToolCalls = append(r.ToolCalls, ToolCall{ID: o.CallID, Name: o.Name, Arguments: args, Broken: broken})
 		}
 	}
 	r.Text = strings.Join(text, "")

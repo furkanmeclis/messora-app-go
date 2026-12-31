@@ -131,6 +131,18 @@ type session struct {
 	locale string
 	page   string
 	thread db.AssistantThread
+	// memberLocale is the language of the member's profile.
+	memberLocale string
+}
+
+// noteLocale is the language of the assistant's own notes. The panel and the
+// app ask for Turkish or English only; a member who uses one of the other
+// four has it in their profile.
+func (s *session) noteLocale() string {
+	if s.locale == "en" && s.memberLocale != "" && s.memberLocale != "tr" {
+		return s.memberLocale
+	}
+	return s.locale
 }
 
 // prepare checks the member, the rate and the AI service before a run and
@@ -162,6 +174,9 @@ func (s *Service) prepare(ctx context.Context, p *principal.Principal, threadID 
 		return nil, nil, apperr.Conflict("ASSISTANT_BUSY", "The assistant is still answering in this thread")
 	}
 	sess := &session{p: p, plan: plan, thread: t, byName: map[string]*mcp.Tool{}}
+	if u, err := s.q.GetUserByID(ctx, p.ID); err == nil {
+		sess.memberLocale = u.Locale
+	}
 	sess.tools = s.ToolSet(p, plan)
 	for _, tool := range sess.tools {
 		sess.byName[tool.Name] = tool
@@ -563,23 +578,50 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 	}
 	system := systemPrompt(promptContext{Workspace: s.workspaceName(ctx), Member: sess.p.Name, Role: roleName(sess.p),
 		Locale: sess.locale, Page: sess.page, Now: s.o.Now(), Tools: len(sess.tools)})
+	// An answer cut at the output limit that the next call goes on with, and
+	// how often that happened in this run.
+	var cont *unfinished
+	continued := 0
+	cutShort := func(code string) error {
+		return s.finish(ctx, m, StatusComplete, code, closeFence(m.Parts)+limitNote(sess.noteLocale(), "cut"), emit)
+	}
 	for {
 		if m.Steps >= MaxSteps {
-			return s.finish(ctx, m, StatusComplete, "MAX_STEPS", limitNote(sess.locale, "steps"), emit)
+			if cont != nil {
+				return cutShort("MAX_STEPS")
+			}
+			return s.finish(ctx, m, StatusComplete, "MAX_STEPS", limitNote(sess.noteLocale(), "steps"), emit)
 		}
 		if m.InputTokens+m.OutputTokens >= maxRunTokens {
-			return s.finish(ctx, m, StatusComplete, "TOKEN_BUDGET", limitNote(sess.locale, "tokens"), emit)
+			if cont != nil {
+				return cutShort("TOKEN_BUDGET")
+			}
+			return s.finish(ctx, m, StatusComplete, "TOKEN_BUDGET", limitNote(sess.noteLocale(), "tokens"), emit)
 		}
 		step := lastStep(m.Parts) + 1
 		msgs := append(slices.Clone(hist), turnMessages("assistant", m.Parts, maxResultChars)...)
-		textIdx := -1
-		onText := func(d string) {
+		textIdx, before := -1, ""
+		if cont != nil {
+			msgs = append(msgs, ai.Message{Role: ai.RoleUser, Text: cont.note()})
+			if textIdx = cont.text; textIdx >= 0 {
+				before = m.Parts[textIdx].Text
+			}
+		}
+		join, streamed := newJoiner(before), false
+		add := func(d string) {
+			if d == "" {
+				return
+			}
 			if textIdx < 0 {
 				m.Parts = append(m.Parts, Part{Type: PartText, Step: step})
 				textIdx = len(m.Parts) - 1
 			}
 			m.Parts[textIdx].Text += d
 			emit(Event{"text", map[string]any{"delta": d}})
+		}
+		onText := func(d string) {
+			streamed = true
+			add(join.write(d))
 		}
 		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: offer(sess, hist, m), MaxTokens: maxStepOutput}, onText)
 		m.Steps++
@@ -597,35 +639,65 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 		if res.Model != "" {
 			m.Model = res.Model
 		}
-		// The answer's text is the provider's final word.
-		if textIdx >= 0 {
-			m.Parts[textIdx].Text = res.Text
-		} else if res.Text != "" {
-			m.Parts = append(m.Parts, Part{Type: PartText, Step: step, Text: res.Text})
-			emit(Event{"text", map[string]any{"delta": res.Text}})
+		if streamed {
+			add(join.flush())
+			// The answer's text is the provider's final word. A call that
+			// failed or was stopped has none: what was streamed stays.
+			if res.Text != "" && textIdx >= 0 {
+				m.Parts[textIdx].Text = before + withoutRepetition(before, res.Text)
+			}
+		} else {
+			add(withoutRepetition(before, res.Text))
 		}
 		if err != nil {
 			if ctx.Err() != nil {
 				code := "CANCELLED"
+				note := ""
 				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-					code = "TIME_BUDGET"
+					code, note = "TIME_BUDGET", closeFence(m.Parts)+limitNote(sess.noteLocale(), "cut")
 				}
-				return s.finish(ctx, m, StatusCancelled, code, "", emit)
+				return s.finish(ctx, m, StatusCancelled, code, note, emit)
 			}
 			return s.fail(ctx, m, errorCode(err), err, emit)
 		}
+		if res.StopReason == ai.StopMaxTokens {
+			// Whichever call was cut, none of this answer's runs: the last one
+			// may look whole and not be.
+			cut := len(res.ToolCalls) > 0
+			wrote := textIdx >= 0 && m.Parts[textIdx].Text != before
+			if continued >= maxContinuations {
+				return cutShort(codeOutputLimit)
+			}
+			continued++
+			cont = &unfinished{text: textIdx, call: cut, empty: !cut && !wrote}
+			if err := s.save(ctx, m); err != nil {
+				return err
+			}
+			continue
+		}
+		cont = nil
 		if len(res.ToolCalls) == 0 {
 			return s.finish(ctx, m, StatusComplete, "", "", emit)
 		}
 		// Calls of this step that will wait for approval.
 		waits := slices.ContainsFunc(res.ToolCalls, func(c ai.ToolCall) bool {
 			t := sess.byName[c.Name]
-			return t != nil && !t.ReadOnly()
+			return t != nil && !t.ReadOnly() && !brokenCall(c)
 		})
 		for _, call := range res.ToolCalls {
 			part := Part{Type: PartTool, Step: step, ID: call.ID, Name: call.Name, Args: normArgs(call.Arguments), Signature: call.Signature}
 			if part.ID == "" {
 				part.ID = "call_" + strconv.Itoa(step) + "_" + strconv.Itoa(len(m.Parts))
+			}
+			if brokenCall(call) {
+				part.State, part.Result = StateError, errorJSON("INVALID_ARGUMENTS", "The arguments are not a complete JSON object: nothing ran. Make the call again")
+				if t := sess.byName[call.Name]; t != nil {
+					part.Title = t.Title
+				}
+				m.Parts = append(m.Parts, part)
+				emit(Event{"tool", &m.Parts[len(m.Parts)-1]})
+				m.ToolCalls++
+				continue
 			}
 			if isDisplayTool(call.Name) {
 				if err := s.display(ctx, sess, m, &part, waits); err != nil {
@@ -873,16 +945,45 @@ func errorMessage(code string) string {
 	return "The assistant could not answer: try again."
 }
 
-// limitNote ends a run that reached a budget, in the member's language.
+// limitNotes end a run that reached a limit: steps, the size of the whole
+// answer (tokens), or an answer that stops in the middle (cut).
+//
+//nolint:misspell // six languages
+var limitNotes = map[string]map[string]string{
+	"steps": {
+		"tr": "%d adımdan sonra durdum. Devam etmemi isterseniz yazın.",
+		"en": "I stopped after %d steps. Ask me to continue if you need more.",
+		"de": "Ich habe nach %d Schritten angehalten. Schreiben Sie mir, wenn ich weitermachen soll.",
+		"fr": "Je me suis arrêté après %d étapes. Écrivez-moi si je dois continuer.",
+		"es": "Me detuve después de %d pasos. Escríbame si quiere que siga.",
+		"it": "Mi sono fermato dopo %d passaggi. Scrivimi se devo continuare.",
+	},
+	"tokens": {
+		"tr": "Durdum: bu yanıt boyut sınırına ulaştı. Daha dar bir soru sorun.",
+		"en": "I stopped: this answer reached its size limit. Ask a narrower question.",
+		"de": "Ich habe angehalten: Diese Antwort hat ihre Größengrenze erreicht. Stellen Sie eine engere Frage.",
+		"fr": "Je me suis arrêté : cette réponse a atteint sa taille limite. Posez une question plus précise.",
+		"es": "Me detuve: esta respuesta alcanzó su límite de tamaño. Haga una pregunta más concreta.",
+		"it": "Mi sono fermato: questa risposta ha raggiunto il limite di dimensione. Fai una domanda più mirata.",
+	},
+	"cut": {
+		"tr": "Bu yanıt uzunluk sınırında kesildi, tamamlanmadı. Kalanı için “devam et” yazın.",
+		"en": "This answer was cut at the length limit and is not complete. Write “continue” for the rest.",
+		"de": "Diese Antwort wurde an der Längengrenze abgeschnitten und ist nicht vollständig. Schreiben Sie „weiter“ für den Rest.",
+		"fr": "Cette réponse a été coupée à la limite de longueur et n’est pas complète. Écrivez « continue » pour la suite.",
+		"es": "Esta respuesta se cortó en el límite de longitud y no está completa. Escriba «continúa» para ver el resto.",
+		"it": "Questa risposta è stata tagliata al limite di lunghezza e non è completa. Scrivi “continua” per il resto.",
+	},
+}
+
+// limitNote is a note of limitNotes in locale.
 func limitNote(locale, which string) string {
-	if locale == "en" {
-		if which == "steps" {
-			return fmt.Sprintf("\n\n_I stopped after %d steps. Ask me to continue if you need more._", MaxSteps)
-		}
-		return "\n\n_I stopped: this answer reached its size limit. Ask a narrower question._"
+	note, ok := limitNotes[which][locale]
+	if !ok {
+		note = limitNotes[which]["tr"]
 	}
 	if which == "steps" {
-		return fmt.Sprintf("\n\n_%d adımdan sonra durdum. Devam etmemi isterseniz yazın._", MaxSteps)
+		note = fmt.Sprintf(note, MaxSteps)
 	}
-	return "\n\n_Durdum: bu yanıt boyut sınırına ulaştı. Daha dar bir soru sorun._"
+	return "\n\n_" + note + "_"
 }

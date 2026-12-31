@@ -63,6 +63,11 @@ All notable changes to this project are documented here. The format follows
   connected app, only the in-panel assistant reads it. The signing secret of a
   webhook an AI client creates is no longer in its answer: make a new one in the
   panel and copy it.
+- **Long answers of the assistant no longer end in the middle** (docs/ASSISTANT.md
+  "Long answers"): an answer that reaches the length limit goes on by itself, and
+  one that is still not finished says so in your language. An action that was cut
+  while it was written never runs and is never put up for approval. Stopping an
+  answer keeps what was written.
 - **The assistant reads long results to the end** (docs/ASSISTANT.md "Long
   results"): a template or a list that was cut says so, and the assistant reads
   on instead of answering from the first part.

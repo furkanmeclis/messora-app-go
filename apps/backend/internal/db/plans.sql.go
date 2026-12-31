@@ -439,6 +439,23 @@ func (q *Queries) GetPlanChangeRequest(ctx context.Context, id uuid.UUID) (PlanC
 	return i, err
 }
 
+const getPlatformAIModelMaxOutput = `-- name: GetPlatformAIModelMaxOutput :one
+SELECT max_output FROM platform_ai_models WHERE provider_id = $1 AND model_id = $2
+`
+
+type GetPlatformAIModelMaxOutputParams struct {
+	ProviderID uuid.UUID
+	ModelID    string
+}
+
+// The most a synced model writes in one answer (null: the provider does not say).
+func (q *Queries) GetPlatformAIModelMaxOutput(ctx context.Context, arg GetPlatformAIModelMaxOutputParams) (*int64, error) {
+	row := q.db.QueryRow(ctx, getPlatformAIModelMaxOutput, arg.ProviderID, arg.ModelID)
+	var max_output *int64
+	err := row.Scan(&max_output)
+	return max_output, err
+}
+
 const getPlatformAIProvider = `-- name: GetPlatformAIProvider :one
 SELECT id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_at, updated_at FROM platform_ai_providers WHERE id = $1
 `
