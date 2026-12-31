@@ -18498,11 +18498,16 @@ paths:
       description: >-
         Stores the member's message and runs the assistant: the answer
         arrives as server-sent events (text/event-stream) — `message` (the
-        stored user message), `start` (the assistant message's id), `text`
+        stored user message), `updated` ({"message"}: the assistant's previous
+        message, when this one closed what waited in it), `start` (the
+        assistant message's id), `text`
         ({"delta"}), `tool` (a tool call part as it runs or waits for
-        approval), `done` ({"message"}: the stored assistant message) and
+        approval), `part` (a chart, table or question part), `done`
+        ({"message"}: the stored assistant message) and
         `error` ({"code","message"}). A write tool stops the run with the
-        call pending (status pending_approval) until the member decides.
+        call pending (status pending_approval) until the member decides; a
+        question ends the run until the member answers it
+        (answerAssistantQuestion) or writes on, which closes it.
         Closing the connection cancels the run; what was produced is kept.
         Errors before the stream starts are the usual JSON errors.
       security: [{ session: [] }]
@@ -18564,6 +18569,42 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/threads/{threadId}/questions/{questionId}/answer:
+    post:
+      operationId: answerAssistantQuestion
+      x-mobile: true
+      tags: [assistant]
+      summary: Answer a question of the assistant (server-sent events)
+      description: >-
+        Stores the choice as the member's own message, locks the question and
+        runs the assistant on it, with the same events as
+        sendAssistantMessage. Only the open question of the chat's newest
+        answer takes one, once; otherwise 409 ASSISTANT_QUESTION_CLOSED. A
+        choice never approves a tool call: a tool that changes something still
+        waits for decideAssistantToolCall.
+      security: [{ session: [] }]
+      x-messora-feature: ai_assistant
+      parameters:
+        - { $ref: "#/components/parameters/ThreadId" }
+        - { $ref: "#/components/parameters/QuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantAnswerInput" }
+      responses:
+        "200":
+          description: The run's events
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
@@ -20053,6 +20094,12 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    QuestionId:
+      name: questionId
+      in: path
+      required: true
+      description: The question part's id.
+      schema: { type: string, minLength: 1, maxLength: 200 }
     ToolCallId:
       name: toolCallId
       in: path
@@ -23969,21 +24016,128 @@ components:
       type: object
       required: [type]
       description: >-
-        A piece of a message: text (markdown, rendered sanitised), or a tool
-        call with its arguments, state and result. result is the tool's
-        answer (the API operation's data) or {"error":{…}}.
+        A piece of a message: text (markdown, rendered sanitised), a tool call
+        with its state, or a chart, a table or a question. What a tool was
+        given and what it answered are not sent, but for the arguments of a
+        call that waits for approval. Skip a type you do not know, or show its
+        text.
       properties:
-        type: { type: string, enum: [text, tool] }
-        text: { type: string }
-        id: { type: string, description: The tool call's id (tool parts). }
+        type: { type: string, enum: [text, tool, chart, table, question] }
+        text: { type: string, description: "The text; of a chart, table or question the same in markdown, for apps that cannot draw it (at most 20 rows)." }
+        id: { type: string, description: "The id of the tool call, chart, table or question." }
         name: { type: string }
-        title: { type: string }
+        title: { type: string, description: The tool's English title; show your own by name. }
         write: { type: boolean }
-        args: { type: object, additionalProperties: true }
+        args:
+          type: object
+          additionalProperties: true
+          description: "Only while state is pending: what the member approves. Show every field by a readable name."
+        records:
+          type: array
+          description: "Only while state is pending: names of the records whose ids are in args, as far as the member may read them."
+          items: { $ref: "#/components/schemas/AssistantRecord" }
         state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
-        result: {}
+        result: { deprecated: true, description: Never sent any more; see summary. }
+        summary: { $ref: "#/components/schemas/AssistantStepSummary" }
         extension:
           $ref: "#/components/schemas/AssistantExtensionNotice"
+        chart: { $ref: "#/components/schemas/AssistantChart" }
+        table: { $ref: "#/components/schemas/AssistantTable" }
+        question: { $ref: "#/components/schemas/AssistantQuestion" }
+    AssistantRecord:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    AssistantStepSummary:
+      type: object
+      description: How a finished tool call went.
+      properties:
+        count: { type: integer, format: int64, description: Items it found. }
+        code: { type: string, description: The API's error code when it failed. }
+    AssistantChart:
+      type: object
+      description: >-
+        A chart with one scale. The server fills in the values from the answers of tools
+        that ran in the chat; the titles and labels are the model's (plain text).
+      required: [type, title, unit, category_kind, categories, series, partial]
+      properties:
+        type: { type: string, enum: [line, bar, stacked_bar, donut] }
+        title: { type: string }
+        description: { type: string }
+        unit: { type: string, enum: [number, ratio, money], description: "ratio: 0–1, shown as a percentage." }
+        currency: { type: string, description: ISO 4217 code of a money unit. }
+        category_kind: { type: string, enum: [text, status, date, datetime] }
+        categories: { type: array, items: { type: string }, description: At most 120. }
+        series:
+          type: array
+          description: At most 5; a value per category (null is a gap).
+          items:
+            type: object
+            required: [label, values]
+            properties:
+              label: { type: string }
+              values: { type: array, items: { type: [number, "null"], format: double } }
+        partial: { type: boolean, description: The tool had more items than it returned; say so. }
+    AssistantTable:
+      type: object
+      description: A table to sort, search and page, filled like a chart.
+      required: [title, columns, rows, partial]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        columns:
+          type: array
+          description: At most 8.
+          items:
+            type: object
+            required: [label, kind]
+            properties:
+              label: { type: string }
+              kind: { type: string, enum: [text, status, date, datetime, boolean, number, ratio, money] }
+              currency: { type: string }
+        rows:
+          type: array
+          description: At most 200.
+          items:
+            type: object
+            required: [cells]
+            properties:
+              cells: { type: array, items: {}, description: "A string, number, boolean or null per column." }
+              href: { type: string, description: "The record's page in the panel (a relative path)." }
+        partial: { type: boolean }
+    AssistantQuestion:
+      type: object
+      description: >-
+        A question with choices. single and buttons take one choice, multiple any number;
+        allow_other lets the member write something else (instead, or beside with multiple).
+      required: [kind, text, options, allow_other, state, selected]
+      properties:
+        kind: { type: string, enum: [single, multiple, buttons] }
+        text: { type: string }
+        options:
+          type: array
+          items:
+            type: object
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              description: { type: string }
+        allow_other: { type: boolean }
+        state: { type: string, enum: [open, answered, closed], description: "closed: the member wrote on without answering." }
+        selected: { type: array, items: { type: string }, description: The chosen options' ids. }
+        other: { type: string, description: What the member wrote instead. }
+    AssistantAnswerInput:
+      type: object
+      additionalProperties: false
+      required: [option_ids]
+      properties:
+        option_ids: { type: array, maxItems: 8, items: { type: string, maxLength: 20 } }
+        other: { type: string, maxLength: 1000 }
+        locale: { type: string, enum: [tr, en] }
+        page: { type: string, maxLength: 200 }
     AssistantExtensionNotice:
       type: object
       required: [key, name, version, privacy]

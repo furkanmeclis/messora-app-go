@@ -194,11 +194,20 @@ func startSample(t *testing.T, mode, file, api string) string {
 			t.Logf("%s wrote:\n%s", file, out.String())
 		}
 	})
+	// Ready once it answers a request. A connection alone proves nothing: a
+	// program another test starts at this moment holds sampleAddr's listener
+	// until its exec, and accepts for a service that is not there yet.
+	client := &http.Client{Timeout: time.Second}
+	defer client.CloseIdleConnections()
 	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
-		c, err := net.DialTimeout("tcp", addr, time.Second)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://"+addr+"/messora/route", strings.NewReader("{}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := client.Do(req)
 		if err == nil {
-			_ = c.Close()
-			return "http://" + addr + "/messora/route"
+			_ = res.Body.Close()
+			return req.URL.String()
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("%s does not listen: %v", file, err)
