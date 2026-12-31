@@ -202,6 +202,7 @@ test('hand the conversation to the AI, see its reply, escalate and take over', a
     await expect(row.getByTestId('list-window-left')).toContainText('h left');
     await row.getByRole('link').first().click();
     await expect(banner).toBeVisible();
+    await page.getByTestId('tab-activity').click();
 
     // The agent takes over: the banner goes, the conversation is theirs.
     await banner.getByTestId('banner-take-over').click();
