@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { api } from '@/lib/server/api';
 import { badRequest, bffJson } from '@/lib/server/bff';
-import { inboxListQuery } from '@/lib/server/inbox';
+import { bulkFilter } from '@/lib/server/inbox';
 import type { Schemas } from '@/lib/types';
 
 type Body = {
@@ -10,19 +10,6 @@ type Body = {
     asOf?: unknown;
     dryRun?: unknown;
 };
-
-/** The list's filters as the API takes them in a body. */
-function filterOf(ui: string): Schemas['ConversationFilter'] {
-    const q = inboxListQuery(ui);
-    // Only unread conversations are marked anyway.
-    for (const k of ['limit', 'unread']) q.delete(k);
-    const { waiting, overdue, ...rest } = Object.fromEntries(q);
-    return {
-        ...rest,
-        ...(waiting && { waiting: true }),
-        ...(overdue && { overdue: true }),
-    } as Schemas['ConversationFilter'];
-}
 
 /**
  * Marks conversations read with one request: the chosen ones (`ids`), or
@@ -36,7 +23,7 @@ export async function POST(req: NextRequest) {
         body = { conversation_ids: b.ids.map(String) };
     } else if (typeof b.query === 'string') {
         body = {
-            filter: filterOf(b.query),
+            filter: bulkFilter(b.query),
             dry_run: b.dryRun === true,
             ...(typeof b.asOf === 'string' && { as_of: b.asOf }),
         };

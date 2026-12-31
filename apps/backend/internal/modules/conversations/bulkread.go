@@ -125,7 +125,9 @@ func (s *Service) unreadIDs(ctx context.Context, p *principal.Principal, in Bulk
 	}
 	f := Filter{IDs: in.IDs}
 	if in.Filter != nil {
-		f = *in.Filter
+		if f, err = s.narrow(ctx, *in.Filter); err != nil {
+			return nil, err
+		}
 	}
 	l, err := f.params(p, v)
 	if err != nil {

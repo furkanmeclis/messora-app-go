@@ -230,6 +230,65 @@ test('the waiting time of the alerts is set by the company', async () => {
     await save('30');
 });
 
+test('"no reply needed" for many at once, and taking it back', async () => {
+    const auto = customer(10, 'Bulk one', 20);
+    const real = customer(11, 'Bulk two', 21);
+    const team = customer(12, 'Bulk three', 22);
+    sql(`INSERT INTO auto_reply_checks (message_id, contact_id, phone_number_id, verdict, decided_by, text_hash)
+         SELECT m.id, m.contact_id, m.phone_number_id, 'automatic', 'signals', 'x'
+         FROM messages m JOIN conversations c ON c.last_message_id = m.id WHERE c.id = '${auto}';
+         WITH h AS (INSERT INTO conversation_handoffs (conversation_id, from_type, to_type, actor_type, reason)
+                    VALUES ('${team}', 'ai', 'pool', 'ai', 'customer_request') RETURNING id)
+         UPDATE conversations SET owner_type = 'human', pending_handoff_id = (SELECT id FROM h) WHERE id = '${team}';`);
+    const waiting = () =>
+        sql(`SELECT string_agg(split_part(p.profile_name, ' ', 2), ',' ORDER BY p.profile_name)
+             FROM conversations c JOIN contacts p ON p.id = c.contact_id
+             WHERE c.id IN ('${auto}', '${real}', '${team}') AND c.waiting_since IS NOT NULL`);
+    const since = sql(
+        `SELECT waiting_since FROM conversations WHERE id = '${real}'`,
+    );
+
+    // The waiting list, then only the automatic replies of it.
+    await page.goto(`/inbox?waiting=1&q=Bulk`);
+    await expect(row(page, 'Bulk two')).toBeVisible();
+    await page.getByTestId('filter-auto-replies').click();
+    await expect(page).toHaveURL(/auto=1/);
+    await expect(row(page, 'Bulk one')).toBeVisible();
+    await expect(row(page, 'Bulk two')).toHaveCount(0);
+    await page.getByTestId('filter-auto-replies').click();
+    await expect(row(page, 'Bulk two')).toBeVisible();
+
+    // Every waiting one that matches: the number first; the one the team
+    // was asked for stays unless it is ticked.
+    await page.getByTestId('bulk-button').click();
+    await page.getByTestId('bulk-no-reply-all').click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('2 conversations leave');
+    await expect(dialog.getByTestId('bulk-handed-over')).toContainText(
+        '1 more waits for an answer from the team',
+    );
+    await dialog.getByRole('button', { name: 'No reply needed' }).click();
+    await expect(row(page, 'Bulk one')).toHaveCount(0);
+    await expect(row(page, 'Bulk three')).toBeVisible();
+    expect(waiting()).toBe('three');
+
+    // Undo stands in the notification.
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(row(page, 'Bulk one')).toBeVisible();
+    await expect(row(page, 'Bulk two')).toBeVisible();
+    expect(waiting()).toBe('one,three,two');
+    expect(
+        sql(`SELECT waiting_since FROM conversations WHERE id = '${real}'`),
+    ).toBe(since);
+
+    // Chosen ones without a handover need no question.
+    await page.getByTestId('bulk-button').click();
+    await row(page, 'Bulk one').click();
+    await page.getByTestId('bulk-no-reply').click();
+    await expect(row(page, 'Bulk one')).toHaveCount(0);
+    expect(waiting()).toBe('three,two');
+});
+
 test('a deleted contact waits in the trash and comes back', async () => {
     const conversation = customer(8, 'Trash', 2, ADMIN.email);
     const id = sql(

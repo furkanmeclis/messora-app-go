@@ -2452,6 +2452,25 @@ type MobileSourceMap struct {
 	UploadedAt  time.Time
 }
 
+type NoReplyBatch struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Kind      string
+	CreatedBy *uuid.UUID
+	Marked    int64
+	Restored  int64
+	CreatedAt time.Time
+	UndoneAt  *time.Time
+}
+
+type NoReplyItem struct {
+	ID             uuid.UUID
+	BatchID        uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	NoReplyAt      time.Time
+}
+
 type NoteMention struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
