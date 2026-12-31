@@ -88,6 +88,7 @@ func BuildTurn(in TurnInput) ai.Request {
 		msgs = append(msgs, ai.Message{Role: role, Text: text})
 	}
 	addNotesBefore(nil)
+	msgs = endWithCustomer(msgs)
 
 	var fields []ai.DataField
 	if in.Profile.DataCollection.Enabled {
@@ -95,6 +96,24 @@ func BuildTurn(in TurnInput) ai.Request {
 	}
 	return ai.Request{System: b.String(), Messages: msgs, MaxTokens: 2048,
 		Output: &ai.OutputSchema{Name: ai.ReplySchemaName, Schema: ai.ReplySchema(fields)}}
+}
+
+// noNewMessage ends a request without a customer message to answer.
+const noNewMessage = "[no new message from the customer]"
+
+// endWithCustomer makes sure a request ends with user content (notes aside):
+// providers refuse one that ends with the business's own message.
+func endWithCustomer(msgs []ai.Message) []ai.Message {
+	for i := len(msgs) - 1; i >= 0; i-- {
+		switch msgs[i].Role {
+		case ai.RoleOperatorNote:
+			continue
+		case ai.RoleUser:
+			return msgs
+		}
+		break
+	}
+	return append(msgs, ai.Message{Role: ai.RoleUser, Text: noNewMessage})
 }
 
 // messageTime is when a message happened in the thread.
@@ -145,6 +164,11 @@ type Summary struct {
 	Source     string `json:"-"` // ai | fallback
 }
 
+// summaryTokens bounds the handoff summary. It is far more than the text
+// needs: models that think count their thoughts too, and an answer cut off is
+// no JSON.
+const summaryTokens = 2048
+
 // summaryRequest asks the model for a handoff summary of the same context
 // the turn saw, in the workspace language.
 func summaryRequest(turn ai.Request, reason Reason, lang ai.Language) ai.Request {
@@ -154,7 +178,7 @@ func summaryRequest(turn ai.Request, reason Reason, lang ai.Language) ai.Request
 	}
 	sys := "You hand a WhatsApp customer conversation over to a person on the business's team. Summarise it for them in " + language +
 		". Reason for the handover: " + string(reason) + ". Internal notes are context; do not quote them. Answer with the JSON object of the schema."
-	return ai.Request{System: sys, Messages: turn.Messages, MaxTokens: 600,
+	return ai.Request{System: sys, Messages: turn.Messages, MaxTokens: summaryTokens,
 		Output: &ai.OutputSchema{Name: "messora_handoff_summary", Schema: summarySchema}}
 }
 

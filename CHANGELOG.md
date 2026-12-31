@@ -413,6 +413,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **AI and customers who write several messages** (docs/AI.md "The AI reply
+  loop"): a message that came while the AI was answering the one before could
+  make the provider refuse the next request, and the conversation went to a
+  person with `ai_error`. The request now always ends with the message to answer,
+  and messages written while the AI composes get one reply together. Handoff
+  summaries are no longer cut off, a reaction after a question no longer leaves
+  the question unanswered, and failed AI calls are logged with the provider's
+  reason, without conversation text.
 - **iPhone app: text fields in native forms** (offers, profile, delete account)
   shrank to a small box as wide as their text; they fill the row again. Leaving
   such a form with the keyboard open could close the app; the keyboard now goes
