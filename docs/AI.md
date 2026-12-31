@@ -660,6 +660,10 @@ passes the answer on and keeps the conversation. Off, nothing changes.
   minutes" works once per claim. The task `conversations:team_question` looks at them when they are
   due, the minute task finds what was lost. At `expires_at` the usual handoff follows
   (detail `team_silent`).
+- **It leaves whoever writes alone.** In the panel the card opens by itself only for
+  somebody who is not in a field; otherwise it is a small button at the right edge,
+  half way up, where no page has a send button. An open card goes away when the member
+  writes elsewhere, and keeps its draft. In the app it is always the button.
 - **One question per conversation.** When the customer writes on and the AI still does
   not know, the same question goes on with the time it has.
 - **Answering** is one transaction with the conversation locked first, then the

@@ -352,7 +352,9 @@ func TestColleagueQuestionSurvivesMerge(t *testing.T) {
 	kept, dropped := o.conversationOf(testCustomer), o.conversationOf(other)
 	id := o.asked(map[string]any{"conversation_id": dropped})
 	o.expect(o.act(o.mehmet, o.asked(map[string]any{"conversation_id": dropped, "question": "Biten soru"}), "answer", map[string]any{"text": "Salı"}), 200, "")
-	contact := func(phone string) string { return o.str("SELECT id::text FROM contacts WHERE phone_e164 = $1", "+"+phone) }
+	contact := func(phone string) string {
+		return o.str("SELECT id::text FROM contacts WHERE phone_e164 = $1", "+"+phone)
+	}
 	o.mergeContacts(contact(testCustomer), contact(other))
 	if n := o.countRows("SELECT count(*) FROM conversations WHERE id = $1", dropped); n != 0 {
 		t.Fatal("the conversation was not folded")

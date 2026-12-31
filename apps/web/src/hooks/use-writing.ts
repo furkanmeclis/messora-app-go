@@ -18,11 +18,16 @@ export function useWritingBeside(
     onWrite: () => void,
 ) {
     useEffect(() => {
-        const check = (e: FocusEvent) => {
+        const check = (e: Event) => {
             if (isField(e.target) && !card.current?.contains(e.target as Node))
                 onWrite();
         };
-        document.addEventListener('focusin', check);
-        return () => document.removeEventListener('focusin', check);
+        // Not the focus itself: a page gives it back to a field on its own.
+        document.addEventListener('pointerdown', check);
+        document.addEventListener('input', check);
+        return () => {
+            document.removeEventListener('pointerdown', check);
+            document.removeEventListener('input', check);
+        };
     }, [card, onWrite]);
 }
