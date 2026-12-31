@@ -849,6 +849,9 @@ days, this month). It never names a model or shows a dollar cost.
 `escalation_reasons` counts the handoffs by reason; the same page lists them under
 **Yapay zekâ neden devretti**.
 
+What Ora does by itself has the purpose `routine`, apart from `assistant`
+([ASSISTANT.md](ASSISTANT.md#oras-own-work)); it stops at a tenth of the credits.
+
 **AI routing** (Departments mode, departments spec D8/D24): the routing
 chain's `ai` step asks Messora AI which
 department a new conversation belongs to (purpose `route`, structured

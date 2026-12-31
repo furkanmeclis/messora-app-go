@@ -92,6 +92,9 @@ be approved again. Suspended companies are not on the list: purge them by hand.
    everything back.
 4. Sign in with Apple authorizations of purged accounts are revoked.
 
+What Ora does for a person by itself, what it remembers of them and their greeting go with
+the account.
+
 Files of the assistant are the person's own: those of a purged account go too, in
 every company.
 

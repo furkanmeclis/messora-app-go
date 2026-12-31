@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"runtime/debug"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/hibiken/asynq"
@@ -28,7 +29,15 @@ func mountForWorker(svc *services, pool *pgxpool.Pool, rdb goredis.UniversalClie
 		c.Centrifugo.HMACSecret = config.Secret(rand.Text())
 		svc.cfg = &c
 	}
-	return mountAPI(chi.NewRouter(), svc, pool, newSystemHandler(pool, rdb, insp, cf, log), rdb, log)
+	// The API checks the same embedded spec when it starts; once is enough.
+	embeddedSpecValid.Store(true)
+	if err := mountAPI(chi.NewRouter(), svc, pool, newSystemHandler(pool, rdb, insp, cf, log), rdb, log); err != nil {
+		return err
+	}
+	// Reading the spec leaves some hundred megabytes of garbage behind and
+	// keeps about 25: the worker's container also runs the document readers.
+	debug.FreeOSMemory()
+	return nil
 }
 
 // registerRoutines registers what Ora does by itself (docs/ASSISTANT.md

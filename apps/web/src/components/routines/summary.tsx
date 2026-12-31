@@ -124,9 +124,11 @@ export function NightSummary({ s }: { s: Schemas['AssistantNightSummary'] }) {
                     </ul>
                 </section>
             )}
-            <p className="text-xs text-muted-foreground">
-                {t('routines.summary.counted')}
-            </p>
+            {s.comment && (
+                <p className="text-xs text-muted-foreground">
+                    {t('routines.summary.counted')}
+                </p>
+            )}
         </div>
     );
 }

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -78,6 +79,8 @@ func RunAPI(ctx context.Context) error {
 	if err := mountAPI(r, svc, pool, sys, rdb, log); err != nil {
 		return reportFatal(log, err)
 	}
+	// The garbage of reading the spec would stay for minutes (routines.go).
+	debug.FreeOSMemory()
 
 	// WhatsApp accounts are connected by each company in Settings; META_*
 	// credentials in the environment are not used.
