@@ -48,12 +48,22 @@ func skipped(k *db.AutoReplyCheck, what ...string) bool {
 	return k != nil && slices.ContainsFunc(what, func(w string) bool { return slices.Contains(k.Skipped, w) })
 }
 
+// makesWait reports whether a customer message with this decision makes the
+// customer wait for an answer: an automatic one never does, whatever else the
+// settings let it do.
+func makesWait(k *db.AutoReplyCheck) bool {
+	return k == nil || (k.Verdict != AutoReplyAutomatic && !skipped(k, SkipUnread, SkipNotifications))
+}
+
+// AutoReplyAutomatic is the verdict of an automatic message.
+const AutoReplyAutomatic = "automatic"
+
 // InboundParts are the listeners of the inbound hook a message reaches:
 // the AI, the people told about it (tickets) and the response clocks.
 type InboundParts struct{ AI, Notify, Clocks bool }
 
 func partsOf(k *db.AutoReplyCheck) InboundParts {
-	return InboundParts{AI: !skipped(k, SkipAutomation), Notify: !skipped(k, SkipNotifications), Clocks: !skipped(k, SkipUnread, SkipNotifications)}
+	return InboundParts{AI: !skipped(k, SkipAutomation), Notify: !skipped(k, SkipNotifications), Clocks: makesWait(k)}
 }
 
 func (s *Service) callInboundHook(ctx context.Context, tx pgx.Tx, q *db.Queries, conv db.Conversation, m db.Message, p InboundParts) error {

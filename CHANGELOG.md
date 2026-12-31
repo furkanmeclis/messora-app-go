@@ -13,6 +13,14 @@ All notable changes to this project are documented here. The format follows
   and can show "typing…" meanwhile. Several messages in a row get one answer; a
   reply that waits is dropped when the customer or your team writes. API:
   `AIProfile.reply_pace` (optional on input).
+- **AI profiles: what a handoff adds** (docs/AI.md "Handoff options"), all off
+  by default: a message to the customer, a person who becomes responsible, and
+  one question back before the AI hands over because it does not know. The AI
+  usage page lists why the AI handed over. API: `AIProfile.handoff_options`,
+  `AIUsageSummary.escalation_reasons`.
+- **Asking to stop in one's own words** (docs/CONSENT.md): "don't write to me any
+  more" and its usual forms are recognised in six languages without adding them,
+  and pause marketing until a person confirms.
 - **EasyTrade CRM** (docs/EASYTRADE-CRM.md): an extension for the workspaces the
   platform admin names; nobody else sees it, in the Market or on the website.
   The CRM's customers, appointments, quotations and sales start automations,

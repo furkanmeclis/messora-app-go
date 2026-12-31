@@ -29,7 +29,7 @@ const autoReplies: Messages['autoReplies'] = {
         },
         onlyLabel: {
             title: 'Solo etichettare',
-            hint: 'La chat mostra «Risposta automatica»; non cambia altro.',
+            hint: 'La chat mostra l’etichetta “Risposta automatica” e il cliente non risulta in attesa; non cambia altro.',
         },
         apply: {
             title: 'Etichettare e applicare gli effetti',

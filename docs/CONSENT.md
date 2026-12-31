@@ -175,6 +175,16 @@ both Turkish i's (`İ I ı i` → `i`), Turkish letters without marks
 | Opt-out request phrases | `mesaj istemiyorum`, `bana tekrar yazmayın`, `artık mesaj almak istemiyorum`, `abonelikten çıkmak istiyorum`, … | anywhere, on word boundaries (messages up to 300 characters) | marketing → `opt_out_requested`; the assignee (or every owner and admin) gets a `notification.created` event on their personal channel |
 | Resubscribe words | `BAŞLAT`, `START`, `ABONE OL` | the whole message | marketing (and service, if it was opted out) → `resubscribed`; optional confirmation reply |
 
+Besides the company's request phrases, the usual ways of asking to stop count as
+an opt-out request in all six panel languages, whatever the company's language
+and lists ("yazmayın", "bir daha mesaj atmayın", "mesaj gelmesin", "mesaj atmayı
+bırakın", "stop messaging me", "schreiben Sie mir nicht mehr", …;
+`consent/requests.go`). They have to be about messages to the writer: "don't
+send the blue one" and "toplu mesaj gönderme" (bulk messaging, a noun) are
+ordinary messages, and so is a question how something is set up. A person
+confirms, as for every request. The patterns apply to new messages; nobody's
+consent was changed when they came.
+
 These defaults are for companies working in Turkish or English. One working
 in German, French, Italian or Spanish starts with words of its language
 (`STOPP`, `ABMELDEN`; `ARRÊT`; `DISISCRIVIMI`; `BAJA`, …) next to `STOP`,

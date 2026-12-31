@@ -28,8 +28,15 @@ that has settings of its own. Stored in `settings` under `auto_replies` and
 | Mode | What it does |
 |---|---|
 | `off` | nothing is recognised |
-| `label` (default) | the message gets the label, nothing else changes |
+| `label` (default) | the message gets the label and makes nobody wait; nothing else changes |
 | `apply` | the label and the effects that are switched on |
+
+In both modes a labelled message makes the customer wait for no answer: it sets
+no waiting time and starts no reply clock. It still counts as unread and still
+tells people, so a wrong guess stays visible, and a correction brings the wait
+back. When the AI answers such a message and would hand over only because it has
+no answer (`no_answer`, `low_confidence`), it leaves it: no handoff, no reply. A
+request for a person or a critical intent is handed over all the same.
 
 ### Signals
 

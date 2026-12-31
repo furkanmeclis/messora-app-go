@@ -71,6 +71,8 @@ const ai = {
         creditsHint: 'Used in this period',
         failed: 'Failed requests',
         latency: 'Average latency',
+        handoffReasons: 'Why the AI handed over',
+        handoffReasonsEmpty: 'No handoffs in this period.',
         handoffRate: 'Handoff rate',
         handoffHint:
             '{escalations} handoffs in {conversations} AI conversations',
@@ -290,6 +292,21 @@ const ai = {
         paceTyping: 'Show “typing…” while it waits',
         paceTypingHint:
             'The indicator marks the customer’s message as read. It is not shown when read receipts are off in the general settings.',
+        handoffOptions: {
+            title: 'On handoff',
+            message: 'Handoff message',
+            messageHint:
+                'Sent to the customer once when the AI hands the conversation over (while the 24-hour window is open). Leave it empty to send nothing. Do not promise anything you may not keep.',
+            messagePlaceholder: 'I passed your message on to our team.',
+            assignTo: 'Responsible for handed over conversations',
+            assignToHint:
+                'A conversation nobody is responsible for is assigned to this person, who is notified. A department distributes its own conversations.',
+            assignNobody: 'Nobody (the team’s pool)',
+            assignGone: 'Somebody who can no longer be assigned',
+            askFirst: 'Ask one question first when it does not know',
+            askFirstHint:
+                'When it does not know the answer or is not sure, it asks one clarifying question before it hands over; if that does not help, it hands over. Requests for a person, critical intents and actions it may not take are always handed over at once.',
+        },
         lookupsNoStore:
             'No store is connected yet; the AI starts using it once you connect one.',
         actions: 'Allowed actions',

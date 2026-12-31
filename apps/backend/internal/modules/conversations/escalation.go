@@ -100,14 +100,18 @@ type Decision struct {
 	// in Refused).
 	Actions []string
 	Refused []string
+	// AskBack: the reply is a question back instead of a handoff.
+	AskBack bool
 }
 
 // Decide applies the handoff rules to an AI reply, in this order: the
 // customer asked for a person (keyword or intent; always on — Meta
 // requires it), a critical intent, the model's own escalate flag, an
 // action the profile may not take (when the profile hands over for it),
-// confidence below the threshold, and an empty reply.
-func Decide(r ai.Reply, p ai.Profile, customerText string) Decision {
+// confidence below the threshold, and an empty reply. A profile that asks
+// first (asked: it did so in its last message already) may put one question
+// back in place of a handoff for not knowing.
+func Decide(r ai.Reply, p ai.Profile, customerText string, asked bool) Decision {
 	d := Decision{}
 	for _, a := range r.Actions {
 		a = strings.TrimSpace(a)
@@ -135,6 +139,12 @@ func Decide(r ai.Reply, p ai.Profile, customerText string) Decision {
 		return esc(ReasonNoAnswer, r.EscalateReason)
 	case len(d.Refused) > 0 && p.Handoff.OnUnauthorizedAction:
 		return esc(ReasonUnauthorizedAction, strings.Join(d.Refused, ", "))
+	case r.AskingBack && p.AsksFirst() && strings.TrimSpace(r.Reply) != "":
+		if asked {
+			return esc(ReasonNoAnswer, "asked back already")
+		}
+		d.AskBack = true
+		return d
 	case p.Handoff.OnLowConfidence != nil && r.Confidence < *p.Handoff.OnLowConfidence:
 		return esc(ReasonLowConfidence, "")
 	case strings.TrimSpace(r.Reply) == "":

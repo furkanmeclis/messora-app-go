@@ -118,7 +118,7 @@ WITH first AS (
     LEFT JOIN auto_reply_checks k ON k.message_id = m.id
     WHERE c.id = @id AND m.type NOT IN ('reaction', 'unsupported', 'system') AND m.source <> 'history'
       AND m.created_at > coalesce(c.no_reply_at, '-infinity')
-      AND NOT (coalesce(k.skipped, '{}') && ARRAY['unread', 'notifications'])
+      AND NOT (coalesce(k.skipped, '{}') && ARRAY['unread', 'notifications']) AND coalesce(k.verdict, '') <> 'automatic'
       AND m.id > coalesce((SELECT o.id FROM messages o
           WHERE o.contact_id = c.contact_id AND o.phone_number_id = c.phone_number_id AND o.direction = 'outbound'
             AND o.type <> 'reaction' AND o.campaign_id IS NULL AND o.status NOT IN ('failed', 'cancelled')

@@ -29,7 +29,7 @@ const autoReplies: Messages['autoReplies'] = {
         },
         onlyLabel: {
             title: 'Marquer seulement',
-            hint: 'La discussion affiche « Réponse automatique » ; rien d’autre ne change.',
+            hint: 'La discussion affiche l’étiquette « Réponse automatique » et le client n’est pas compté comme en attente ; rien d’autre ne change.',
         },
         apply: {
             title: 'Marquer et appliquer les effets',

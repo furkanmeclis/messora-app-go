@@ -90,12 +90,8 @@ func BuildTurn(in TurnInput) ai.Request {
 	addNotesBefore(nil)
 	msgs = endWithCustomer(msgs)
 
-	var fields []ai.DataField
-	if in.Profile.DataCollection.Enabled {
-		fields = in.Profile.DataCollection.Fields
-	}
 	return ai.Request{System: b.String(), Messages: msgs, MaxTokens: 2048,
-		Output: &ai.OutputSchema{Name: ai.ReplySchemaName, Schema: ai.ReplySchema(fields)}}
+		Output: &ai.OutputSchema{Name: ai.ReplySchemaName, Schema: ai.SchemaFor(in.Profile)}}
 }
 
 // noNewMessage ends a request without a customer message to answer.

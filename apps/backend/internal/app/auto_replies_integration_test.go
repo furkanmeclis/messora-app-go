@@ -279,11 +279,11 @@ func TestAutoReplyModes(t *testing.T) {
 		want     did
 	}{
 		{"off", autoSettings("off", "unread", "notifications", "campaign", "automation"), false, normal},
-		{"label", autoSettings("label", "unread", "notifications", "campaign", "automation"), true, normal},
+		{"label", autoSettings("label", "unread", "notifications", "campaign", "automation"), true, did{unread: 1, notified: 1, replied: 1, runs: 1, campaignRuns: 1}},
 		{"unread", autoSettings("apply", "unread"), true, did{notified: 1, replied: 1, runs: 1, campaignRuns: 1}},
 		{"notifications", autoSettings("apply", "notifications"), true, did{unread: 1, replied: 1, runs: 1, campaignRuns: 1}},
-		{"campaign", autoSettings("apply", "campaign"), true, did{unread: 1, waiting: 1, notified: 1, runs: 1, autoReplied: 1}},
-		{"automation", autoSettings("apply", "automation"), true, did{unread: 1, waiting: 1, notified: 1, replied: 1, campaignRuns: 1}},
+		{"campaign", autoSettings("apply", "campaign"), true, did{unread: 1, notified: 1, runs: 1, autoReplied: 1}},
+		{"automation", autoSettings("apply", "automation"), true, did{unread: 1, notified: 1, replied: 1, campaignRuns: 1}},
 		{"all", autoSettings("apply", "unread", "notifications", "campaign", "automation"), true, did{autoReplied: 1}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -423,7 +423,7 @@ func TestAutoReplyLateDeliveryReport(t *testing.T) {
 			t.Fatal(err)
 		}
 		w.h.drain()
-		w.want("swept", did{unread: 1, waiting: 1, notified: 1, runs: 1})
+		w.want("swept", did{unread: 1, notified: 1, runs: 1})
 		if !w.h.labelled(w.owner, "wamid.auto") {
 			t.Fatal("the label was lost")
 		}
@@ -879,12 +879,9 @@ func TestAutoReplyAnnouncesOnlyChanges(t *testing.T) {
 			if n := events("message.updated") - msg; n != 1 {
 				t.Errorf("the label was announced %d times", n)
 			}
-			want := 0 // the label alone changes nothing on the conversation
-			if mode == "apply" {
-				want = 1 // no longer unread
-			}
-			if n := events("conversation.updated") - conv; n != want {
-				t.Errorf("the conversation was announced %d times, want %d", n, want)
+			// The customer waits no longer.
+			if n := events("conversation.updated") - conv; n != 1 {
+				t.Errorf("the conversation was announced %d times", n)
 			}
 			before := w.h.count("SELECT count(*) FROM outbox_events WHERE topic LIKE 'rt:%'")
 			id := uuid.MustParse(w.h.idOf("wamid.auto"))

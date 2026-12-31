@@ -599,6 +599,26 @@ everyone who can read conversations. The inbox shows the banner and lists
 the conversation under **İnsan bekleyen** (`?ai=waiting_human`) until
 someone takes it over.
 
+### Handoff options
+
+`handoff_options` of a profile, all off by default; an update without it keeps
+the stored ones. It is not in the mobile subset (`x-mobile: false`).
+
+- `message`: sent to the customer once with the handoff, in its transaction,
+  inside the 24-hour window and under the consent rules; a refused send changes
+  nothing about the handoff. It is no answer: the customer keeps waiting since
+  the same moment, and it is the company's own text, not the AI's, so it carries
+  no AI disclosure. The panel asks to promise nothing in it.
+- `assign_to`: becomes responsible for a conversation nobody is responsible for,
+  and is notified like anybody a conversation is handed to. A conversation of a
+  department is left to its department, and one whose person was removed or may
+  no longer read conversations goes to the pool.
+- `ask_first`: the AI may put one question back (`asking_back`) instead of
+  handing over for not knowing or for a low confidence. It asks once: if its last
+  reply was such a question (`conversations.ai_asked_back`), the next one hands
+  over. A request for a person, a critical intent, an action it may not take and
+  the model's own `escalate` always come first.
+
 ### Internal notes
 
 `conversation_notes` are internal: never sent to the customer and never
@@ -735,6 +755,8 @@ the AI) and the **handoff rate** (escalations ÷ AI conversations), in
 total and per group. Settings → AI → **Kullanım** shows KPI cards, the daily
 credits chart and tables by campaign and purpose for a preset period (7/30/90
 days, this month). It never names a model or shows a dollar cost.
+`escalation_reasons` counts the handoffs by reason; the same page lists them under
+**Yapay zekâ neden devretti**.
 
 **AI routing** (Departments mode, departments spec D8/D24): the routing
 chain's `ai` step asks Messora AI which

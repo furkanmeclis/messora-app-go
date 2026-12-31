@@ -383,6 +383,7 @@ export function UsageClient({
                     testId="ai-usage-by-purpose"
                 />
             </div>
+            <HandoffReasons rows={summary.escalation_reasons ?? []} />
             {routing && routing.totals.requests > 0 && (
                 <div className="space-y-2" data-testid="ai-usage-routing">
                     <p className="text-sm text-muted-foreground">
@@ -403,6 +404,61 @@ export function UsageClient({
                 </div>
             )}
         </div>
+    );
+}
+
+const REASONS = [
+    'customer_request',
+    'no_answer',
+    'low_confidence',
+    'critical_intent',
+    'unauthorized_action',
+    'window_closed',
+    'ai_error',
+    'ai_budget',
+    'ai_credits',
+    'profile_complete',
+    'extension_inactive',
+] as const;
+
+/** Why the AI handed conversations over, most frequent first. */
+function HandoffReasons({ rows }: { rows: Schemas['AIEscalationReason'][] }) {
+    const t = useT();
+    const { number: n } = useNumbers();
+    const total = rows.reduce((s, r) => s + r.count, 0);
+    return (
+        <section className="space-y-3" data-testid="ai-usage-reasons">
+            <h2 className="text-base font-semibold">
+                {t('ai.usage.handoffReasons')}
+            </h2>
+            {rows.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    {t('ai.usage.handoffReasonsEmpty')}
+                </p>
+            ) : (
+                <ul className="divide-y rounded-xl border bg-card">
+                    {rows.map((r) => {
+                        const known = REASONS.find((x) => x === r.reason);
+                        return (
+                            <li
+                                key={r.reason}
+                                className="flex items-center justify-between gap-4 px-4 py-2 text-sm"
+                            >
+                                <span>
+                                    {known
+                                        ? t(`inbox.ai.reasons.${known}`)
+                                        : r.reason}
+                                </span>
+                                <span className="text-muted-foreground tabular-nums">
+                                    {n(r.count)} ·{' '}
+                                    {Math.round((r.count / total) * 100)}%
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </section>
     );
 }
 
