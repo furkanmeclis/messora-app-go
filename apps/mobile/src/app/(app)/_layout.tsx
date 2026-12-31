@@ -5,6 +5,7 @@ import { PasskeyOffer } from '@/auth/passkey-offer';
 import { FeedbackEngine } from '@/features/feedback/engine';
 import { InAppMessageBanner } from '@/features/inbox/in-app-banner';
 import { InboxLive } from '@/features/inbox/live';
+import { ColleagueQuestions } from '@/features/colleague-questions/colleague-questions';
 import { TeamQuestions } from '@/features/team-questions/team-questions';
 import { useT } from '@/i18n/i18n';
 import { usePushRouting } from '@/notifications/routing';
@@ -54,6 +55,7 @@ function Shell() {
             </Stack>
             <FeedbackEngine />
             <TeamQuestions />
+            <ColleagueQuestions />
             <InAppMessageBanner />
         </RealtimeProvider>
     );

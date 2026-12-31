@@ -26,6 +26,9 @@ let mockQuestions = 0;
 jest.mock('@/features/team-questions/api', () => ({
     useQuestionCount: () => mockQuestions,
 }));
+jest.mock('@/features/colleague-questions/api', () => ({
+    useColleagueCount: () => 0,
+}));
 // The guard as expo-router reads it: a tab behind a closed one is not in the
 // bar, and its address leads to `redirectTo`.
 jest.mock('expo-router', () => {

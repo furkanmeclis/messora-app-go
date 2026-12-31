@@ -217,6 +217,57 @@ catalogue, so connected apps never see them.
 - The part's `text` says the same in markdown (20 rows at most) for mobile
   apps from before these parts; new apps ignore it.
 
+## Asking a colleague
+
+"Ask Mehmet: when does this arrive?" The member's question goes to a colleague
+and the answer comes back to the same chat. Code: `internal/modules/colleagues`,
+`assistant/colleagues.go`.
+
+1. `find_colleagues` finds the person; when more than one has the name the
+   model lets the member choose with `ask_member`, by role and department.
+2. `ask_colleague` waits on its approval card, which shows the colleague and
+   the words that go.
+3. A colleague who is here (available or busy, docs/PRESENCE.md) gets a badge
+   on Ora's icon and a small button; **nothing opens or takes the focus**. The
+   card opens when they press it, or stands above the chat with Ora when that is
+   open. Somebody away or on a break gets the notification
+   `assistant.colleague_question`.
+4. They answer in their own words, say that they do not know, or name somebody
+   else. Nothing goes to that person by itself: the asker presses "Ask …".
+5. The answer stands in the asker's chat. An asker who is away gets
+   `assistant.colleague_answer`.
+6. Without an answer the colleague is reminded **once** after an hour, and
+   three hours later the asker hears that none came. The colleague's quiet hours
+   count for neither. The asker can take a waiting question back; deleting the
+   chat does the same.
+
+**What leaves.**
+
+- **Only the member's own words.** The server refuses a question with a word
+  the member did not type in this chat (`NOT_THE_MEMBERS_WORDS`): a customer's
+  name or a line of a conversation that the model read cannot get in, whatever
+  it writes. An option the member picked counts as the model's wording.
+- **A customer is a reference, never a copy.** `conversation_id` is taken only
+  when the colleague may see the conversation by the inbox's own rule; otherwise
+  `COLLEAGUE_CANNOT_SEE_CUSTOMER`, the model says so and asks again with the
+  question alone. The rule is applied again whenever the card is shown and when
+  somebody else is asked instead: a colleague who lost the right sees the
+  question without the customer (`customer_hidden`).
+- The colleague shares what they may; Ora reads nothing for them.
+- **Only the two see it.** Every query names the member. The audit log says
+  who asked whom, the notifications name the asker; neither holds a word of the
+  question. The company's data export lists only that a question was asked.
+
+**Data.** `colleague_questions` (migration 00491), tenant row-level security.
+A question goes with either member, with the chat and with the conversation; an
+ended one after 180 days. `colleague_question_refusals` lists who switched these
+questions off (Account → Notifications, in the app too); it refuses new ones,
+those that wait stay. The answers are no messages of the chat: the model gets
+them as data beside the member's last message (`colleagueNote`).
+
+API: `/colleagues`, `/colleague-questions`; event `colleague_question.updated`
+on both members' own channels, with ids and the state only.
+
 ## Files
 
 Code: `files.go`, `reading.go`; parsing in `knowledge/extract` (`document.go`).
@@ -396,6 +447,7 @@ every argument of the call and the names behind its ids (`card.go`,
 | `run_contact_card_action` | writes to a connected system | the customer, the action and its values |
 | `test_webhook_endpoint`, `redeliver_webhook`, `retry_extension_log_entry`, `retry_failed_job` | another system gets an event, or a job runs again | the endpoint's address, or the entry's id |
 | `cancel_approval_request`, `reject_ai_draft` | the request or the draft is gone | the request's summary, the draft's text |
+| `ask_colleague` | a colleague reads it | the colleague with their role, the question word for word, the customer when they may see them |
 | `answer_unanswered_question` | from then on the AI tells it to every customer who asks | the customers' question, the whole question and answer to be added, the warnings accepted (a price, a date, personal data) |
 | `create_support_ticket`, `reply_to_support_ticket` | Messora's support reads it | the whole text |
 
@@ -1204,6 +1256,12 @@ Panel only (session), not in the public API reference.
   other members and companies, export without permission, lost and expired
   files), `assistant-files.test.ts`. The E2E spec drops, pastes and sends files
   and downloads an Excel and a PDF file.
+- Asking a colleague: `colleagues_test.go` (whose words), integration
+  `colleague_question_integration_test.go` (two of one name, reminder and end,
+  quiet hours, the switch, taking back, a right lost in between, removal with
+  either member), `presence_integration_test.go`; panel
+  `colleague-questions.test.ts`, E2E `colleague-questions.spec.ts`; app
+  `colleague-questions.test.tsx`.
 - E2E `assistant.spec.ts`: the platform admin chooses the model, the side
   panel answers with a read tool, a write tool waits for approval and runs
   after it (audit "via Ora"), a declined one never runs, a chart

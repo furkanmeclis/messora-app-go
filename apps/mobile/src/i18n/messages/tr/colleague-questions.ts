@@ -12,7 +12,8 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
     dontKnow: 'Bilmiyorum',
     suggest: 'Başkasını öner',
     nobody: 'Önerilecek başka kimse yok.',
-    private: 'Soruyu ve yanıtınızı yalnızca siz ve {name} görür. Yalnızca {name} kişisinin bilebileceği şeyleri yazın.',
+    private:
+        'Soruyu ve yanıtınızı yalnızca siz ve {name} görür. Yalnızca {name} kişisinin bilebileceği şeyleri yazın.',
     about: '{name} hakkında',
     hidden: 'Görme yetkiniz olmayan bir müşteriyle ilgili.',
     mine: {
