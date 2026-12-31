@@ -124,6 +124,10 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 		}
 	}
 	c, err := touchThread(ctx, tx, q, m, quiet, st.Reopened, check)
+	if err != nil || !st.Reopened || c.AutomaticRepliesPausedAt == nil {
+		return c, st, err
+	}
+	c, err = resumeAutomatic(ctx, tx, q, c)
 	return c, st, err
 }
 

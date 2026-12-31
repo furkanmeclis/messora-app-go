@@ -77,6 +77,21 @@ func (s *Service) SetAIMode(ctx context.Context, p *principal.Principal, id uuid
 		return apperr.Validation("mode", "Use off, suggest, auto_reply or awaiting_approval.")
 	}
 	return s.ownershipChange(ctx, p, id, func(tx pgx.Tx, q *db.Queries, c db.Conversation, contact db.Contact) error {
+		if mode != ModeOff {
+			a, err := automatic(ctx, q, c)
+			if err != nil {
+				return err
+			}
+			if a.AI != messaging.OwnerMessora {
+				return errOtherOwner
+			}
+			// Giving the conversation to the AI lets automatic replies go on.
+			if a.Paused && mode.AIOwned() {
+				if c, err = s.lift(ctx, tx, q, c, p); err != nil {
+					return err
+				}
+			}
+		}
 		prof, ok, why := s.availability(ctx, c, contact)
 		cur := stateOf(c)
 		next, err := Next(cur, Event{Action: SetMode, Mode: mode, TakeoverMode: takeoverMode(prof), AIAvailable: ok})
@@ -282,6 +297,15 @@ func (s *Service) takeOver(ctx context.Context, tx pgx.Tx, q *db.Queries, p *pri
 // it was is not known), an escalation counts as taken, and the AI's
 // unused drafts go.
 func (s *Service) OnPhoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, _ db.Message) error {
+	if err := s.answeredElsewhere(ctx, tx, q, c, "phone"); err != nil {
+		return err
+	}
+	return s.pause(ctx, tx, q, c, activity.System.Type, nil)
+}
+
+// answeredElsewhere is what an answer written outside the panel (by: phone or
+// clickfix) does to the AI's part in c.
+func (s *Service) answeredElsewhere(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, by string) error {
 	c, err := q.LockConversation(ctx, c.ID)
 	if err != nil {
 		return err
@@ -310,7 +334,7 @@ func (s *Service) OnPhoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, c 
 		h, err := q.AcceptConversationHandoff(ctx, db.AcceptConversationHandoffParams{ID: *c.PendingHandoffID})
 		if err == nil {
 			_, err = activity.Record(ctx, tx, q, c.ID, activity.HandoffAccepted, activity.System,
-				activity.Data{"handoff_id": h.ID, "reason": h.Reason, "by": "phone"})
+				activity.Data{"handoff_id": h.ID, "reason": h.Reason, "by": by})
 		}
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
@@ -323,7 +347,7 @@ func (s *Service) OnPhoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, c 
 		if err != nil {
 			return err
 		}
-		if _, err := activity.Record(ctx, tx, q, c.ID, activity.HandedToHuman, activity.System, activity.Data{"to": "pool", "by": "phone",
+		if _, err := activity.Record(ctx, tx, q, c.ID, activity.HandedToHuman, activity.System, activity.Data{"to": "pool", "by": by,
 			"handoff_id": h.ID, "from": cur.Mode, "mode": next.Mode}); err != nil {
 			return err
 		}
@@ -570,7 +594,7 @@ func (s *Service) AcceptDraft(ctx context.Context, p *principal.Principal, id, d
 		in := messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, ContactID: &c.ContactID, Type: "text", Text: &whatsapp.Text{Body: text},
 			CreatedBy: &p.ID, Source: "panel", SentBy: string(p.Kind)}
 		if d.Kind == "approval" {
-			in.Source = "ai"
+			in.Source, in.Aside = "ai", true
 		}
 		if status == "accepted" {
 			in.SentBy, in.AIUsageID = activity.ActorAI, d.AiUsageID

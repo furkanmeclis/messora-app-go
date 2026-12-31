@@ -274,10 +274,12 @@ SELECT * FROM contacts WHERE id = @id;
 
 -- name: InsertOutboundMessage :one
 INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank,
-                      reply_to_wamid, source, created_by, consent_category, sent_by, ai_usage_id, template_snapshot)
+                      reply_to_wamid, source, created_by, consent_category, sent_by, ai_usage_id, template_snapshot,
+                      connection_id, sender_kind, sender_id, sender_name)
 VALUES (@id, @phone_number_id, @contact_id, 'outbound', @type, @body, @payload, 'pending', 0,
         sqlc.narg(reply_to_wamid), @source, sqlc.narg(created_by), sqlc.narg(consent_category),
-        sqlc.narg(sent_by), sqlc.narg(ai_usage_id), sqlc.narg(template_snapshot))
+        sqlc.narg(sent_by), sqlc.narg(ai_usage_id), sqlc.narg(template_snapshot),
+        sqlc.narg(connection_id), sqlc.narg(sender_kind), sqlc.narg(sender_id), sqlc.narg(sender_name))
 RETURNING *;
 
 -- name: InsertInboundMessage :one

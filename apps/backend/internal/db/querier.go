@@ -1079,6 +1079,8 @@ type Querier interface {
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	// The number has no connection any more: a later one starts afresh.
+	ForgetAutomaticRepliesPauses(ctx context.Context, numbers []uuid.UUID) error
 	// Campaigns keep the recipient, for their totals, without the number.
 	ForgetCampaignRecipients(ctx context.Context, ids []uuid.UUID) error
 	ForgetInImport(ctx context.Context, arg ForgetInImportParams) error
@@ -2831,6 +2833,8 @@ type Querier interface {
 	// unlimited credits would have cost; they have no ledger entries.
 	PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsageMessagePeriodsParams) ([]PartnerUsageMessagePeriodsRow, error)
 	PartnerUsageMessagesByCustomer(ctx context.Context, arg PartnerUsageMessagesByCustomerParams) ([]PartnerUsageMessagesByCustomerRow, error)
+	// No row: paused already.
+	PauseAutomaticReplies(ctx context.Context, id uuid.UUID) (Conversation, error)
 	PausedSLAClocks(ctx context.Context) ([]SlaClock, error)
 	// Conversations waiting for routing (Departments uninstalled: released).
 	PendingConversationIDs(ctx context.Context) ([]uuid.UUID, error)
@@ -3012,6 +3016,10 @@ type Querier interface {
 	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
 	// The same password with newer hash parameters.
 	RehashPassword(ctx context.Context, arg RehashPasswordParams) error
+	// Somebody else answers in the AI's place, without taking the conversation
+	// over: it belongs to nobody, and the AI decides anew when it may answer
+	// again.
+	ReleaseFromAI(ctx context.Context, id uuid.UUID) (Conversation, error)
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
 	// The messages that waited for the account. A paused campaign's stay: its
 	// resume releases them.
@@ -3102,6 +3110,10 @@ type Querier interface {
 	// their last message, unless another message of ours after it went through
 	// or a member said that they need no answer.
 	RestoreWaiting(ctx context.Context, arg RestoreWaitingParams) (int64, error)
+	// The conversation starts afresh, whoever is responsible for it: the AI
+	// decides anew whether it answers. One that waits for a person goes on
+	// waiting.
+	ResumeAutomaticReplies(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// A disconnected account whose last number was connected again under
 	// another account: it is switched off and its token forgotten. With a
 	// number left it stays as it is, since that number still needs the token.
@@ -3460,6 +3472,12 @@ type Querier interface {
 	// Only one worker at a time asks Meta about the account's token, and not
 	// again before gap_seconds have passed.
 	StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsAppTokenProbeParams) (int64, error)
+	// The automatic replies of a number that wait to be sent and that their side
+	// may not send any more: the number's owner changed, the conversation is
+	// paused or the connection ended. Never stopped: what a person approved
+	// (created_by), answers to consent keywords (they belong to no run) and the
+	// automations of template buttons.
+	StopAutomaticReplies(ctx context.Context, arg StopAutomaticRepliesParams) ([]Message, error)
 	// Nobody is late for what is in the trash.
 	StopSLAClocksOf(ctx context.Context, subjectIds []uuid.UUID) error
 	// Bytes of the files the tenant keeps: received media, contact import
@@ -3563,6 +3581,10 @@ type Querier interface {
 	// The company's members with their last sign of life in it.
 	TenantPeople(ctx context.Context, tenantID uuid.UUID) ([]TenantPeopleRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
+	// Who answers automatically in a thread of a number that is open to an
+	// active connection, and whether the conversation is paused (no row: the
+	// number has no connection).
+	ThreadAutomaticReplies(ctx context.Context, arg ThreadAutomaticRepliesParams) (ThreadAutomaticRepliesRow, error)
 	// Whether a message of the thread was sent with the library file as its
 	// media (the stored payload keeps the file's id).
 	ThreadHasMediaAsset(ctx context.Context, arg ThreadHasMediaAssetParams) (bool, error)

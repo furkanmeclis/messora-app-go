@@ -161,3 +161,75 @@ WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id AND m.
                 OR m.source NOT IN ('panel', 'api') END
 ORDER BY m.created_at DESC, m.id DESC
 LIMIT 1;
+
+-- name: ThreadAutomaticReplies :one
+-- Who answers automatically in a thread of a number that is open to an
+-- active connection, and whether the conversation is paused (no row: the
+-- number has no connection).
+SELECT n.ai_replies, n.automations, coalesce(c.automatic_replies_paused_at IS NOT NULL, false)::boolean AS paused
+FROM clickfix_numbers n
+LEFT JOIN conversations c ON c.phone_number_id = n.phone_number_id AND c.contact_id = @contact_id
+WHERE n.phone_number_id = @phone_number_id AND n.active;
+
+-- name: StopAutomaticReplies :many
+-- The automatic replies of a number that wait to be sent and that their side
+-- may not send any more: the number's owner changed, the conversation is
+-- paused or the connection ended. Never stopped: what a person approved
+-- (created_by), answers to consent keywords (they belong to no run) and the
+-- automations of template buttons.
+WITH waiting AS (
+    SELECT m.id, m.contact_id, m.connection_id,
+           CASE WHEN m.connection_id IS NOT NULL THEN 'clickfix' ELSE 'messora' END AS side,
+           CASE WHEN m.connection_id IS NOT NULL THEN m.sender_kind
+                WHEN r.id IS NOT NULL THEN CASE WHEN r.event->>'type' = 'template_button' THEN NULL ELSE 'automation' END
+                WHEN m.source = 'ai' AND m.created_by IS NULL THEN 'ai' END AS kind
+    FROM messages m
+    LEFT JOIN automation_sends s ON s.message_id = m.id
+    LEFT JOIN automation_runs r ON r.id = s.run_id
+    WHERE m.phone_number_id = @phone_number_id AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred', 'held')
+      AND (sqlc.narg(contact_id)::uuid IS NULL OR m.contact_id = sqlc.narg(contact_id)::uuid)
+      AND (sqlc.narg(id)::uuid IS NULL OR m.id = sqlc.narg(id)::uuid)
+), stop AS (
+    SELECT w.id FROM waiting w
+    LEFT JOIN clickfix_numbers n ON n.phone_number_id = @phone_number_id AND n.active
+    LEFT JOIN conversations c ON c.phone_number_id = @phone_number_id AND c.contact_id = w.contact_id
+    WHERE w.kind IN ('ai', 'automation')
+      AND (coalesce(CASE w.kind WHEN 'ai' THEN n.ai_replies ELSE n.automations END, 'messora') <> w.side
+           OR (w.connection_id IS NOT NULL AND w.connection_id <> n.connection_id)
+           OR (n.phone_number_id IS NOT NULL AND c.automatic_replies_paused_at IS NOT NULL))
+)
+UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'automatic_replies_stopped',
+    error_title = 'Automatic replies were switched off before it was sent.', next_attempt_at = NULL, updated_at = now()
+FROM stop
+WHERE m.id = stop.id AND m.status IN ('pending', 'deferred', 'held')
+RETURNING m.*;
+
+-- name: PauseAutomaticReplies :one
+-- No row: paused already.
+UPDATE conversations SET automatic_replies_paused_at = now(), updated_at = now()
+WHERE id = @id AND automatic_replies_paused_at IS NULL
+RETURNING *;
+
+-- name: ResumeAutomaticReplies :one
+-- The conversation starts afresh, whoever is responsible for it: the AI
+-- decides anew whether it answers. One that waits for a person goes on
+-- waiting.
+UPDATE conversations SET automatic_replies_paused_at = NULL,
+    owner_type = CASE WHEN pending_handoff_id IS NULL THEN 'none' ELSE owner_type END,
+    ai_mode_set_at = CASE WHEN pending_handoff_id IS NULL THEN NULL ELSE ai_mode_set_at END, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: ReleaseFromAI :one
+-- Somebody else answers in the AI's place, without taking the conversation
+-- over: it belongs to nobody, and the AI decides anew when it may answer
+-- again.
+UPDATE conversations SET owner_type = 'none', ai_mode = 'off', ai_mode_set_at = NULL, ai_status = 'idle', ai_status_detail = NULL,
+    updated_at = now()
+WHERE id = @id AND owner_type = 'ai'
+RETURNING *;
+
+-- name: ForgetAutomaticRepliesPauses :exec
+-- The number has no connection any more: a later one starts afresh.
+UPDATE conversations SET automatic_replies_paused_at = NULL, updated_at = now()
+WHERE phone_number_id = ANY (@numbers::uuid[]) AND automatic_replies_paused_at IS NOT NULL;

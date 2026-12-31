@@ -40,6 +40,13 @@ func (s *Service) AutomationHandOff(ctx context.Context, tx pgx.Tx, q *db.Querie
 	if err != nil {
 		return automation.HandoffResult{}, err
 	}
+	if h.To == "ai" {
+		if ok, err := aiMayAct(ctx, q, c, true); err != nil {
+			return automation.HandoffResult{}, err
+		} else if !ok {
+			return automation.HandoffResult{Skipped: "automatic_replies_stopped"}, nil
+		}
+	}
 	prof, ok, why := s.availability(ctx, c, contact)
 	cur := stateOf(c)
 	var next State

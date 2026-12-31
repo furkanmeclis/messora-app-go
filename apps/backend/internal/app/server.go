@@ -489,6 +489,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	inbox.SetAI(aiSvc)
 	storeModel := commerce.New(pool, log)
 	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
+	msg.SetAgentHook(inbox.OnAgentMessage)
 	wireCampaignAI(aiSvc, camp, inbox, q)
 	// Automations: AI steps use the AI module, handoff and note steps the
 	// conversations module.
@@ -864,7 +865,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The ClickFix connection (docs/CLICKFIX.md): removing the extension
 	// ends every connection.
 	out.clickfix = clickfix.New(pool, clickfix.Options{Clients: clickfixClients(cfg, log), Tenants: out.tenants,
-		Plans: func() entitlements.Provider { return out.plans }, Origin: cmp.Or(out.hosts.SharedURL(), cfg.PublicAppURL), Logger: log})
+		Plans: func() entitlements.Provider { return out.plans }, Origin: cmp.Or(out.hosts.SharedURL(), cfg.PublicAppURL),
+		OwnerChanged: inbox.OwnerChanged, Logger: log})
 	out.clickfix.RegisterExtension(out.market)
 	inbox.SetCiter(out.knowledge)
 	// What the AI may look up while it answers (docs/AI.md "Lookups").

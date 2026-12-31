@@ -344,6 +344,17 @@ func (q *Queries) DeleteOpenClickfixRequests(ctx context.Context, userID uuid.UU
 	return err
 }
 
+const forgetAutomaticRepliesPauses = `-- name: ForgetAutomaticRepliesPauses :exec
+UPDATE conversations SET automatic_replies_paused_at = NULL, updated_at = now()
+WHERE phone_number_id = ANY ($1::uuid[]) AND automatic_replies_paused_at IS NOT NULL
+`
+
+// The number has no connection any more: a later one starts afresh.
+func (q *Queries) ForgetAutomaticRepliesPauses(ctx context.Context, numbers []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, forgetAutomaticRepliesPauses, numbers)
+	return err
+}
+
 const getClickfixConnection = `-- name: GetClickfixConnection :one
 SELECT connection_id, tenant_id, client_id, organization_id, organization_name, status, settings_version, activate_before, activated_at, revoked_at, revoke_reason, purge_after, created_at, updated_at FROM clickfix_connections WHERE connection_id = $1
 `
@@ -876,6 +887,169 @@ func (q *Queries) OpenClickfixNumbers(ctx context.Context, connectionID uuid.UUI
 	return items, nil
 }
 
+const pauseAutomaticReplies = `-- name: PauseAutomaticReplies :one
+UPDATE conversations SET automatic_replies_paused_at = now(), updated_at = now()
+WHERE id = $1 AND automatic_replies_paused_at IS NULL
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at
+`
+
+// No row: paused already.
+func (q *Queries) PauseAutomaticReplies(ctx context.Context, id uuid.UUID) (Conversation, error) {
+	row := q.db.QueryRow(ctx, pauseAutomaticReplies, id)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
+		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
+		&i.AutomaticRepliesPausedAt,
+	)
+	return i, err
+}
+
+const releaseFromAI = `-- name: ReleaseFromAI :one
+UPDATE conversations SET owner_type = 'none', ai_mode = 'off', ai_mode_set_at = NULL, ai_status = 'idle', ai_status_detail = NULL,
+    updated_at = now()
+WHERE id = $1 AND owner_type = 'ai'
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at
+`
+
+// Somebody else answers in the AI's place, without taking the conversation
+// over: it belongs to nobody, and the AI decides anew when it may answer
+// again.
+func (q *Queries) ReleaseFromAI(ctx context.Context, id uuid.UUID) (Conversation, error) {
+	row := q.db.QueryRow(ctx, releaseFromAI, id)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
+		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
+		&i.AutomaticRepliesPausedAt,
+	)
+	return i, err
+}
+
+const resumeAutomaticReplies = `-- name: ResumeAutomaticReplies :one
+UPDATE conversations SET automatic_replies_paused_at = NULL,
+    owner_type = CASE WHEN pending_handoff_id IS NULL THEN 'none' ELSE owner_type END,
+    ai_mode_set_at = CASE WHEN pending_handoff_id IS NULL THEN NULL ELSE ai_mode_set_at END, updated_at = now()
+WHERE id = $1
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at
+`
+
+// The conversation starts afresh, whoever is responsible for it: the AI
+// decides anew whether it answers. One that waits for a person goes on
+// waiting.
+func (q *Queries) ResumeAutomaticReplies(ctx context.Context, id uuid.UUID) (Conversation, error) {
+	row := q.db.QueryRow(ctx, resumeAutomaticReplies, id)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
+		&i.WaitingSince,
+		&i.TrashedAt,
+		&i.NoReplyAt,
+		&i.NoReplyFrom,
+		&i.WaitAlertedFor,
+		&i.PoolAlertedFor,
+		&i.AutomaticRepliesPausedAt,
+	)
+	return i, err
+}
+
 const revokeClickfixConnection = `-- name: RevokeClickfixConnection :one
 UPDATE clickfix_connections
 SET status = 'revoked', revoked_at = now(), revoke_reason = $1::text, purge_after = $2::timestamptz, updated_at = now()
@@ -937,6 +1111,143 @@ type SetClickfixRowStatusParams struct {
 func (q *Queries) SetClickfixRowStatus(ctx context.Context, arg SetClickfixRowStatusParams) error {
 	_, err := q.db.Exec(ctx, setClickfixRowStatus, arg.Status, arg.ID)
 	return err
+}
+
+const stopAutomaticReplies = `-- name: StopAutomaticReplies :many
+WITH waiting AS (
+    SELECT m.id, m.contact_id, m.connection_id,
+           CASE WHEN m.connection_id IS NOT NULL THEN 'clickfix' ELSE 'messora' END AS side,
+           CASE WHEN m.connection_id IS NOT NULL THEN m.sender_kind
+                WHEN r.id IS NOT NULL THEN CASE WHEN r.event->>'type' = 'template_button' THEN NULL ELSE 'automation' END
+                WHEN m.source = 'ai' AND m.created_by IS NULL THEN 'ai' END AS kind
+    FROM messages m
+    LEFT JOIN automation_sends s ON s.message_id = m.id
+    LEFT JOIN automation_runs r ON r.id = s.run_id
+    WHERE m.phone_number_id = $1 AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred', 'held')
+      AND ($2::uuid IS NULL OR m.contact_id = $2::uuid)
+      AND ($3::uuid IS NULL OR m.id = $3::uuid)
+), stop AS (
+    SELECT w.id FROM waiting w
+    LEFT JOIN clickfix_numbers n ON n.phone_number_id = $1 AND n.active
+    LEFT JOIN conversations c ON c.phone_number_id = $1 AND c.contact_id = w.contact_id
+    WHERE w.kind IN ('ai', 'automation')
+      AND (coalesce(CASE w.kind WHEN 'ai' THEN n.ai_replies ELSE n.automations END, 'messora') <> w.side
+           OR (w.connection_id IS NOT NULL AND w.connection_id <> n.connection_id)
+           OR (n.phone_number_id IS NOT NULL AND c.automatic_replies_paused_at IS NOT NULL))
+)
+UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'automatic_replies_stopped',
+    error_title = 'Automatic replies were switched off before it was sent.', next_attempt_at = NULL, updated_at = now()
+FROM stop
+WHERE m.id = stop.id AND m.status IN ('pending', 'deferred', 'held')
+RETURNING m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at, m.department_id, m.connection_id, m.sender_kind, m.sender_id, m.sender_name
+`
+
+type StopAutomaticRepliesParams struct {
+	PhoneNumberID uuid.UUID
+	ContactID     *uuid.UUID
+	ID            *uuid.UUID
+}
+
+// The automatic replies of a number that wait to be sent and that their side
+// may not send any more: the number's owner changed, the conversation is
+// paused or the connection ended. Never stopped: what a person approved
+// (created_by), answers to consent keywords (they belong to no run) and the
+// automations of template buttons.
+func (q *Queries) StopAutomaticReplies(ctx context.Context, arg StopAutomaticRepliesParams) ([]Message, error) {
+	rows, err := q.db.Query(ctx, stopAutomaticReplies, arg.PhoneNumberID, arg.ContactID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Message{}
+	for rows.Next() {
+		var i Message
+		if err := rows.Scan(
+			&i.ID,
+			&i.PhoneNumberID,
+			&i.ContactID,
+			&i.Direction,
+			&i.Wamid,
+			&i.Type,
+			&i.Body,
+			&i.Payload,
+			&i.Status,
+			&i.StatusRank,
+			&i.ReplyToWamid,
+			&i.ErrorCode,
+			&i.ErrorTitle,
+			&i.Attempts,
+			&i.Source,
+			&i.CreatedBy,
+			&i.SentAt,
+			&i.DeliveredAt,
+			&i.ReadAt,
+			&i.FailedAt,
+			&i.OccurredAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CampaignID,
+			&i.MetaStatus,
+			&i.PricingType,
+			&i.PricingCategory,
+			&i.PricingModel,
+			&i.Billable,
+			&i.RecipientCountry,
+			&i.CostAmount,
+			&i.CostCurrency,
+			&i.CostSource,
+			&i.FailureClass,
+			&i.ConsentCategory,
+			&i.NextAttemptAt,
+			&i.RetryOf,
+			&i.SentBy,
+			&i.AiUsageID,
+			&i.TenantID,
+			&i.TemplateSnapshot,
+			&i.EditedAt,
+			&i.RevokedAt,
+			&i.DepartmentID,
+			&i.ConnectionID,
+			&i.SenderKind,
+			&i.SenderID,
+			&i.SenderName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const threadAutomaticReplies = `-- name: ThreadAutomaticReplies :one
+SELECT n.ai_replies, n.automations, coalesce(c.automatic_replies_paused_at IS NOT NULL, false)::boolean AS paused
+FROM clickfix_numbers n
+LEFT JOIN conversations c ON c.phone_number_id = n.phone_number_id AND c.contact_id = $1
+WHERE n.phone_number_id = $2 AND n.active
+`
+
+type ThreadAutomaticRepliesParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+}
+
+type ThreadAutomaticRepliesRow struct {
+	AiReplies   string
+	Automations string
+	Paused      bool
+}
+
+// Who answers automatically in a thread of a number that is open to an
+// active connection, and whether the conversation is paused (no row: the
+// number has no connection).
+func (q *Queries) ThreadAutomaticReplies(ctx context.Context, arg ThreadAutomaticRepliesParams) (ThreadAutomaticRepliesRow, error) {
+	row := q.db.QueryRow(ctx, threadAutomaticReplies, arg.ContactID, arg.PhoneNumberID)
+	var i ThreadAutomaticRepliesRow
+	err := row.Scan(&i.AiReplies, &i.Automations, &i.Paused)
+	return i, err
 }
 
 const updateClickfixNumber = `-- name: UpdateClickfixNumber :exec

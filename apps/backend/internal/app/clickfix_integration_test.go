@@ -317,7 +317,7 @@ func TestClickfixSeesOpenNumbersOnly(t *testing.T) {
 		}
 	}
 	e.expect(e.as(c, "GET", "/conversations?cursor="+closed, nil), 422, "")
-	text := map[string]any{"type": "text", "text": map[string]any{"body": "Selam"}}
+	text := map[string]any{"type": "text", "text": map[string]any{"body": "Selam"}, "sender": map[string]any{"kind": "agent"}}
 	for _, x := range []struct {
 		method, path string
 		body         any
@@ -329,7 +329,7 @@ func TestClickfixSeesOpenNumbersOnly(t *testing.T) {
 	e.expect(e.as(c, "GET", "/contacts/"+e.contactID(mine), nil), 200, "")
 	e.expect(e.as(c, "GET", "/contacts/"+e.contactID(other), nil), 404, "")
 	template := func(over map[string]any) map[string]any {
-		b := map[string]any{"type": "template", "template": map[string]any{"name": "order_update", "language": "en"}}
+		b := map[string]any{"type": "template", "template": map[string]any{"name": "order_update", "language": "en"}, "sender": map[string]any{"kind": "agent"}}
 		for k, v := range over {
 			b[k] = v
 		}
@@ -569,7 +569,11 @@ func TestClickfixConversationAdvanced(t *testing.T) {
 
 	res := make([]resp, 2)
 	var wg sync.WaitGroup
-	wg.Go(func() { res[0] = e.as(c, "POST", path, body("ClickFix'ten")) })
+	wg.Go(func() {
+		b := body("ClickFix'ten")
+		b["sender"] = map[string]any{"kind": "agent", "id": "cf-1", "name": "Ali"}
+		res[0] = e.as(c, "POST", path, b)
+	})
 	wg.Go(func() {
 		res[1] = e.do(call{method: "POST", path: "/api/v1" + path, token: e.tok, body: body("Panelden")})
 	})
@@ -587,6 +591,7 @@ func TestClickfixConversationAdvanced(t *testing.T) {
 	e.want(1, `SELECT count(*) FROM messages WHERE direction = 'outbound'`)
 	// "Yine de gönder": without the field.
 	b := body("Yine de")
+	b["sender"] = map[string]any{"kind": "agent"}
 	delete(b, "if_last_message_id")
 	e.expect(e.as(c, "POST", path, b), 202, "")
 	b["if_last_message_id"] = uuid.NewString()
@@ -650,7 +655,7 @@ func TestClickfixTwoWorkspaces(t *testing.T) {
 	// A's key does not open B's conversation, nor write on its number.
 	foreign := b.conversationOn(b.number, "905551112299")
 	a.expect(a.as(ca, "GET", "/conversations/"+foreign, nil), 404, "")
-	a.expect(a.as(ca, "POST", "/messages", map[string]any{"to": "+905551112299", "phone_number_id": b.number, "type": "text", "text": map[string]any{"body": "x"}}), 404, "")
+	a.expect(a.as(ca, "POST", "/messages", map[string]any{"to": "+905551112299", "phone_number_id": b.number, "type": "text", "text": map[string]any{"body": "x"}, "sender": map[string]any{"kind": "agent"}}), 404, "")
 	// Ending one leaves the other.
 	a.expect(a.do(call{method: "DELETE", path: "/api/v1/clickfix/connections/" + ca.id, token: a.tok}), 204, "")
 	a.expect(a.as(ca, "GET", "/connection", nil), 401, "")

@@ -20,6 +20,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -189,24 +190,20 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.
 	if set, err := consent.CachedSettings(ctx, q); err == nil && set.Keywords.Match(m.Body) != "" {
 		return nil
 	}
-	if c.AiModeSetAt == nil && c.OwnerType == string(OwnerNone) {
-		if p, ok, _ := s.availability(ctx, c, contact); ok {
-			next := State{Owner: OwnerAI, Mode: ModeAutoReply}
-			kind := activity.HandedToAI
-			if !p.AutoReply {
-				next, kind = State{Owner: OwnerNone, Mode: ModeSuggest}, activity.AIModeChanged
-			}
-			if c, err = s.persist(ctx, tx, q, c, next, &p.ID, nil, ""); err != nil {
-				return err
-			}
-			if _, err := activity.Record(ctx, tx, q, c.ID, kind, activity.System, activity.Data{"mode": next.Mode, "by": "profile",
-				"profile_id": p.ID, "profile_name": p.Name}); err != nil {
-				return err
-			}
-		}
+	if c, err = s.startAI(ctx, tx, q, c, contact); err != nil {
+		return err
 	}
 	if c.OwnerType != string(OwnerAI) && c.AiMode != string(ModeSuggest) {
 		return nil
+	}
+	owned := c.OwnerType == string(OwnerAI)
+	if ok, err := aiMayAct(ctx, q, c, owned); err != nil {
+		return err
+	} else if !ok {
+		if owned { // its number answers elsewhere now
+			_, err = s.release(ctx, tx, q, c)
+		}
+		return err
 	}
 	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeAIReply), AIReplyPayload{ConversationID: c.ID, MessageID: m.ID}, s.debounce)
 	return err
@@ -300,6 +297,9 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	mode := Mode(c.AiMode)
 	if (!aiOwned && mode != ModeSuggest) || handled(c, msgID) {
 		return nil
+	}
+	if ok, err := aiMayAct(ctx, s.q, c, aiOwned); err != nil || !ok {
+		return err
 	}
 	latest, err := s.q.LatestInboundMessage(ctx, db.LatestInboundMessageParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID})
 	if err != nil {
@@ -560,6 +560,10 @@ func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tur
 	if err != nil {
 		return c, false, err
 	}
+	may, err := aiMayAct(ctx, q, c, needAI)
+	if err != nil {
+		return c, false, err
+	}
 	done := handled(c, t.msgID)
 	if !done {
 		// The AI read the data even when its answer is no longer needed.
@@ -567,9 +571,10 @@ func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tur
 			return c, false, err
 		}
 	}
-	if done ||
+	if done || !may ||
 		(needAI && c.OwnerType != string(OwnerAI)) || (!needAI && c.AiMode != string(ModeSuggest)) {
-		// Done already, or a person took over meanwhile.
+		// Done already, a person took over meanwhile, or the AI may not
+		// answer here any more.
 		if c.AiStatus == "thinking" {
 			_, err = s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
 		}
@@ -814,7 +819,7 @@ func (s *Service) send(ctx context.Context, t *turn, reply ai.Reply, usageID *uu
 			return err
 		}
 		m, err := s.msg.QueueTx(ctx, sp, messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, ContactID: &c.ContactID, Type: "text",
-			Text: &whatsapp.Text{Body: text}, Source: "ai", SentBy: activity.ActorAI, AIUsageID: usageID})
+			Text: &whatsapp.Text{Body: text}, Source: "ai", Automatic: webhooks.KindAI, SentBy: activity.ActorAI, AIUsageID: usageID})
 		if ae, isApp := apperr.As(err); isApp {
 			_ = sp.Rollback(ctx)
 			reason, detail := ReasonAIError, ae.Code
