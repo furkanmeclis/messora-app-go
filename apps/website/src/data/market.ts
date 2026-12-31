@@ -114,6 +114,20 @@ const pages: Record<string, Written> = {
       ["Kendi İYS entegratörünüzün hesabıyla çalışır", "Works with your own İYS integrator account"],
     ],
   },
+  'clickfix': {
+    summary: ["WhatsApp konuşmalarınızı ClickFix ile paylaşın; iki taraftan da yanıtlayın. Bağlantı ücretsiz, Messora paketi ücretlidir.",
+      "Share your WhatsApp conversations with ClickFix and answer from both sides. The connection is free; a Messora plan is paid."],
+    title: ["ClickFix WhatsApp entegrasyonu",
+      "ClickFix WhatsApp integration"],
+    description: ["WhatsApp numaralarınızı müşteri destek platformu ClickFix’e bağlayın: konuşmalar iki tarafta da görünür, iki ekip de yanıt yazar.",
+      "Connect your WhatsApp numbers to the customer support platform ClickFix: conversations appear on both sides and both teams can answer."],
+    uses: [
+      ["WhatsApp konuşmalarını e-posta ve web sohbetiyle aynı gelen kutusunda yanıtlarsınız", "Answer WhatsApp conversations in the same inbox as email and web chat"],
+      ["Otomatik cevapları kimin vereceğini her numara için siz seçersiniz", "Decide for each number who gives the automatic replies"],
+      ["Bir temsilci yazınca iki taraftaki yapay zekâ da o konuşmada susar", "When an agent writes, the AI of both sides stays quiet in that conversation"],
+      ["Konuşma bir tarafta kapanınca diğerinde de kapanır", "A conversation closed on one side is closed on the other"],
+    ],
+  },
 };
 
 export type MarketText = { title: string; description: string; uses: string[]; name?: string; summary?: string; body?: string };

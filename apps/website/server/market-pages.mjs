@@ -16,6 +16,7 @@ export const MARKET_PAGES = {
   'public-api': ['public-api'],
   webhooks: ['webhooks'],
   iys: ['iys'],
+  clickfix: ['clickfix'],
 };
 
 const PAGE_OF = new Map(Object.entries(MARKET_PAGES).flatMap(([slug, keys]) => keys.map((k) => [k, slug])));

@@ -6,6 +6,7 @@ import Mock from '../components/Mock.astro';
 import HeroVisual from '../components/HeroVisual.astro';
 import WorksWith from '../components/WorksWith.astro';
 import PromoFilm from '../components/PromoFilm.astro';
+import WithClickfix from '../components/WithClickfix.astro';
 import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import AppBadges from '../components/AppBadges.astro';
@@ -266,6 +267,8 @@ const faqs: Faq[] = T([
       </div>
     </section>
   )}
+
+  <WithClickfix lang={lang} />
 
   <section class="sec app-sec" id="app">
     <div class="wrap split">

@@ -6,6 +6,8 @@ import { headers } from 'next/headers';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
+import { ClickfixSuggestion } from '@/components/clickfix-suggestion';
+import { mayOfferClickfix } from '@/lib/server/clickfix';
 import { requestOrigin } from '@/lib/server/tenant-host';
 import type { ApiKey } from '@/lib/types';
 import { hasFeature } from '@/lib/plan';
@@ -43,6 +45,7 @@ export default async function ApiKeysPage() {
         };
     });
 
+    const offer = await mayOfferClickfix(me);
     const publicApi = hasFeature(me, 'public_api');
     // Locked and nothing to clean up: the feature intro, full page.
     if (!publicApi && keys.length === 0) {
@@ -74,6 +77,7 @@ export default async function ApiKeysPage() {
             )}
             <ApiBaseCard baseUrl={apiBase} />
             <ApiKeyTable keys={keys} />
+            {offer && <ClickfixSuggestion userId={me.user.id} variant="line" />}
         </>
     );
 }

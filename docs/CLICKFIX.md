@@ -254,3 +254,11 @@ ClickFix'in ve Messora'nın ayrı bir staging ortamı yoktur. Webhook adresi her
 - Deneme çalışma alanı ve numarası, Furkan. MCF-M3 ve MCF-M4 bitince gerekir; o zamana kadar sahteyle test edilir.
 - ClickFix yatay logosu, ClickFix MCF-5.
 
+
+## Ek: ikonlar ve ad
+
+- Kaynak: ClickFix'in marka dosyaları (`clickfix-tile-green.svg` açık zemin, `clickfix-circle-ink.svg` koyu zemin, `clickfix-mark-ink.svg` tek renk). Geometri ve renk değiştirilmez.
+- Yatay logosu henüz yoktur: işaretin yanına "ClickFix" adı kendi yazı tipimizle yazılır.
+- Dosyalar: `apps/web/public/partners/` (panel), `apps/website/src/assets/partners/` (site), `extensions/clickfix/assets/icon.svg` (Market). 16 pikselde açık ve koyu zeminde denendi.
+- Messora'nın işareti: `apps/web/src/components/messora-logo.tsx`.
+- Bağlantının ücretsiz olduğu yazılan her yerde Messora paketinin ücretli olduğu da yazılır.

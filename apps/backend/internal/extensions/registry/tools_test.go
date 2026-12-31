@@ -23,7 +23,7 @@ func TestSeedRollout(t *testing.T) {
 	}
 	for _, e := range exts {
 		want := RolloutAll
-		if e.Key == "easytrade-crm" || e.Key == "clickfix" {
+		if e.Key == "easytrade-crm" {
 			want = RolloutWorkspaces
 		}
 		if got := SeedRollout(e.Manifest); got != want {

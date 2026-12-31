@@ -11,11 +11,11 @@ import type { Feature, Solution } from './types';
 
 type Listed = 'guide' | 'legal' | 'help'; // front matter
 export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
-  home: '2026-12-27',
+  home: '2026-12-31',
   features: '2026-12-27',
   solutions: '2026-12-27',
   pricing: '2026-12-24',
-  market: '2026-12-24',
+  market: '2026-12-31',
   security: '2026-12-27',
   resources: '2026-12-03',
   about: '2026-12-24',
@@ -50,7 +50,7 @@ export const solutionDates: Record<Solution['key'], string> = {
 };
 
 /** The extension pages of the Market: published together. */
-export const marketDate = '2026-12-24';
+export const marketDate = '2026-12-31';
 
 /** The latest of some dates, as YYYY-MM-DD. */
 export const latestDate = (...dates: (string | Date)[]): string =>

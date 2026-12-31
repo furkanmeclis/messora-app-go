@@ -1,6 +1,13 @@
 import type { Messages } from '../en';
 
 const clickfix: Messages['clickfix'] = {
+    suggest: {
+        title: 'Vuoi riunire le richieste di assistenza in un solo posto?',
+        line: 'Ti serve una casella di assistenza completa? ClickFix si collega a Messora senza scrivere codice.',
+        price: 'Il collegamento è gratuito; un piano Messora è a pagamento.',
+        open: 'Vedi il collegamento',
+        dismiss: 'Nascondi il suggerimento ClickFix',
+    },
     connect: {
         metaTitle: 'Collega ClickFix',
         title: 'ClickFix vuole collegarsi ai tuoi numeri WhatsApp in Messora',
