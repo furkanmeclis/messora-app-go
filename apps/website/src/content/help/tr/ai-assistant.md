@@ -10,8 +10,8 @@ howto:
   steps:
     - "Üst çubuktaki asistan düğmesine tıklayın ya da ⌘J (Windows'ta Ctrl+J) tuşlarına basın."
     - "Sorunuzu ya da yapmak istediğiniz işi yazıp gönderin."
-    - "Asistanın bulduğu bilgileri ve kullandığı araçları yanıtın içinde inceleyin."
-    - "Bir değişiklik önerildiğinde onay kartındaki parametreleri kontrol edin."
+    - "Yanıtı okuyun; adımlar asistanın ne yaptığını, grafik ve tablolar bulduğu rakamları gösterir."
+    - "Bir değişiklik önerildiğinde onay kartında ne yapılacağını kontrol edin."
     - "Uygunsa Onayla ve çalıştır'a, değilse Reddet'e tıklayın."
 faq:
   - q: "Asistan benim onayım olmadan bir şey değiştirebilir mi?"
@@ -67,17 +67,27 @@ Size sunulan araçlar iki şeyle sınırlıdır:
 - **Rolünüz**: asistan sizin adınıza, panelde sahip olduğunuz izinlerle çalışır. Örneğin kampanya başlatma izniniz yoksa asistan da kampanya başlatamaz. Bkz. [Roller ve izinler](/help/roles-and-permissions).
 - **Planınız**: araç grupları plana bağlıdır. Büyüme planında kampanya, otomasyon ve webhook araçları yoktur; Pro ve Kurumsal planlarda hepsi vardır.
 
+## Grafik, tablo ve seçenekli soru
+
+Grafik ya da tablo isteyebilirsiniz ("Son kampanyaların okunma oranlarını grafikle göster"); asistan uygun gördüğünde kendisi de kullanır:
+
+- **Grafik**: çizgi, sütun, yığılmış sütun ve halka. Değeri görmek için grafiğin üzerine gelin, telefonda dokunun; **Tablo olarak göster** aynı sayıları tablo olarak verir.
+- **Tablo**: sıralamak için sütun başlığına tıklayın, uzun tabloda arama yapın ve sayfaları çevirin. Bağlantılı satır ilgili kaydı açar.
+- **Seçenekli soru**: devamı yanıtınıza bağlıysa asistan seçenek sunar: tek seçim, çok seçim ya da düğmeler, bazen **Başka bir şey yaz** alanıyla. Seçiminiz sizin mesajınız olarak görünür ve soru kilitlenir. Soruyu yok sayıp yazmaya devam da edebilirsiniz; soru o zaman kapanır.
+
+Rakamlar asistanın kendi sözlerinden değil, doğrudan çalışma alanınızın verisinden gelir. Gösterilenden fazla kayıt varsa grafik ya da tablo bunu belirtir. Seçim yapmak bir değişikliği onaylamaz: her değişiklik yine kendi onay kartını bekler.
+
 ## Değişiklikler için onay kartı
 
-Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır ve sonuçları yanıtın içinde görünür. Veri değiştiren her araç ise çalıştırılmadan önce bir **onay kartı** olarak gösterilir:
+Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır; her biri adı ve durumuyla kısa bir adım olarak görünür. Veri değiştiren her araç ise çalıştırılmadan önce bir **onay kartı** olarak gösterilir:
 
-1. Kartta **Bu işlem onaylansın mı?** başlığı, aracın adı ve gönderilecek parametreler yer alır.
-2. Parametreleri kontrol edin.
+1. Kartta **Bu işlem onaylansın mı?** başlığı ve işlemin yapacağı her şey alan alan yer alır: kime, hangi metin, hangi kayıt.
+2. Alanları kontrol edin. **Boşaltılacak** yazan değer silinir.
 3. **Onayla ve çalıştır** işlemi sizin adınıza yapar; **Reddet** işlemi iptal eder ve asistana reddettiğinizi bildirir.
 
 Asistan bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da görünür: onaylarsanız eklenti kurulur ve beyan, Market'teki kur düğmesinde olduğu gibi çalışma alanı adına kabul edilir. Kartta beyanın tamamına giden Market bağlantısı da vardır. Asistan yalnızca ücretsiz eklentileri kurar; ücretli bir eklenti için kart yerine Market bağlantısını verir. Mobil uygulama eklenti kurulumunu 1.0.2 sürümünden itibaren onaylar; eski sürümler güncellemenizi ya da eklentiyi Market'ten kurmanızı ister.
 
-Onaylanan her değişiklik denetim kaydına sizin adınıza ve "AI asistanı üzerinden" notuyla yazılır. Onay beklerken yeni bir mesaj yazarsanız bekleyen işlem hiç çalıştırılmaz. Bir parametreyi değiştirmek istiyorsanız reddedip asistana düzeltmesini söyleyin.
+Onaylanan her değişiklik denetim kaydına sizin adınıza ve "AI asistanı üzerinden" notuyla yazılır. Onay beklerken yeni bir mesaj yazarsanız bekleyen işlem hiç çalıştırılmaz. Bir şeyi değiştirmek istiyorsanız reddedip asistana düzeltmesini söyleyin.
 
 > **Önemli:** Asistan bir hata yapabilir; önemli yanıtları kontrol edin ve onay kartını okumadan onaylamayın.
 

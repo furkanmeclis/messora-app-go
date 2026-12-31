@@ -3,7 +3,7 @@ import type { Schemas } from '@/api/client';
 /**
  * The AI assistant's logic, free of React so it can be unit tested: reading
  * the run's server-sent events, folding them into the message being
- * streamed, and the tool cards' summaries. Mirrors the panel's
+ * streamed. Mirrors the panel's
  * apps/web/src/lib/assistant.ts.
  */
 
@@ -17,10 +17,21 @@ export type RunEvent =
     | { event: 'start'; data: { message_id: string } }
     | { event: 'text'; data: { delta: string } }
     | { event: 'tool'; data: AssistantPart }
+    | { event: 'part'; data: AssistantPart }
+    | { event: 'updated'; data: { message: AssistantMessage } }
     | { event: 'done'; data: { message: AssistantMessage } }
     | { event: 'error'; data: { code: string; message: string } };
 
-const EVENTS = new Set(['message', 'start', 'text', 'tool', 'done', 'error']);
+const EVENTS = new Set([
+    'message',
+    'updated',
+    'start',
+    'text',
+    'tool',
+    'part',
+    'done',
+    'error',
+]);
 
 /**
  * Splits a chunk of an event stream into complete events; the incomplete
@@ -205,11 +216,15 @@ export function applyEvent(s: LiveState, ev: RunEvent): LiveState {
                 else parts.push({ type: 'text', text: ev.data.delta });
                 return { ...m, parts };
             });
+        case 'updated':
+            // What still waited in the previous answer is closed.
+            return { ...s, messages: upsert(s.messages, ev.data.message) };
         case 'tool':
+        case 'part':
             return edit(s, (m) => {
                 const parts = m.parts.slice();
                 const i = parts.findIndex(
-                    (p) => p.type === 'tool' && p.id === ev.data.id,
+                    (p) => p.type === ev.data.type && p.id === ev.data.id,
                 );
                 if (i < 0) parts.push(ev.data);
                 else parts[i] = ev.data;
@@ -234,38 +249,6 @@ export function messageText(m: AssistantMessage): string {
         .map((p) => p.text ?? '')
         .join('\n')
         .trim();
-}
-
-/** A short description of a tool's result: item count, ok, or the error. */
-export function resultSummary(part: AssistantPart): {
-    kind: 'ok' | 'error' | 'none';
-    count?: number;
-    code?: string;
-    message?: string;
-} {
-    const r = part.result as
-        | {
-              data?: unknown;
-              total?: number;
-              error?: { code?: string; message?: string };
-          }
-        | string
-        | null
-        | undefined;
-    if (r === undefined || r === null) return { kind: 'none' };
-    if (typeof r === 'string') return { kind: 'ok' };
-    if (r.error)
-        return {
-            kind: 'error',
-            code: r.error.code,
-            message: r.error.message ?? r.error.code ?? '',
-        };
-    if (Array.isArray(r.data))
-        return {
-            kind: 'ok',
-            count: typeof r.total === 'number' ? r.total : r.data.length,
-        };
-    return { kind: 'ok' };
 }
 
 /** Suggested first questions (keys of assistant.suggestions.*). */
@@ -314,5 +297,6 @@ export const KNOWN_ERRORS = new Set([
     'ASSISTANT_BUSY',
     'ASSISTANT_RATE_LIMITED',
     'ASSISTANT_NOT_CONFIGURED',
+    'ASSISTANT_QUESTION_CLOSED',
     'network',
 ]);

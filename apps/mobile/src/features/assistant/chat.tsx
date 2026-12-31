@@ -7,8 +7,6 @@ import {
     BookUser,
     Bot,
     Check,
-    ChevronDown,
-    ChevronUp,
     CircleAlert,
     Clock,
     Copy,
@@ -50,6 +48,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
+import { stepLabel, triggerLabel } from '@/features/automations/format';
 import { Note } from '@/features/automations/parts';
 import { useI18n, useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
@@ -71,21 +70,17 @@ import { useAssistantInfo } from './api';
 import {
     KNOWN_ERRORS,
     messageText,
-    resultSummary,
     suggestionsFor,
     type AssistantInfo,
     type AssistantMessage,
     type AssistantPart,
     type SuggestionKey,
 } from './logic';
-import {
-    factLine,
-    privacyLines,
-    toolFacts,
-    toolIcon,
-    toolTitle,
-} from './tools';
+import { approvalFacts, stepProblem, toolTitle } from './facts';
+import { QuestionPart } from './question';
+import { privacyLines, toolIcon } from './tools';
 import { useAssistantChat } from './use-chat';
+import { ChartPart, TablePart } from './views';
 
 const STATE: Record<string, { icon: LucideIcon; tone: keyof Palette }> = {
     running: { icon: Loader, tone: 'primary' },
@@ -152,9 +147,9 @@ const CARD_TONE: Record<string, IconTone> = {
 };
 
 /**
- * A tool call in the reader's words: what it does, how it went, and what it
- * was asked for (opened with a tap). One that changes data waits here with
- * everything it would do until the member decides.
+ * A step in the reader's words: what it does and how it went. One that
+ * changes data waits here with everything it would do until the member
+ * decides.
  */
 export function ToolCard({
     part,
@@ -168,29 +163,40 @@ export function ToolCard({
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
     const router = useRouter();
-    const [open, setOpen] = useState(false);
     const state = part.state ?? 'running';
     const pending = state === 'pending';
     const look = STATE[state] ?? { icon: Wrench, tone: 'textMuted' };
     const title = toolTitle(t, part);
-    const summary = resultSummary(part);
-    const facts = toolFacts(t, part.args, intl, pending);
-    const line = factLine(facts);
+    const count = part.summary?.count;
+    const facts = pending
+        ? approvalFacts(
+              {
+                  t,
+                  date: (iso) =>
+                      new Intl.DateTimeFormat(intl, {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                      }).format(new Date(iso)),
+                  step: (type) => stepLabel(t, type),
+                  trigger: (type) => triggerLabel(t, type),
+                  records: part.records,
+                  people: part.people,
+              },
+              part.name ?? '',
+              part.args,
+          )
+        : [];
     const status =
-        state === 'done' && summary.count !== undefined
-            ? t('assistant.tool.items', { count: summary.count })
+        state === 'done' && count !== undefined
+            ? t('assistant.tool.items', { count })
             : t(`assistant.tool.${state}` as MessageKey);
     const problem =
-        state === 'error' && (summary.code || summary.message)
-            ? toolProblem(t, summary)
-            : null;
+        state === 'error' ? stepProblem(t, part.summary?.code) : null;
     const small = (color: string, lines?: number) => ({
         numberOfLines: lines,
         maxFontSizeMultiplier: MAX_FONT_SCALE,
         style: [systemType.footnote, { color }],
     });
-    const expandable = !pending && (facts.length > 0 || Boolean(problem));
-    const details = pending || open;
     const StateIcon = look.icon;
     return (
         <View
@@ -203,22 +209,17 @@ export function ToolCard({
                 overflow: 'hidden',
             }}
         >
-            <Pressable
+            <View
                 testID="assistant-tool-head"
-                role={expandable ? 'button' : undefined}
                 accessible
                 accessibilityLabel={[
                     title,
                     status,
-                    part.write ? t('assistant.tool.write') : '',
-                    details ? '' : line,
+                    pending && part.write ? t('assistant.tool.write') : '',
+                    problem ?? '',
                 ]
                     .filter(Boolean)
                     .join(', ')}
-                accessibilityState={expandable ? { expanded: open } : undefined}
-                disabled={!expandable}
-                onPress={() => setOpen((o) => !o)}
-                android_ripple={{ color: colors.border }}
                 style={{
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -252,29 +253,13 @@ export function ToolCard({
                     >
                         <StateIcon color={colors[look.tone]} size={13} />
                         <Text {...small(colors[look.tone])}>{status}</Text>
-                        {!details && line ? (
-                            <Text
-                                numberOfLines={1}
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                style={[
-                                    systemType.footnote,
-                                    { color: colors.textMuted, flex: 1 },
-                                ]}
-                            >
-                                {`· ${line}`}
-                            </Text>
-                        ) : null}
                     </View>
+                    {problem ? (
+                        <Text {...small(colors.danger)}>{problem}</Text>
+                    ) : null}
                 </View>
-                {expandable ? (
-                    open ? (
-                        <ChevronUp color={colors.textMuted} size={18} />
-                    ) : (
-                        <ChevronDown color={colors.textMuted} size={18} />
-                    )
-                ) : null}
-            </Pressable>
-            {details && (facts.length > 0 || problem) ? (
+            </View>
+            {facts.length > 0 ? (
                 <View
                     testID="assistant-tool-details"
                     style={{
@@ -283,9 +268,6 @@ export function ToolCard({
                         paddingBottom: spacing.md,
                     }}
                 >
-                    {problem ? (
-                        <Text {...small(colors.danger)}>{problem}</Text>
-                    ) : null}
                     {facts.map((f, i) => (
                         <View key={i} accessible style={{ gap: 1 }}>
                             <Text
@@ -394,28 +376,18 @@ export function ToolCard({
     );
 }
 
-/** Why a step failed: the known code's text, else the API's own message. */
-function toolProblem(
-    t: ReturnType<typeof useT>,
-    { code, message }: { code?: string; message?: string },
-): string {
-    const key = `errors.${code ?? ''}` as MessageKey;
-    const known = t(key);
-    return known !== key
-        ? known
-        : t('assistant.tool.failed', { message: message || (code ?? '') });
-}
-
 function MessageView({
     message,
     streaming,
     busy,
     onDecide,
+    onAnswer,
 }: {
     message: AssistantMessage;
     streaming: boolean;
     busy: boolean;
     onDecide: (callId: string, approve: boolean) => void;
+    onAnswer: (questionId: string, optionIds: string[], other: string) => void;
 }) {
     const t = useT();
     const toast = useToast();
@@ -475,6 +447,19 @@ function MessageView({
                         part={p}
                         busy={busy}
                         onDecide={onDecide}
+                    />
+                ) : p.type === 'chart' && p.chart ? (
+                    <ChartPart key={p.id ?? i} chart={p.chart} />
+                ) : p.type === 'table' && p.table ? (
+                    <TablePart key={p.id ?? i} table={p.table} />
+                ) : p.type === 'question' && p.question ? (
+                    <QuestionPart
+                        key={p.id ?? i}
+                        question={p.question}
+                        busy={busy}
+                        onAnswer={(ids, other) =>
+                            onAnswer(p.id ?? '', ids, other)
+                        }
                     />
                 ) : p.text ? (
                     <MarkdownView key={i} source={p.text} />
@@ -712,6 +697,7 @@ export function AssistantChat({
                     streaming={chat.live.streaming === item.id}
                     busy={chat.running}
                     onDecide={chat.decide}
+                    onAnswer={chat.answer}
                 />
             )}
             keyboardDismissMode="interactive"

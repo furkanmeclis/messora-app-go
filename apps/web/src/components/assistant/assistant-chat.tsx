@@ -53,6 +53,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
+import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -75,10 +76,8 @@ import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
     applyEvent,
-    argsSummary,
     internalHref,
     parseEvents,
-    resultSummary,
     safeHref,
     suggestionsFor,
     threadTitle,
@@ -90,6 +89,7 @@ import {
     type LiveState,
     type SuggestionKey,
 } from '@/lib/assistant';
+import { approvalFacts, stepProblem, toolTitle } from '@/lib/assistant-facts';
 import { formatCredits } from '@/lib/plan';
 import { cn } from '@/lib/utils';
 import {
@@ -100,24 +100,28 @@ import {
     listAssistantThreadsAction,
     renameAssistantThreadAction,
 } from './actions';
+import { ChartPart } from './chart-part';
 import { OPEN_EVENT, type OpenDetail } from './events';
+import { QuestionPart } from './question-part';
+import { TablePart } from './table-part';
 import { contentLocale } from '@/i18n/config';
+import { stepLabel, triggerLabel } from '@/app/(panel)/automations/model';
 
 // ── Context for the tool cards ─────────────────────────────────────────────
 
 type ChatCtx = {
     decide: (callId: string, approve: boolean) => void;
+    answer: (questionId: string, optionIds: string[], other: string) => void;
     running: boolean;
 };
-const Ctx = createContext<ChatCtx>({ decide: () => {}, running: false });
+const Ctx = createContext<ChatCtx>({
+    decide: () => {},
+    answer: () => {},
+    running: false,
+});
 
-type ToolArtifact = {
-    state: string;
-    title: string;
-    write: boolean;
-    /** The extension a call installs, with its privacy declaration. */
-    extension?: AssistantExtensionNotice;
-};
+/** A part that is not text: a tool's step, a chart, a table, a question. */
+type PartArtifact = { part: AssistantPart };
 
 // ── Conversion to assistant-ui's message shape ────────────────────────────
 
@@ -143,19 +147,14 @@ function convert(
                 : {
                       type: 'tool-call' as const,
                       toolCallId: p.id ?? '',
-                      toolName: p.name ?? 'tool',
-                      args: (p.args ?? {}) as Record<string, never>,
+                      toolName: p.name ?? p.type,
+                      args: {} as Record<string, never>,
                       result:
                           p.state === 'running' || p.state === 'pending'
                               ? undefined
-                              : (p.result ?? {}),
+                              : {},
                       isError: p.state === 'error',
-                      artifact: {
-                          state: p.state ?? 'running',
-                          title: p.title ?? '',
-                          write: !!p.write,
-                          extension: p.extension,
-                      } satisfies ToolArtifact,
+                      artifact: { part: p } satisfies PartArtifact,
                   },
         );
         let status: ThreadMessageLike['status'] = {
@@ -235,51 +234,100 @@ function MarkdownText() {
 
 // ── Tool cards ────────────────────────────────────────────────────────────
 
-function ToolCard(props: ToolCallMessagePartProps) {
+const STATE_ICONS: Record<string, ReactNode> = {
+    running: <Spinner className="size-3.5" />,
+    done: <Check className="size-3.5 text-success" />,
+    error: <TriangleAlert className="size-3.5 text-destructive" />,
+    pending: <ShieldAlert className="size-3.5 text-warning" />,
+    denied: <Ban className="size-3.5 text-muted-foreground" />,
+    cancelled: <Ban className="size-3.5 text-muted-foreground" />,
+};
+
+function PartView(props: ToolCallMessagePartProps) {
+    const { answer, running } = useContext(Ctx);
+    const part = (props.artifact as PartArtifact | undefined)?.part;
+    if (!part) return null;
+    if (part.type === 'chart')
+        return part.chart ? <ChartPart chart={part.chart} /> : null;
+    if (part.type === 'table')
+        return part.table ? <TablePart table={part.table} /> : null;
+    if (part.type === 'question')
+        return part.question ? (
+            <QuestionPart
+                question={part.question}
+                disabled={running}
+                onAnswer={(ids, other) => answer(part.id ?? '', ids, other)}
+            />
+        ) : null;
+    return part.type === 'tool' ? <ToolCard part={part} /> : null;
+}
+
+/**
+ * A step of the assistant: what it does and how it went. One that changes
+ * data waits here, with everything it would do, until the member decides.
+ */
+function ToolCard({ part }: { part: AssistantPart }) {
     const t = useT();
     const { decide, running } = useContext(Ctx);
-    const [open, setOpen] = useState(false);
-    const a = (props.artifact ?? {}) as Partial<ToolArtifact>;
-    const state = a.state ?? 'running';
-    const title = a.title || props.toolName;
-    const part: AssistantPart = {
-        type: 'tool',
-        result: props.result,
-        state: state as AssistantPart['state'],
-    };
-    const summary = resultSummary(part);
-    const args = argsSummary(props.args as Record<string, unknown>);
-    const icon = {
-        running: <Spinner className="size-3.5" />,
-        done: <Check className="size-3.5 text-success" />,
-        error: <TriangleAlert className="size-3.5 text-destructive" />,
-        pending: <ShieldAlert className="size-3.5 text-warning" />,
-        denied: <Ban className="size-3.5 text-muted-foreground" />,
-        cancelled: <Ban className="size-3.5 text-muted-foreground" />,
-    }[state] ?? <Wrench className="size-3.5" />;
+    const formatDateTime = useFormatDateTime();
+    const state = part.state ?? 'running';
+    const title = toolTitle(t, part);
+    const callId = part.id ?? '';
+    const count = part.summary?.count;
+    const facts =
+        state === 'pending'
+            ? approvalFacts(
+                  {
+                      t,
+                      date: formatDateTime,
+                      step: (type) => stepLabel(type, t),
+                      trigger: (type) => triggerLabel(type, t),
+                      records: part.records,
+                      people: part.people,
+                  },
+                  part.name ?? '',
+                  part.args,
+              )
+            : [];
     return (
         <div
             data-testid="assistant-tool"
-            data-tool={props.toolName}
+            data-tool={part.name}
             data-state={state}
             className={cn(
                 'my-2 overflow-hidden rounded-xl border bg-card text-card-foreground',
                 state === 'pending' && 'border-warning/60 bg-warning/5',
             )}
         >
-            <button
-                type="button"
-                onClick={() => setOpen((o) => !o)}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs"
-                aria-expanded={open}
-            >
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    {icon}
+            <div className="flex w-full items-center gap-2 px-3 py-2 text-xs">
+                <span
+                    aria-hidden
+                    className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted"
+                >
+                    {STATE_ICONS[state] ?? <Wrench className="size-3.5" />}
                 </span>
-                <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                        <span className="truncate font-medium">{title}</span>
-                        {a.write && (
+                <span className="min-w-0 flex-1 font-medium break-words">
+                    {title}
+                </span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                    {state === 'done' && count !== undefined
+                        ? t('assistant.tool.items', { count })
+                        : t(`assistant.tool.${state}` as MessageKey)}
+                </span>
+            </div>
+            {state === 'error' && (
+                <p className="border-t px-3 py-2 text-xs text-destructive">
+                    {stepProblem(t, part.summary?.code)}
+                </p>
+            )}
+            {state === 'pending' && (
+                <div
+                    className="grid gap-2 border-t border-warning/40 px-3 py-3"
+                    data-testid="assistant-approval"
+                >
+                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                        {t('assistant.approval.title')}
+                        {part.write && (
                             <Badge
                                 variant="outline"
                                 className="h-4 px-1 text-[10px]"
@@ -287,71 +335,33 @@ function ToolCard(props: ToolCallMessagePartProps) {
                                 {t('assistant.tool.write')}
                             </Badge>
                         )}
-                    </span>
-                    {args && (
-                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                            {args}
-                        </span>
-                    )}
-                </span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {state === 'done' && summary.count !== undefined
-                        ? t('assistant.tool.items', { count: summary.count })
-                        : t(`assistant.tool.${state}` as MessageKey)}
-                </span>
-                <ChevronDown
-                    className={cn(
-                        'size-3.5 shrink-0 text-muted-foreground transition-transform',
-                        open && 'rotate-180',
-                    )}
-                />
-            </button>
-            {state === 'error' && summary.message && (
-                <p className="border-t px-3 py-2 text-xs text-destructive">
-                    {summary.message}
-                </p>
-            )}
-            {open && (
-                <div className="grid gap-2 border-t px-3 py-2 text-[11px]">
-                    <div>
-                        <p className="mb-1 font-medium text-muted-foreground">
-                            {t('assistant.tool.args')}
-                        </p>
-                        <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono whitespace-pre-wrap">
-                            {JSON.stringify(props.args ?? {}, null, 2)}
-                        </pre>
-                    </div>
-                    {props.result !== undefined && (
-                        <div>
-                            <p className="mb-1 font-medium text-muted-foreground">
-                                {t('assistant.tool.result')}
-                            </p>
-                            <pre className="max-h-60 overflow-auto rounded-md bg-muted p-2 font-mono whitespace-pre-wrap">
-                                {typeof props.result === 'string'
-                                    ? props.result
-                                    : JSON.stringify(props.result, null, 2)}
-                            </pre>
-                        </div>
-                    )}
-                </div>
-            )}
-            {state === 'pending' && (
-                <div
-                    className="grid gap-2 border-t border-warning/40 px-3 py-3"
-                    data-testid="assistant-approval"
-                >
-                    <p className="text-sm font-medium">
-                        {t('assistant.approval.title')}
                     </p>
                     <p className="text-xs text-muted-foreground">
                         {t('assistant.approval.body', { tool: title })}
                     </p>
-                    {a.extension && <PrivacyNotice ext={a.extension} />}
+                    {facts.length > 0 && (
+                        <dl
+                            className="grid gap-2 rounded-lg border bg-background p-2.5 text-xs"
+                            data-testid="assistant-approval-facts"
+                        >
+                            {facts.map((f, i) => (
+                                <div key={i} className="min-w-0">
+                                    <dt className="text-muted-foreground">
+                                        {f.label}
+                                    </dt>
+                                    <dd className="text-sm break-words whitespace-pre-wrap">
+                                        {f.value}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )}
+                    {part.extension && <PrivacyNotice ext={part.extension} />}
                     <div className="flex flex-wrap gap-2">
                         <Button
                             size="sm"
                             disabled={running}
-                            onClick={() => decide(props.toolCallId, true)}
+                            onClick={() => decide(callId, true)}
                             data-testid="assistant-approve"
                         >
                             <Check /> {t('assistant.approval.approve')}
@@ -360,7 +370,7 @@ function ToolCard(props: ToolCallMessagePartProps) {
                             size="sm"
                             variant="outline"
                             disabled={running}
-                            onClick={() => decide(props.toolCallId, false)}
+                            onClick={() => decide(callId, false)}
                             data-testid="assistant-deny"
                         >
                             <X /> {t('assistant.approval.deny')}
@@ -485,7 +495,7 @@ function AssistantMessageView() {
                     unstable_showEmptyOnNonTextEnd={false}
                     components={{
                         Text: MarkdownText,
-                        tools: { Fallback: ToolCard },
+                        tools: { Fallback: PartView },
                         Empty: () => (
                             <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
                                 <Spinner className="size-3.5" />
@@ -511,6 +521,7 @@ const KNOWN_ERRORS = [
     'ASSISTANT_BUSY',
     'ASSISTANT_RATE_LIMITED',
     'ASSISTANT_NOT_CONFIGURED',
+    'ASSISTANT_QUESTION_CLOSED',
 ];
 
 const UNAVAILABLE_LINK: Record<string, string> = {
@@ -564,8 +575,9 @@ const SUGGESTION_ICONS: Record<SuggestionKey, LucideIcon> = {
 };
 
 /**
- * The assistant: chats of the member, a streamed answer with markdown and
- * tool cards, approve/deny for write tools, suggested first questions. It
+ * The assistant: chats of the member, a streamed answer with markdown, its
+ * steps, charts, tables and questions, approve/deny for write tools,
+ * suggested first questions. It
  * fills the side sheet (compact) and the /assistant page.
  */
 export function AssistantChat({
@@ -788,6 +800,22 @@ export function AssistantChat({
         [threadId, running, stream, locale],
     );
 
+    const answer = useCallback(
+        (questionId: string, optionIds: string[], other: string) => {
+            if (!threadId || running) return;
+            void stream(
+                `/bff/assistant/threads/${threadId}/questions/${encodeURIComponent(questionId)}/answer`,
+                {
+                    option_ids: optionIds,
+                    ...(other ? { other } : {}),
+                    locale: contentLocale(locale),
+                    page: pathname,
+                },
+            );
+        },
+        [threadId, running, stream, locale, pathname],
+    );
+
     const cancel = useCallback(async () => {
         abort.current?.abort();
         // The API keeps what was produced and marks the turn cancelled.
@@ -966,14 +994,14 @@ export function AssistantChat({
             ? t(`assistant.errors.${live.error.code}` as MessageKey)
             : live.error.code === 'network'
               ? t('assistant.errors.network')
-              : live.error.message || t('assistant.errors.generic')
+              : t('assistant.errors.generic')
         : null;
     const lastAssistant = [...live.messages]
         .reverse()
         .find((m) => m.role === 'assistant');
 
     return (
-        <Ctx.Provider value={{ decide, running }}>
+        <Ctx.Provider value={{ decide, answer, running }}>
             <AssistantRuntimeProvider runtime={runtime}>
                 <div
                     className={cn(

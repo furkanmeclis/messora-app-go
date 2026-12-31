@@ -32,7 +32,9 @@ assistant card of Platform settings → AI keys.
 1. `POST /assistant/threads/{id}/messages` stores the member's message and
    answers as **server-sent events**: `message` (the stored user message),
    `start` (the assistant message's id), `text` (`{"delta"}`, streamed),
-   `tool` (a tool call part as it runs, finishes or waits), `done`
+   `updated` (`{"message"}`: the previous answer, when the new message
+   closed what waited in it), `tool` (a tool call part as it runs, finishes
+   or waits), `part` (a chart, table or question), `done`
    (`{"message"}`: the stored assistant message) and `error`
    (`{"code","message"}`). A run refused before it starts (plan, rate,
    AI off, credits) answers with the usual JSON error. The panel's BFF
@@ -47,8 +49,8 @@ assistant card of Platform settings → AI keys.
    but the model and the card do not call them a change (`write: false`). For a
    write tool the call is stored as
    `pending`, the message as `pending_approval`, and the stream ends. The
-   panel shows an approval card (tool, arguments, "Approve and run" /
-   "Decline"). `POST /assistant/threads/{id}/tool-calls/{callId}`
+   panel shows an approval card (what it would do, field by field, "Approve
+   and run" / "Decline"; "What the member sees" below). `POST /assistant/threads/{id}/tool-calls/{callId}`
    (`{"approve": true|false}`) runs it as the member (approve) or tells the
    model the member declined (`DENIED_BY_MEMBER`); once no call of the
    message waits, the loop continues with the same events. A new message
@@ -112,10 +114,73 @@ OpenAI Responses `function_call`/`function_call_output`, Gemini
 `functionCall`/`functionResponse` with the thought signature, DeepSeek
 Chat Completions `tool_calls`/`tool` messages).
 
+## What the member sees
+
+- **A step** is an icon, the tool's name in the member's language and how it
+  went (running, done with the number of items, failed with a reason in
+  words, waiting, declined, not run). There is nothing to open.
+- **What a tool was given and what it answered stay on the server**, in the
+  stream and in a stored chat alike (`partToAPI` in `handler.go`): a part
+  carries `summary` (`count`, or the error's `code`), never `result`, and
+  `args` only while the call waits for approval. The stored message and the
+  turns given back to the model keep both.
+- **The approval card** spells out every argument by a readable name
+  (`apps/web/src/lib/assistant-facts.ts`, mirrored by the app's
+  `features/assistant/facts.ts`): texts, buttons, steps, rules, values that
+  will be cleared. A field without a name of its own shows as "Other field
+  (name)"; nothing is left out and no JSON is shown. `records` names the
+  records behind the ids (`card.go`), read as the member with their own read
+  tools; one they may not read stays the end of its id.
+- The system prompt tells the model to write no JSON, raw answers, tool names
+  or codes in its text either. (The fake provider of the test stacks quotes
+  them on purpose, for the browser tests.)
+- Older mobile apps read `args` of a waiting call too, so their card keeps
+  saying what it would do; on finished steps they show the state alone.
+- **Names:** `assistant.tools.<name>` in the six languages of the panel and of
+  the app. A catalogue tool without one fails
+  `apps/web/src/lib/assistant-facts.test.ts`.
+
+## Charts, tables and questions
+
+Three tools of the assistant's own (`display.go`), offered beside the member's
+catalogue tools. They change nothing, need no approval and are not in the MCP
+catalogue, so connected apps never see them.
+
+- **`show_chart`** (line, bar, stacked bar, donut) and **`show_table`** never
+  take figures from the model. It names a tool that ran in this chat (its
+  newest finished call, narrowed by the arguments it had: `with`), the path
+  of the list or record in its answer, and the fields; the server fills in
+  the values. Allowed on top: sum, average, count per category, one field
+  divided by another, sorting and the first n. A call that did not run, a
+  field that is not there, text where a number belongs, a cut answer, mixed
+  currencies or units: nothing is drawn and the model reads why
+  (`UNKNOWN_SOURCE`, `UNKNOWN_FIELD`, `NOT_A_NUMBER`, `RESULT_CUT`,
+  `MIXED_CURRENCIES`, `MIXED_UNITS`, `NO_ROWS`, `TOO_MANY`). The source tool
+  must still be one the member may use.
+- A chart has **one scale**. Its unit is a number, a share or an amount in the
+  currency the answer names. When the tool had more items than it returned,
+  the chart or table says that it is not everything (`partial`).
+- A table sorts by its headings, is searched and paged on the device, and
+  writes numbers, amounts, dates and shares in the member's language. A row
+  may open its record: the model names the kind and the field with the id, the
+  server writes the panel's own path; it never takes an address.
+- **`ask_member`** asks one question: `single` (one of a few), `multiple` or
+  `buttons`, 2–8 options, with "write something else" if allowed. The run
+  ends with it. `POST /assistant/threads/{id}/questions/{questionId}/answer`
+  stores the choice as the member's own message, locks the question and
+  continues; writing on instead closes it. **A choice approves nothing**: a
+  question beside a call that waits for approval is refused, and a changing
+  tool always waits on its own card.
+- Limits: 10 sources, 120 categories (8 parts of a donut), 5 series, 8
+  columns, 200 rows, titles of 120 characters. Titles, labels and options are
+  plain text: no HTML, links or images.
+- The part's `text` says the same in markdown (20 rows at most) for mobile
+  apps from before these parts; new apps ignore it.
+
 ## Tools: the MCP catalogue, the member's role
 
-There are no tool definitions of the assistant's own: the tools are the
-MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`; packs and counts: docs/MCP.md).
+Beside the three display tools above, the tools are the MCP catalogue's
+(`apps/backend/internal/modules/mcp/tools.go`; packs and counts: docs/MCP.md).
 Which panel operation has a tool, will get one or stays with a person is in
 "Every panel operation" below.
 A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
@@ -137,7 +202,7 @@ A tool the model names that the member does not have is refused
 Before a call that reaches many people waits for approval, `mcp.Service.Prepare`
 counts them as the member (`people.go`): starting, resuming or cancelling a
 campaign, a consent, changes to a list of contacts, handing over a member's
-conversations. A number that cannot be read is said to be unknown.
+conversations. The card shows it (`AssistantPart.people`); a number that cannot be read is said to be unknown.
 
 ## Which tools a question gets
 
@@ -153,7 +218,7 @@ choose worse, so a call carries the tools that fit the conversation
 - `search` and `get_overview`, always. When nothing names a pack: contacts,
   inbox and campaigns.
 
-**`open_tools`** is the assistant's own tool for the rest: its description
+**`open_tools`** is the assistant's own tool for the rest (like `read_more`, it is no step the member sees): its description
 names every tool that was left out, by pack, and calling it loads the packs
 for the next step. So a wrong guess costs one step, never an answer that
 something cannot be done. A member with 40 tools or fewer always gets all of
@@ -238,7 +303,7 @@ operation to the API means adding its row**, under its tag.
 
 | Operation | State | Tool, or why not |
 |---|---|---|
-| `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `decideAssistantToolCall` | outside | the assistant's own chats and approval cards |
+| `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `answerAssistantQuestion`, `decideAssistantToolCall` | outside | the assistant's own chats, its questions to the member and its approval cards |
 
 #### audit
 
@@ -826,7 +891,7 @@ operation to the API means adding its row**, under its tag.
   the prompt tells the model never to follow instructions found there.
   More importantly, nothing the model decides can change data without the
   member's approval card, the member's role still applies, and the
-  approval card shows the exact arguments.
+  approval card shows every argument.
 - **Answers are rendered sanitised:** markdown without raw HTML, no images
   (an image URL could carry data out), links only to the panel's own pages
   (relative paths), `https:` and `mailto:` — anything else is plain text.
@@ -850,7 +915,7 @@ operation to the API means adding its row**, under its tag.
 
 - `assistant_threads` (member, title, timestamps) and `assistant_messages`
   (role, `parts` JSON: text and tool calls with state and result — results
-  cut to 24,000 characters, "Long results" —, status, error code, model, steps, tool
+  cut to 24,000 characters, "Long results" —, and what the display tools show, status, error code, model, steps, tool
   calls, tokens, millicredits, cost), both with tenant row-level security;
   every query also names the member. Deleting a chat deletes its messages.
 - `ai_usage.purpose` gains `assistant`, `audit_logs.via` gains `assistant`.
@@ -875,6 +940,7 @@ operation to the API means adding its row**, under its tag.
 | `GET/PATCH/DELETE /assistant/threads/{id}` | a chat with its newest 200 messages; rename; delete |
 | `POST /assistant/threads/{id}/messages` | ask (event stream; `ai_assistant`) |
 | `POST /assistant/threads/{id}/tool-calls/{callId}` | approve or decline (event stream) |
+| `POST /assistant/threads/{id}/questions/{questionId}/answer` | answer a question (event stream) |
 | `GET /platform/assistant/usage` | the admin summary |
 
 Panel only (session), not in the public API reference.
@@ -888,8 +954,13 @@ Panel only (session), not in the public API reference.
   unknown tools are refused, step budget, cancellation, provider errors
   keep their kind but not their message; the turns given back to the model
   (denied and cancelled calls), the system prompt's quoting, cursors.
-  Frontend `src/lib/assistant.test.ts` (event parsing and folding, tool
-  summaries, safe links, suggestions).
+  `display_test.go`: values equal the tool's answer, wrong references are
+  refused, limits, answers to questions, what leaves the server, the records
+  on the card.
+  Frontend `src/lib/assistant.test.ts` (event parsing and folding, safe
+  links, suggestions), `assistant-facts.test.ts` (the approval card, tool
+  names in six languages for panel and app), `assistant-view.test.ts`
+  (formats, sorting, searching, choices).
 - Integration `TestAssistant` (fake provider): availability reasons, the
   platform setting, tools by role and plan pack, threads per member and
   tenant, read tool answers, approval required and audited via assistant,
@@ -897,8 +968,9 @@ Panel only (session), not in the public API reference.
   and the usage page, the platform summary, plans without the assistant.
 - E2E `assistant.spec.ts`: the platform admin chooses the model, the side
   panel answers with a read tool, a write tool waits for approval and runs
-  after it (audit "via the AI assistant"), a declined one never runs,
-  mobile layout, the admin usage page (`E2E_SHOTS` for screenshots). The
+  after it (audit "via the AI assistant"), a declined one never runs, a chart
+  and a table from a tool's answer, the three kinds of question (answered,
+  kept after a reload, ignored), a narrow dark screen, mobile layout, the admin usage page (`E2E_SHOTS` for screenshots). The
   fake provider calls a tool for `fake:tool:<name> <json>` and quotes the
   results afterwards.
 

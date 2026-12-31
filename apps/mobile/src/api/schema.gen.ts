@@ -320,9 +320,29 @@ export interface paths {
         put?: never;
         /**
          * Ask the assistant (server-sent events)
-         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
+         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `updated` ({"message"}: the assistant's previous message, when this one closed what waited in it), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `part` (a chart, table or question part), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides; a question ends the run until the member answers it (answerAssistantQuestion) or writes on, which closes it. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
          */
         post: operations["sendAssistantMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/threads/{threadId}/questions/{questionId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a question of the assistant (server-sent events)
+         * @description Stores the choice as the member's own message, locks the question and runs the assistant on it, with the same events as sendAssistantMessage. Only the open question of the chat's newest answer takes one, once; otherwise 409 ASSISTANT_QUESTION_CLOSED. A choice never approves a tool call: a tool that changes something still waits for decideAssistantToolCall.
+         */
+        post: operations["answerAssistantQuestion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7181,6 +7201,38 @@ export interface components {
              */
             assignee_id: string | null;
         };
+        AssistantAnswerInput: {
+            /** @enum {string} */
+            locale?: "tr" | "en";
+            option_ids: string[];
+            other?: string;
+            page?: string;
+        };
+        /** @description A chart with one scale. The server fills in the values from the answers of tools that ran in the chat; the titles and labels are the model's (plain text). */
+        AssistantChart: {
+            /** @description At most 120. */
+            categories: string[];
+            /** @enum {string} */
+            category_kind: "text" | "status" | "date" | "datetime";
+            /** @description ISO 4217 code of a money unit. */
+            currency?: string;
+            description?: string;
+            /** @description The tool had more items than it returned; say so. */
+            partial: boolean;
+            /** @description At most 5; a value per category (null is a gap). */
+            series: {
+                label: string;
+                values: (number | null)[];
+            }[];
+            title: string;
+            /** @enum {string} */
+            type: "line" | "bar" | "stacked_bar" | "donut";
+            /**
+             * @description ratio: 0–1, shown as a percentage.
+             * @enum {string}
+             */
+            unit: "number" | "ratio" | "money";
+        };
         /** @description The extension a call waiting for approval installs (install_extension), with its privacy declaration in the call's language. Show it on the approval card: approving accepts it. */
         AssistantExtensionNotice: {
             key: string;
@@ -7253,23 +7305,100 @@ export interface components {
             page?: string;
             text: string;
         };
-        /** @description A piece of a message: text (markdown, rendered sanitised), or a tool call with its arguments, state and result. result is the tool's answer (the API operation's data) or {"error":{…}}. */
+        /** @description A piece of a message: text (markdown, rendered sanitised), a tool call with its state, or a chart, a table or a question. What a tool was given and what it answered are not sent, but for the arguments of a call that waits for approval. Skip a type you do not know, or show its text. */
         AssistantPart: {
+            /** @description Only while state is pending: what the member approves. Show every field by a readable name. */
             args?: {
                 [key: string]: unknown;
             };
+            chart?: components["schemas"]["AssistantChart"];
             extension?: components["schemas"]["AssistantExtensionNotice"];
-            /** @description The tool call's id (tool parts). */
+            /** @description The id of the tool call, chart, table or question. */
             id?: string;
             name?: string;
+            people?: components["schemas"]["AssistantPeople"];
+            question?: components["schemas"]["AssistantQuestion"];
+            /** @description Only while state is pending: names of the records whose ids are in args, as far as the member may read them. */
+            records?: components["schemas"]["AssistantRecord"][];
+            /**
+             * @deprecated
+             * @description Never sent any more; see summary.
+             */
             result?: unknown;
             /** @enum {string} */
             state?: "running" | "done" | "error" | "pending" | "denied" | "cancelled";
+            summary?: components["schemas"]["AssistantStepSummary"];
+            table?: components["schemas"]["AssistantTable"];
+            /** @description The text; of a chart, table or question the same in markdown, for apps that cannot draw it (at most 20 rows). */
             text?: string;
+            /** @description The tool's English title; show your own by name. */
             title?: string;
             /** @enum {string} */
-            type: "text" | "tool";
+            type: "text" | "tool" | "chart" | "table" | "question";
             write?: boolean;
+        };
+        /** @description Only while state is pending, for a call that reaches people (starting or cancelling a campaign, a consent, changes to many contacts): how many. */
+        AssistantPeople: {
+            /**
+             * Format: int64
+             * @description Null when it could not be counted; say so.
+             */
+            count: number | null;
+        };
+        /** @description A question with choices. single and buttons take one choice, multiple any number; allow_other lets the member write something else (instead, or beside with multiple). */
+        AssistantQuestion: {
+            allow_other: boolean;
+            /** @enum {string} */
+            kind: "single" | "multiple" | "buttons";
+            options: {
+                description?: string;
+                id: string;
+                label: string;
+            }[];
+            /** @description What the member wrote instead. */
+            other?: string;
+            /** @description The chosen options' ids. */
+            selected: string[];
+            /**
+             * @description closed: the member wrote on without answering.
+             * @enum {string}
+             */
+            state: "open" | "answered" | "closed";
+            text: string;
+        };
+        AssistantRecord: {
+            id: string;
+            name: string;
+        };
+        /** @description How a finished tool call went. */
+        AssistantStepSummary: {
+            /** @description The API's error code when it failed. */
+            code?: string;
+            /**
+             * Format: int64
+             * @description Items it found.
+             */
+            count?: number;
+        };
+        /** @description A table to sort, search and page, filled like a chart. */
+        AssistantTable: {
+            /** @description At most 8. */
+            columns: {
+                currency?: string;
+                /** @enum {string} */
+                kind: "text" | "status" | "date" | "datetime" | "boolean" | "number" | "ratio" | "money";
+                label: string;
+            }[];
+            description?: string;
+            partial: boolean;
+            /** @description At most 200. */
+            rows: {
+                /** @description A string, number, boolean or null per column. */
+                cells: unknown[];
+                /** @description The record's page in the panel (a relative path). */
+                href?: string;
+            }[];
+            title: string;
         };
         AssistantThread: {
             /** Format: date-time */
@@ -19828,6 +19957,8 @@ export interface components {
         PasskeyId: string;
         PhoneNumberId: string;
         ProfileId: string;
+        /** @description The question part's id. */
+        QuestionId: string;
         QueuePath: components["schemas"]["QueueName"];
         QuickReplyId: string;
         RecognizedDeviceId: string;
@@ -20406,6 +20537,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssistantMessageInput"];
+            };
+        };
+        responses: {
+            /** @description The run's events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    answerAssistantQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components["parameters"]["ThreadId"];
+                /** @description The question part's id. */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantAnswerInput"];
             };
         };
         responses: {
