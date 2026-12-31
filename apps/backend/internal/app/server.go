@@ -40,6 +40,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/departments"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/feedback"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/iys"
@@ -111,6 +112,7 @@ type (
 	billingHandler      = billing.Handler
 	libraryHandler      = library.Handler
 	supportHandler      = support.Handler
+	feedbackHandler     = feedback.Handler
 	notifyHandler       = notify.Handler
 	statusHandler       = status.Handler
 	alertsHandler       = alerts.Handler
@@ -162,6 +164,7 @@ type apiServer struct {
 	*billingHandler
 	*libraryHandler
 	*supportHandler
+	*feedbackHandler
 	*notifyHandler
 	*statusHandler
 	*alertsHandler
@@ -244,6 +247,8 @@ type services struct {
 	library *library.Service
 	// support is support tickets and feedback (docs/SUPPORT.md).
 	support *support.Service
+	// feedback is the feedback engine (docs/SUPPORT.md "Feedback engine").
+	feedback *feedback.Service
 	// privacy is the company data requests (export, anonymization,
 	// deletion; docs/PHASE-19.md P1).
 	privacy *privacy.Service
@@ -746,6 +751,15 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			}
 			return mailSettings.PlatformResendKey(ctx)
 		}, Raise: alertSvc.Raise})
+	out.feedback = feedback.New(pool, feedback.Options{Logger: log, Plans: func() entitlements.Provider { return planOf },
+		Company: func(ctx context.Context) (string, bool, error) {
+			v, err := st.Get(ctx)
+			return v.OrganizationName, v.Logo != nil, err
+		},
+		Attachments: func(ctx context.Context) (api.SupportAttachmentLimits, error) {
+			v, err := out.support.Settings(ctx)
+			return v.Attachments, err
+		}})
 	// Company data requests: exports in the private store with their
 	// passwords sealed; the erasure ends Messora's own WhatsApp
 	// connections first and purges the search documents.
@@ -966,6 +980,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		billingHandler:     billing.NewHandler(svc.billing, log),
 		libraryHandler:     library.NewHandler(svc.library, svc.channels, log),
 		supportHandler:     support.NewHandler(svc.support, log),
+		feedbackHandler:    feedback.NewHandler(svc.feedback, log),
 		notifyHandler:      nh,
 		statusHandler:      status.NewHandler(svc.status, log),
 		pricewatchHandler:  pricewatch.NewHandler(svc.prices, log),

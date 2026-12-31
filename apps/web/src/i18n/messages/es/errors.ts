@@ -415,6 +415,13 @@ const errors: Messages['errors'] = {
     EXPORT_NOT_READY: 'La exportación no está lista o su enlace ha caducado.',
     EXPORT_TOO_LARGE:
         'La exportación es demasiado grande para descargarla directamente; créela como informe.',
+    FEEDBACK_LISTING_EXISTS: 'Su empresa ya está en la lista de clientes.',
+    FEEDBACK_NOT_PUBLISHED: 'Este texto nunca se publicó.',
+    FEEDBACK_OFF: 'Este formulario no está disponible en este momento.',
+    FEEDBACK_PERMISSION_ENDED:
+        'El permiso se retiró; este texto no se puede publicar.',
+    FEEDBACK_SET_CHANGED:
+        'Otra persona cambió estos textos mientras tanto. Vuelva a cargar la página.',
     FEEDBACK_CONVERTED: 'Estos comentarios ya son una solicitud de soporte.',
     HANDOFF_INVALID:
         'Este enlace de inicio de sesión no es válido o ha caducado. Vuelva a iniciar sesión.',

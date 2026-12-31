@@ -33,6 +33,8 @@ export const staticRoutes = {
   contact: all('/contact', '/en/contact'),
   demo: all('/demo', '/en/demo'),
   faq: all('/faq', '/en/faq'),
+  /** Built only while src/data/voices.ts has entries. */
+  reviews: all('/customer-reviews', '/en/customer-reviews'),
   partners: all('/partners', '/en/partners'),
   providers: all('/provider-programme', '/en/provider-programme'),
   legal: all('/legal', '/en/legal'),

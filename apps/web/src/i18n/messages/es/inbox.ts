@@ -9,6 +9,25 @@ const inbox: Messages['inbox'] = {
         undo: 'Sí requiere respuesta',
         done: 'La conversación ha salido de la lista de espera.',
         undone: 'La conversación vuelve a esperar respuesta.',
+        bulk: {
+            all: 'Todas las que esperan: no requieren respuesta',
+            filtered: 'Todas las que coinciden: no requieren respuesta',
+            title: '¿Marcar como «No requiere respuesta»?',
+            question:
+                '{count} conversación sale de la lista de espera hasta que el cliente vuelva a escribir. No se envía nada al cliente.|{count} conversaciones salen de la lista de espera hasta que el cliente vuelva a escribir. No se envía nada a los clientes.',
+            handedOver:
+                '{count} más espera una respuesta del equipo y se queda en la lista.|{count} más esperan una respuesta del equipo y se quedan en la lista.',
+            include: 'Marcar también estas',
+            none: 'Ninguna de estas conversaciones espera respuesta.',
+            done: '{count} conversación ha salido de la lista de espera.|{count} conversaciones han salido de la lista de espera.',
+            skipped:
+                '{count} se ha dejado como estaba.|{count} se han dejado como estaban.',
+            undo: 'Deshacer',
+            undone: '{count} conversación vuelve a esperar respuesta.|{count} conversaciones vuelven a esperar respuesta.',
+            changed:
+                '{count} ha cambiado mientras tanto y se queda como está.|{count} han cambiado mientras tanto y se quedan como están.',
+            failed: 'No se ha podido hacer. Inténtelo de nuevo.',
+        },
     },
     team: {
         button: 'Carga del equipo',
@@ -83,6 +102,9 @@ const inbox: Messages['inbox'] = {
         waiting: 'Esperan respuesta',
         waitingHint:
             'Conversaciones abiertas en las que el cliente escribió el último; primero la espera más larga',
+        autoReplies: 'Solo respuestas automáticas',
+        autoRepliesHint:
+            'Solo clientes que, desde que esperan, únicamente han enviado mensajes automáticos de bienvenida o de ausencia',
         person: 'Asignada a',
         window: 'Ventana de servicio',
         windowOpen: 'Ventana abierta',

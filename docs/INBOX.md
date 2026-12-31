@@ -202,6 +202,36 @@ runs; otherwise the customer has waited longer than the first time above, also
 when its notification is off. A ticket is overdue when its resolution clock
 has passed its target.
 
+## No reply needed for many at once
+
+`POST /conversations/no-reply-needed` (`conversations.reply`) does the same for
+up to 500 `conversation_ids`, or every waiting conversation that matches a
+`filter`. Nothing is sent to customers. The panel offers it beside "mark as
+read" while conversations are being chosen.
+
+- **Count first.** `dry_run` only counts and returns `as_of`; sent back, it
+  leaves alone whose customer wrote after it. `marked` and `skipped` add up to
+  the chosen ones: what the member may not act on, what does not wait and who
+  wrote meanwhile is skipped without an error.
+- **Handed over to the team** and not taken yet (`pending_handoff_id`): left
+  out, and counted in `handed_over`. The panel names the number in its question
+  and marks them only when the member ticks the box (`include_handed_over`).
+- **Each one** follows the rules of a single one: the response clocks stop, the
+  timeline has an entry, the customer's next message brings it back. The audit
+  log has one entry with the count (`conversation.bulk_no_reply`). Up to 100 are
+  announced one by one, more as one event per inbox channel.
+- **Undo.** Each action is a row in `no_reply_batches`, its conversations are in
+  `no_reply_items` with the `no_reply_at` they got.
+  `POST /conversations/no-reply-needed/{batchId}/undo` lets those wait again
+  whose `no_reply_at` is still the same, since when they had waited; only who
+  did it can take it back. What changed since stays.
+
+**Automatic replies only** (`auto_replies=true`, a button that appears with
+**Waiting for a reply**) shows who waits although everything they wrote since is
+known to be automatic. `wait_is_automatic` in the database decides, for this
+filter and for the tidying up of old ones ([AUTO_REPLIES.md](AUTO_REPLIES.md)
+"Older automatic replies").
+
 ## Contacts in the trash
 
 Deleting a contact (`DELETE /contacts/{id}`, the bulk action) sets

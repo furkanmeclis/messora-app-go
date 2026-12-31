@@ -77,6 +77,14 @@ test('waiting for a person shows open conversations only and has its own button'
     assert.equal(withoutFilter(f).ai, 'waiting_human');
 });
 
+test('only automatic replies narrows the waiting list, and goes with it', () => {
+    const f = parseInboxFilters({ waiting: '1', auto: '1' });
+    assert.equal(inboxFiltersHref(f), '/inbox?waiting=1&auto=1');
+    assert.equal(inboxApiQuery(f).get('auto_replies'), 'true');
+    assert.equal(inboxFiltersHref({ ...f, waiting: false }), '/inbox');
+    assert.equal(parseInboxFilters({ auto: '1' }).auto, false);
+});
+
 test("a colleague's conversations are a filter that can be taken off", () => {
     const theirs = parseInboxFilters({ assignee: DEP });
     assert.equal(inboxApiQuery(theirs).get('assignee'), DEP);

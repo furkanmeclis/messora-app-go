@@ -9,6 +9,24 @@ const inbox: Messages['inbox'] = {
         undo: 'Yanıt gerekiyor',
         done: 'Konuşma yanıt bekleyenler listesinden çıkarıldı.',
         undone: 'Konuşma yeniden yanıt bekliyor.',
+        bulk: {
+            all: 'Tüm bekleyenler: yanıt gerekmiyor',
+            filtered: 'Eşleşen tüm bekleyenler: yanıt gerekmiyor',
+            title: '“Yanıt gerekmiyor” olarak işaretlensin mi?',
+            question:
+                '{count} konuşma, müşteri yeniden yazana kadar yanıt bekleyenler listesinden çıkar. Müşterilere hiçbir şey gönderilmez.',
+            handedOver:
+                'Ayrıca {count} konuşma ekipten cevap bekliyor ve listede kalır.',
+            include: 'Bunları da işaretle',
+            none: 'Bu konuşmaların hiçbiri yanıt beklemiyor.',
+            done: '{count} konuşma yanıt bekleyenler listesinden çıkarıldı.',
+            skipped: '{count} konuşma olduğu gibi bırakıldı.',
+            undo: 'Geri al',
+            undone: '{count} konuşma yeniden yanıt bekliyor.',
+            changed:
+                '{count} konuşma bu arada değiştiği için olduğu gibi kaldı.',
+            failed: 'İşlem yapılamadı. Lütfen yeniden deneyin.',
+        },
     },
     team: {
         button: 'Ekibin iş yükü',
@@ -81,6 +99,9 @@ const inbox: Messages['inbox'] = {
         waiting: 'Yanıt bekleyen',
         waitingHint:
             'Son mesajı müşterinin yazdığı açık konuşmalar; en uzun bekleyen en üstte',
+        autoReplies: 'Yalnız otomatik yanıtlar',
+        autoRepliesHint:
+            'Beklemeye başladığından beri yalnızca otomatik karşılama veya uzakta mesajı gelen müşteriler',
         person: 'Atanan kişi',
         window: 'Hizmet penceresi',
         windowOpen: 'Pencere açık',

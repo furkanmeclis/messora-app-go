@@ -82,6 +82,12 @@ const written: Written = {
     en: { title: 'FAQ: WhatsApp Business API, fees and setup', og: 'Frequently asked questions', eyebrow: 'FAQ',
       description: 'Short answers to the questions we hear most about the WhatsApp Business API, Meta fees, the trial, payment, data security and getting set up.' },
   },
+  reviews: {
+    tr: { title: 'Messora yorumları: WhatsApp için kullananlar', og: 'Müşteri yorumları', eyebrow: 'Yorumlar',
+      description: 'Messora’yı her gün kullananların WhatsApp gelen kutusu, kampanyalar, AI ajanları ve otomasyonlar hakkında izinleriyle, aynen yayınlanan yorumları.' },
+    en: { title: 'Customer reviews of Messora for WhatsApp', og: 'Customer reviews', eyebrow: 'Customer reviews',
+      description: 'What people who use Messora every day say about its WhatsApp inbox, campaigns, AI agents and automations, published word for word with their permission.' },
+  },
   partners: {
     tr: { title: 'İş ortaklığı programı: ajanslar ve danışmanlar', og: 'Messora iş ortaklığı', eyebrow: 'İş ortaklığı',
       description: 'Ajans, yazılım evi ya da danışmansanız müşterilerinize Messora ile WhatsApp Business API kurun. İş ortaklığı başvurusu için formu doldurun.' },

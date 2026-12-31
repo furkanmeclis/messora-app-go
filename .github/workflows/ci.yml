@@ -90,7 +90,7 @@ jobs:
               area[$a]=1
               # Single files that another area's checks read.
               case "$f" in
-                docs/API.md|apps/mobile/openapi.yaml|apps/web/src/lib/auth/slug.ts) area[go-input]=1 ;;
+                docs/API.md|docs/ASSISTANT.md|apps/mobile/openapi.yaml|apps/web/src/lib/auth/slug.ts) area[go-input]=1 ;;
                 apps/website/src/content/help/*|apps/website/src/content/legal/*) area[go-input]=1 ;;
                 apps/mobile/src/i18n/*) area[web-input]=1 ;;
               esac
@@ -103,7 +103,7 @@ jobs:
           if has ci unknown too-many-files push workflow_dispatch; then
             for j in "${jobs[@]}"; do job[$j]=true; done
           else
-            # The Go tests read the spec, extensions/, docs/API.md, the
+            # The Go tests read the spec, extensions/, docs/API.md, docs/ASSISTANT.md, the
             # panel's slug rules and the website's help articles; go-static checks the generated code,
             # docs/API.md and the mobile subset against the spec.
             if has backend openapi extensions go-input packages; then job[go]=true; fi

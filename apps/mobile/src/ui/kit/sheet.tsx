@@ -18,6 +18,7 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
 import { ErrorNotice } from './notice';
+import { useCountSheet } from './open-sheets';
 import { RevealProvider, useRevealRoot } from './reveal';
 import { systemType } from './type';
 
@@ -100,6 +101,7 @@ export function NativeSheet({
 }) {
     const { colors, spacing } = useTheme();
     const win = useWindowDimensions();
+    useCountSheet(visible);
     const insets = useSafeAreaInsets();
     const keyboard = useKeyboardState((s) => (s.isVisible ? s.height : 0));
     const [footerHeight, setFooterHeight] = useState(0);

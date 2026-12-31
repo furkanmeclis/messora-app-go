@@ -71,6 +71,10 @@ var platformTables = []string{
 	// Canned responses of the support team. Inbound e-mail
 	// announced by Resend, before any ticket or company.
 	"support_canned_responses", "support_inbound_emails",
+	// The feedback engine: the platform's question texts, how often a
+	// person wants to be asked (the account's, like its language) and
+	// published texts of deleted people and companies.
+	"feedback_question_sets", "feedback_preferences", "feedback_takedowns",
 	// OAuth clients of the MCP server: registered before any
 	// company, like an account; grants and tokens are the company's.
 	"oauth_clients",

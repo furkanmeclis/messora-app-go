@@ -154,6 +154,13 @@ components:
       required: false
       schema:
         $ref: '#/components/schemas/Locale'
+    FeedbackPermissionId:
+      in: path
+      name: permissionId
+      required: true
+      schema:
+        format: uuid
+        type: string
     GroupId:
       in: path
       name: groupId
@@ -212,6 +219,14 @@ components:
     MessageId:
       in: path
       name: messageId
+      required: true
+      schema:
+        format: uuid
+        type: string
+    NoReplyBatchId:
+      description: The `batch_id` of `POST /conversations/no-reply-needed`.
+      in: path
+      name: batchId
       required: true
       schema:
         format: uuid
@@ -9685,6 +9700,57 @@ components:
         - data
         - meta
       type: object
+    ConversationFilter:
+      additionalProperties: false
+      description: The filters of `GET /conversations`; an empty object is every conversation
+        the caller sees.
+      example:
+        assignee: me
+        status: open
+      properties:
+        ai:
+          enum:
+            - ai
+            - waiting_human
+          type: string
+        assignee:
+          description: '`me`, `unassigned` or a user ID.'
+          maxLength: 36
+          type: string
+        auto_replies:
+          type: boolean
+        contact_id:
+          format: uuid
+          type: string
+        department_id:
+          format: uuid
+          type: string
+        overdue:
+          type: boolean
+        phone_number_id:
+          format: uuid
+          type: string
+        q:
+          maxLength: 100
+          type: string
+        routing:
+          type: boolean
+        status:
+          enum:
+            - open
+            - closed
+          type: string
+        unread:
+          type: boolean
+        waiting:
+          type: boolean
+        window:
+          enum:
+            - open
+            - closing
+            - closed
+          type: string
+      type: object
     ConversationHandoff:
       example:
         accepted_at: null
@@ -12501,6 +12567,115 @@ components:
       type:
         - string
         - "null"
+    FeedbackDisplay:
+      enum:
+        - name_company
+        - company
+        - anonymous
+      type: string
+    FeedbackForm:
+      properties:
+        kind:
+          $ref: '#/components/schemas/FeedbackFormKind'
+        listing:
+          description: Kind listing only.
+          oneOf:
+            - $ref: '#/components/schemas/FeedbackListingQuestion'
+            - type: "null"
+        parts:
+          items:
+            $ref: '#/components/schemas/FeedbackFormPart'
+          type: array
+        publish:
+          description: The optional permission to publish; null while it is off.
+          oneOf:
+            - $ref: '#/components/schemas/FeedbackPublishQuestion'
+            - type: "null"
+        version:
+          format: int64
+          type: integer
+      required:
+        - kind
+        - version
+        - parts
+        - publish
+        - listing
+      type: object
+    FeedbackFormKind:
+      enum:
+        - module
+        - periodic
+        - general
+        - listing
+      type: string
+    FeedbackFormPart:
+      properties:
+        module:
+          description: The module's key; null for Messora as a whole.
+          type:
+            - string
+            - "null"
+        questions:
+          items:
+            $ref: '#/components/schemas/FeedbackQuestion'
+          type: array
+        unused:
+          description: The person did not use the module; only why is asked.
+          type: boolean
+      required:
+        - module
+        - unused
+        - questions
+      type: object
+    FeedbackFormResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/FeedbackForm'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    FeedbackFrequency:
+      enum:
+        - daily
+        - weekly
+        - monthly
+        - never
+      type: string
+    FeedbackFrequencyRequest:
+      additionalProperties: false
+      properties:
+        frequency:
+          $ref: '#/components/schemas/FeedbackFrequency'
+        reason:
+          description: 'With never: the answer to the one optional question.'
+          maxLength: 2000
+          type: string
+      required:
+        - frequency
+      type: object
+    FeedbackInvitation:
+      properties:
+        form:
+          description: Null when no invitation is due.
+          oneOf:
+            - $ref: '#/components/schemas/FeedbackForm'
+            - type: "null"
+      required:
+        - form
+      type: object
+    FeedbackInvitationResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/FeedbackInvitation'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     FeedbackItem:
       properties:
         created_at:
@@ -12544,6 +12719,289 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/FeedbackItem'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    FeedbackListingQuestion:
+      properties:
+        company:
+          type: string
+        consent:
+          type: string
+        has_logo:
+          type: boolean
+        question:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - version
+        - consent
+        - question
+        - company
+        - has_logo
+      type: object
+    FeedbackListingRequest:
+      additionalProperties: false
+      properties:
+        logo:
+          description: Whether the logo may be shown too.
+          type: boolean
+        text:
+          description: What Messora made easier; published with the name.
+          maxLength: 2000
+          type: string
+        version:
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - version
+        - logo
+      type: object
+    FeedbackPermission:
+      properties:
+        consented_at:
+          format: date-time
+          type: string
+        display:
+          $ref: '#/components/schemas/FeedbackDisplay'
+        id:
+          format: uuid
+          type: string
+        kind:
+          enum:
+            - quote
+            - listing
+          type: string
+        logo:
+          type: boolean
+        module:
+          description: The module's key.
+          type:
+            - string
+            - "null"
+        published:
+          description: On the website now.
+          type: boolean
+        shown_company:
+          type: string
+        shown_name:
+          type: string
+        text:
+          type: string
+        withdrawn_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - kind
+        - module
+        - text
+        - display
+        - shown_name
+        - shown_company
+        - logo
+        - published
+        - consented_at
+        - withdrawn_at
+      type: object
+    FeedbackPermissionListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/FeedbackPermission'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    FeedbackPermissionResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/FeedbackPermission'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    FeedbackPublishQuestion:
+      properties:
+        answer_key:
+          description: The answer that would be published, word for word.
+          type: string
+        displays:
+          description: The ways it may be signed; a member who may not speak for the
+            company gets anonymous only.
+          items:
+            properties:
+              key:
+                $ref: '#/components/schemas/FeedbackDisplay'
+              shown_as:
+                description: The name shown with the text; empty when anonymous.
+                type: string
+            required:
+              - key
+              - shown_as
+            type: object
+          type: array
+        text:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - version
+        - text
+        - answer_key
+        - displays
+      type: object
+    FeedbackQuestion:
+      properties:
+        below:
+          description: Asked only when the part's score is below this number.
+          type:
+            - integer
+            - "null"
+        key:
+          type: string
+        text:
+          description: '`{module}` stands for the module''s name in the client''s
+            language.'
+          type: string
+        type:
+          enum:
+            - score
+            - text
+          type: string
+      required:
+        - key
+        - type
+        - text
+        - below
+      type: object
+    FeedbackResponsePart:
+      additionalProperties: false
+      properties:
+        answers:
+          additionalProperties:
+            maxLength: 2000
+            type: string
+          description: The text answers by question key; all optional.
+          maxProperties: 6
+          type: object
+        module:
+          maxLength: 60
+          type: string
+        publish:
+          additionalProperties: false
+          description: 'Only when the person ticked the box. text is what they were
+            shown: the liked answer, word for word.'
+          properties:
+            display:
+              $ref: '#/components/schemas/FeedbackDisplay'
+            text:
+              maxLength: 2000
+              minLength: 1
+              type: string
+            version:
+              format: int64
+              minimum: 1
+              type: integer
+          required:
+            - version
+            - display
+            - text
+          type: object
+        score:
+          description: Required unless unused.
+          maximum: 10
+          minimum: 1
+          type: integer
+        unused:
+          type: boolean
+      type: object
+    FeedbackResponseRequest:
+      additionalProperties: false
+      properties:
+        attachment_ids:
+          items:
+            format: uuid
+            type: string
+          maxItems: 3
+          type: array
+        invited:
+          default: false
+          type: boolean
+        kind:
+          enum:
+            - module
+            - periodic
+            - general
+          type: string
+        parts:
+          items:
+            $ref: '#/components/schemas/FeedbackResponsePart'
+          maxItems: 2
+          minItems: 1
+          type: array
+        version:
+          description: The form's version.
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - kind
+        - version
+        - parts
+      type: object
+    FeedbackState:
+      properties:
+        attachments:
+          $ref: '#/components/schemas/SupportAttachmentLimits'
+        enabled:
+          type: boolean
+        forms:
+          description: The forms the person may open by themselves.
+          items:
+            enum:
+              - module
+              - general
+              - listing
+            type: string
+          type: array
+        frequency:
+          $ref: '#/components/schemas/FeedbackFrequency'
+        invitation_due:
+          description: Whether claiming the invitation would give a form now.
+          type: boolean
+        modules:
+          description: Keys of the modules the person may open in this workspace;
+            the client names them as its menu does.
+          items:
+            type: string
+          type: array
+      required:
+        - enabled
+        - frequency
+        - invitation_due
+        - forms
+        - modules
+        - attachments
+      type: object
+    FeedbackStateResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/FeedbackState'
         meta:
           $ref: '#/components/schemas/Meta'
       required:
@@ -13716,6 +14174,84 @@ components:
       required:
         - needs
         - tools
+      type: object
+    MarkNoReplyNeededRequest:
+      additionalProperties: false
+      example:
+        as_of: "2026-12-01T09:30:00Z"
+        filter:
+          auto_replies: true
+      properties:
+        as_of:
+          description: 'Conversations whose customer wrote after this stay. Default:
+            now.'
+          format: date-time
+          type: string
+        conversation_ids:
+          description: These conversations. Not together with `filter`.
+          items:
+            format: uuid
+            type: string
+          maxItems: 500
+          minItems: 1
+          type: array
+        dry_run:
+          description: Only count; nothing changes.
+          type: boolean
+        filter:
+          $ref: '#/components/schemas/ConversationFilter'
+        include_handed_over:
+          description: 'Also those handed over to the team that nobody has taken.
+            Default: false.'
+          type: boolean
+      type: object
+    MarkNoReplyNeededResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/MarkNoReplyNeededResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    MarkNoReplyNeededResult:
+      example:
+        as_of: "2026-12-01T09:30:00Z"
+        batch_id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000011
+        handed_over: 3
+        marked: 42
+        skipped: 3
+      properties:
+        as_of:
+          format: date-time
+          type: string
+        batch_id:
+          description: Takes the action back; null when nothing was marked.
+          format: uuid
+          type:
+            - string
+            - "null"
+        handed_over:
+          description: Of the chosen waiting ones those that were handed over to the
+            team and that nobody has taken.
+          format: int64
+          type: integer
+        marked:
+          description: Conversations marked (with `dry_run` the ones that would be).
+          format: int64
+          type: integer
+        skipped:
+          description: The other chosen ones, whatever the reason; `handed_over` is
+            part of it unless `include_handed_over` is true.
+          format: int64
+          type: integer
+      required:
+        - marked
+        - skipped
+        - handed_over
+        - as_of
+        - batch_id
       type: object
     Me:
       properties:
@@ -15798,6 +16334,19 @@ components:
         - name
         - url
         - logo_url
+      type: object
+    ModuleUsageRequest:
+      additionalProperties: false
+      properties:
+        modules:
+          additionalProperties:
+            maximum: 1000
+            minimum: 1
+            type: integer
+          maxProperties: 40
+          type: object
+      required:
+        - modules
       type: object
     NoReplyNeededRequest:
       additionalProperties: false
@@ -22622,6 +23171,33 @@ components:
         - data
         - meta
       type: object
+    UndoNoReplyNeededResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/UndoNoReplyNeededResult'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    UndoNoReplyNeededResult:
+      example:
+        restored: 41
+        skipped: 1
+      properties:
+        restored:
+          description: Conversations that wait again.
+          format: int64
+          type: integer
+        skipped:
+          description: Those that changed since and stay as they are.
+          format: int64
+          type: integer
+      required:
+        - restored
+        - skipped
+      type: object
     UninstallExtensionResponse:
       properties:
         data:
@@ -27967,6 +28543,13 @@ paths:
           name: overdue
           schema:
             type: boolean
+        - description: Only conversations waiting for an answer whose customer wrote
+            nothing but automatic replies (greeting or away messages) since they wait;
+            like `waiting`, the longest wait first.
+          in: query
+          name: auto_replies
+          schema:
+            type: boolean
         - in: query
           name: phone_number_id
           schema:
@@ -29273,6 +29856,85 @@ paths:
       tags:
         - conversations
       x-mobile: true
+  /conversations/no-reply-needed:
+    post:
+      description: '`PUT /conversations/{conversationId}/no-reply-needed` for the
+        chosen conversations (`conversation_ids`) or for every waiting one that matches
+        a filter (`filter`, the same as `GET /conversations`): exactly one of them.
+        Nothing is sent to the customers. Conversations the caller may not act on,
+        those that do not wait and those whose customer wrote after `as_of` are left
+        alone without an error. One that was handed over to the team and that nobody
+        has taken is left out unless `include_handed_over` is true; `handed_over`
+        says how many there are. With `dry_run` nothing changes: show the numbers
+        first, then send `as_of` back. `batch_id` takes the action back (`POST /conversations/no-reply-needed/{batchId}/undo`).'
+      operationId: markConversationsNoReplyNeeded
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkNoReplyNeededRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkNoReplyNeededResponse'
+          description: Done, or with `dry_run` what would be done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Mark that the customers of many conversations need no answer
+      tags:
+        - conversations
+      x-messora-read-only: allow
+      x-mobile: true
+  /conversations/no-reply-needed/{batchId}/undo:
+    post:
+      description: The conversations this action of the caller marked wait again,
+        since when they did. Those that changed since (the customer wrote, somebody
+        answered, closed them or took the mark back) stay as they are. Doing it twice
+        is fine. 404 when the action is not the caller's.
+      operationId: undoConversationsNoReplyNeeded
+      parameters:
+        - $ref: '#/components/parameters/NoReplyBatchId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UndoNoReplyNeededResponse'
+          description: Taken back
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Take back "no reply needed" for many conversations
+      tags:
+        - conversations
+      x-messora-read-only: allow
+      x-mobile: true
   /conversations/unread-count:
     get:
       description: 'Open conversations with unread customer messages the caller may
@@ -30274,6 +30936,300 @@ paths:
       x-mobile: true
     parameters:
       - $ref: '#/components/parameters/ExtensionKey'
+  /feedback:
+    get:
+      description: The person's own setting, the forms and modules they may give feedback
+        on, and whether an invitation is due. While the feature is off, enabled is
+        false and nothing is asked or counted.
+      operationId: getFeedbackState
+      parameters:
+        - description: The language of the texts; default the person's.
+          in: query
+          name: locale
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackStateResponse'
+          description: OK
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Whether and how often the person is asked for feedback
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/form:
+    get:
+      operationId: getFeedbackForm
+      parameters:
+        - in: query
+          name: kind
+          required: true
+          schema:
+            enum:
+              - module
+              - general
+              - listing
+            type: string
+        - description: Needed for kind module.
+          in: query
+          name: module
+          required: false
+          schema:
+            maxLength: 60
+            type: string
+        - description: The language of the texts; default the person's.
+          in: query
+          name: locale
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackFormResponse'
+          description: OK
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: A form the person opens by themselves
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/frequency:
+    put:
+      description: One setting per account, for the panel and the app. With never,
+        no invitation comes again; reason is the optional answer to "Why?".
+      operationId: setFeedbackFrequency
+      parameters:
+        - description: The language of the texts; default the person's.
+          in: query
+          name: locale
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackFrequencyRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackStateResponse'
+          description: OK
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Choose how often to be asked for feedback
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/invitation:
+    post:
+      description: 'Called right before the invitation is shown: the first device
+        that calls gets the form, every other one null until the next is due (at most
+        one a day, the panel and the app together).'
+      operationId: claimFeedbackInvitation
+      parameters:
+        - description: The language of the texts; default the person's.
+          in: query
+          name: locale
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackInvitationResponse'
+          description: OK
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Take the invitation that is due
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/invitation/later:
+    post:
+      operationId: postponeFeedbackInvitation
+      parameters:
+        - description: The language of the texts; default the person's.
+          in: query
+          name: locale
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackStateResponse'
+          description: OK
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Ask again later (not for three days)
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/listing:
+    post:
+      description: For members who may change the workspace's settings, while the
+        platform offers it (409 FEEDBACK_LISTING_EXISTS once given).
+      operationId: allowFeedbackListing
+      parameters:
+        - description: The language of the texts; default the person's.
+          in: query
+          name: locale
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackListingRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackPermissionResponse'
+          description: Allowed
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Allow Messora to name the company among its customers
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/permissions:
+    get:
+      description: Those the person gave in this workspace and, for members who may
+        change its settings, the company's place among the customers.
+      operationId: listFeedbackPermissions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackPermissionListResponse'
+          description: OK
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: The person's permissions to publish a text
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/permissions/{permissionId}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/FeedbackPermissionId'
+    post:
+      operationId: withdrawFeedbackPermission
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackPermissionResponse'
+          description: OK
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Take a permission to publish back
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/responses:
+    post:
+      description: 'Answers go to Messora only: neither the workspace''s admins nor
+        its API read them back.'
+      operationId: submitFeedbackResponse
+      parameters:
+        - description: The language of the texts; default the person's.
+          in: query
+          name: locale
+          required: false
+          schema:
+            $ref: '#/components/schemas/Locale'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackResponseRequest'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackStateResponse'
+          description: Received
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Send a filled-in form
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
+  /feedback/usage:
+    post:
+      description: A number per module and day, kept 90 days; nothing about what was
+        seen, searched or written. Ignored while the feature is off and in support
+        access sessions.
+      operationId: reportModuleUsage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleUsageRequest'
+        required: true
+      responses:
+        "204":
+          description: Counted
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: How often modules were opened since the last report
+      tags:
+        - support
+      x-messora-read-only: allow
+      x-mobile: true
   /groups:
     get:
       description: Contact groups with their member counts. Use a group as a campaign

@@ -24,8 +24,8 @@ func adminCatalogue(t *testing.T) *Catalogue {
 
 func TestAdminCatalogueBuilds(t *testing.T) {
 	c := adminCatalogue(t)
-	if n := len(c.Tools()); n != 37 {
-		t.Fatalf("%d tools, want 37", n)
+	if n := len(c.Tools()); n != 40 {
+		t.Fatalf("%d tools, want 40", n)
 	}
 	for _, tool := range c.Tools() {
 		var s map[string]any
@@ -44,11 +44,11 @@ func TestAdminCatalogueBuilds(t *testing.T) {
 func TestAdminCatalogueExactTools(t *testing.T) {
 	want := []string{
 		"convert_feedback_to_ticket", "get_acquisition", "get_analytics", "get_analytics_realtime", "get_company",
-		"get_company_insight", "get_conversions", "get_error", "get_google_sync_status", "get_index_status",
+		"get_company_insight", "get_conversions", "get_error", "get_feedback_stats", "get_google_sync_status", "get_index_status",
 		"get_mobile_error", "get_mobile_version_impact", "get_mobile_versions", "get_search_console",
 		"get_search_page", "get_search_query", "get_system_health", "get_tags",
 		"get_ticket", "get_user", "list_canned_responses", "list_companies", "list_errors", "list_failed_jobs",
-		"list_feedback", "list_mobile_errors", "list_mobile_source_maps", "list_sitemaps", "list_status_incidents",
+		"list_feedback", "list_feedback_answers", "list_feedback_publications", "list_mobile_errors", "list_mobile_source_maps", "list_sitemaps", "list_status_incidents",
 		"list_support_admins", "list_tickets", "list_users", "reply_to_ticket", "update_error", "update_feedback",
 		"update_mobile_error", "update_ticket",
 	}

@@ -22,6 +22,7 @@ export const pageDates: Record<Exclude<StaticKey, Listed>, string> = {
   contact: '2026-12-04',
   demo: '2026-12-04',
   faq: '2026-12-27',
+  reviews: '2026-12-31',
   partners: '2026-12-24',
   providers: '2026-12-04',
   dataRequest: '2026-12-04',

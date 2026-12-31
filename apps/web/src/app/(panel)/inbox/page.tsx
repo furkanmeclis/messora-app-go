@@ -186,7 +186,10 @@ export default async function InboxPage({
                                 }
                                 filters={filters}
                             />
-                            <BulkReadBar filtered={narrowed || !!filters.q} />
+                            <BulkReadBar
+                                filtered={narrowed || !!filters.q}
+                                canReply={can(me, 'conversations.reply')}
+                            />
                             <ConversationList
                                 key={query.toString()}
                                 query={ui.toString()}

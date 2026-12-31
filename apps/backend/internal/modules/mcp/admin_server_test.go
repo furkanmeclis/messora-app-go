@@ -25,7 +25,7 @@ func TestAdminServerAnnotations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Tools) != 37 {
+	if len(res.Tools) != 40 {
 		t.Fatalf("%d tools", len(res.Tools))
 	}
 	for _, tool := range res.Tools {

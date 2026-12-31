@@ -52,6 +52,10 @@ Every assignment, close and reopen is written to the conversation's **History** 
 
 Not every message needs an answer, a "thank you" for example. **No reply needed** takes the conversation out of the waiting list until the customer writes again; it stays open. The button is at the top of the conversation and beside waiting conversations in the list; the key is `W`. **Reply needed after all** takes it back.
 
+For many conversations at once, press **Choose conversations** above the list, pick them and choose **No reply needed**. The button beside it applies to every waiting conversation that matches your filters; it shows how many there are and asks first. Conversations the AI handed over to the team and nobody has taken are named separately and stay in the list unless you tick them. Nothing is sent to customers. If you change your mind, **Undo** in the notification takes back this action only; customers who wrote in the meantime are back in the list already.
+
+With the **Waiting for a reply** filter on, **Automatic replies only** shows conversations in which nothing but [automatic replies](/en/help/automatic-replies) came since the customer waits, so you can choose them without mixing in real customers.
+
 ### Overdue conversations
 
 A conversation is marked **Overdue** when the customer has waited longer than the time under **Settings → Notification defaults → Waiting customers** (30 minutes to begin with). Where a department has response targets (SLA), its target counts instead. The team can also be notified: see [Notifications](/en/help/notifications).

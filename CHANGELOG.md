@@ -21,6 +21,16 @@ All notable changes to this project are documented here. The format follows
 - **"Waiting for a person" one click away** in the panel's inbox and the app, with its
   number, the longest wait first and what is left of the 24-hour window. API:
   `waiting_human` in `GET /conversations/unread-count`.
+- **Feedback engine** (docs/SUPPORT.md "Feedback engine"), off until the platform
+  admin turns it on: short forms about a feature, about what a member used and did
+  not use lately, and about Messora as a whole, in six languages. A small
+  invitation asks first, at most once a day and as often as the person chose
+  (every day, week, month or never); the form stands beside the page and keeps
+  what was written. Members may allow an answer, and managers the company's name,
+  to be published on the website, and take that back. Only Messora sees the
+  answers. Admin panel: answers with averages, texts for the website, question
+  texts; three read tools for the admin MCP gate. In the panel and the app. API:
+  `/feedback*`, `/platform/feedback/*`; `POST /support/feedback` is unchanged.
 - **Assistant: charts, tables and questions** (docs/ASSISTANT.md), in the panel
   and the app: the assistant draws line, bar, stacked bar and donut charts and
   tables you sort, search and page, and asks with choices (one, several or
@@ -48,6 +58,17 @@ All notable changes to this project are documented here. The format follows
   writer: "ClickFix · Ali". Messages through a connection carry a `sender`.
   The platform admin opens the extension for workspaces. Server settings:
   `CLICKFIX_CLIENT_SECRET`, `CLICKFIX_DEV_CLIENT_SECRET`, `CLICKFIX_DEV_WORKSPACES`.
+- **"No reply needed" for many conversations at once** (docs/INBOX.md): for the chosen
+  ones or every waiting one that matches the filters, after their number was shown, with
+  **Undo** in the notification. Conversations handed over to the team that nobody has
+  taken are named and left out unless ticked. API: `POST /conversations/no-reply-needed`
+  and `/conversations/no-reply-needed/{batchId}/undo`; migration `00407`.
+- **Automatic replies only**, a filter of the waiting list: customers who wrote nothing but
+  automatic greetings or away messages since they wait. API: `auto_replies` in
+  `GET /conversations`; the filter of the bulk actions also takes `unread`.
+- **`messora waiting-cleanup`** (docs/AUTO_REPLIES.md "Older automatic replies") takes
+  conversations off the waiting list that only old automatic replies hold there. It counts
+  without `--execute`, and `--undo` takes it back.
 - **A warning when somebody else answered in the meantime**: a reply can name the
   newest message its writer saw (`if_last_message_id`); it is refused with
   `409 CONVERSATION_ADVANCED` when the customer has been answered since. The inbox
@@ -462,6 +483,8 @@ All notable changes to this project are documented here. The format follows
 - `ai=waiting_human` no longer lists closed conversations, those marked as needing no
   reply, and those another system answered through the API.
 - In Departments mode the toast about a handover reached members of other departments.
+- A message labelled as an automatic reply afterwards no longer takes a poll or GIF that
+  waits for an answer, or a conversation handed over to the team, off the waiting list.
 - **Long requests to stop:** a message of more than 200 bytes could be cut inside
   a letter such as "ş" when its reason was stored; the message was then refused
   and never reached the inbox.

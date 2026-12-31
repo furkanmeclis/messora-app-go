@@ -9,6 +9,7 @@ import {
     LifeBuoy,
     MessageSquareHeart,
     Plus,
+    Star,
 } from 'lucide-react';
 import { useHelpLink } from '@/components/help-link';
 import { useRealtimeEvents } from '@/components/realtime';
@@ -23,6 +24,10 @@ import { SidebarMenuButton, useSidebar } from '@/components/ui/sidebar';
 import { useT } from '@/i18n/client';
 import { supportSummaryAction } from '@/app/(panel)/support/actions';
 import { ticketChanged } from '@/lib/realtime-sync';
+import {
+    openFeedbackPanel,
+    useFeedbackForms,
+} from '@/components/feedback/engine';
 import { openFeedback } from './feedback';
 import { useOnTicketSeen } from './live';
 
@@ -38,6 +43,7 @@ export function HelpMenu() {
     const [unread, setUnread] = useState(0);
     const { setOpenMobile } = useSidebar();
     const helpCenter = useHelpLink();
+    const forms = useFeedbackForms();
 
     const load = useCallback(() => {
         void supportSummaryAction().then((s) => s && setUnread(s.unread));
@@ -110,6 +116,18 @@ export function HelpMenu() {
                     <MessageSquareHeart className="size-4" />
                     {t('support.feedback.menu')}
                 </DropdownMenuItem>
+                {forms && (
+                    <DropdownMenuItem
+                        onSelect={() => {
+                            setOpenMobile(false);
+                            openFeedbackPanel();
+                        }}
+                        data-testid="feedback-forms-open"
+                    >
+                        <Star className="size-4" />
+                        {t('feedback.menu')}
+                    </DropdownMenuItem>
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

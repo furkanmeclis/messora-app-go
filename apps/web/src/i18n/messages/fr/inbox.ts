@@ -9,6 +9,26 @@ const inbox: Messages['inbox'] = {
         undo: 'Réponse nécessaire finalement',
         done: 'La conversation a quitté la liste d’attente.',
         undone: 'La conversation attend de nouveau une réponse.',
+        bulk: {
+            all: 'Toutes en attente : pas de réponse nécessaire',
+            filtered:
+                'Toutes celles qui correspondent : pas de réponse nécessaire',
+            title: 'Marquer « Pas de réponse nécessaire » ?',
+            question:
+                '{count} conversation quitte la liste d’attente jusqu’au prochain message du client. Rien n’est envoyé au client.|{count} conversations quittent la liste d’attente jusqu’au prochain message du client. Rien n’est envoyé aux clients.',
+            handedOver:
+                '{count} autre attend une réponse de l’équipe et reste dans la liste.|{count} autres attendent une réponse de l’équipe et restent dans la liste.',
+            include: 'Les marquer aussi',
+            none: 'Aucune de ces conversations n’attend de réponse.',
+            done: '{count} conversation a quitté la liste d’attente.|{count} conversations ont quitté la liste d’attente.',
+            skipped:
+                '{count} est restée telle quelle.|{count} sont restées telles quelles.',
+            undo: 'Annuler',
+            undone: '{count} conversation attend de nouveau une réponse.|{count} conversations attendent de nouveau une réponse.',
+            changed:
+                '{count} a changé entre-temps et reste telle quelle.|{count} ont changé entre-temps et restent telles quelles.',
+            failed: 'L’opération a échoué. Veuillez réessayer.',
+        },
     },
     team: {
         button: 'Charge de l’équipe',
@@ -84,6 +104,9 @@ const inbox: Messages['inbox'] = {
         waiting: 'En attente de réponse',
         waitingHint:
             'Conversations ouvertes où le client a écrit en dernier, la plus longue attente d’abord',
+        autoReplies: 'Réponses automatiques uniquement',
+        autoRepliesHint:
+            'Uniquement les clients qui, depuis le début de l’attente, n’ont envoyé que des messages automatiques d’accueil ou d’absence',
         person: 'Attribuée à',
         window: 'Fenêtre de service',
         windowOpen: 'Fenêtre ouverte',

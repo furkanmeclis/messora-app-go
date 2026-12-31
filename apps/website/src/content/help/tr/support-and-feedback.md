@@ -4,7 +4,7 @@ seoTitle: "Destek talebi açma ve geri bildirim | Messora"
 description: "Messora panelinden destek talebi açın, ekran görüntüsü ve dosya ekleyin, yanıtları takip edin; geri bildirim gönderin ya da iletişim formundan yazın."
 category: "workspace"
 order: 5
-updated: 2026-12-04
+updated: 2026-12-31
 howto:
   name: "Messora panelinden destek talebi nasıl açılır"
   steps:
@@ -27,12 +27,13 @@ Bir sorunla karşılaştığınızda, bir şey sormak ya da bir özellik istemek
 
 ## Yardım ve destek menüsü
 
-Kenar çubuğunun altındaki **Yardım ve destek** menüsü dört kısayol sunar:
+Kenar çubuğunun altındaki **Yardım ve destek** menüsü şu kısayolları sunar:
 
 - **Yardım merkezi**: bu yardım merkezini yeni bir sekmede açar.
 - **Destek talepleri**: çalışma alanınızın bütün talepleri.
 - **Yeni destek talebi**: bulunduğunuz sayfayla ilgili yeni bir talep açar.
 - **Geri bildirim gönder**: kısa bir geri bildirim penceresi açar.
+- **Bir özelliği değerlendir**: açıksa, tek bir özellik ya da Messora'nın geneli hakkında kısa bir form açar.
 
 {{shot:help-menu|Kenar çubuğunda açılmış Yardım ve destek menüsü: Yardım merkezi, Destek talepleri, Yeni destek talebi ve Geri bildirim gönder seçenekleri.}}
 
@@ -96,6 +97,16 @@ Geri bildirim, destek talebinden daha hafif bir yoldur: bir sorun bildirmek yeri
 4. **Gönder**'e tıklayın.
 
 Bulunduğunuz sayfa geri bildirime eklenir. Her notu okuyoruz.
+
+### Kısa değerlendirme formları
+
+Messora ara sıra sağ altta küçük bir davetle görüşünüzü sorabilir. **Yanıtla** derseniz form sayfanın yanında açılır; siz çalışmaya devam ederken yazdıklarınız durur. **Sonra** derseniz en az üç gün sorulmaz. Yalnız puan zorunludur.
+
+- **Ne sıklıkla:** formun altında ya da **Hesap → Bildirimler → Geri bildirim** bölümünde **Her gün**, **Her hafta**, **Her ay** ya da **Hiç** seçin. Mobil uygulamada **Ayarlar → Geri bildirim** bölümündedir ve ayar ikisinde ortaktır.
+- **Kim görür:** yanıtlarınızı yalnız Messora görür; firmanızdaki yöneticiler görmez.
+- **Ekran görüntüsü:** ekleyebilir ya da yapıştırabilirsiniz. Müşteri bilgisi görünmediğinden emin olun.
+- **Yayın izni:** isterseniz cevabınızın tanıtım sitemizde yayınlanmasına izin verebilirsiniz. Kutu işaretsiz gelir ve yayınlanacak metni önceden görürsünüz. İzni aynı ayarlar bölümünden geri alabilirsiniz.
+- **Kullanım sayısı:** doğru özelliği sorabilmek için hangi bölümü günde kaç kez açtığınız sayılır; içerik tutulmaz, sayılar 90 gün sonra silinir.
 
 ## Yardım merkezi ve iletişim formu
 
