@@ -213,6 +213,8 @@ func TestHandoffReadIsNotRepeated(t *testing.T) {
 		t.Fatalf("a new one: %v", n)
 	}
 	pushed := h.pushes(aliID, "")
+	// They have waited since before they were announced, not anew.
+	h.ownerExec(`UPDATE conversations SET waiting_since = $1`, start.Add(-time.Minute))
 	h.ownerExec(`UPDATE notifications SET read_at = now() + interval '2 minutes' WHERE user_id = $1 AND read_at IS NULL`, aliID)
 	h.setNow(time.Now().Add(40 * time.Minute))
 	h.announceWaiting()
