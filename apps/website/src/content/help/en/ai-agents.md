@@ -79,6 +79,13 @@ The settings under **On handoff** are optional:
 
 **Settings → AI → Usage** lists **Why the AI handed over**.
 
+### Reading customers' files
+
+Turn on **Read the customer's files** to let the AI read the pictures, PDF, Word, Excel and CSV files a customer sends and use them in its reply. It is off on every profile until you turn it on.
+
+- For **payment receipts, identity and health documents** the AI decides nothing: the conversation always goes to your team.
+- The AI does not guess at a file it cannot read or understand; it hands the conversation over (or asks one question first, if you turned that on).
+
 ### Information collection and allowed actions
 
 With **Collect information from customers** on, the AI asks only for the fields you list (name, e-mail, custom fields), one or two at a time and after answering. Collected values are marked as collected by AI and not verified; your team can verify them on the contact card. **May create a contact for an unknown number** and **May update existing contact fields** are separate permissions. With **Hand a new contact to the team once the required fields are collected** you can pass a ready lead to, say, your sales team. Special categories of data such as health, beliefs, identity or card numbers and passwords cannot be added as fields.

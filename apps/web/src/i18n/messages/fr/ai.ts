@@ -299,6 +299,11 @@ const ai: Messages['ai'] = {
         paceTyping: 'Afficher « écrit… » pendant l’attente',
         paceTypingHint:
             'L’indicateur marque le message du client comme lu. Il n’apparaît pas si les accusés de lecture sont désactivés dans les paramètres généraux.',
+        readFiles: {
+            title: 'Fichiers des clients',
+            label: 'Lire les fichiers des clients',
+            hint: 'Lit les images et les fichiers PDF, Word, Excel et CSV envoyés par un client et s’en sert dans sa réponse. L’IA ne décide rien sur un reçu, une pièce d’identité ou un document de santé et transmet la conversation. Un fichier illisible est aussi transmis, jamais deviné.',
+        },
         handoffOptions: {
             title: 'Lors du transfert',
             message: 'Message de transfert',

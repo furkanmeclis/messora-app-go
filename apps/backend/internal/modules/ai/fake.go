@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,6 +56,13 @@ func (f *FakeClient) Generate(ctx context.Context, req Request) (Response, error
 		return r, &Error{Kind: ErrorKind(strings.Fields(kind + " x")[0]), Provider: KindFake, Message: "scripted failure"}
 	}
 	r.Text = "Fake reply to: " + last
+	n := 0
+	for _, m := range req.Messages {
+		n += len(m.Images)
+	}
+	if n > 0 {
+		r.Text += fmt.Sprintf(" (pictures seen: %d)", n)
+	}
 	if req.Output != nil {
 		v := fakeValue(req.Output.Schema, r.Text)
 		b, _ := json.Marshal(v)
@@ -171,8 +179,8 @@ func fakeModels(ProviderConfig) ([]ModelInfo, error) {
 	yes := ptr(true)
 	return []ModelInfo{
 		{ID: "fake-small", DisplayName: "Fake small", ContextWindow: ptr(int64(32000)), MaxOutput: ptr(int64(4096)),
-			Capabilities: Capabilities{Tools: yes, StructuredOutput: yes}, Lifecycle: ptr("active")},
+			Capabilities: Capabilities{Tools: yes, StructuredOutput: yes, Vision: ptr(false)}, Lifecycle: ptr("active")},
 		{ID: "fake-large", DisplayName: "Fake large", ContextWindow: ptr(int64(200000)), MaxOutput: ptr(int64(16000)),
-			Capabilities: Capabilities{Tools: yes, StructuredOutput: yes, Thinking: yes}, Lifecycle: ptr("active")},
+			Capabilities: Capabilities{Tools: yes, StructuredOutput: yes, Vision: yes, Thinking: yes}, Lifecycle: ptr("active")},
 	}, nil
 }

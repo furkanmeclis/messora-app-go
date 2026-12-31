@@ -75,14 +75,16 @@ func (s *Service) Assist(ctx context.Context, req Request, onText func(string)) 
 				r := req
 				r.Model = model
 				cctx, cancel := context.WithTimeout(ctx, assistStepTimeout)
-				if st, ok := client.(Streamer); ok {
-					res.Response, err = st.Stream(cctx, r, onText)
-				} else {
-					res.Response, err = client.Generate(cctx, r)
-					if err == nil && res.Text != "" && onText != nil {
-						onText(res.Text)
+				res.Response, err = s.callWithImages(ctx, rt, r, func(r Request) (Response, error) {
+					if st, ok := client.(Streamer); ok {
+						return st.Stream(cctx, r, onText)
 					}
-				}
+					out, err := client.Generate(cctx, r)
+					if err == nil && out.Text != "" && onText != nil {
+						onText(out.Text)
+					}
+					return out, err
+				})
 				cancel()
 			}
 		}

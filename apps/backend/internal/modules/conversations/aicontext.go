@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -22,6 +24,8 @@ type TurnInput struct {
 	// Notes for the AI, oldest first. They become operator instructions.
 	Notes   []db.ConversationNote
 	Contact db.Contact
+	// Files are the customer's files that were read, by message.
+	Files map[uuid.UUID]*customerFile
 }
 
 // BuildTurn composes the model request of an AI turn:
@@ -66,6 +70,10 @@ func BuildTurn(in TurnInput) ai.Request {
 		b.WriteString(ai.LeadCaptureInstructions(in.Profile, ai.ProgressOf(in.Profile.DataCollection.Fields, ContactValues(in.Contact))))
 	}
 
+	if len(in.Files) > 0 {
+		b.WriteString(fileRules)
+	}
+
 	msgs := make([]ai.Message, 0, len(in.Messages)+len(in.Notes))
 	ni := 0
 	addNotesBefore := func(m *db.Message) {
@@ -85,13 +93,24 @@ func BuildTurn(in TurnInput) ai.Request {
 		if m.Direction == "inbound" {
 			role = ai.RoleUser
 		}
-		msgs = append(msgs, ai.Message{Role: role, Text: text})
+		msg := ai.Message{Role: role, Text: text}
+		if f := in.Files[m.ID]; f != nil {
+			msg.Text += "\n" + f.text
+			if f.picture != nil {
+				msg.Images = []ai.Image{*f.picture}
+			}
+		}
+		msgs = append(msgs, msg)
 	}
 	addNotesBefore(nil)
 	msgs = endWithCustomer(msgs)
 
+	schema := ai.SchemaFor(in.Profile)
+	if len(in.Files) > 0 {
+		schema = withFileFields(schema)
+	}
 	return ai.Request{System: b.String(), Messages: msgs, MaxTokens: 2048,
-		Output: &ai.OutputSchema{Name: ai.ReplySchemaName, Schema: ai.SchemaFor(in.Profile)}}
+		Output: &ai.OutputSchema{Name: ai.ReplySchemaName, Schema: schema}}
 }
 
 // noNewMessage ends a request without a customer message to answer.

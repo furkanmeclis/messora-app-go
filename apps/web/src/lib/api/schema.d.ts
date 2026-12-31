@@ -12544,7 +12544,7 @@ export interface paths {
         put?: never;
         /**
          * Ask the assistant (server-sent events)
-         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `updated` ({"message"}: the assistant's previous message, when this one closed what waited in it), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `part` (a chart, table or question part), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides; a question ends the run until the member answers it (answerAssistantQuestion) or writes on, which closes it. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
+         * @description Stores the member's message and runs the assistant: the answer arrives as server-sent events (text/event-stream) — `message` (the stored user message), `updated` ({"message"}: the assistant's previous message, when this one closed what waited in it), `start` (the assistant message's id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for approval), `part` (a chart, table, question or file part), `done` ({"message"}: the stored assistant message) and `error` ({"code","message"}). A write tool stops the run with the call pending (status pending_approval) until the member decides; a question ends the run until the member answers it (answerAssistantQuestion) or writes on, which closes it. Closing the connection cancels the run; what was produced is kept. Errors before the stream starts are the usual JSON errors.
          */
         post: operations['sendAssistantMessage'];
         delete?: never;
@@ -12587,6 +12587,71 @@ export interface paths {
          * @description Stores the choice as the member's own message, locks the question and runs the assistant on it, with the same events as sendAssistantMessage. Only the open question of the chat's newest answer takes one, once; otherwise 409 ASSISTANT_QUESTION_CLOSED. A choice never approves a tool call: a tool that changes something still waits for decideAssistantToolCall.
          */
         post: operations['answerAssistantQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/files': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the assistant a file to read
+         * @description Send the raw file with its Content-Type: a JPEG, PNG or WebP picture, a PDF, a Word (.docx) or Excel (.xlsx) file, CSV, plain text or Markdown, at most 20 MB. The type is taken from the content. The file is read in the background: ask getAssistantFile until its status is ready or failed, then name it in file_ids of sendAssistantMessage. One that is not sent within a day is removed.
+         */
+        post: operations['uploadAssistantFile'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/files/{assistantFileId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantFileId: components['parameters']['AssistantFileId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * How far a file of the assistant is
+         * @description Only the member's own files, given to the assistant or prepared by it.
+         */
+        get: operations['getAssistantFile'];
+        put?: never;
+        post?: never;
+        /** Take back a file that was not sent yet */
+        delete: operations['deleteAssistantFile'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/files/{assistantFileId}/content': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantFileId: components['parameters']['AssistantFileId'];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a file of the assistant
+         * @description Only the member who gave it or asked for it. A prepared file can be downloaded for 7 days; the member still needs the permission it was prepared with (contacts.export, or campaigns.read for campaign data), and each download is audited.
+         */
+        get: operations['downloadAssistantFile'];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17486,7 +17551,13 @@ export interface components {
                 /** @description Model calls of one run at most. */
                 max_steps: number;
                 max_message_length: number;
+                /** @description Files of one message at most. */
+                max_files?: number;
+                /** Format: int64 */
+                max_file_bytes?: number;
             };
+            /** @description false: the model in use cannot see pictures; say so before one is sent. Absent when unknown. */
+            reads_images?: boolean;
         };
         AssistantTool: {
             name: string;
@@ -17522,10 +17593,10 @@ export interface components {
             data: components['schemas']['AssistantThread'][];
             meta: components['schemas']['Meta'];
         };
-        /** @description A piece of a message: text (markdown, rendered sanitised), a tool call with its state, or a chart, a table or a question. What a tool was given and what it answered are not sent, but for the arguments of a call that waits for approval. Skip a type you do not know, or show its text. */
+        /** @description A piece of a message: text (markdown, rendered sanitised), a tool call with its state, a chart, a table or a question, or a file the member gave or the assistant prepared. What a tool was given and what it answered are not sent, but for the arguments of a call that waits for approval. Skip a type you do not know, or show its text. */
         AssistantPart: {
             /** @enum {string} */
-            type: 'text' | 'tool' | 'chart' | 'table' | 'question';
+            type: 'text' | 'tool' | 'chart' | 'table' | 'question' | 'file';
             /** @description The text; of a chart, table or question the same in markdown, for apps that cannot draw it (at most 20 rows). */
             text?: string;
             /** @description The id of the tool call, chart, table or question. */
@@ -17558,6 +17629,43 @@ export interface components {
             chart?: components['schemas']['AssistantChart'];
             table?: components['schemas']['AssistantTable'];
             question?: components['schemas']['AssistantQuestion'];
+            file?: components['schemas']['AssistantFile'];
+        };
+        AssistantFile: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description upload: the member gave it; export: the assistant prepared it.
+             * @enum {string}
+             */
+            kind: 'upload' | 'export';
+            /**
+             * @description The state at that moment; ask getAssistantFile while it is reading or preparing.
+             * @enum {string}
+             */
+            status: 'reading' | 'preparing' | 'ready' | 'failed' | 'expired';
+            /** @description Why it failed: type, broken, password, empty (no text, such as a scan), too_big, no_rows, forbidden, lost or internal. Of a ready upload: truncated (only its beginning was read). */
+            problem?: string;
+            name: string;
+            mime_type: string;
+            /** Format: int64 */
+            size_bytes: number;
+            /**
+             * Format: int64
+             * @description Rows of a prepared file.
+             */
+            rows?: number;
+            /** @description There were more rows than the file holds. */
+            partial: boolean;
+            /**
+             * Format: date-time
+             * @description How long a prepared file can be downloaded.
+             */
+            expires_at?: string;
+        };
+        AssistantFileResponse: {
+            data: components['schemas']['AssistantFile'];
+            meta: components['schemas']['Meta'];
         };
         AssistantRecord: {
             id: string;
@@ -17652,6 +17760,8 @@ export interface components {
             other?: string;
             /** @enum {string} */
             locale?: 'tr' | 'en';
+            /** @enum {string} */
+            file_locale?: 'tr' | 'en' | 'de' | 'fr' | 'es' | 'it';
             page?: string;
         };
         /** @description The extension a call waiting for approval installs (install_extension), with its privacy declaration in the call's language. Show it on the approval card: approving accepts it. */
@@ -17703,7 +17813,15 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         AssistantMessageInput: {
+            /** @description May be empty when file_ids names a file. */
             text: string;
+            /** @description Files of uploadAssistantFile whose reading ended (ready or failed); each is sent once. */
+            file_ids?: string[];
+            /**
+             * @description The language of the files the assistant prepares (default locale).
+             * @enum {string}
+             */
+            file_locale?: 'tr' | 'en' | 'de' | 'fr' | 'es' | 'it';
             /**
              * @description The panel's language (the answer's language when the message does not decide).
              * @enum {string}
@@ -17716,6 +17834,8 @@ export interface components {
             approve: boolean;
             /** @enum {string} */
             locale?: 'tr' | 'en';
+            /** @enum {string} */
+            file_locale?: 'tr' | 'en' | 'de' | 'fr' | 'es' | 'it';
         };
         PlatformAssistantUsage: {
             tenant: {
@@ -22106,6 +22226,8 @@ export interface components {
             lookups: string[];
             reply_pace?: components['schemas']['AIReplyPace'];
             handoff_options?: components['schemas']['AIHandoffOptions'];
+            /** @description The AI reads the pictures, PDFs and sheets customers send. Receipts, identity and health documents always go to a person. */
+            read_files?: boolean;
             warnings: ('disclosure_off' | 'no_number')[];
             /** Format: date-time */
             created_at: string;
@@ -22139,6 +22261,8 @@ export interface components {
             lookups?: string[];
             reply_pace?: components['schemas']['AIReplyPace'];
             handoff_options?: components['schemas']['AIHandoffOptions'];
+            /** @description Read customers' files (default false). An update without it keeps the stored value. */
+            read_files?: boolean;
         };
         AIProfileResponse: {
             data: components['schemas']['AIProfile'];
@@ -36719,6 +36843,7 @@ export interface components {
         AssetId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
+        AssistantFileId: string;
         Limit: number;
         /** @description 1-based page number. With it the list is paged by offset (cursor is ignored) and meta.total is set. */
         PlatformPage: number;
@@ -58486,6 +58611,108 @@ export interface operations {
             409: components['responses']['Conflict'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    uploadAssistantFile: {
+        parameters: {
+            query: {
+                filename: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/octet-stream': string;
+            };
+        };
+        responses: {
+            /** @description Stored; it is being read */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantFileResponse'];
+                };
+            };
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantFileId: components['parameters']['AssistantFileId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantFileResponse'];
+                };
+            };
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantFileId: components['parameters']['AssistantFileId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    downloadAssistantFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assistantFileId: components['parameters']['AssistantFileId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/octet-stream': string;
+                };
+            };
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
             default: components['responses']['Error'];
         };
     };

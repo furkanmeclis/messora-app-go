@@ -66,6 +66,7 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 | **Bir kampanya tamamlandığında** | açık / kapalı / açık |
 | **Bir kampanya hatayla durduğunda** | açık / açık / açık |
 | **Kişi içe aktarma bittiğinde** | açık / kapalı / kapalı |
+| **Asistanın hazırladığı dosya hazır olduğunda**, **Asistan bir dosyayı hazırlayamadığında** | açık / açık / kapalı |
 | **Bir otomasyon hata verdiğinde** | açık / kapalı / açık |
 | **Bir şablon onaylandı** | açık / açık / kapalı |
 | **Bir şablon reddedildi** | açık / açık / açık |

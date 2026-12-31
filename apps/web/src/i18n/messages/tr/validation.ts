@@ -7,6 +7,16 @@
  * validation.test.ts fails when a listed one no longer exists in the API.
  */
 export const validationMessages: Record<string, string> = {
+    'The file is protected by a password': 'Dosya parolalı.',
+    'The file is damaged': 'Dosya bozuk.',
+    'The file is empty': 'Dosya boş.',
+    'The file is larger than %d MB': 'Dosya {1} MB sınırından büyük.',
+    'The assistant reads JPEG, PNG and WebP pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files':
+        'Asistan JPEG, PNG ve WebP resimleri ile PDF, Word (.docx), Excel (.xlsx), CSV ve metin dosyalarını okur.',
+    'A message carries at most %d files':
+        'Bir mesaja en çok {1} dosya eklenir.',
+    'This file is not there any more: add it again':
+        'Bu dosya artık yok. Yeniden ekleyin.',
     'Trying again is automatic (auto), at a chosen time (at) or off.':
         'Yeniden deneme otomatik (auto), seçilen bir zamanda (at) ya da kapalı (off) olabilir.',
     'Choose one or two more tries.': 'Bir ya da iki deneme daha seçin.',

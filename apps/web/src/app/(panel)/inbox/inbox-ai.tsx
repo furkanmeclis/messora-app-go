@@ -583,6 +583,9 @@ export function aiDetail(
 ): string {
     if (detail === 'lookup_failed')
         return t('inbox.ai.activity.lookup.unavailable');
+    if (detail === 'sensitive_document')
+        return t('inbox.ai.activity.sensitiveDocument');
+    if (detail === 'file_not_read') return t('inbox.ai.activity.fileNotRead');
     const ext = aiExtensionText(detail);
     return ext ? t(ext) : (detail ?? '');
 }

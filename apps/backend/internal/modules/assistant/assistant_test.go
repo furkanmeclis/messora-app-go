@@ -50,6 +50,8 @@ func (m *scriptedModel) Assist(ctx context.Context, req ai.Request, onText func(
 
 func (m *scriptedModel) AssistantReady(context.Context) (string, error) { return "fake-small", nil }
 
+func (m *scriptedModel) AssistantSees(context.Context) *bool { return nil }
+
 // recordingTools runs nothing: it records calls and answers fixed data.
 type recordingTools struct {
 	cat   *mcp.Catalogue

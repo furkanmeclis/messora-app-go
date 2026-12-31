@@ -42,7 +42,15 @@ func deepseekParams(req Request) openai.ChatCompletionNewParams {
 	for _, m := range req.Messages {
 		switch m.Role {
 		case RoleUser:
-			p.Messages = append(p.Messages, openai.UserMessage(m.Text))
+			if len(m.Images) == 0 {
+				p.Messages = append(p.Messages, openai.UserMessage(m.Text))
+				continue
+			}
+			parts := []openai.ChatCompletionContentPartUnionParam{openai.TextContentPart(m.Text)}
+			for _, i := range m.Images {
+				parts = append(parts, openai.ImageContentPart(openai.ChatCompletionContentPartImageImageURLParam{URL: i.dataURL()}))
+			}
+			p.Messages = append(p.Messages, openai.UserMessage(parts))
 		case RoleAssistant:
 			if len(m.ToolCalls) == 0 {
 				p.Messages = append(p.Messages, openai.AssistantMessage(m.Text))

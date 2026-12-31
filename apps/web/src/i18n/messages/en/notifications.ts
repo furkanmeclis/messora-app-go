@@ -82,6 +82,8 @@ const notifications = {
             'A campaign waits for approval because the template’s category changed',
         'campaign.not_resumed':
             'A campaign does not go on although WhatsApp is connected again',
+        'assistant.file_ready': 'A file the assistant prepared is ready',
+        'assistant.file_failed': 'The assistant could not prepare a file',
         'import.finished': 'A contact import finishes',
         'automation.failed': 'An automation fails',
         'channel.disconnected': 'WhatsApp is disconnected',

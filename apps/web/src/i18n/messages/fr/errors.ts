@@ -367,6 +367,12 @@ const errors: Messages['errors'] = {
         'L’API Messora est injoignable. Réessayez dans un instant.',
     AI_BUDGET_EXCEEDED:
         'Le budget IA mensuel de l’espace de travail est épuisé.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Trop de fichiers attendent d’être envoyés. Envoyez-en ou retirez-en d’abord.',
+    ASSISTANT_FILE_READING:
+        'Un fichier est encore en cours de lecture. Patientez un instant.',
+    ASSISTANT_FILE_NOT_READY:
+        'Le fichier n’est pas prêt ou son téléchargement a expiré.',
     ASSISTANT_BUSY:
         'L’assistant est encore en train de répondre dans cette discussion.',
     ASSISTANT_NOT_CONFIGURED: 'L’assistant n’a pas encore de modèle d’IA.',

@@ -503,6 +503,9 @@ const inbox: Messages['inbox'] = {
             field_invalid:
                 'El valor de la IA para {field} no era válido y no se ha guardado.',
             field_kept: 'La IA ha mantenido el valor existente de {field}.',
+            sensitiveDocument:
+                'Documento sensible (recibo, identidad o salud): decide el equipo.',
+            fileNotRead: 'No se pudo leer o entender el archivo del cliente.',
             lookup: {
                 found: 'La IA consultó: {what} ({count} encontrados).',
                 not_found: 'La IA consultó: {what}, sin resultados.',

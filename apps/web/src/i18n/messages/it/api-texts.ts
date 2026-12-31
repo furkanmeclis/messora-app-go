@@ -3,6 +3,17 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in Italian (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'The file is protected by a password':
+            'Il file è protetto da password.',
+        'The file is damaged': 'Il file è danneggiato.',
+        'The file is empty': 'Il file è vuoto.',
+        'The file is larger than %d MB': 'Il file supera i {1} MB.',
+        'The assistant reads JPEG, PNG and WebP pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files':
+            'L’assistente legge immagini JPEG, PNG e WebP e file PDF, Word (.docx), Excel (.xlsx), CSV e di testo.',
+        'A message carries at most %d files':
+            'Un messaggio contiene al massimo {1} file.',
+        'This file is not there any more: add it again':
+            'Questo file non c’è più. Lo aggiunga di nuovo.',
         'Trying again is automatic (auto), at a chosen time (at) or off.':
             'Il nuovo tentativo è automatico (auto), a un orario scelto (at) o disattivato (off).',
         'Choose one or two more tries.': 'Scelga uno o due altri tentativi.',
@@ -1108,6 +1119,8 @@ const apiTexts: ApiTexts = {
         'ai.settings.update': 'Impostazioni IA modificate',
         'api_key.create': 'Chiave API creata',
         'api_key.revoke': 'Chiave API revocata',
+        'assistant.file_download': 'File dell’assistente IA scaricato',
+        'assistant.file_export': 'File preparato con l’assistente IA',
         'assistant.tool_call': 'L’assistente IA ha usato uno strumento',
         'assistant.tool_denied': 'Azione dell’assistente IA rifiutata',
         'automation.create': 'Automazione creata',

@@ -92,6 +92,9 @@ be approved again. Suspended companies are not on the list: purge them by hand.
    everything back.
 4. Sign in with Apple authorizations of purged accounts are revoked.
 
+Files of the assistant are the person's own: those of a purged account go too, in
+every company.
+
 An account loses everything that refers to it or names its e-mail address.
 What the person wrote in a company that stays keeps no author. Two things stay
 on purpose: a bank transfer marked as ignored loses only its link to the

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
@@ -510,6 +510,201 @@ test('mobile: the side panel fills the screen', async () => {
     expect(box?.width ?? 0).toBeGreaterThan(380);
     await shoot(page, 'assistant-sheet-mobile');
     await page.setViewportSize({ width: 1280, height: 800 });
+});
+
+/** A one-page PDF that says what it is told. */
+function pdf(text: string): Buffer {
+    const stream = `BT /F1 14 Tf 60 760 Td (${text}) Tj ET`;
+    const objects = [
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ];
+    let out = '%PDF-1.4\n';
+    const at = objects.map((o, i) => {
+        const offset = out.length;
+        out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+        return offset;
+    });
+    const xref = out.length;
+    out += `xref\n0 ${at.length + 1}\n0000000000 65535 f \n${at
+        .map((o) => `${String(o).padStart(10, '0')} 00000 n \n`)
+        .join('')}trailer\n<< /Size ${at.length + 1} /Root 1 0 R >>\n`;
+    return Buffer.from(`${out}startxref\n${xref}\n%%EOF\n`, 'latin1');
+}
+
+/** Gives files to the chat as dropping or pasting them does. */
+async function give(
+    kind: 'drop' | 'paste',
+    files: { name: string; type: string; body: Buffer }[],
+) {
+    const data = await page.evaluateHandle(
+        (list) => {
+            const dt = new DataTransfer();
+            for (const f of list)
+                dt.items.add(
+                    new File(
+                        [Uint8Array.from(atob(f.body), (c) => c.charCodeAt(0))],
+                        f.name,
+                        { type: f.type },
+                    ),
+                );
+            return dt;
+        },
+        files.map((f) => ({ ...f, body: f.body.toString('base64') })),
+    );
+    if (kind === 'drop') {
+        const chat = page.getByTestId('assistant-chat');
+        await chat.dispatchEvent('dragenter', { dataTransfer: data });
+        await expect(page.getByTestId('assistant-drop')).toBeVisible();
+        await shoot(page, 'assistant-drop');
+        await chat.dispatchEvent('drop', { dataTransfer: data });
+        await expect(page.getByTestId('assistant-drop')).toHaveCount(0);
+        return;
+    }
+    await page.getByTestId('assistant-input').evaluate(
+        (el, clipboardData) =>
+            el.dispatchEvent(
+                new ClipboardEvent('paste', {
+                    clipboardData,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            ),
+        data,
+    );
+}
+
+test('files are dropped, pasted and chosen, read and sent', async () => {
+    calm();
+    await page.goto('/assistant');
+    await page.getByTestId('assistant-new').click();
+    await expect(page.getByTestId('assistant-attach')).toBeVisible();
+    const waiting = page.getByTestId('assistant-given-files').locator('li');
+    await give('drop', [
+        {
+            name: 'siparisler.csv',
+            type: 'text/csv',
+            body: Buffer.from(
+                'Ürün,Adet,Tutar\nKahve,12,1440\nÇay,8,640\n',
+                'utf8',
+            ),
+        },
+        {
+            name: 'teklif.pdf',
+            type: 'application/pdf',
+            body: pdf('Sample offer, valid until March'),
+        },
+        {
+            name: 'bozuk.pdf',
+            type: 'application/pdf',
+            body: Buffer.from('%PDF-1.4 nothing more'),
+        },
+    ]);
+    await expect(waiting).toHaveCount(3);
+    await give('paste', [
+        {
+            name: 'image.png',
+            type: 'image/png',
+            body: await page
+                .locator('[data-sidebar="sidebar"]')
+                .first()
+                .screenshot(),
+        },
+    ]);
+    await expect(waiting).toHaveCount(4);
+    for (const i of [0, 1, 3])
+        await expect(waiting.nth(i)).toHaveAttribute('data-status', 'ready');
+    // A damaged one says so and can be taken out.
+    await expect(waiting.nth(2)).toHaveAttribute('data-status', 'failed');
+    await expect(waiting.nth(2)).toContainText('The file is damaged');
+    await shoot(page, 'assistant-files');
+    await page.getByRole('button', { name: 'Remove bozuk.pdf' }).click();
+    await expect(waiting).toHaveCount(3);
+
+    // Files alone are a message.
+    await page.getByTestId('assistant-send').click();
+    await expect(waiting).toHaveCount(0);
+    const sent = page.getByTestId('assistant-sent-files').last();
+    await expect(sent.locator('li')).toHaveCount(3);
+    await expect(page.getByTestId('assistant-message')).toHaveCount(1);
+    await expect(page.getByTestId('assistant-stop')).toHaveCount(0);
+
+    // Kept with the chat; the member's own picture is shown.
+    await page.reload();
+    await expect(sent).toContainText('siparisler.csv');
+    await expect
+        .poll(() =>
+            sent
+                .locator('img')
+                .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    await shoot(page, 'assistant-files-sent');
+
+    // Nobody else opens it, signed in or not.
+    const href = await sent.locator('a').first().getAttribute('href');
+    const stranger = await context.browser()!.newContext();
+    const refused = await stranger.request.get(
+        new URL(href!, page.url()).href,
+        {
+            maxRedirects: 0,
+        },
+    );
+    expect(refused.status()).not.toBe(200);
+    await stranger.close();
+});
+
+test('an Excel and a PDF file are prepared and downloaded', async () => {
+    calm();
+    for (const format of ['xlsx', 'pdf']) {
+        await call('prepare_file', {
+            format,
+            title: 'Contact list',
+            description: 'Contacts added this month',
+            tool: 'search_contacts',
+            columns: [
+                { label: 'Name', field: 'name', kind: 'text', total: 'count' },
+                { label: 'Phone', field: 'phone', kind: 'text' },
+                { label: 'Added', field: 'created_at', kind: 'date' },
+            ],
+        });
+        const card = page.getByTestId('assistant-file').last();
+        await expect(card).toHaveAttribute('data-status', 'ready');
+        await expect(card).toContainText('contact-list-');
+        const waits = page.waitForEvent('download');
+        await card.getByTestId('assistant-download').click();
+        const file = await waits;
+        expect(file.suggestedFilename()).toMatch(
+            new RegExp(`^contact-list-.*\\.${format}$`),
+        );
+        const head = readFileSync(await file.path()).subarray(0, 4);
+        expect(head.toString('latin1')).toBe(
+            format === 'pdf' ? '%PDF' : 'PK\x03\x04',
+        );
+        if (SHOTS) await file.saveAs(join(SHOTS, `contact-list.${format}`));
+    }
+    await shoot(page, 'assistant-prepared');
+    // A narrow screen: the cards stay inside it.
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (const part of ['assistant-file', 'assistant-sent-files']) {
+        const box = await page.getByTestId(part).first().boundingBox();
+        expect(box!.x, part).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, part).toBeLessThanOrEqual(360);
+    }
+    await page.getByTestId('assistant-sent-files').scrollIntoViewIfNeeded();
+    await shoot(page, 'assistant-files-mobile');
+    await page.getByTestId('assistant-file').last().scrollIntoViewIfNeeded();
+    await shoot(page, 'assistant-prepared-mobile');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(
+        Number(
+            sql(`SELECT count(*) FROM audit_logs WHERE action IN ('assistant.file_export', 'assistant.file_download')
+                 AND occurred_at > now() - interval '10 minutes'`),
+        ),
+    ).toBeGreaterThanOrEqual(4);
 });
 
 test('the platform admin sees the assistant usage', async ({ browser }) => {

@@ -375,6 +375,12 @@ const errors: Messages['errors'] = {
         'Die Messora-API ist nicht erreichbar. Versuchen Sie es gleich erneut.',
     AI_BUDGET_EXCEEDED:
         'Das monatliche KI-Budget des Workspace ist aufgebraucht.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Zu viele Dateien warten auf den Versand. Senden oder entfernen Sie zuerst einige.',
+    ASSISTANT_FILE_READING:
+        'Eine Datei wird noch gelesen. Warten Sie einen Moment.',
+    ASSISTANT_FILE_NOT_READY:
+        'Die Datei ist nicht bereit oder der Download ist abgelaufen.',
     ASSISTANT_BUSY: 'Der Assistent antwortet in diesem Chat noch.',
     ASSISTANT_NOT_CONFIGURED: 'Der Assistent hat noch kein KI-Modell.',
     ASSISTANT_QUESTION_CLOSED:

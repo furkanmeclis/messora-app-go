@@ -75,6 +75,7 @@ const (
 type Model interface {
 	Assist(ctx context.Context, req ai.Request, onText func(string)) (ai.Result, error)
 	AssistantReady(ctx context.Context) (string, error)
+	AssistantSees(ctx context.Context) *bool
 }
 
 // Tools runs catalogue tools in-process (mcp.Service).
@@ -100,8 +101,11 @@ type Options struct {
 	Plans   entitlements.Provider
 	Tenants Tenants
 	Limiter *ratelimit.Limiter
-	Logger  *slog.Logger
-	Now     func() time.Time
+	// Files keeps what members give and what the assistant prepares (nil:
+	// no files).
+	Files  *Files
+	Logger *slog.Logger
+	Now    func() time.Time
 }
 
 // Service is the assistant.
@@ -141,12 +145,16 @@ func New(o Options) *Service {
 }
 
 func (s *Service) tx(ctx context.Context, fn func(q *db.Queries) error) error {
+	return s.txWith(ctx, func(_ pgx.Tx, q *db.Queries) error { return fn(q) })
+}
+
+func (s *Service) txWith(ctx context.Context, fn func(tx pgx.Tx, q *db.Queries) error) error {
 	t, err := s.o.Pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = t.Rollback(ctx) }()
-	if err := fn(s.q.WithTx(t)); err != nil {
+	if err := fn(t, s.q.WithTx(t)); err != nil {
 		return err
 	}
 	return t.Commit(ctx)
@@ -302,16 +310,18 @@ func (s *Service) RenameThread(ctx context.Context, p *principal.Principal, id u
 	return t, err
 }
 
-// DeleteThread removes a thread and its messages.
+// DeleteThread removes a thread, its messages and its files.
 func (s *Service) DeleteThread(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
-	n, err := s.q.DeleteAssistantThread(ctx, db.DeleteAssistantThreadParams{ID: id, UserID: p.ID})
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.txWith(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		n, err := q.DeleteAssistantThread(ctx, db.DeleteAssistantThreadParams{ID: id, UserID: p.ID})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		return sweepSoon(ctx, tx)
+	})
 }
 
 // titleOf names a thread after its first message.
@@ -336,6 +346,8 @@ type Info struct {
 	InPlan    bool
 	Model     string
 	Tools     []*mcp.Tool
+	// Sees reports whether the model sees pictures; nil = unknown.
+	Sees *bool
 }
 
 // Reasons the assistant cannot answer (api.AssistantInfoReason).
@@ -375,7 +387,7 @@ func (s *Service) Info(ctx context.Context, p *principal.Principal) (Info, error
 		out.Reason = r
 		return out, nil
 	}
-	out.Available = true
+	out.Available, out.Sees = true, s.o.Model.AssistantSees(ctx)
 	return out, nil
 }
 

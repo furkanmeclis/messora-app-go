@@ -97,3 +97,80 @@ WHERE m.role = 'assistant' AND m.created_at >= @since
 GROUP BY m.tenant_id, tn.name, tn.slug
 ORDER BY credits DESC, turns DESC
 LIMIT 1000;
+
+-- ── Files ──────────────────────────────────────────────────────────────────
+
+-- name: InsertAssistantFile :one
+INSERT INTO assistant_files (id, user_id, thread_id, kind, status, name, mime_type, size_bytes, storage_key, permission, expires_at)
+VALUES (@id, @user_id, sqlc.narg(thread_id), @kind, @status, @name, @mime_type, @size_bytes, sqlc.narg(storage_key), sqlc.narg(permission), sqlc.narg(expires_at))
+RETURNING id, user_id, thread_id, kind, status, problem, name, mime_type, size_bytes, storage_key, permission, row_count, partial, expires_at, created_at;
+
+-- name: GetAssistantFile :one
+-- One of the member's own files.
+SELECT id, user_id, thread_id, kind, status, problem, name, mime_type, size_bytes, storage_key, permission, row_count, partial, expires_at, created_at
+FROM assistant_files WHERE id = @id AND user_id = @user_id;
+
+-- name: ListAssistantFilesOf :many
+SELECT id, user_id, thread_id, kind, status, problem, name, mime_type, size_bytes, storage_key, permission, row_count, partial, expires_at, created_at
+FROM assistant_files WHERE user_id = @user_id AND id = ANY (@ids::uuid[]);
+
+-- name: CountAssistantFilesInWork :one
+-- What the member still waits for.
+SELECT count(*) FROM assistant_files
+WHERE user_id = @user_id AND kind = @kind AND status IN ('reading', 'preparing') AND created_at > now() - interval '15 minutes';
+
+-- name: CountUnsentAssistantFiles :one
+SELECT count(*) FROM assistant_files WHERE user_id = @user_id AND kind = 'upload' AND thread_id IS NULL;
+
+-- name: SendAssistantFiles :execrows
+-- The files of a message belong to its chat from now on.
+UPDATE assistant_files SET thread_id = @thread_id, expires_at = NULL, updated_at = now()
+WHERE user_id = @user_id AND kind = 'upload' AND status IN ('ready', 'failed') AND thread_id IS NULL AND id = ANY (@ids::uuid[]);
+
+-- name: AssistantFileContent :one
+SELECT content, status, name, mime_type, storage_key, problem FROM assistant_files
+WHERE id = @id AND thread_id = @thread_id AND kind = 'upload';
+
+-- name: AssistantFileToRead :one
+SELECT id, name, mime_type, storage_key FROM assistant_files WHERE id = @id AND kind = 'upload' AND status = 'reading';
+
+-- name: FinishReadingAssistantFile :execrows
+UPDATE assistant_files SET status = @status, problem = sqlc.narg(problem), content = sqlc.narg(content)::jsonb, mime_type = @mime_type,
+    storage_key = @storage_key, size_bytes = @size_bytes, updated_at = now()
+WHERE id = @id AND status = 'reading';
+
+-- name: WaitForAssistantFile :execrows
+-- The member stops waiting in the chat: they are told when it is ready.
+UPDATE assistant_files SET notify = true, updated_at = now() WHERE id = @id AND status = 'preparing';
+
+-- name: FinishAssistantExport :one
+UPDATE assistant_files SET status = @status, problem = sqlc.narg(problem), storage_key = sqlc.narg(storage_key), size_bytes = @size_bytes,
+    row_count = sqlc.narg(row_count), partial = @partial, expires_at = sqlc.narg(expires_at), updated_at = now()
+WHERE id = @id AND status = 'preparing'
+RETURNING user_id, thread_id, name, notify;
+
+-- name: StaleAssistantFiles :many
+-- Work that was lost with its process.
+SELECT id, kind FROM assistant_files WHERE status IN ('reading', 'preparing') AND created_at < now() - interval '20 minutes' ORDER BY id LIMIT 100;
+
+-- name: FailAssistantUpload :exec
+UPDATE assistant_files SET status = 'failed', problem = @problem, updated_at = now() WHERE id = @id AND status = 'reading';
+
+-- name: AssistantFilesToDelete :many
+-- Files whose chat or member is gone, and uploads nobody sent.
+SELECT id, storage_key FROM assistant_files
+WHERE user_id IS NULL OR (thread_id IS NULL AND (kind = 'export' OR expires_at IS NULL OR expires_at < now()))
+ORDER BY id LIMIT 200;
+
+-- name: DeleteAssistantFile :exec
+DELETE FROM assistant_files WHERE id = @id;
+
+-- name: DeleteUnsentAssistantFile :one
+DELETE FROM assistant_files WHERE id = @id AND user_id = @user_id AND kind = 'upload' AND thread_id IS NULL RETURNING storage_key;
+
+-- name: AssistantExportsToExpire :many
+SELECT id, storage_key FROM assistant_files
+WHERE kind = 'export' AND status = 'ready' AND thread_id IS NOT NULL AND expires_at < now() ORDER BY id LIMIT 200;
+
+-- name: ExpireAssistantExport :exec
+UPDATE assistant_files SET status = 'expired', storage_key = NULL, size_bytes = 0, updated_at = now() WHERE id = @id;

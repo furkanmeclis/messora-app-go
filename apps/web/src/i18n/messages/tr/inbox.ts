@@ -490,6 +490,9 @@ const inbox: Messages['inbox'] = {
             field_invalid:
                 'AI’ın {field} için bulduğu değer uygun değildi, kaydedilmedi.',
             field_kept: 'AI, {field} alanındaki mevcut değeri korudu.',
+            sensitiveDocument:
+                'Hassas belge (dekont, kimlik ya da sağlık belgesi): kararı ekip verir.',
+            fileNotRead: 'Müşterinin dosyası okunamadı ya da anlaşılamadı.',
             lookup: {
                 found: 'AI {what} için arama yaptı: {count} sonuç.',
                 not_found: 'AI {what} için arama yaptı, sonuç bulamadı.',

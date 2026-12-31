@@ -18500,7 +18500,7 @@ paths:
         message, when this one closed what waited in it), `start` (the
         assistant message's id), `text`
         ({"delta"}), `tool` (a tool call part as it runs or waits for
-        approval), `part` (a chart, table or question part), `done`
+        approval), `part` (a chart, table, question or file part), `done`
         ({"message"}: the stored assistant message) and
         `error` ({"code","message"}). A write tool stops the run with the
         call pending (status pending_approval) until the member decides; a
@@ -18604,6 +18604,94 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/files:
+    post:
+      operationId: uploadAssistantFile
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [assistant]
+      summary: Give the assistant a file to read
+      description: >-
+        Send the raw file with its Content-Type: a JPEG, PNG or WebP picture, a PDF, a Word (.docx)
+        or Excel (.xlsx) file, CSV, plain text or Markdown, at most 20 MB. The type is taken from
+        the content. The file is read in the background: ask getAssistantFile until its status is
+        ready or failed, then name it in file_ids of sendAssistantMessage. One that is not sent
+        within a day is removed.
+      security: [{ session: [] }]
+      x-messora-feature: ai_assistant
+      x-messora-raw-body: 20971520
+      parameters:
+        - { name: filename, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 240 } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: Stored; it is being read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantFileResponse" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/files/{assistantFileId}:
+    parameters:
+      - { $ref: "#/components/parameters/AssistantFileId" }
+    get:
+      operationId: getAssistantFile
+      x-mobile: true
+      tags: [assistant]
+      summary: How far a file of the assistant is
+      description: Only the member's own files, given to the assistant or prepared by it.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantFileResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAssistantFile
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [assistant]
+      summary: Take back a file that was not sent yet
+      security: [{ session: [] }]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /assistant/files/{assistantFileId}/content:
+    parameters:
+      - { $ref: "#/components/parameters/AssistantFileId" }
+    get:
+      operationId: downloadAssistantFile
+      x-mobile: true
+      tags: [assistant]
+      summary: Download a file of the assistant
+      description: >-
+        Only the member who gave it or asked for it. A prepared file can be downloaded for 7 days;
+        the member still needs the permission it was prepared with (contacts.export, or
+        campaigns.read for campaign data), and each download is audited.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/assistant/usage:
@@ -20283,6 +20371,11 @@ components:
       in: query
       description: Opaque cursor from `meta.next_cursor`.
       schema: { type: string, maxLength: 200 }
+    AssistantFileId:
+      name: assistantFileId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     Limit:
       name: limit
       in: query
@@ -23974,6 +24067,11 @@ components:
           properties:
             max_steps: { type: integer, description: Model calls of one run at most. }
             max_message_length: { type: integer }
+            max_files: { type: integer, description: Files of one message at most. }
+            max_file_bytes: { type: integer, format: int64 }
+        reads_images:
+          type: boolean
+          description: "false: the model in use cannot see pictures; say so before one is sent. Absent when unknown."
     AssistantTool:
       type: object
       required: [name, title, category, write]
@@ -24015,12 +24113,13 @@ components:
       required: [type]
       description: >-
         A piece of a message: text (markdown, rendered sanitised), a tool call
-        with its state, or a chart, a table or a question. What a tool was
+        with its state, a chart, a table or a question, or a file the member gave or the
+        assistant prepared. What a tool was
         given and what it answered are not sent, but for the arguments of a
         call that waits for approval. Skip a type you do not know, or show its
         text.
       properties:
-        type: { type: string, enum: [text, tool, chart, table, question] }
+        type: { type: string, enum: [text, tool, chart, table, question, file] }
         text: { type: string, description: "The text; of a chart, table or question the same in markdown, for apps that cannot draw it (at most 20 rows)." }
         id: { type: string, description: "The id of the tool call, chart, table or question." }
         name: { type: string }
@@ -24042,6 +24141,32 @@ components:
         chart: { $ref: "#/components/schemas/AssistantChart" }
         table: { $ref: "#/components/schemas/AssistantTable" }
         question: { $ref: "#/components/schemas/AssistantQuestion" }
+        file: { $ref: "#/components/schemas/AssistantFile" }
+    AssistantFile:
+      type: object
+      required: [id, kind, status, name, mime_type, size_bytes, partial]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [upload, export], description: "upload: the member gave it; export: the assistant prepared it." }
+        status:
+          type: string
+          enum: [reading, preparing, ready, failed, expired]
+          description: "The state at that moment; ask getAssistantFile while it is reading or preparing."
+        problem:
+          type: string
+          description: >-
+            Why it failed: type, broken, password, empty (no text, such as a scan), too_big, no_rows,
+            forbidden, lost or internal. Of a ready upload: truncated (only its beginning was read).
+        name: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer, format: int64 }
+        rows: { type: integer, format: int64, description: Rows of a prepared file. }
+        partial: { type: boolean, description: There were more rows than the file holds. }
+        expires_at: { type: string, format: date-time, description: How long a prepared file can be downloaded. }
+    AssistantFileResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantFile" }, meta: { $ref: "#/components/schemas/Meta" } }
     AssistantRecord:
       type: object
       required: [id, name]
@@ -24135,6 +24260,7 @@ components:
         option_ids: { type: array, maxItems: 8, items: { type: string, maxLength: 20 } }
         other: { type: string, maxLength: 1000 }
         locale: { type: string, enum: [tr, en] }
+        file_locale: { type: string, enum: [tr, en, de, fr, es, it] }
         page: { type: string, maxLength: 200 }
     AssistantExtensionNotice:
       type: object
@@ -24184,7 +24310,13 @@ components:
       additionalProperties: false
       required: [text]
       properties:
-        text: { type: string, minLength: 1, maxLength: 4000 }
+        text: { type: string, maxLength: 4000, description: May be empty when file_ids names a file. }
+        file_ids:
+          type: array
+          maxItems: 5
+          items: { type: string, format: uuid }
+          description: Files of uploadAssistantFile whose reading ended (ready or failed); each is sent once.
+        file_locale: { type: string, enum: [tr, en, de, fr, es, it], description: The language of the files the assistant prepares (default locale). }
         locale: { type: string, enum: [tr, en], description: The panel's language (the answer's language when the message does not decide). }
         page: { type: string, maxLength: 200, description: "The panel page the member is on (e.g. /contacts), as context." }
     AssistantToolDecision:
@@ -24194,6 +24326,7 @@ components:
       properties:
         approve: { type: boolean }
         locale: { type: string, enum: [tr, en] }
+        file_locale: { type: string, enum: [tr, en, de, fr, es, it] }
     PlatformAssistantUsage:
       type: object
       required: [tenant, members, threads, turns, tool_calls, input_tokens, output_tokens, credits, cost, errors, last_used_at]
@@ -27896,6 +28029,7 @@ components:
           description: "What the AI may look up while it answers: store (orders and products of the connected stores)."
         reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
         handoff_options: { $ref: "#/components/schemas/AIHandoffOptions", x-mobile: false }
+        read_files: { type: boolean, x-mobile: false, description: "The AI reads the pictures, PDFs and sheets customers send. Receipts, identity and health documents always go to a person." }
         warnings:
           type: array
           items: { type: string, enum: [disclosure_off, no_number] }
@@ -27925,6 +28059,7 @@ components:
           description: "What the AI may look up while it answers, e.g. store. An update without it keeps the stored value."
         reply_pace: { $ref: "#/components/schemas/AIReplyPace", x-mobile: false }
         handoff_options: { $ref: "#/components/schemas/AIHandoffOptions", x-mobile: false }
+        read_files: { type: boolean, x-mobile: false, description: "Read customers' files (default false). An update without it keeps the stored value." }
 
     AIProfileResponse:
       type: object

@@ -18,6 +18,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
@@ -153,6 +154,7 @@ func RunWorker(ctx context.Context) error {
 		return svc.iys.Tick(ctx)
 	})
 	registerKnowledge(mux, svc.knowledge)
+	registerAssistantFiles(mux, svc.assistantFiles)
 	mux.HandleFunc(clickfix.TypeTick, func(ctx context.Context, _ *asynq.Task) error { return svc.clickfix.Tick(ctx) })
 	mux.HandleFunc(offers.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := svc.offers.Tick(ctx)
@@ -1030,6 +1032,19 @@ func registerKnowledge(mux *asynq.ServeMux, svc *knowledge.Service) {
 		}
 		return svc.DeleteFiles(ctx, p)
 	})
+}
+
+// registerAssistantFiles handles the files of the in-panel assistant
+// (docs/ASSISTANT.md "Files").
+func registerAssistantFiles(mux *asynq.ServeMux, files *assistant.Files) {
+	mux.HandleFunc(assistant.TypeReadFile, func(ctx context.Context, t *asynq.Task) error {
+		var p assistant.ReadFilePayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return files.Read(ctx, p.FileID)
+	})
+	mux.HandleFunc(assistant.TypeFilesTick, func(ctx context.Context, _ *asynq.Task) error { return files.Tick(ctx) })
 }
 
 // registerAutoReplies registers what decides about customers' automatic

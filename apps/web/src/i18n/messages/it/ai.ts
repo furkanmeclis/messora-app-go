@@ -298,6 +298,11 @@ const ai: Messages['ai'] = {
         paceTyping: 'Mostra “sta scrivendo…” durante l’attesa',
         paceTypingHint:
             'L’indicatore segna come letto il messaggio del cliente. Non compare se le conferme di lettura sono disattivate nelle impostazioni generali.',
+        readFiles: {
+            title: 'File dei clienti',
+            label: 'Leggere i file dei clienti',
+            hint: 'Legge le immagini e i file PDF, Word, Excel e CSV inviati da un cliente e li usa nella risposta. Non decide nulla su ricevute, documenti d’identità o sanitari e passa la conversazione. Anche un file illeggibile viene passato, mai indovinato.',
+        },
         handoffOptions: {
             title: 'Al passaggio',
             message: 'Messaggio di passaggio',

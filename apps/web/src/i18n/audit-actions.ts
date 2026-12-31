@@ -53,6 +53,16 @@ const ACTIONS: [string, string, string][] = [
     ['api_key.create', 'API key created', 'API anahtarı oluşturuldu'],
     ['api_key.revoke', 'API key revoked', 'API anahtarı iptal edildi'],
     [
+        'assistant.file_download',
+        'File of the AI assistant downloaded',
+        'AI asistanının hazırladığı dosya indirildi',
+    ],
+    [
+        'assistant.file_export',
+        'File prepared with the AI assistant',
+        'AI asistanıyla dosya hazırlandı',
+    ],
+    [
         'assistant.tool_call',
         'The AI assistant used a tool',
         'AI asistanı bir araç kullandı',

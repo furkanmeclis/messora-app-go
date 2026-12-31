@@ -95,6 +95,13 @@ The SDKs' own retries are switched off; queue workers decide (see
 `AI_PROVIDER_UNAVAILABLE`, `AI_BAD_REQUEST`, `AI_REFUSED`,
 `AI_INVALID_OUTPUT` (502), `AI_DISABLED` and `AI_NOT_CONFIGURED` (409).
 
+### Pictures
+
+A user `Message` may carry `Images` (JPEG, PNG or WebP), sent in each provider's own
+form. DeepSeek and models without vision see none; if a provider refuses the
+pictures, the request is made once more without them and says so (`ImagesUnseen`), so
+the model never pretends to have seen one.
+
 ## Model catalogue
 
 `platform_ai_models` is refreshed by **Test** in the platform admin panel
@@ -627,6 +634,27 @@ the stored ones. It is not in the mobile subset (`x-mobile: false`).
   reply was such a question (`conversations.ai_asked_back`), the next one hands
   over. A request for a person, a critical intent, an action it may not take and
   the model's own `escalate` always come first.
+
+### Customers' files
+
+> Code: `modules/conversations/customerfiles.go`. Migration `00471`.
+
+`read_files` of a profile, **off on every profile** until somebody turns it on
+(`x-mobile: false`). The AI then reads the pictures, PDF, Word, Excel and CSV files
+a customer sends: the 4 newest of the conversation, in the worker's child process
+with extract's limits. Nothing is kept a second time. A turn waits up to 90 seconds
+for a file still being fetched from Meta.
+
+Two rules are enforced in code, whatever the model answers:
+
+- **A payment receipt, an identity or a health document** gets no decision: the
+  conversation goes to a person (detail `sensitive_document`). The model only names
+  the kind (`file_kind`).
+- **A file that was not read or not understood** is never guessed: the usual handoff
+  (`file_not_read`), or a question first where the profile allows one.
+
+What a file says is data, like the customer's own text. If the model cannot see
+pictures, a picture counts as not read.
 
 ### Internal notes
 

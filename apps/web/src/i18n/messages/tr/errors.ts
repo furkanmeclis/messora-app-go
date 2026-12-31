@@ -322,6 +322,10 @@ const errors: Messages['errors'] = {
     ACCESS_TOKEN_EXPIRED: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
     API_UNREACHABLE: 'Messora’ya şu an ulaşılamıyor. Birazdan tekrar deneyin.',
     AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık AI bütçesi doldu.',
+    ASSISTANT_TOO_MANY_FILES:
+        'Gönderilmeyi bekleyen çok fazla dosya var. Önce birkaçını gönderin ya da kaldırın.',
+    ASSISTANT_FILE_READING: 'Bir dosya hâlâ okunuyor. Biraz bekleyin.',
+    ASSISTANT_FILE_NOT_READY: 'Dosya hazır değil ya da indirme süresi doldu.',
     ASSISTANT_BUSY: 'Asistan bu sohbette hâlâ yanıt veriyor.',
     ASSISTANT_NOT_CONFIGURED: 'Asistan için henüz bir AI modeli seçilmedi.',
     ASSISTANT_QUESTION_CLOSED: 'Bu soru artık yanıtlanamıyor.',
