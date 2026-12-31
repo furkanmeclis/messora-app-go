@@ -456,8 +456,13 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if !aiOwned {
 		return s.draft(ctx, t, "suggestion", reply, usageID)
 	}
-	d := Decide(reply, *prof, customerBurst(rows))
+	d := Decide(reply, *prof, customerBurst(rows), c.AiAskedBack)
 	if d.Escalate {
+		if quiet, err := s.answersMachine(ctx, t, d.Reason); err != nil {
+			return err
+		} else if quiet {
+			return s.leave(ctx, t)
+		}
 		sum := s.summarize(ctx, t, d.Reason)
 		return s.escalate(ctx, t, d.Reason, d.Detail, sum, reply.ExtractedFields)
 	}
@@ -717,8 +722,11 @@ func (s *Service) escalate(ctx context.Context, t *turn, reason Reason, detail s
 		if err != nil || !ok {
 			return err
 		}
-		_, err = s.escalateTx(ctx, tx, q, c, reason, detail, sum, fields, t.profile)
-		return err
+		waiting := c.WaitingSince
+		if c, err = s.escalateTx(ctx, tx, q, c, reason, detail, sum, fields, t.profile); err != nil {
+			return err
+		}
+		return s.sendHandoffMessage(ctx, tx, q, c, t.profile, reason, waiting)
 	})
 }
 
@@ -735,6 +743,10 @@ func truncateRunes(s string, n int) string {
 // who may take it — the assignee, or everyone who reads conversations.
 func (s *Service) escalateTx(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, reason Reason, detail string, sum Summary,
 	fields map[string]*string, prof *ai.Profile) (db.Conversation, error) {
+	c, err := s.assignOnHandoff(ctx, tx, q, c, prof)
+	if err != nil {
+		return c, err
+	}
 	next, err := Next(stateOf(c), Event{Action: Escalate, TakeoverMode: takeoverMode(prof), AIAvailable: prof != nil})
 	if err != nil {
 		return c, err
@@ -879,6 +891,9 @@ func (s *Service) send(ctx context.Context, t *turn, reply ai.Reply, usageID *uu
 			return err
 		}
 		if err := sp.Commit(ctx); err != nil {
+			return err
+		}
+		if err := q.SetConversationAIAskedBack(ctx, db.SetConversationAIAskedBackParams{ID: c.ID, Asked: d.AskBack}); err != nil {
 			return err
 		}
 		if disclose {

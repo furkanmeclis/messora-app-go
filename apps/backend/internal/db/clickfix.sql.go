@@ -469,7 +469,7 @@ type InsertClickfixConnectionRowParams struct {
 	CreatedBy *uuid.UUID
 }
 
-// The ClickFix connection (migration 00404, docs/CLICKFIX.md).
+// The ClickFix connection (migration 00405, docs/CLICKFIX.md).
 // The extension_connections row of a new connection. It names no
 // installation: the clickfix module ends it itself, in the transaction that
 // removes the extension, so that ClickFix still hears about it.
@@ -890,7 +890,7 @@ func (q *Queries) OpenClickfixNumbers(ctx context.Context, connectionID uuid.UUI
 const pauseAutomaticReplies = `-- name: PauseAutomaticReplies :one
 UPDATE conversations SET automatic_replies_paused_at = now(), updated_at = now()
 WHERE id = $1 AND automatic_replies_paused_at IS NULL
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at
 `
 
 // No row: paused already.
@@ -934,6 +934,7 @@ func (q *Queries) PauseAutomaticReplies(ctx context.Context, id uuid.UUID) (Conv
 		&i.NoReplyFrom,
 		&i.WaitAlertedFor,
 		&i.PoolAlertedFor,
+		&i.AiAskedBack,
 		&i.AutomaticRepliesPausedAt,
 	)
 	return i, err
@@ -943,7 +944,7 @@ const releaseFromAI = `-- name: ReleaseFromAI :one
 UPDATE conversations SET owner_type = 'none', ai_mode = 'off', ai_mode_set_at = NULL, ai_status = 'idle', ai_status_detail = NULL,
     updated_at = now()
 WHERE id = $1 AND owner_type = 'ai'
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at
 `
 
 // Somebody else answers in the AI's place, without taking the conversation
@@ -989,6 +990,7 @@ func (q *Queries) ReleaseFromAI(ctx context.Context, id uuid.UUID) (Conversation
 		&i.NoReplyFrom,
 		&i.WaitAlertedFor,
 		&i.PoolAlertedFor,
+		&i.AiAskedBack,
 		&i.AutomaticRepliesPausedAt,
 	)
 	return i, err
@@ -999,7 +1001,7 @@ UPDATE conversations SET automatic_replies_paused_at = NULL,
     owner_type = CASE WHEN pending_handoff_id IS NULL THEN 'none' ELSE owner_type END,
     ai_mode_set_at = CASE WHEN pending_handoff_id IS NULL THEN NULL ELSE ai_mode_set_at END, updated_at = now()
 WHERE id = $1
-RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, automatic_replies_paused_at
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at
 `
 
 // The conversation starts afresh, whoever is responsible for it: the AI
@@ -1045,6 +1047,7 @@ func (q *Queries) ResumeAutomaticReplies(ctx context.Context, id uuid.UUID) (Con
 		&i.NoReplyFrom,
 		&i.WaitAlertedFor,
 		&i.PoolAlertedFor,
+		&i.AiAskedBack,
 		&i.AutomaticRepliesPausedAt,
 	)
 	return i, err
@@ -1119,7 +1122,8 @@ WITH waiting AS (
            CASE WHEN m.connection_id IS NOT NULL THEN 'clickfix' ELSE 'messora' END AS side,
            CASE WHEN m.connection_id IS NOT NULL THEN m.sender_kind
                 WHEN r.id IS NOT NULL THEN CASE WHEN r.event->>'type' = 'template_button' THEN NULL ELSE 'automation' END
-                WHEN m.source = 'ai' AND m.created_by IS NULL THEN 'ai' END AS kind
+                -- The AI's answers, and what a profile says when it hands over.
+                WHEN (m.source = 'ai' AND m.created_by IS NULL) OR (m.source = 'automation' AND m.sent_by = 'system') THEN 'ai' END AS kind
     FROM messages m
     LEFT JOIN automation_sends s ON s.message_id = m.id
     LEFT JOIN automation_runs r ON r.id = s.run_id

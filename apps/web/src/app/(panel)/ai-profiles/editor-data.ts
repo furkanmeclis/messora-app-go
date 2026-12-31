@@ -9,6 +9,8 @@ export type EditorData = {
     automations: { id: string; name: string }[];
     attributeKeys: string[];
     settings: Schemas['AISettings'];
+    /** Who a handed over conversation can be given to. */
+    assignees: { id: string; name: string }[];
 };
 
 /** What the profile editor offers; lists the user may not read stay empty. */
@@ -19,24 +21,31 @@ export async function loadEditorData(me: Me): Promise<EditorData> {
                   .then((r) => r.data)
                   .catch(() => fallback)
             : Promise.resolve(fallback);
-    const [settings, numbers, automations, attributeKeys] = await Promise.all([
-        api<Schemas['AISettings']>('/ai/settings').then((r) => r.data),
-        optional<Schemas['PhoneNumber'][]>(
-            'channels.read',
-            '/channels/phone-numbers',
-            [],
-        ),
-        optional<Schemas['Automation'][]>(
-            'automations.read',
-            '/automations',
-            [],
-        ),
-        optional<string[]>('contacts.read', '/contacts/attribute-keys', []),
-    ]);
+    const [settings, numbers, automations, attributeKeys, assignees] =
+        await Promise.all([
+            api<Schemas['AISettings']>('/ai/settings').then((r) => r.data),
+            optional<Schemas['PhoneNumber'][]>(
+                'channels.read',
+                '/channels/phone-numbers',
+                [],
+            ),
+            optional<Schemas['Automation'][]>(
+                'automations.read',
+                '/automations',
+                [],
+            ),
+            optional<string[]>('contacts.read', '/contacts/attribute-keys', []),
+            optional<Schemas['ConversationAssignee'][]>(
+                'conversations.reply',
+                '/conversations/assignees',
+                [],
+            ),
+        ]);
     return {
         settings,
         numbers,
         automations: automations.map((a) => ({ id: a.id, name: a.name })),
         attributeKeys,
+        assignees: assignees.map((a) => ({ id: a.id, name: a.name })),
     };
 }

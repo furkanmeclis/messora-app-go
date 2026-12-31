@@ -558,6 +558,11 @@ func containsAny(list []string, what ...string) bool {
 	return slices.ContainsFunc(what, func(w string) bool { return slices.Contains(list, w) })
 }
 
+// rests reports whether a message makes nobody wait for an answer.
+func rests(k db.AutoReplyCheck) bool {
+	return k.Verdict == Automatic || containsAny(k.Skipped, messaging.SkipUnread, messaging.SkipNotifications)
+}
+
 func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, q *db.Queries, l *locked, k db.AutoReplyCheck, start, undo []string, live bool) error {
 	has := func(list []string, what ...string) bool { return containsAny(list, what...) }
 	if has(start, messaging.SkipUnread) {
@@ -570,10 +575,10 @@ func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, q *db.Queries, l *loc
 			return err
 		}
 	}
-	// A message that is not unread, or that nobody is told about, waits for
-	// no answer.
-	rested, rests := has(l.k.Skipped, messaging.SkipUnread, messaging.SkipNotifications), has(k.Skipped, messaging.SkipUnread, messaging.SkipNotifications)
-	if rested != rests || len(start)+len(undo) > 0 {
+	// An automatic message, and one that is not unread or that nobody is
+	// told about, waits for no answer.
+	rested, resting := rests(l.k), rests(k)
+	if rested != resting || len(start)+len(undo) > 0 {
 		was := l.conv.WaitingSince
 		var err error
 		if l.conv, err = q.RefreshWaiting(ctx, l.conv.ID); err != nil {
@@ -594,7 +599,7 @@ func (s *Service) carryOut(ctx context.Context, tx pgx.Tx, q *db.Queries, l *loc
 		}
 	}
 	if live {
-		return s.msg.ReleaseInbound(ctx, tx, q, l.conv, l.m, k.NewContact, rested && !rests, start)
+		return s.msg.ReleaseInbound(ctx, tx, q, l.conv, l.m, k.NewContact, rested && !resting, start)
 	}
 	if has(start, messaging.SkipCampaign) {
 		return s.camp.CountReply(ctx, q, l.m)
@@ -617,9 +622,6 @@ func (s *Service) announce(ctx context.Context, tx pgx.Tx, q *db.Queries, l *loc
 		if err := webhooks.MessageAutoReply(ctx, tx, l.m, l.conv.ID); err != nil {
 			return err
 		}
-	}
-	rests := func(k db.AutoReplyCheck) bool {
-		return containsAny(k.Skipped, messaging.SkipUnread, messaging.SkipNotifications)
 	}
 	if (before.TagID == nil) != (k.TagID == nil) || conv.UnreadCount != l.conv.UnreadCount || (conv.WaitingSince == nil) != (l.conv.WaitingSince == nil) ||
 		(conv.WaitingSince != nil && !conv.WaitingSince.Equal(*l.conv.WaitingSince)) || rests(before) != rests(k) {

@@ -28,7 +28,7 @@ const autoReplies = {
         },
         onlyLabel: {
             title: 'Only label',
-            hint: 'The chat shows “Automatic reply”; nothing else changes.',
+            hint: 'The chat shows the label “Automatic reply” and the customer does not count as waiting; nothing else changes.',
         },
         apply: {
             title: 'Label and apply effects',

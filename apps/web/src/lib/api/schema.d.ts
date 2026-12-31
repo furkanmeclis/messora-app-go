@@ -21920,6 +21920,18 @@ export interface components {
         };
         /** @enum {string} */
         AIDisclosureMode: 'always_first_message' | 'on_question' | 'off';
+        /** @description What the AI adds to its handoffs. Left out of an update, the stored options stay. */
+        AIHandoffOptions: {
+            /** @description Sent to the customer once when the AI hands the conversation over, inside the 24-hour window (empty = nothing). Do not promise anything in it. */
+            message: string;
+            /**
+             * Format: uuid
+             * @description Who becomes responsible for a conversation nobody is responsible for; null = the team's pool. A department assigns its own conversations.
+             */
+            assign_to: string | null;
+            /** @description The AI may ask one question back before it hands over because it does not know. A request for a person, critical intents and actions it may not take are always handed over at once. */
+            ask_first: boolean;
+        };
         /** @description How fast the AI answers. It changes when a reply is sent, never what it says: the AI's disclosure stays as `disclosure_mode` says. */
         AIReplyPace: {
             /** @description Off (default): a reply is sent when it is ready. */
@@ -21965,6 +21977,7 @@ export interface components {
             /** @description What the AI may look up while it answers: store (orders and products of the connected stores). */
             lookups: string[];
             reply_pace?: components['schemas']['AIReplyPace'];
+            handoff_options?: components['schemas']['AIHandoffOptions'];
             warnings: ('disclosure_off' | 'no_number')[];
             /** Format: date-time */
             created_at: string;
@@ -21997,6 +22010,7 @@ export interface components {
             /** @description What the AI may look up while it answers, e.g. store. An update without it keeps the stored value. */
             lookups?: string[];
             reply_pace?: components['schemas']['AIReplyPace'];
+            handoff_options?: components['schemas']['AIHandoffOptions'];
         };
         AIProfileResponse: {
             data: components['schemas']['AIProfile'];
@@ -22434,6 +22448,12 @@ export interface components {
             key: string;
             label: string;
         };
+        AIEscalationReason: {
+            /** @description customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, ai_credits, profile_complete or extension_inactive. */
+            reason: string;
+            /** Format: int64 */
+            count: number;
+        };
         AIUsageSummary: {
             /** Format: date-time */
             from: string;
@@ -22451,6 +22471,8 @@ export interface components {
              * @description Handoffs from the AI to people.
              */
             escalations: number;
+            /** @description Why the AI handed over, most frequent first. */
+            escalation_reasons?: components['schemas']['AIEscalationReason'][];
             /** @description escalations / ai_conversations (null without AI conversations). */
             handoff_rate: number | null;
             groups: components['schemas']['AIUsageGroup'][];

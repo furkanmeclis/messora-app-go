@@ -1,4 +1,4 @@
--- The ClickFix connection (migration 00404, docs/CLICKFIX.md).
+-- The ClickFix connection (migration 00405, docs/CLICKFIX.md).
 
 -- name: InsertClickfixConnectionRow :one
 -- The extension_connections row of a new connection. It names no
@@ -182,7 +182,8 @@ WITH waiting AS (
            CASE WHEN m.connection_id IS NOT NULL THEN 'clickfix' ELSE 'messora' END AS side,
            CASE WHEN m.connection_id IS NOT NULL THEN m.sender_kind
                 WHEN r.id IS NOT NULL THEN CASE WHEN r.event->>'type' = 'template_button' THEN NULL ELSE 'automation' END
-                WHEN m.source = 'ai' AND m.created_by IS NULL THEN 'ai' END AS kind
+                -- The AI's answers, and what a profile says when it hands over.
+                WHEN (m.source = 'ai' AND m.created_by IS NULL) OR (m.source = 'automation' AND m.sent_by = 'system') THEN 'ai' END AS kind
     FROM messages m
     LEFT JOIN automation_sends s ON s.message_id = m.id
     LEFT JOIN automation_runs r ON r.id = s.run_id

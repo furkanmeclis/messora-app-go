@@ -180,7 +180,7 @@ RETURNING id
 
 // One delivery per subscribed active endpoint; running it again for the
 // same event inserts nothing. A ClickFix connection's endpoint gets only
-// what is about its open numbers (webhook_event_reaches, migration 00404).
+// what is about its open numbers (webhook_event_reaches, migration 00405).
 func (q *Queries) FanOutWebhookEvent(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, fanOutWebhookEvent, eventID)
 	if err != nil {

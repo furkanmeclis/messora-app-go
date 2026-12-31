@@ -27,10 +27,12 @@ type UsageGroup struct {
 
 // UsageSummary is AI usage between two instants.
 type UsageSummary struct {
-	From, To        time.Time
-	GroupBy         string
-	Totals          db.AIUsageSummaryRow
-	Escalations     int64
+	From, To    time.Time
+	GroupBy     string
+	Totals      db.AIUsageSummaryRow
+	Escalations int64
+	// Reasons say why the AI handed over, most frequent first.
+	Reasons         []db.AIEscalationReasonsRow
 	AIConversations int64
 	// HandoffRate = Escalations / AIConversations (nil without AI
 	// conversations).
@@ -78,6 +80,9 @@ func (s *Service) SummaryOf(ctx context.Context, from, to time.Time, groupBy, tz
 	}
 	out.AIConversations = out.Totals.AiConversations
 	if out.Escalations, err = s.q.CountAIEscalations(ctx, db.CountAIEscalationsParams{FromAt: from, ToAt: to}); err != nil {
+		return out, err
+	}
+	if out.Reasons, err = s.q.AIEscalationReasons(ctx, db.AIEscalationReasonsParams{FromAt: from, ToAt: to}); err != nil {
 		return out, err
 	}
 	if out.AIConversations > 0 {
@@ -178,6 +183,11 @@ func (h *Handler) GetAIUsageSummary(w http.ResponseWriter, r *http.Request, p ap
 		v := float32(*sum.HandoffRate)
 		out.HandoffRate = &v
 	}
+	reasons := make([]api.AIEscalationReason, len(sum.Reasons))
+	for i, r := range sum.Reasons {
+		reasons[i] = api.AIEscalationReason{Reason: r.Reason, Count: r.Escalations}
+	}
+	out.EscalationReasons = &reasons
 	for _, g := range sum.Groups {
 		t := totalsToAPI(g.Row)
 		out.Groups = append(out.Groups, api.AIUsageGroup{Key: g.Key, Label: g.Label, Requests: t.Requests, Replies: t.Replies,

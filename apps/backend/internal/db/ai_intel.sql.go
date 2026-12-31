@@ -12,6 +12,43 @@ import (
 	"github.com/google/uuid"
 )
 
+const aIEscalationReasons = `-- name: AIEscalationReasons :many
+SELECT reason, count(*)::bigint AS escalations FROM conversation_handoffs
+WHERE from_type = 'ai' AND created_at >= $1 AND created_at < $2
+GROUP BY reason ORDER BY 2 DESC, 1
+`
+
+type AIEscalationReasonsParams struct {
+	FromAt time.Time
+	ToAt   time.Time
+}
+
+type AIEscalationReasonsRow struct {
+	Reason      string
+	Escalations int64
+}
+
+// Why the AI handed over between @from_at and @to_at, most frequent first.
+func (q *Queries) AIEscalationReasons(ctx context.Context, arg AIEscalationReasonsParams) ([]AIEscalationReasonsRow, error) {
+	rows, err := q.db.Query(ctx, aIEscalationReasons, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AIEscalationReasonsRow{}
+	for rows.Next() {
+		var i AIEscalationReasonsRow
+		if err := rows.Scan(&i.Reason, &i.Escalations); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const aIUsageSummary = `-- name: AIUsageSummary :many
 
 SELECT (CASE $1::text

@@ -101,7 +101,7 @@ SELECT * FROM outgoing_webhook_events WHERE id = @id;
 -- name: FanOutWebhookEvent :many
 -- One delivery per subscribed active endpoint; running it again for the
 -- same event inserts nothing. A ClickFix connection's endpoint gets only
--- what is about its open numbers (webhook_event_reaches, migration 00404).
+-- what is about its open numbers (webhook_event_reaches, migration 00405).
 INSERT INTO webhook_deliveries (event_id, endpoint_id)
 SELECT ev.id, ep.id FROM outgoing_webhook_events ev CROSS JOIN webhook_endpoints ep
 WHERE ev.id = @event_id AND ep.active AND ep.event_types @> ARRAY[ev.type]

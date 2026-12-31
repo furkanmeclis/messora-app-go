@@ -29,7 +29,7 @@ const autoReplies: Messages['autoReplies'] = {
         },
         onlyLabel: {
             title: 'Nur markieren',
-            hint: 'Im Chat steht „Automatische Antwort“; sonst ändert sich nichts.',
+            hint: 'Der Chat zeigt das Etikett „Automatische Antwort“ und der Kunde gilt nicht als wartend; sonst ändert sich nichts.',
         },
         apply: {
             title: 'Markieren und Wirkungen anwenden',

@@ -224,7 +224,7 @@ const consent = {
             'A message that is exactly one of these opts the contact out of marketing at once.',
         request: 'Opt-out request phrases',
         requestHint:
-            'A message containing one of these is flagged for an agent to confirm; marketing pauses meanwhile.',
+            'A message containing one of these is flagged for an agent to confirm; marketing pauses meanwhile. Common wordings such as “don’t message me” are recognised in six languages without adding them.',
         resume: 'Resubscribe words',
         resumeHint:
             'A message that is exactly one of these subscribes the contact to marketing again.',

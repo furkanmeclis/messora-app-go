@@ -27,6 +27,7 @@ import { InstructionsField } from '@/components/editor/instructions-field';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { estimateTokens, parseIntents } from '@/lib/ai';
+import { Textarea } from '@/components/ui/textarea';
 import type { Schemas } from '@/lib/types';
 import { Row, Section } from '../settings/section';
 import { deleteProfileAction, saveProfileAction } from './actions';
@@ -91,6 +92,11 @@ function fromProfile(
         disclosure_mode: p?.disclosure_mode ?? 'always_first_message',
         status: p?.status ?? 'active',
         lookups: p?.lookups ?? [],
+        handoff_options: p?.handoff_options ?? {
+            message: '',
+            assign_to: null,
+            ask_first: false,
+        },
         reply_pace: p?.reply_pace ?? {
             enabled: false,
             min_seconds: 5,
@@ -518,6 +524,16 @@ export function ProfileEditor({
                         </Row>
                     </Section>
 
+                    <HandoffOptionsSection
+                        value={v.handoff_options}
+                        people={data.assignees}
+                        readOnly={readOnly}
+                        error={err}
+                        onChange={(handoff_options) =>
+                            setV({ ...v, handoff_options })
+                        }
+                    />
+
                     <Section
                         title={t('ai.profiles.dataCollection')}
                         description={t('ai.profiles.dataHint')}
@@ -940,6 +956,109 @@ export function ProfileEditor({
                 </div>
             </div>
         </div>
+    );
+}
+
+const NOBODY = 'nobody';
+
+/** What the AI adds to a handoff (docs/AI.md "Handoff options"). */
+function HandoffOptionsSection({
+    value,
+    people,
+    readOnly,
+    error,
+    onChange,
+}: {
+    value: Schemas['AIHandoffOptions'];
+    people: { id: string; name: string }[];
+    readOnly: boolean;
+    error: (key: string) => React.ReactNode;
+    onChange: (v: Schemas['AIHandoffOptions']) => void;
+}) {
+    const t = useT();
+    const gone =
+        value.assign_to && !people.some((p) => p.id === value.assign_to);
+    return (
+        <Section title={t('ai.profiles.handoffOptions.title')}>
+            <label className="flex items-start justify-between gap-4">
+                <span>
+                    <span className="block text-sm font-medium">
+                        {t('ai.profiles.handoffOptions.askFirst')}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                        {t('ai.profiles.handoffOptions.askFirstHint')}
+                    </span>
+                </span>
+                <Switch
+                    checked={value.ask_first}
+                    disabled={readOnly}
+                    onCheckedChange={(ask_first) =>
+                        onChange({ ...value, ask_first })
+                    }
+                    aria-label={t('ai.profiles.handoffOptions.askFirst')}
+                    data-testid="ai-handoff-ask-first"
+                />
+            </label>
+            <Row
+                label={t('ai.profiles.handoffOptions.message')}
+                hint={t('ai.profiles.handoffOptions.messageHint')}
+                htmlFor="ai-handoff-message"
+            >
+                <Textarea
+                    id="ai-handoff-message"
+                    rows={2}
+                    maxLength={500}
+                    value={value.message}
+                    disabled={readOnly}
+                    placeholder={t(
+                        'ai.profiles.handoffOptions.messagePlaceholder',
+                    )}
+                    onChange={(e) =>
+                        onChange({ ...value, message: e.target.value })
+                    }
+                />
+                {error('handoff_options.message')}
+            </Row>
+            <Row
+                label={t('ai.profiles.handoffOptions.assignTo')}
+                hint={t('ai.profiles.handoffOptions.assignToHint')}
+            >
+                <Select
+                    value={value.assign_to ?? NOBODY}
+                    disabled={readOnly}
+                    onValueChange={(x) =>
+                        onChange({
+                            ...value,
+                            assign_to: x === NOBODY ? null : x,
+                        })
+                    }
+                >
+                    <SelectTrigger
+                        className="w-full sm:w-80"
+                        aria-label={t('ai.profiles.handoffOptions.assignTo')}
+                        data-testid="ai-handoff-assign-to"
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value={NOBODY}>
+                            {t('ai.profiles.handoffOptions.assignNobody')}
+                        </SelectItem>
+                        {gone && value.assign_to && (
+                            <SelectItem value={value.assign_to}>
+                                {t('ai.profiles.handoffOptions.assignGone')}
+                            </SelectItem>
+                        )}
+                        {people.map((p) => (
+                            <SelectItem key={p.id} value={p.id}>
+                                {p.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                {error('handoff_options.assign_to')}
+            </Row>
+        </Section>
     );
 }
 

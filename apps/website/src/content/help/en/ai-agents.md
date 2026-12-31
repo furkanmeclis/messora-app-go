@@ -71,6 +71,14 @@ In **Handoff to a person** you choose when the AI gives the conversation to your
 
 On handoff the conversation goes to the team's pool (or its assignee); the inbox shows the reason, the AI's summary, the customer's need and a suggested next step. Conversations waiting for a person are listed under the **Waiting for a person** filter and the right people are notified ([Notifications](/en/help/notifications)).
 
+The settings under **On handoff** are optional:
+
+- **Ask one question first when it does not know**: before it hands over for not knowing, the AI asks one clarifying question; if that does not help, it hands over. Requests for a person, critical intents and actions it may not take are always handed over at once.
+- **Handoff message**: goes to the customer once when the conversation is handed over (while the 24-hour window is open). Do not promise anything you may not keep.
+- **Responsible for handed over conversations**: a conversation nobody is responsible for is assigned to this person, who is notified. A department distributes its own conversations.
+
+**Settings → AI → Usage** lists **Why the AI handed over**.
+
 ### Information collection and allowed actions
 
 With **Collect information from customers** on, the AI asks only for the fields you list (name, e-mail, custom fields), one or two at a time and after answering. Collected values are marked as collected by AI and not verified; your team can verify them on the contact card. **May create a contact for an unknown number** and **May update existing contact fields** are separate permissions. With **Hand a new contact to the team once the required fields are collected** you can pass a ready lead to, say, your sales team. Special categories of data such as health, beliefs, identity or card numbers and passwords cannot be added as fields.

@@ -72,6 +72,8 @@ const ai: Messages['ai'] = {
         creditsHint: 'Bu dönemde harcanan',
         failed: 'Başarısız istek',
         latency: 'Ortalama süre',
+        handoffReasons: 'Yapay zekâ neden devretti',
+        handoffReasonsEmpty: 'Bu dönemde devir yok.',
         handoffRate: 'İnsana devir oranı',
         handoffHint: '{conversations} AI konuşmasında {escalations} devir',
         dailyCredits: 'Günlük AI kredisi',
@@ -290,6 +292,21 @@ const ai: Messages['ai'] = {
         paceTyping: 'Beklerken “yazıyor…” göster',
         paceTypingHint:
             'Gösterge müşterinin mesajını okundu yapar. Genel ayarlarda okundu bilgisi kapalıysa gösterilmez.',
+        handoffOptions: {
+            title: 'Devrederken',
+            message: 'Devir mesajı',
+            messageHint:
+                'Yapay zekâ konuşmayı devrettiğinde müşteriye bir kez gönderilir (24 saat penceresi açıksa). Boş bırakırsanız hiçbir şey gönderilmez. Tutamayacağınız bir söz ya da süre yazmayın.',
+            messagePlaceholder: 'Mesajınızı ekibimize ilettim.',
+            assignTo: 'Devredilen konuşmanın sorumlusu',
+            assignToHint:
+                'Sorumlusu olmayan konuşma bu kişiye atanır ve kişiye bildirim gider. Departmanı olan konuşmaları departman dağıtır.',
+            assignNobody: 'Kimse (ekibin havuzu)',
+            assignGone: 'Artık atanamayan kişi',
+            askFirst: 'Bilmediğinde önce bir soru sorsun',
+            askFirstHint:
+                'Yanıtı bilmediğinde ya da emin olmadığında devretmeden önce tek bir netleştirici soru sorar; yine bilemezse devreder. İnsan isteği, kritik konular ve yetkisiz işlemler her zaman hemen devredilir.',
+        },
         lookupsNoStore:
             'Henüz bağlı mağaza yok. Mağazanızı bağladığınızda yapay zekâ kullanmaya başlar.',
         actions: 'İzin verilen işlemler',
