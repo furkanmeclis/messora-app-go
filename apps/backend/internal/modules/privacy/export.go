@@ -158,6 +158,15 @@ var entities = []entity{
 	tableEntity("ai_profiles", "ai_profiles").hiding(hideProfileModel),
 	tableEntity("support_tickets", "support_tickets"),
 	tableEntity("support_messages", "support_messages"),
+	// What a member told Messora stays between the two (the form says so):
+	// the archive goes to the company's admins, so it lists that a form was
+	// sent, never by whom or what it said. The company's own permission to
+	// be named as a customer is there in full.
+	{name: "feedback_responses", query: `SELECT jsonb_build_object('id', t.id, 'kind', t.kind, 'module', t.module, 'created_at', t.created_at)
+		FROM feedback_responses t ORDER BY t.id`},
+	{name: "customer_listing", query: `SELECT to_jsonb(t) FROM feedback_publications t WHERE t.kind = 'listing' ORDER BY t.id`},
+	{name: "module_usage", query: `SELECT jsonb_build_object('module', t.module, 'day', t.day, 'uses', sum(t.uses))
+		FROM member_module_usage t GROUP BY t.module, t.day ORDER BY t.day, t.module`},
 	tableEntity("audit_log", "audit_logs").hiding(hideAuditModel),
 	tableEntity("subscriptions", "subscriptions"),
 	tableEntity("billing_profile", "billing_profiles"),

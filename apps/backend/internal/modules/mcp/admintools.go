@@ -58,6 +58,9 @@ var adminToolDefs = []toolDef{
 	{Name: "list_support_admins", Category: "support", Op: "listPlatformSupportAdmins", Title: "List assignable admins"},
 	{Name: "list_feedback", Category: "support", Op: "listPlatformFeedback", Title: "List feedback"},
 	{Name: "update_feedback", Category: "support", Op: "updatePlatformFeedback", Title: "Update feedback"},
+	{Name: "list_feedback_answers", Category: "support", Op: "listPlatformFeedbackResponses", Title: "List feedback form answers"},
+	{Name: "get_feedback_stats", Category: "support", Op: "getPlatformFeedbackStats", Title: "Feedback scores per module"},
+	{Name: "list_feedback_publications", Category: "support", Op: "listPlatformFeedbackPublications", Title: "List texts allowed on the website"},
 	{Name: "convert_feedback_to_ticket", Category: "support", Op: "convertPlatformFeedback", Title: "Turn feedback into a ticket"},
 
 	// Companies and users

@@ -4,7 +4,7 @@ seoTitle: "Ekip gelen kutusu kullanımı"
 description: "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
 category: "inbox"
 order: 1
-updated: 2026-12-28
+updated: 2026-12-31
 faq:
   - q: "Temsilciler hangi konuşmaları görür?"
     a: "Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür rolleri bütün konuşmaları görür."
@@ -50,6 +50,10 @@ Her atama, kapatma ve yeniden açma konuşmanın **Geçmiş** bölümüne ve den
 ### Yanıt gerekmiyor
 
 Her mesaj yanıt gerektirmez, örneğin bir "teşekkürler". **Yanıt gerekmiyor**, konuşmayı müşteri yeniden yazana kadar yanıt bekleyenler listesinden çıkarır; konuşma açık kalır. Düğme konuşmanın üst kısmında ve listede bekleyen konuşmaların yanındadır; klavye kısayolu `W` tuşudur. **Yanıt gerekiyor** ile geri alabilirsiniz.
+
+Birçok konuşma için tek seferde: listenin üstündeki **Konuşma seç** düğmesine basın, konuşmaları işaretleyin ve **Yanıt gerekmiyor**'u seçin. Yanındaki düğme, filtrelerinizle eşleşen bütün bekleyenlere uygulanır; önce kaç konuşma olduğunu gösterir ve onayınızı ister. Yapay zekânın ekibe devrettiği ve kimsenin almadığı konuşmalar ayrıca yazılır ve siz işaretlemedikçe listede kalır. Müşterilere hiçbir şey gönderilmez. Vazgeçerseniz bildirimdeki **Geri al** yalnız bu işlemi geri alır; bu arada yeniden yazan müşteriler zaten listeye dönmüştür.
+
+**Yanıt bekleyen** filtresi açıkken **Yalnız otomatik yanıtlar**, beklemeye başladığından beri yalnızca [otomatik yanıt](/help/automatic-replies) gelen konuşmaları gösterir. Böylece bunları gerçek müşterilerle karıştırmadan seçebilirsiniz.
 
 ### Geciken konuşmalar
 

@@ -8432,6 +8432,12 @@ paths:
             target where one applies, otherwise longer than the company's waiting time
             (`GET /settings/waiting-alerts`).
           schema: { type: boolean }
+        - name: auto_replies
+          in: query
+          description: >-
+            Only conversations waiting for an answer whose customer wrote nothing but automatic replies
+            (greeting or away messages) since they wait; like `waiting`, the longest wait first.
+          schema: { type: boolean }
         - { name: phone_number_id, in: query, schema: { type: string, format: uuid } }
         - { name: contact_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations with this contact. }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name, phone or WhatsApp username (with or without \"@\") contains" }
@@ -8593,6 +8599,69 @@ paths:
               schema: { $ref: "#/components/schemas/MarkConversationsReadResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/no-reply-needed:
+    post:
+      operationId: markConversationsNoReplyNeeded
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Mark that the customers of many conversations need no answer
+      description: >-
+        `PUT /conversations/{conversationId}/no-reply-needed` for the chosen conversations
+        (`conversation_ids`) or for every waiting one that matches a filter (`filter`, the same as
+        `GET /conversations`): exactly one of them. Nothing is sent to the customers. Conversations the
+        caller may not act on, those that do not wait and those whose customer wrote after `as_of` are
+        left alone without an error. One that was handed over to the team and that nobody has taken is
+        left out unless `include_handed_over` is true; `handed_over` says how many there are. With
+        `dry_run` nothing changes: show the numbers first, then send `as_of` back. `batch_id` takes the
+        action back (`POST /conversations/no-reply-needed/{batchId}/undo`).
+      security:
+        - { session: [conversations.reply] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarkNoReplyNeededRequest" }
+      responses:
+        "200":
+          description: Done, or with `dry_run` what would be done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarkNoReplyNeededResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/no-reply-needed/{batchId}/undo:
+    post:
+      operationId: undoConversationsNoReplyNeeded
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Take back "no reply needed" for many conversations
+      description: >-
+        The conversations this action of the caller marked wait again, since when they did. Those that
+        changed since (the customer wrote, somebody answered, closed them or took the mark back) stay as
+        they are. Doing it twice is fine. 404 when the action is not the caller's.
+      security:
+        - { session: [conversations.reply] }
+      parameters:
+        - { $ref: "#/components/parameters/NoReplyBatchId" }
+      responses:
+        "200":
+          description: Taken back
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UndoNoReplyNeededResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
@@ -18131,6 +18200,414 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformSupportTicketDetailResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Feedback engine (docs/SUPPORT.md "Feedback engine") ────────────────
+  /feedback:
+    get:
+      operationId: getFeedbackState
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Whether and how often the person is asked for feedback
+      description: >-
+        The person's own setting, the forms and modules they may give feedback
+        on, and whether an invitation is due. While the feature is off, enabled
+        is false and nothing is asked or counted.
+      security: [{ session: [] }]
+      parameters:
+        - { name: locale, in: query, required: false, description: "The language of the texts; default the person's.", schema: { $ref: "#/components/schemas/Locale" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackStateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/frequency:
+    put:
+      operationId: setFeedbackFrequency
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Choose how often to be asked for feedback
+      description: >-
+        One setting per account, for the panel and the app. With never, no
+        invitation comes again; reason is the optional answer to "Why?".
+      security: [{ session: [] }]
+      parameters:
+        - { name: locale, in: query, required: false, description: "The language of the texts; default the person's.", schema: { $ref: "#/components/schemas/Locale" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackFrequencyRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackStateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/invitation:
+    post:
+      operationId: claimFeedbackInvitation
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Take the invitation that is due
+      description: >-
+        Called right before the invitation is shown: the first device that calls
+        gets the form, every other one null until the next is due (at most one a
+        day, the panel and the app together).
+      security: [{ session: [] }]
+      parameters:
+        - { name: locale, in: query, required: false, description: "The language of the texts; default the person's.", schema: { $ref: "#/components/schemas/Locale" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackInvitationResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/invitation/later:
+    post:
+      operationId: postponeFeedbackInvitation
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Ask again later (not for three days)
+      security: [{ session: [] }]
+      parameters:
+        - { name: locale, in: query, required: false, description: "The language of the texts; default the person's.", schema: { $ref: "#/components/schemas/Locale" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackStateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/form:
+    get:
+      operationId: getFeedbackForm
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: A form the person opens by themselves
+      security: [{ session: [] }]
+      parameters:
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [module, general, listing] } }
+        - { name: module, in: query, required: false, description: Needed for kind module., schema: { type: string, maxLength: 60 } }
+        - { name: locale, in: query, required: false, description: "The language of the texts; default the person's.", schema: { $ref: "#/components/schemas/Locale" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackFormResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/responses:
+    post:
+      operationId: submitFeedbackResponse
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Send a filled-in form
+      description: >-
+        Answers go to Messora only: neither the workspace's admins nor its API
+        read them back.
+      security: [{ session: [] }]
+      parameters:
+        - { name: locale, in: query, required: false, description: "The language of the texts; default the person's.", schema: { $ref: "#/components/schemas/Locale" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackResponseRequest" }
+      responses:
+        "201":
+          description: Received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackStateResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/listing:
+    post:
+      operationId: allowFeedbackListing
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Allow Messora to name the company among its customers
+      description: >-
+        For members who may change the workspace's settings, while the platform
+        offers it (409 FEEDBACK_LISTING_EXISTS once given).
+      security: [{ session: [] }]
+      parameters:
+        - { name: locale, in: query, required: false, description: "The language of the texts; default the person's.", schema: { $ref: "#/components/schemas/Locale" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackListingRequest" }
+      responses:
+        "201":
+          description: Allowed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackPermissionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/permissions:
+    get:
+      operationId: listFeedbackPermissions
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: The person's permissions to publish a text
+      description: >-
+        Those the person gave in this workspace and, for members who may change
+        its settings, the company's place among the customers.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackPermissionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/permissions/{permissionId}/withdraw:
+    parameters: [{ $ref: "#/components/parameters/FeedbackPermissionId" }]
+    post:
+      operationId: withdrawFeedbackPermission
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: Take a permission to publish back
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackPermissionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /feedback/usage:
+    post:
+      operationId: reportModuleUsage
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [support]
+      summary: How often modules were opened since the last report
+      description: >-
+        A number per module and day, kept 90 days; nothing about what was seen,
+        searched or written. Ignored while the feature is off and in support
+        access sessions.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ModuleUsageRequest" }
+      responses:
+        "204":
+          description: Counted
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/settings:
+    get:
+      operationId: getPlatformFeedbackSettings
+      tags: [platform]
+      summary: What of the feedback engine is on
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformFeedbackSettings
+      tags: [platform]
+      summary: Turn parts of the feedback engine on or off
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformFeedbackSettings" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/question-sets:
+    get:
+      operationId: listPlatformFeedbackQuestionSets
+      tags: [platform]
+      summary: The question texts in six languages
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackQuestionSetListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/question-sets/{questionSetKey}:
+    parameters: [{ $ref: "#/components/parameters/FeedbackQuestionSetKey" }]
+    put:
+      operationId: updatePlatformFeedbackQuestionSet
+      tags: [platform]
+      summary: Change the texts of a question set
+      description: >-
+        Opens a new version; earlier answers and permissions keep the texts they
+        were given to. 409 FEEDBACK_SET_CHANGED when somebody else saved since
+        base_version.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformFeedbackQuestionSetInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackQuestionSetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/responses:
+    get:
+      operationId: listPlatformFeedbackResponses
+      tags: [platform]
+      summary: Answers of the feedback forms (scores 1–10)
+      description: >-
+        One entry per part of a form (a module, or Messora as a whole). Quick
+        feedback with its 1–5 faces is listPlatformFeedback.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/FeedbackResponseKind" } }
+        - { name: module, in: query, required: false, schema: { type: string, maxLength: 60 } }
+        - { name: score_min, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 10 } }
+        - { name: score_max, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 10 } }
+        - { name: locale, in: query, required: false, schema: { $ref: "#/components/schemas/Locale" } }
+        - { name: tenant_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: from, in: query, required: false, description: "First day (Europe/Istanbul).", schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, description: "Last day (Europe/Istanbul).", schema: { type: string, format: date } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [new, reviewed] } }
+        - { name: tag, in: query, required: false, schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: Answers, newest first (at most 500)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackResponseListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/responses/{responseId}:
+    parameters: [{ $ref: "#/components/parameters/FeedbackResponseId" }]
+    patch:
+      operationId: updatePlatformFeedbackResponse
+      tags: [platform]
+      summary: Tag an answer or mark it reviewed
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformFeedbackPatch" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackResponseResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/stats:
+    get:
+      operationId: getPlatformFeedbackStats
+      tags: [platform]
+      summary: Average score and answers per module, and over time
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/FeedbackResponseKind" } }
+        - { name: module, in: query, required: false, schema: { type: string, maxLength: 60 } }
+        - { name: score_min, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 10 } }
+        - { name: score_max, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 10 } }
+        - { name: locale, in: query, required: false, schema: { $ref: "#/components/schemas/Locale" } }
+        - { name: tenant_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: from, in: query, required: false, description: "First day (Europe/Istanbul).", schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, description: "Last day (Europe/Istanbul).", schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackStatsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/publications:
+    get:
+      operationId: listPlatformFeedbackPublications
+      tags: [platform]
+      summary: Texts people allowed Messora to publish
+      description: >-
+        ready: may be published; published: on the website; to_remove: on the
+        website although the permission ended; removed: taken down; withdrawn:
+        never published. Texts of deleted people and companies stay in to_remove,
+        without a company, until they are marked removed.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: state, in: query, required: false, schema: { $ref: "#/components/schemas/FeedbackPublicationState" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformFeedbackPublicationListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/feedback/publications/{publicationId}:
+    parameters: [{ $ref: "#/components/parameters/FeedbackPublicationId" }]
+    patch:
+      operationId: updatePlatformFeedbackPublication
+      tags: [platform]
+      summary: Mark a text published or removed from the website
+      description: >-
+        409 FEEDBACK_PERMISSION_ENDED when a withdrawn text is marked published.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformFeedbackPublicationPatch" }
+      responses:
+        "204":
+          description: Marked
+        default: { $ref: "#/components/responses/Error" }
+
   # ── MCP server and connected apps (docs/MCP.md) ───────────────────────
   /oauth/consent/preview:
     post:
@@ -19977,6 +20454,26 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    FeedbackPermissionId:
+      name: permissionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    FeedbackResponseId:
+      name: responseId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    FeedbackPublicationId:
+      name: publicationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    FeedbackQuestionSetKey:
+      name: questionSetKey
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/FeedbackQuestionSetKey" }
     CannedResponseId:
       name: cannedResponseId
       in: path
@@ -20172,6 +20669,12 @@ components:
       name: messageId
       in: path
       required: true
+      schema: { type: string, format: uuid }
+    NoReplyBatchId:
+      name: batchId
+      in: path
+      required: true
+      description: The `batch_id` of `POST /conversations/no-reply-needed`.
       schema: { type: string, format: uuid }
     ConversationId:
       name: conversationId
@@ -29908,6 +30411,48 @@ components:
                 {{first_name}} are filled from the conversation's contact.
                 Checked against the template before sending.
         media: { $ref: "#/components/schemas/MediaRef" }
+    MarkNoReplyNeededRequest:
+      example:
+        filter: { auto_replies: true }
+        as_of: "2026-12-01T09:30:00Z"
+      type: object
+      additionalProperties: false
+      properties:
+        conversation_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: string, format: uuid }
+          description: These conversations. Not together with `filter`.
+        filter: { $ref: "#/components/schemas/ConversationFilter" }
+        include_handed_over: { type: boolean, description: "Also those handed over to the team that nobody has taken. Default: false." }
+        dry_run: { type: boolean, description: Only count; nothing changes. }
+        as_of: { type: string, format: date-time, description: "Conversations whose customer wrote after this stay. Default: now." }
+    MarkNoReplyNeededResult:
+      example: { marked: 42, skipped: 3, handed_over: 3, as_of: "2026-12-01T09:30:00Z", batch_id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000011 }
+      type: object
+      required: [marked, skipped, handed_over, as_of, batch_id]
+      properties:
+        marked: { type: integer, format: int64, description: Conversations marked (with `dry_run` the ones that would be). }
+        skipped: { type: integer, format: int64, description: "The other chosen ones, whatever the reason; `handed_over` is part of it unless `include_handed_over` is true." }
+        handed_over: { type: integer, format: int64, description: Of the chosen waiting ones those that were handed over to the team and that nobody has taken. }
+        as_of: { type: string, format: date-time }
+        batch_id: { type: [string, "null"], format: uuid, description: Takes the action back; null when nothing was marked. }
+    MarkNoReplyNeededResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MarkNoReplyNeededResult" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UndoNoReplyNeededResult:
+      example: { restored: 41, skipped: 1 }
+      type: object
+      required: [restored, skipped]
+      properties:
+        restored: { type: integer, format: int64, description: Conversations that wait again. }
+        skipped: { type: integer, format: int64, description: Those that changed since and stay as they are. }
+    UndoNoReplyNeededResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/UndoNoReplyNeededResult" }, meta: { $ref: "#/components/schemas/Meta" } }
     NoReplyNeededRequest:
       example: { no_reply_needed: true }
       type: object
@@ -29962,8 +30507,10 @@ components:
       properties:
         status: { type: string, enum: [open, closed] }
         assignee: { type: string, maxLength: 36, description: "`me`, `unassigned` or a user ID." }
+        unread: { type: boolean }
         waiting: { type: boolean }
         overdue: { type: boolean }
+        auto_replies: { type: boolean }
         phone_number_id: { type: string, format: uuid }
         contact_id: { type: string, format: uuid }
         q: { type: string, maxLength: 100 }
@@ -34240,7 +34787,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, workspace_deletions, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback, my_tickets, mobile_errors]
+          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, workspace_deletions, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback, my_tickets, mobile_errors, feedback_answers, feedback_to_remove]
           description: "my_tickets: open tickets assigned to the signed-in admin (critical when one is past its deadline), first within its level. mobile_errors: open mobile app issues."
         level: { type: string, enum: [critical, warning, info] }
         count: { type: integer, format: int64 }
@@ -40282,6 +40829,344 @@ components:
       properties:
         rating: { type: integer, minimum: 1, maximum: 5 }
         comment: { type: string, maxLength: 2000 }
+    FeedbackFrequency:
+      type: string
+      enum: [daily, weekly, monthly, never]
+    FeedbackFormKind:
+      type: string
+      enum: [module, periodic, general, listing]
+    FeedbackResponseKind:
+      type: string
+      enum: [module, periodic, general, opt_out]
+      description: "opt_out: why a person does not want to be asked."
+    FeedbackDisplay:
+      type: string
+      enum: [name_company, company, anonymous]
+    FeedbackState:
+      type: object
+      required: [enabled, frequency, invitation_due, forms, modules, attachments]
+      properties:
+        enabled: { type: boolean }
+        frequency: { $ref: "#/components/schemas/FeedbackFrequency" }
+        invitation_due: { type: boolean, description: "Whether claiming the invitation would give a form now." }
+        forms: { type: array, items: { type: string, enum: [module, general, listing] }, description: The forms the person may open by themselves. }
+        modules: { type: array, items: { type: string }, description: "Keys of the modules the person may open in this workspace; the client names them as its menu does." }
+        attachments: { $ref: "#/components/schemas/SupportAttachmentLimits" }
+    FeedbackFrequencyRequest:
+      type: object
+      additionalProperties: false
+      required: [frequency]
+      properties:
+        frequency: { $ref: "#/components/schemas/FeedbackFrequency" }
+        reason: { type: string, maxLength: 2000, description: "With never: the answer to the one optional question." }
+    FeedbackQuestion:
+      type: object
+      required: [key, type, text, below]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [score, text] }
+        text: { type: string, description: "`{module}` stands for the module's name in the client's language." }
+        below: { type: [integer, "null"], description: "Asked only when the part's score is below this number." }
+    FeedbackFormPart:
+      type: object
+      required: [module, unused, questions]
+      properties:
+        module: { type: [string, "null"], description: "The module's key; null for Messora as a whole." }
+        unused: { type: boolean, description: "The person did not use the module; only why is asked." }
+        questions: { type: array, items: { $ref: "#/components/schemas/FeedbackQuestion" } }
+    FeedbackPublishQuestion:
+      type: object
+      required: [version, text, answer_key, displays]
+      properties:
+        version: { type: integer, format: int64 }
+        text: { type: string }
+        answer_key: { type: string, description: "The answer that would be published, word for word." }
+        displays:
+          type: array
+          description: The ways it may be signed; a member who may not speak for the company gets anonymous only.
+          items:
+            type: object
+            required: [key, shown_as]
+            properties:
+              key: { $ref: "#/components/schemas/FeedbackDisplay" }
+              shown_as: { type: string, description: The name shown with the text; empty when anonymous. }
+    FeedbackListingQuestion:
+      type: object
+      required: [version, consent, question, company, has_logo]
+      properties:
+        version: { type: integer, format: int64 }
+        consent: { type: string }
+        question: { type: string }
+        company: { type: string }
+        has_logo: { type: boolean }
+    FeedbackForm:
+      type: object
+      required: [kind, version, parts, publish, listing]
+      properties:
+        kind: { $ref: "#/components/schemas/FeedbackFormKind" }
+        version: { type: integer, format: int64 }
+        parts: { type: array, items: { $ref: "#/components/schemas/FeedbackFormPart" } }
+        publish:
+          description: The optional permission to publish; null while it is off.
+          oneOf:
+            - { $ref: "#/components/schemas/FeedbackPublishQuestion" }
+            - { type: "null" }
+        listing:
+          description: Kind listing only.
+          oneOf:
+            - { $ref: "#/components/schemas/FeedbackListingQuestion" }
+            - { type: "null" }
+    FeedbackInvitation:
+      type: object
+      required: [form]
+      properties:
+        form:
+          description: Null when no invitation is due.
+          oneOf:
+            - { $ref: "#/components/schemas/FeedbackForm" }
+            - { type: "null" }
+    FeedbackResponsePart:
+      type: object
+      additionalProperties: false
+      properties:
+        module: { type: string, maxLength: 60 }
+        unused: { type: boolean }
+        score: { type: integer, minimum: 1, maximum: 10, description: "Required unless unused." }
+        answers:
+          type: object
+          maxProperties: 6
+          description: The text answers by question key; all optional.
+          additionalProperties: { type: string, maxLength: 2000 }
+        publish:
+          type: object
+          additionalProperties: false
+          required: [version, display, text]
+          description: "Only when the person ticked the box. text is what they were shown: the liked answer, word for word."
+          properties:
+            version: { type: integer, format: int64, minimum: 1 }
+            display: { $ref: "#/components/schemas/FeedbackDisplay" }
+            text: { type: string, minLength: 1, maxLength: 2000 }
+    FeedbackResponseRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, version, parts]
+      properties:
+        kind: { type: string, enum: [module, periodic, general] }
+        version: { type: integer, format: int64, minimum: 1, description: The form's version. }
+        invited: { type: boolean, default: false }
+        parts: { type: array, minItems: 1, maxItems: 2, items: { $ref: "#/components/schemas/FeedbackResponsePart" } }
+        attachment_ids: { type: array, maxItems: 3, items: { type: string, format: uuid } }
+    FeedbackListingRequest:
+      type: object
+      additionalProperties: false
+      required: [version, logo]
+      properties:
+        version: { type: integer, format: int64, minimum: 1 }
+        logo: { type: boolean, description: Whether the logo may be shown too. }
+        text: { type: string, maxLength: 2000, description: What Messora made easier; published with the name. }
+    FeedbackPermission:
+      type: object
+      required: [id, kind, module, text, display, shown_name, shown_company, logo, published, consented_at, withdrawn_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [quote, listing] }
+        module: { type: [string, "null"], description: "The module's key." }
+        text: { type: string }
+        display: { $ref: "#/components/schemas/FeedbackDisplay" }
+        shown_name: { type: string }
+        shown_company: { type: string }
+        logo: { type: boolean }
+        published: { type: boolean, description: "On the website now." }
+        consented_at: { type: string, format: date-time }
+        withdrawn_at: { type: [string, "null"], format: date-time }
+    ModuleUsageRequest:
+      type: object
+      additionalProperties: false
+      required: [modules]
+      properties:
+        modules:
+          type: object
+          maxProperties: 40
+          additionalProperties: { type: integer, minimum: 1, maximum: 1000 }
+    FeedbackQuestionSetKey:
+      type: string
+      enum: [module, periodic, general, opt_out, publish, listing]
+    PlatformFeedbackSetSwitch:
+      type: object
+      additionalProperties: false
+      required: [enabled, publish]
+      properties:
+        enabled: { type: boolean }
+        publish: { type: boolean, description: "Whether the form asks for the permission to publish." }
+    PlatformFeedbackSettings:
+      type: object
+      additionalProperties: false
+      description: Everything is off until an admin turns it on.
+      required: [enabled, module, periodic, general, listing]
+      properties:
+        enabled: { type: boolean }
+        module: { $ref: "#/components/schemas/PlatformFeedbackSetSwitch" }
+        periodic: { $ref: "#/components/schemas/PlatformFeedbackSetSwitch" }
+        general: { $ref: "#/components/schemas/PlatformFeedbackSetSwitch" }
+        listing: { type: boolean }
+    FeedbackTexts:
+      type: object
+      description: "Language, then question key, to its text."
+      additionalProperties:
+        type: object
+        additionalProperties: { type: string, maxLength: 1000 }
+    PlatformFeedbackQuestionSet:
+      type: object
+      required: [key, version, texts, updated_at]
+      properties:
+        key: { $ref: "#/components/schemas/FeedbackQuestionSetKey" }
+        version: { type: integer, format: int64 }
+        texts: { $ref: "#/components/schemas/FeedbackTexts" }
+        updated_at: { type: [string, "null"], format: date-time, description: Null for the built-in texts. }
+    PlatformFeedbackQuestionSetInput:
+      type: object
+      additionalProperties: false
+      required: [base_version, texts]
+      properties:
+        base_version: { type: integer, format: int64, minimum: 1 }
+        texts: { $ref: "#/components/schemas/FeedbackTexts" }
+    PlatformFeedbackResponse:
+      type: object
+      required: [id, submission_id, kind, module, unused, score, answers, locale, source, invited, status, tags, tenant, created_by, attachments, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        submission_id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/FeedbackResponseKind" }
+        module: { type: [string, "null"] }
+        unused: { type: boolean }
+        score: { type: [integer, "null"], description: "1–10; null where none was asked." }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [key, question, answer]
+            properties:
+              key: { type: string }
+              question: { type: string, description: "As it was asked; `{module}` stands for the module's name." }
+              answer: { type: string }
+        locale: { type: string }
+        source: { type: string, enum: [web, mobile] }
+        invited: { type: boolean }
+        status: { type: string, enum: [new, reviewed] }
+        tags: { type: array, items: { type: string } }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        created_by: { $ref: "#/components/schemas/SupportPerson" }
+        attachments: { type: array, items: { $ref: "#/components/schemas/SupportAttachment" } }
+        created_at: { type: string, format: date-time }
+    PlatformFeedbackStats:
+      type: object
+      required: [responses, scored, average, modules, weeks]
+      properties:
+        responses: { type: integer, format: int64 }
+        scored: { type: integer, format: int64 }
+        average: { type: [number, "null"], format: double, description: "Of the 1–10 scores." }
+        modules:
+          type: array
+          items:
+            type: object
+            required: [module, responses, scored, average]
+            properties:
+              module: { type: [string, "null"], description: "Null: Messora as a whole." }
+              responses: { type: integer, format: int64 }
+              scored: { type: integer, format: int64 }
+              average: { type: [number, "null"], format: double }
+        weeks:
+          type: array
+          description: Oldest first; weeks without an answer are left out.
+          items:
+            type: object
+            required: [week, responses, scored, average]
+            properties:
+              week: { type: string, format: date, description: Its Monday. }
+              responses: { type: integer, format: int64 }
+              scored: { type: integer, format: int64 }
+              average: { type: [number, "null"], format: double }
+    FeedbackPublicationState:
+      type: string
+      enum: [ready, published, to_remove, removed, withdrawn]
+    PlatformFeedbackPublication:
+      type: object
+      required: [id, kind, state, module, text, display, shown_as, logo, consent_version, consent_text, locale, tenant, consented_at, withdrawn_at, published_at, removed_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [quote, listing] }
+        state: { $ref: "#/components/schemas/FeedbackPublicationState" }
+        module: { type: [string, "null"] }
+        text: { type: string }
+        display: { $ref: "#/components/schemas/FeedbackDisplay" }
+        shown_as: { type: string }
+        logo: { type: boolean }
+        consent_version: { type: [integer, "null"], format: int64 }
+        consent_text: { type: string }
+        locale: { type: string }
+        tenant:
+          description: Null when the person or the company was deleted.
+          oneOf:
+            - { $ref: "#/components/schemas/TenantRef" }
+            - { type: "null" }
+        consented_at: { type: [string, "null"], format: date-time }
+        withdrawn_at: { type: [string, "null"], format: date-time }
+        published_at: { type: [string, "null"], format: date-time }
+        removed_at: { type: [string, "null"], format: date-time }
+    PlatformFeedbackPublicationPatch:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: { type: string, enum: [published, removed] }
+    FeedbackStateResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/FeedbackState" }, meta: { $ref: "#/components/schemas/Meta" } }
+    FeedbackFormResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/FeedbackForm" }, meta: { $ref: "#/components/schemas/Meta" } }
+    FeedbackInvitationResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/FeedbackInvitation" }, meta: { $ref: "#/components/schemas/Meta" } }
+    FeedbackPermissionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/FeedbackPermission" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackSettingsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformFeedbackSettings" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackQuestionSetResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformFeedbackQuestionSet" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackResponseResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformFeedbackResponse" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackStatsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformFeedbackStats" }, meta: { $ref: "#/components/schemas/Meta" } }
+    FeedbackPermissionListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/FeedbackPermission" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackQuestionSetListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformFeedbackQuestionSet" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackResponseListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformFeedbackResponse" } }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformFeedbackPublicationListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { type: array, items: { $ref: "#/components/schemas/PlatformFeedbackPublication" } }, meta: { $ref: "#/components/schemas/Meta" } }
     CreateFeedbackRequest:
       type: object
       additionalProperties: false

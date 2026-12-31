@@ -9,6 +9,7 @@ import { features, solutions, fPath, sPath } from './site';
 import { landings } from '../data/landings';
 import { helpArticles, helpPath } from './help';
 import { helpCategory } from '../data/help';
+import { hasReviews } from '../data/voices';
 import { LANGS, isCore, translator } from '../i18n/tx';
 
 export interface PageInfo { path: string; title: string; eyebrow: string; lang: Lang }
@@ -19,6 +20,7 @@ export async function allPages(): Promise<PageInfo[]> {
     const T = translator(lang);
     for (const k of Object.keys(staticRoutes) as StaticKey[]) {
       if (!isCore(lang) && coreOnly.has(k)) continue;
+      if (k === 'reviews' && !hasReviews()) continue;
       const m = meta[k][lang];
       out.push({ path: staticRoutes[k][lang], title: m.og ?? m.title, eyebrow: m.eyebrow ?? 'Messora', lang });
     }

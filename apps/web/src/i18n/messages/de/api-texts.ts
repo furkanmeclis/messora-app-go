@@ -1238,6 +1238,12 @@ const apiTexts: ApiTexts = {
         'conversation.bulk_handover': 'Unterhaltungen gesammelt übergeben',
         'conversation.bulk_read':
             'Unterhaltungen gesammelt als gelesen markiert',
+        'conversation.bulk_no_reply':
+            'Unterhaltungen gesammelt als „Keine Antwort nötig“ markiert',
+        'conversation.bulk_no_reply_undo':
+            '„Keine Antwort nötig“ gesammelt zurückgenommen',
+        'conversation.no_reply_cleanup':
+            'Ältere automatische Antworten von der Warteliste genommen',
         'contact.export': 'Kontakte exportiert',
         'contact.import_upload': 'Kontaktdatei hochgeladen',
         'contact.opt_in': 'Einwilligung eines Kontakts erfasst',
@@ -1401,6 +1407,15 @@ const apiTexts: ApiTexts = {
         'status.incident.post_update': 'Update zu einer Störung veröffentlicht',
         'status.incident.update': 'Störung geändert',
         'support.end': 'Support-Zugriff beendet',
+        'platform.feedback_questions_update': 'Feedback-Fragen geändert',
+        'platform.feedback_settings_update':
+            'Einstellungen der Feedback-Formulare geändert',
+        'platform.feedback_takedown':
+            'Text einer gelöschten Person oder Firma von der Website entfernt',
+        'tenant.feedback_publish': 'Feedback-Text als veröffentlicht markiert',
+        'tenant.feedback_response_update':
+            'Antwort eines Feedback-Formulars geändert',
+        'tenant.feedback_unpublish': 'Feedback-Text als entfernt markiert',
         'support.feedback': 'Feedback gesendet',
         'support.grant': 'Support-Zugriff geöffnet',
         'support.session_open': 'Workspace vom Support geöffnet',

@@ -79,6 +79,12 @@ type Querier interface {
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
 	AddKnowledgeQuestion(ctx context.Context, arg AddKnowledgeQuestionParams) error
+	// ── Usage ───────────────────────────────────────────────────────────────────
+	// @counts is {"module": openings}.
+	AddModuleUsage(ctx context.Context, arg AddModuleUsageParams) error
+	// Notes what a batch just marked.
+	AddNoReplyItems(ctx context.Context, arg AddNoReplyItemsParams) error
+	AddNoReplyRestored(ctx context.Context, arg AddNoReplyRestoredParams) error
 	// An identity named by old information: added behind the ones of its kind
 	// the contact has, so it is not the one shown or sent to. Returns the
 	// contact that has it.
@@ -159,6 +165,13 @@ type Querier interface {
 	// place: since the customer's last message before it, or for a follow-up
 	// after a delay step since it was written. No row: it is no such answer.
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
+	// "No reply needed" for many conversations at once (docs/INBOX.md "Waiting
+	// customers"). Each change locks the conversations in a statement of its
+	// own: what it checks afterwards is what a message that was just arriving
+	// left behind.
+	// Open conversations whose customer waits because of automatic messages only
+	// (of ids, when given).
+	AutomaticWaitIDs(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	AutomationChoices(ctx context.Context) ([]AutomationChoicesRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
 	AutomationStates(ctx context.Context, ids []uuid.UUID) ([]AutomationStatesRow, error)
@@ -344,6 +357,10 @@ type Querier interface {
 	// @open_until (opened reports it, the count starts again).
 	ClassifierFailed(ctx context.Context, arg ClassifierFailedParams) (bool, error)
 	ClassifierSucceeded(ctx context.Context) error
+	// Conversations CleanUpWaits would let go now, a page after the id before.
+	CleanUpWaitIDs(ctx context.Context, arg CleanUpWaitIDsParams) ([]uuid.UUID, error)
+	// SetNoReplyNeeded for the locked conversations wait_cleanup lets go.
+	CleanUpWaits(ctx context.Context, ids []uuid.UUID) ([]Conversation, error)
 	ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Campaign, error)
 	// A newer attempt took over (or the proforma no longer needs one).
 	ClearCardRetry(ctx context.Context, proformaID uuid.UUID) error
@@ -524,6 +541,8 @@ type Querier interface {
 	CountCampaignTestsSince(ctx context.Context, arg CountCampaignTestsSinceParams) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
+	// What tidying up would do with the waiting conversations (wait_cleanup).
+	CountCleanup(ctx context.Context) ([]CountCleanupRow, error)
 	CountClickfixEndpoints(ctx context.Context, connectionID uuid.UUID) (int64, error)
 	// An error that is not about the event's data undid its batch.
 	CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
@@ -628,6 +647,7 @@ type Querier interface {
 	// The people a paused campaign has not sent to yet, as far as it knows them.
 	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID uuid.UUID) (int64, error)
+	CountUsageDays(ctx context.Context, arg CountUsageDaysParams) (int64, error)
 	// A ClickFix connection's endpoint does not count for the plan: the
 	// connection is free and replacing it needs a second one for a moment.
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
@@ -770,6 +790,7 @@ type Querier interface {
 	DeleteOldExtensionOperations(ctx context.Context) (int64, error)
 	DeleteOldIdempotencyKeys(ctx context.Context) (int64, error)
 	DeleteOldKnowledgeQuestions(ctx context.Context) error
+	DeleteOldModuleUsage(ctx context.Context, before pgtype.Date) (int64, error)
 	DeleteOldNotificationReceipts(ctx context.Context, days int32) (int64, error)
 	// Retention: read notifications after read_days, all after all_days.
 	DeleteOldNotifications(ctx context.Context, arg DeleteOldNotificationsParams) (int64, error)
@@ -1189,6 +1210,12 @@ type Querier interface {
 	GetExtensionVersion(ctx context.Context, arg GetExtensionVersionParams) (ExtensionVersion, error)
 	GetFeedbackIDByTicket(ctx context.Context, ticketID *uuid.UUID) (uuid.UUID, error)
 	GetFeedbackItem(ctx context.Context, id uuid.UUID) (FeedbackItem, error)
+	// The feedback engine (docs/SUPPORT.md "Feedback engine"). Workspace queries
+	// run as the company and never read a score or a text back (the role may
+	// not); Platform* queries run with the platform role across companies.
+	// ── The person's setting (global) ───────────────────────────────────────────
+	GetFeedbackPreference(ctx context.Context, userID uuid.UUID) (FeedbackPreference, error)
+	GetFeedbackQuestionSet(ctx context.Context, arg GetFeedbackQuestionSetParams) (FeedbackQuestionSet, error)
 	GetGoogleIndexState(ctx context.Context, site string) (GoogleIndexState, error)
 	GetGooglePage(ctx context.Context, arg GetGooglePageParams) (GoogleUrlInspection, error)
 	GetGoogleSyncState(ctx context.Context, arg GetGoogleSyncStateParams) (GoogleSyncState, error)
@@ -1237,6 +1264,7 @@ type Querier interface {
 	GetMobilePreviews(ctx context.Context, userID uuid.UUID) (bool, error)
 	GetMobileRefreshTokenForUpdate(ctx context.Context, tokenHash []byte) (GetMobileRefreshTokenForUpdateRow, error)
 	GetMobileSession(ctx context.Context, id uuid.UUID) (UserSession, error)
+	GetNoReplyBatch(ctx context.Context, id uuid.UUID) (NoReplyBatch, error)
 	GetNotification(ctx context.Context, id uuid.UUID) (Notification, error)
 	GetNotificationDefaults(ctx context.Context) (NotificationWorkspaceDefault, error)
 	// ── Preferences ────────────────────────────────────────────────────────────
@@ -1400,6 +1428,7 @@ type Querier interface {
 	HasCardRefundSince(ctx context.Context, arg HasCardRefundSinceParams) (bool, error)
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	HasContractAcceptance(ctx context.Context, proformaID uuid.UUID) (bool, error)
+	HasFeedbackListing(ctx context.Context) (bool, error)
 	HasKnowledgePassages(ctx context.Context) (bool, error)
 	HasLiveAccessGrant(ctx context.Context, arg HasLiveAccessGrantParams) (bool, error)
 	// The workspace has a store the AI may read.
@@ -1572,6 +1601,11 @@ type Querier interface {
 	InsertFeatureGrant(ctx context.Context, arg InsertFeatureGrantParams) (TenantFeatureGrant, error)
 	// ── Feedback ───────────────────────────────────────────────────────────────
 	InsertFeedbackItem(ctx context.Context, arg InsertFeedbackItemParams) (FeedbackItem, error)
+	// ── Permissions to publish ──────────────────────────────────────────────────
+	InsertFeedbackPublication(ctx context.Context, arg InsertFeedbackPublicationParams) (FeedbackPublication, error)
+	InsertFeedbackQuestionSet(ctx context.Context, arg InsertFeedbackQuestionSetParams) (FeedbackQuestionSet, error)
+	// ── Answers ─────────────────────────────────────────────────────────────────
+	InsertFeedbackResponse(ctx context.Context, arg InsertFeedbackResponseParams) error
 	// A message from before the number was here. Its id is made of its own time
 	// (the thread is read in the order of ids). No row: it is known already.
 	InsertHistoryMessage(ctx context.Context, arg InsertHistoryMessageParams) (int64, error)
@@ -1605,6 +1639,7 @@ type Querier interface {
 	InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error)
 	// ── User preferences ────────────────────────────────────────────────────────
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
+	InsertNoReplyBatch(ctx context.Context, arg InsertNoReplyBatchParams) (NoReplyBatch, error)
 	InsertNoteMention(ctx context.Context, arg InsertNoteMentionParams) error
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) (Notification, error)
 	InsertNotificationReceipt(ctx context.Context, arg InsertNotificationReceiptParams) (int64, error)
@@ -1870,6 +1905,7 @@ type Querier interface {
 	// The members of the departments @user_id leads.
 	LedDepartmentMemberIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error)
 	LinkCampaignLabels(ctx context.Context, arg LinkCampaignLabelsParams) (int64, error)
+	LinkFeedbackResponseAttachments(ctx context.Context, arg LinkFeedbackResponseAttachmentsParams) ([]uuid.UUID, error)
 	// Links @uploaded_by's unlinked uploads to a ticket (and a message) or a
 	// feedback item.
 	LinkSupportAttachments(ctx context.Context, arg LinkSupportAttachmentsParams) ([]SupportAttachment, error)
@@ -1910,6 +1946,8 @@ type Querier interface {
 	ListApprovalPolicies(ctx context.Context, actionType *string) ([]ApprovalPolicy, error)
 	// Newest first, keyset on (created_at, id); status and requester narrow it.
 	ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ApprovalRequest, error)
+	// The modules the member answered about since a time.
+	ListAskedModules(ctx context.Context, arg ListAskedModulesParams) ([]string, error)
 	// Who a conversation can be given to: active members who can read
 	// conversations, their status, their open conversations (how many of those
 	// wait for an answer, and wait too long) and their open tickets (and those
@@ -2055,6 +2093,8 @@ type Querier interface {
 	ListExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
+	// The member's own; with @company, the company's listing whoever gave it.
+	ListFeedbackPublications(ctx context.Context, arg ListFeedbackPublicationsParams) ([]FeedbackPublication, error)
 	ListGooglePages(ctx context.Context, site string) ([]GoogleUrlInspection, error)
 	ListGooglePagesDue(ctx context.Context, arg ListGooglePagesDueParams) ([]string, error)
 	// Modules as extensions (spec §5.6): the companies on @plan_key with
@@ -2102,6 +2142,8 @@ type Querier interface {
 	ListKnowledgeQuestions(ctx context.Context, sourceID uuid.UUID) ([]ListKnowledgeQuestionsRow, error)
 	// Every source with what its documents add up to, newest first.
 	ListKnowledgeSources(ctx context.Context, id *uuid.UUID) ([]ListKnowledgeSourcesRow, error)
+	// ── Question texts ──────────────────────────────────────────────────────────
+	ListLatestFeedbackQuestionSets(ctx context.Context) ([]FeedbackQuestionSet, error)
 	// ── Limit templates (a company's own limits, reusable) ──────────────────────
 	ListLimitTemplates(ctx context.Context) ([]PlanLimitTemplate, error)
 	ListLinesOfOrders(ctx context.Context, orderIds []uuid.UUID) ([]ListLinesOfOrdersRow, error)
@@ -2150,6 +2192,8 @@ type Querier interface {
 	ListMobileDevices(ctx context.Context, userID uuid.UUID) ([]MobileDevice, error)
 	// The person's signed-in devices with a push token.
 	ListMobilePushTargets(ctx context.Context, userID uuid.UUID) ([]ListMobilePushTargetsRow, error)
+	// What the member used since a day: days and openings per module.
+	ListModuleUsage(ctx context.Context, arg ListModuleUsageParams) ([]ListModuleUsageRow, error)
 	ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, error)
 	// A person's notifications, newest first (cursor: older than before).
 	// categories, when not NULL, keeps only those (an empty list: none).
@@ -2481,6 +2525,9 @@ type Querier interface {
 	LockConversationNoWait(ctx context.Context, id uuid.UUID) (Conversation, error)
 	LockConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	LockExtensionConnection(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
+	// The person's row, made when missing, held until the transaction ends: two
+	// devices never both take one invitation.
+	LockFeedbackPreference(ctx context.Context, userID uuid.UUID) (FeedbackPreference, error)
 	LockKnowledgeSource(ctx context.Context, id uuid.UUID) (KnowledgeSource, error)
 	// Every connection of the workspace that has not ended, in a fixed order (uninstall).
 	LockLiveClickfixConnections(ctx context.Context) ([]ClickfixConnection, error)
@@ -2551,6 +2598,8 @@ type Querier interface {
 	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) (int64, error)
 	MarkExtensionConnectionRemoving(ctx context.Context, id uuid.UUID) (ExtensionConnection, error)
+	MarkFeedbackAnswered(ctx context.Context, arg MarkFeedbackAnsweredParams) error
+	MarkFeedbackInvited(ctx context.Context, arg MarkFeedbackInvitedParams) error
 	// The recipient's unread notifications of these kinds about these objects
 	// (group_keys, e.g. the conversations they just read), and those of the
 	// gathering kinds that are only about one of them. The first are served by
@@ -2685,6 +2734,11 @@ type Querier interface {
 	// The company's next ticket number (#1001 first), under the counter's row
 	// lock until the transaction ends.
 	NextTicketNumber(ctx context.Context) (int64, error)
+	// What a batch marked and nothing changed since: no message, no answer, not
+	// taken back by hand, not closed. A merge of contacts may leave a
+	// conversation in it twice.
+	NoReplyBatchConversations(ctx context.Context, batchID uuid.UUID) ([]uuid.UUID, error)
+	NoReplyBatchUndone(ctx context.Context, id uuid.UUID) error
 	// Conversations whose latest message (reactions, system notices and failed
 	// sends aside) went in @direction between @after and @before: outbound =
 	// the customer has not answered us, inbound = the team has not answered
@@ -2714,6 +2768,8 @@ type Querier interface {
 	// held, is somebody to go on for.
 	OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
+	// Runs of the tidying up that were not taken back, newest first.
+	OpenCleanups(ctx context.Context) ([]NoReplyBatch, error)
 	// The numbers an active connection may see.
 	OpenClickfixNumbers(ctx context.Context, connectionID uuid.UUID) ([]uuid.UUID, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
@@ -2871,12 +2927,22 @@ type Querier interface {
 	PlatformCountOAuthGrants(ctx context.Context, arg PlatformCountOAuthGrantsParams) (PlatformCountOAuthGrantsRow, error)
 	// @first is the installation's own company: it is no customer.
 	PlatformCounts(ctx context.Context, first uuid.UUID) (PlatformCountsRow, error)
+	PlatformDeleteFeedbackTakedown(ctx context.Context, id uuid.UUID) (int64, error)
+	// Answers and the 1–10 average per module and week (Monday, Europe/Istanbul).
+	// Why somebody does not want to be asked is no answer about a module.
+	PlatformFeedbackStats(ctx context.Context, arg PlatformFeedbackStatsParams) ([]PlatformFeedbackStatsRow, error)
 	PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (PlatformGetDataRequestRow, error)
+	PlatformGetFeedbackPublication(ctx context.Context, id uuid.UUID) (FeedbackPublication, error)
 	PlatformGetReferral(ctx context.Context, id uuid.UUID) (PlatformGetReferralRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
 	PlatformListAccountDeletions(ctx context.Context, status *string) ([]AccountDeletion, error)
 	PlatformListDataRequests(ctx context.Context, arg PlatformListDataRequestsParams) ([]PlatformListDataRequestsRow, error)
 	PlatformListFeedback(ctx context.Context, arg PlatformListFeedbackParams) ([]PlatformListFeedbackRow, error)
+	PlatformListFeedbackPublications(ctx context.Context) ([]PlatformListFeedbackPublicationsRow, error)
+	PlatformListFeedbackResponseFiles(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
+	// ── Platform ────────────────────────────────────────────────────────────────
+	PlatformListFeedbackResponses(ctx context.Context, arg PlatformListFeedbackResponsesParams) ([]PlatformListFeedbackResponsesRow, error)
+	PlatformListFeedbackTakedowns(ctx context.Context) ([]FeedbackTakedown, error)
 	// Every workspace's connected apps for the platform admin panel (platform
 	// role, platform_access policy).
 	PlatformListOAuthGrants(ctx context.Context, arg PlatformListOAuthGrantsParams) ([]PlatformListOAuthGrantsRow, error)
@@ -2891,6 +2957,7 @@ type Querier interface {
 	PlatformListSupportTickets(ctx context.Context, arg PlatformListSupportTicketsParams) ([]PlatformListSupportTicketsRow, error)
 	// Platform work: the accounts of every company that use the system user token.
 	PlatformManagedAccounts(ctx context.Context) ([]PlatformManagedAccountsRow, error)
+	PlatformMarkFeedbackPublication(ctx context.Context, arg PlatformMarkFeedbackPublicationParams) error
 	// Platform work: which company has each of these phone numbers.
 	PlatformNumbersByMetaID(ctx context.Context, phoneNumberIds []string) ([]PlatformNumbersByMetaIDRow, error)
 	PlatformRevokeOAuthGrant(ctx context.Context, id uuid.UUID) (PlatformRevokeOAuthGrantRow, error)
@@ -2898,6 +2965,7 @@ type Querier interface {
 	// Open tickets of @categories whose resolution is due before @before and
 	// that were not alerted yet (every company's and the e-mail tickets).
 	PlatformSupportTicketsToAlert(ctx context.Context, arg PlatformSupportTicketsToAlertParams) ([]SupportTicket, error)
+	PlatformUpdateFeedbackResponse(ctx context.Context, arg PlatformUpdateFeedbackResponseParams) (int64, error)
 	// A department's open conversations nobody has, oldest first.
 	PooledConversations(ctx context.Context, arg PooledConversationsParams) ([]uuid.UUID, error)
 	// Campaign messages of the account that are queued or being sent: they
@@ -3021,7 +3089,8 @@ type Querier interface {
 	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
 	// Since when the customer waits, after a message began or stopped to count:
 	// since their first counted message after our last one and after a member
-	// said that no answer is needed.
+	// said that no answer is needed. One that was handed over and that nobody has
+	// taken goes on waiting: a person was asked for.
 	RefreshWaiting(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// Card refunds made in the period (from @since) and in the one before it.
 	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
@@ -3116,6 +3185,9 @@ type Querier interface {
 	RestoreContacts(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	RestoreConversationsOf(ctx context.Context, contactIds []uuid.UUID) error
 	RestoreDepartment(ctx context.Context, id uuid.UUID) (Department, error)
+	// ClearNoReplyNeeded for the locked ones of these conversations a batch
+	// marked: they wait again, since when they did.
+	RestoreNoReplyBatch(ctx context.Context, arg RestoreNoReplyBatchParams) ([]Conversation, error)
 	RestoreTicketsOf(ctx context.Context, contactIds []uuid.UUID) error
 	// An answer that did not reach the customer is none: they wait again, since
 	// their last message, unless another message of ours after it went through
@@ -3296,6 +3368,7 @@ type Querier interface {
 	// manual false: matched by the e-mail address again.
 	SetExtensionPersonUser(ctx context.Context, arg SetExtensionPersonUserParams) (ExtensionPerson, error)
 	SetExtensionVersionState(ctx context.Context, arg SetExtensionVersionStateParams) (ExtensionVersion, error)
+	SetFeedbackFrequency(ctx context.Context, arg SetFeedbackFrequencyParams) error
 	// Apple: the person stopped (or resumed) the forwarding of their relay
 	// address.
 	SetIdentityEmailDisabled(ctx context.Context, arg SetIdentityEmailDisabledParams) (int64, error)
@@ -3334,6 +3407,10 @@ type Querier interface {
 	// The customer's last message needs no answer: they wait no longer. Since
 	// when they had waited is kept, to take it back.
 	SetNoReplyNeeded(ctx context.Context, id uuid.UUID) (Conversation, error)
+	// SetNoReplyNeeded for locked conversations: those that still wait and whose
+	// customer wrote nothing after as_of; one handed over that nobody has taken
+	// only with handed_over.
+	SetNoReplyNeededMany(ctx context.Context, arg SetNoReplyNeededManyParams) ([]Conversation, error)
 	SetNotificationEmailPending(ctx context.Context, id uuid.UUID) error
 	SetNumberOnBizApp(ctx context.Context, arg SetNumberOnBizAppParams) error
 	SetPartnerCreditLot(ctx context.Context, arg SetPartnerCreditLotParams) error
@@ -3455,6 +3532,7 @@ type Querier interface {
 	SkipRepeatedMessageRecipient(ctx context.Context, messageID *uuid.UUID) error
 	// Deleted tenants keep their slug: an address is never handed to someone else.
 	SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, error)
+	SnoozeFeedback(ctx context.Context, arg SnoozeFeedbackParams) error
 	// SpamWindow over every attempt since the campaign last restarted.
 	SpamTotals(ctx context.Context, arg SpamTotalsParams) (SpamTotalsRow, error)
 	// The campaign's last n attempts (people whose message reached Meta) since
@@ -3655,6 +3733,9 @@ type Querier interface {
 	// Whether the context company ever had a trial of the extension (one per
 	// company and extension, even after it ended).
 	TrialUsed(ctx context.Context, extensionKey string) (bool, error)
+	// LockConversation for several: those that nobody else holds. Waiting for one
+	// with others locked is how deadlocks come about.
+	TryLockConversations(ctx context.Context, ids []uuid.UUID) ([]Conversation, error)
 	// Of these conversations, the ones still unread without a message newer than
 	// as_of. One that somebody else holds, for example because a message is just
 	// arriving, is left out: waiting for it with others locked is how deadlocks
@@ -3872,6 +3953,7 @@ type Querier interface {
 	// within two hours and whose assignee was not told yet since the
 	// customer's last message.
 	WindowsClosing(ctx context.Context, arg WindowsClosingParams) ([]Conversation, error)
+	WithdrawFeedbackPublication(ctx context.Context, arg WithdrawFeedbackPublicationParams) (FeedbackPublication, error)
 }
 
 var _ Querier = (*Queries)(nil)

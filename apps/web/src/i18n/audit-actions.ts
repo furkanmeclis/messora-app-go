@@ -483,6 +483,21 @@ const ACTIONS: [string, string, string][] = [
         'Conversations marked as read in bulk',
         'Konuşmalar toplu okundu sayıldı',
     ],
+    [
+        'conversation.bulk_no_reply',
+        'Conversations marked as needing no reply in bulk',
+        'Konuşmalar toplu “yanıt gerekmiyor” işaretlendi',
+    ],
+    [
+        'conversation.bulk_no_reply_undo',
+        '“No reply needed” taken back in bulk',
+        'Toplu “yanıt gerekmiyor” işareti geri alındı',
+    ],
+    [
+        'conversation.no_reply_cleanup',
+        'Old automatic replies taken off the waiting list',
+        'Eski otomatik yanıtlar bekleyenler listesinden çıkarıldı',
+    ],
     ['conversation.close', 'Conversation closed', 'Konuşma kapatıldı'],
     [
         'conversation.escalate',
@@ -1191,6 +1206,36 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['status.incident.update', 'Incident changed', 'Olay değiştirildi'],
     ['support.end', 'Support access ended', 'Destek erişimi sona erdi'],
+    [
+        'platform.feedback_questions_update',
+        'Feedback questions changed',
+        'Geri bildirim soruları değiştirildi',
+    ],
+    [
+        'platform.feedback_settings_update',
+        'Feedback engine settings changed',
+        'Geri bildirim motoru ayarları değiştirildi',
+    ],
+    [
+        'platform.feedback_takedown',
+        'Text of a deleted person or company taken off the website',
+        'Silinen kişi ya da firmanın metni siteden kaldırıldı',
+    ],
+    [
+        'tenant.feedback_publish',
+        'Feedback text marked published',
+        'Geri bildirim metni yayınlandı işaretlendi',
+    ],
+    [
+        'tenant.feedback_response_update',
+        'Feedback form answer changed',
+        'Geri bildirim formu yanıtı değiştirildi',
+    ],
+    [
+        'tenant.feedback_unpublish',
+        'Feedback text marked removed',
+        'Geri bildirim metni kaldırıldı işaretlendi',
+    ],
     ['support.feedback', 'Feedback sent', 'Geri bildirim gönderildi'],
     ['support.grant', 'Support access opened', 'Destek erişimi açıldı'],
     [

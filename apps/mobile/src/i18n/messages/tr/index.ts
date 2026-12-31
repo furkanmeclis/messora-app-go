@@ -23,6 +23,7 @@ import automations from './automations';
 import offers from './offers';
 import library from './library';
 import support from './support';
+import feedback from './feedback';
 import assistant from './assistant';
 import agents from './agents';
 import team from './team';
@@ -60,6 +61,7 @@ export const tr: Messages = {
     offers,
     library,
     support,
+    feedback,
     assistant,
     agents,
     team,

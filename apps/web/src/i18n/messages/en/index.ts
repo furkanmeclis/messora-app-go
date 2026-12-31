@@ -52,6 +52,7 @@ import autoReplies from './auto-replies';
 import mcp from './mcp';
 import assistant from './assistant';
 import support from './support';
+import feedback from './feedback';
 import privacy from './privacy';
 import market from './market';
 import clickfix from './clickfix';
@@ -125,6 +126,7 @@ export const en = {
     mcp,
     assistant,
     support,
+    feedback,
     privacy,
     market,
     clickfix,

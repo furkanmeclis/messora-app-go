@@ -216,7 +216,9 @@ catalogue, so connected apps never see them.
 ## Tools: the MCP catalogue, the member's role
 
 Beside the three display tools above, the tools are the MCP catalogue's
-(`apps/backend/internal/modules/mcp/tools.go`; packs in docs/MCP.md).
+(`apps/backend/internal/modules/mcp/tools.go`; packs and counts: docs/MCP.md).
+Which panel operation has a tool, will get one or stays with a person is in
+"Every panel operation" below.
 A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
 `mcp_support`), the operation's own feature and the tool's own (`toolDef.Needs`,
 `ai_agents` for the AI profile tools), and the member's role
@@ -232,6 +234,616 @@ Critical operations (deleting anything, members, roles, API keys, billing,
 security, exports) are not in the catalogue, so they are not tools either.
 A tool the model names that the member does not have is refused
 (`UNKNOWN_TOOL`) without running.
+
+## Every panel operation
+
+Every operation a member's session can call, by the tag it has in
+`packages/openapi/openapi.yaml`, with one of three states:
+
+- **has a tool**: the tool(s) that call it. The member's role, the plan, the
+  extension and the department still decide whether they are offered.
+- **planned**: it gets a tool (its working name, or the work that adds it).
+- **outside**: never a tool, with the reason. Always outside: passwords,
+  two-factor, passkeys and sessions; payment and cards; the value of a secret;
+  deleting the company, an account or any record; export files; changing roles
+  and rights; and the platform's administration, whose operations
+  (`/platform/...`) are not listed here.
+
+Operations without a member's session (sign-in, sign-up, public pages, API
+keys only) are not listed either.
+
+`TestEveryPanelOperationIsInTheInventory`
+(`apps/backend/internal/modules/mcp/inventory_test.go`) reads these tables. It
+fails when a new operation is missing here, when a tool is added or renamed
+without its row, and when a row names an operation that is gone. **Adding an
+operation to the API means adding its row**, under its tag.
+
+#### ai
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listAIProfiles` | has a tool | `list_ai_profiles` |
+| `getAIProfile` | has a tool | `get_ai_profile` |
+| `updateAIProfile` | has a tool | `update_ai_profile` |
+| `getAISettings` | planned | `get_ai_settings` |
+| `updateAISettings` | planned | `update_ai_settings` |
+| `listAISettingsEditors` | planned | `list_ai_settings_editors` |
+| `createAIProfile` | planned | `create_ai_profile` |
+| `getAIUsageSummary` | planned | `get_ai_usage` |
+| `testAIProfile` | planned | `test_ai_profile` |
+| `updateAISettingsEditors` | outside | who may do what is changed by a person; a tool only reads it |
+| `deleteAIProfile` | outside | deleting stays with a person in the panel |
+
+#### api-keys
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listApiKeys`, `createApiKey`, `revokeApiKey` | outside | API keys are credentials |
+
+#### approvals
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listApprovalRequests` | has a tool | `list_approval_requests` |
+| `getApprovalRequest` | has a tool | `get_approval_request` |
+| `cancelApprovalRequest` | planned | `cancel_approval_request` |
+| `listApprovalPolicies` | planned | `list_approval_policies` |
+| `decideApprovalRequest` | outside | the approval is a second person's own decision |
+| `createApprovalPolicy`, `deleteApprovalPolicy` | outside | who may do what is changed by a person; a tool only reads it |
+
+#### assistant
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `answerAssistantQuestion`, `decideAssistantToolCall` | outside | the assistant's own chats, its questions to the member and its approval cards |
+
+#### audit
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listAuditLogs` | planned | `list_audit_log` |
+| `listSupportAccess` | planned | `list_support_access` |
+
+#### auth
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `logout`, `reauthenticate`, `switchWorkspace` | outside | sign-in and sessions |
+
+#### automations
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listAutomations` | has a tool | `list_automations` |
+| `createAutomation` | has a tool | `create_automation` |
+| `getAutomation` | has a tool | `get_automation` |
+| `updateAutomation` | has a tool | `update_automation`, `set_automation_active` |
+| `listAutomationRuns` | has a tool | `list_automation_runs` |
+| `tryAutomation` | planned | `try_automation` |
+| `getAutomationRun` | planned | `get_automation_run` |
+| `deleteAutomation` | outside | deleting stays with a person in the panel |
+| `listAutomationPresets`, `installAutomationPreset` | outside | the former presets: the Market's content packs replaced them (list_extensions, install_extension) |
+
+#### billing
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getBilling`, `updateBillingProfile`, `getBillingContracts`, `previewBillingOrder`, `changeBillingPlan`, `cancelBillingPlanChange`, `cancelBillingSubscription`, `resumeBillingSubscription`, `listBillingProformas`, `createBillingProforma`, `getBillingProforma`, `cancelBillingProforma`, `downloadBillingProformaPdf`, `listBillingInvoices`, `downloadBillingInvoicePdf`, `createBillingCardCheckout`, `getBillingCardPayment`, `listBillingCards`, `setDefaultBillingCard`, `deleteBillingCard`, `setBillingAutoRenew`, `listBillingCodes`, `previewBillingCode`, `redeemBillingCode` | outside | plan, payment and cards stay with people |
+
+#### campaigns
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listCampaignLabels` | has a tool | `list_campaign_labels` |
+| `createCampaignLabel` | has a tool | `create_campaign_label` |
+| `assignCampaignLabels` | has a tool | `assign_campaign_labels` |
+| `listCampaigns` | has a tool | `list_campaigns` |
+| `createCampaign` | has a tool | `create_campaign_draft` |
+| `compareCampaigns` | has a tool | `compare_campaigns` |
+| `preflightCampaign` | has a tool | `preflight_campaign` |
+| `getCampaign` | has a tool | `get_campaign` |
+| `updateCampaign` | has a tool | `update_campaign_draft` |
+| `startCampaign` | has a tool | `schedule_campaign` |
+| `pauseCampaign` | has a tool | `pause_campaign` |
+| `resumeCampaign` | has a tool | `resume_campaign` |
+| `getCampaignAnalytics` | has a tool | `get_campaign_stats` |
+| `getCampaignButtonAutomations` | has a tool | `get_campaign_button_automations` |
+| `updateCampaignLabel` | planned | `update_campaign_label` |
+| `getCampaignQueue` | planned | `get_campaign_queue` |
+| `listCampaignSignalTotals` | planned | `compare_campaign_signals` |
+| `forecastCampaign` | planned | `forecast_campaign` |
+| `listCampaignTests` | planned | `list_campaign_tests` |
+| `sendCampaignTest` | planned | `send_campaign_test` |
+| `cancelCampaign` | planned | `cancel_campaign` |
+| `unscheduleCampaign` | planned | `unschedule_campaign` |
+| `listCampaignFailures` | planned | `list_campaign_failures` |
+| `updateCampaignSettings` | planned | `update_campaign_settings` |
+| `setCampaignResendPlan` | planned | `set_campaign_resend_plan` |
+| `listCampaignPauses` | planned | `list_campaign_pauses` |
+| `previewCampaignResume` | planned | `preview_campaign_resume` |
+| `listCampaignEvents` | planned | `list_campaign_events` |
+| `searchCampaignRecipients` | planned | `search_campaign_recipients` |
+| `bulkCampaignRecipients` | planned | `follow_up_campaign_recipients` |
+| `setCampaignRecipientReaction` | planned | `set_campaign_recipient_reaction` |
+| `setCampaignReactionMap` | planned | `set_campaign_reaction_map` |
+| `getCampaignHealth` | planned | `get_campaign_health` |
+| `getCampaignBreakdown` | planned | `get_campaign_breakdown` |
+| `getCampaignForecast` | planned | `get_campaign_forecast` |
+| `deleteCampaignLabel`, `deleteCampaign` | outside | deleting stays with a person in the panel |
+| `mergeCampaignLabel` | outside | joins two records and removes one, which cannot be undone: a person decides |
+| `listCampaignComparisonExports`, `createCampaignComparisonExport`, `downloadCampaignComparisonExport`, `exportCampaignRecipients`, `listCampaignExports`, `createCampaignExport`, `downloadCampaignExport` | outside | export files leave Messora: a person makes and downloads them |
+| `setCampaignLabels` | outside | `assign_campaign_labels` does it |
+| `listCampaignRecipients` | outside | the same recipients as `search_campaign_recipients` |
+
+#### channels
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listPhoneNumbers` | has a tool | `list_phone_numbers` |
+| `listWhatsAppAccounts` | planned | `list_whatsapp_accounts` |
+| `checkWhatsAppAccount` | planned | `check_whatsapp_account` |
+| `syncWhatsAppAccount` | planned | `sync_whatsapp_account` |
+| `setDefaultPhoneNumber` | planned | `set_default_phone_number` |
+| `connectWhatsAppAccount`, `updateWhatsAppAccount`, `getMetaConnection`, `rotateMetaWebhookKey`, `rotateMetaVerifyToken`, `getTechProvider`, `startTechProviderOnboarding`, `cancelTechProviderOnboarding`, `retryTechProviderOnboarding`, `reconnectManagedAccount` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
+| `disconnectWhatsAppAccount`, `disconnectTechProviderAccount` | outside | disconnects or removes a part of the workspace: a person does it in the panel |
+| `testWhatsAppAccount` | outside | changes the number's webhook subscription at Meta while it tests; check_whatsapp_account answers whether it works |
+
+#### clickfix
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listClickfixConnections`, `updateClickfixConnection`, `deleteClickfixConnection`, `previewClickfixConnect`, `decideClickfixConnect` | outside | which numbers another company's platform may use, and who answers on them, is a person's decision |
+
+#### contacts
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listContacts` | has a tool | `search_contacts` |
+| `createContact` | has a tool | `create_contact` |
+| `bulkContacts` | has a tool | `tag_contacts`, `group_contacts` |
+| `getContact` | has a tool | `get_contact` |
+| `updateContact` | has a tool | `update_contact` |
+| `listContactNotes` | has a tool | `list_contact_notes` |
+| `addContactNote` | has a tool | `add_contact_note` |
+| `listContactIdentityConflicts` | has a tool | `list_contact_identity_conflicts` |
+| `listTags` | has a tool | `list_tags` |
+| `createTag` | has a tool | `create_tag` |
+| `getTagInsights` | has a tool | `get_tag_insights` |
+| `listGroups` | has a tool | `list_groups` |
+| `createGroup` | has a tool | `create_group` |
+| `getGroupInsights` | has a tool | `get_group_insights` |
+| `updateGroup` | has a tool | `update_group` |
+| `getSegmentInsights` | has a tool | `get_segment_insights` |
+| `listContactAttributeKeys` | planned | `list_contact_attribute_keys` |
+| `listTrashedContacts` | planned | `list_deleted_contacts` |
+| `restoreContacts` | planned | `restore_contacts` |
+| `setContactAI` | planned | `set_contact_ai` |
+| `verifyContactFields` | planned | `verify_contact_fields` |
+| `recordConsent` | planned | `record_contact_consent` |
+| `listConsentEvents` | planned | `list_contact_consent_history` |
+| `listContactImports` | planned | `list_contact_imports` |
+| `getContactImport` | planned | `get_contact_import` |
+| `updateTag` | planned | `update_tag` |
+| `batchUpsertContacts` | outside | made for other systems that send many rows; `create_contact` and `update_contact` do it for one person |
+| `eraseContacts`, `deleteContact`, `deleteContactNote`, `deleteTag`, `deleteGroup` | outside | deleting stays with a person in the panel |
+| `mergeContact`, `mergeContactIdentityConflict`, `dismissContactIdentityConflict`, `mergeTag` | outside | joins two records and removes one, which cannot be undone: a person decides |
+| `exportContacts` | outside | export files leave Messora: a person makes and downloads them |
+| `uploadContactImport`, `startContactImport`, `checkContactImport`, `cancelContactImport`, `getContactImportErrors`, `getContactImportSkipped` | outside | works on a file: a person uploads or downloads it in the panel |
+| `changeGroupMembers` | outside | `group_contacts` does it |
+
+#### conversations
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listQuickReplies` | has a tool | `list_quick_replies` |
+| `createQuickReply` | has a tool | `create_quick_reply` |
+| `updateQuickReply` | has a tool | `update_quick_reply` |
+| `listConversations` | has a tool | `list_conversations` |
+| `getConversation` | has a tool | `get_conversation` |
+| `listConversationMessages` | has a tool | `read_conversation` |
+| `replyToConversation` | has a tool | `reply_to_conversation` |
+| `assignConversation` | has a tool | `assign_conversation` |
+| `setMessageAutoReply` | has a tool | `set_message_auto_reply` |
+| `closeConversation` | has a tool | `close_conversation` |
+| `reopenConversation` | has a tool | `reopen_conversation` |
+| `setConversationAIMode` | has a tool | `set_conversation_ai_mode` |
+| `listConversationNotes` | has a tool | `list_conversation_notes` |
+| `createConversationNote` | has a tool | `add_conversation_note` |
+| `getQuickReply` | planned | `get_quick_reply` |
+| `countUnreadConversations` | planned | `count_unread_conversations` |
+| `listConversationAssignees` | planned | `list_conversation_assignees` |
+| `handOverConversations` | planned | `hand_over_conversations` |
+| `setNoReplyNeeded` | planned | `set_no_reply_needed` |
+| `setAutomaticReplies` | planned | `set_automatic_replies` |
+| `handOffConversation` | planned | `hand_off_conversation` |
+| `takeOverConversation` | planned | `take_over_conversation` |
+| `listConversationHandoffs` | planned | `list_conversation_handoffs` |
+| `listConversationActivity` | planned | `list_conversation_activity` |
+| `listConversationAISources` | planned | `list_conversation_ai_sources` |
+| `listConversationAIDrafts` | planned | `list_conversation_ai_drafts` |
+| `acceptConversationAIDraft` | planned | `accept_ai_draft` |
+| `rejectConversationAIDraft` | planned | `reject_ai_draft` |
+| `listConversationAutomationRuns` | planned | `list_conversation_automation_runs` |
+| `deleteQuickReply` | outside | deleting stays with a person in the panel |
+| `markConversationsNoReplyNeeded`, `undoConversationsNoReplyNeeded` | outside | takes many customers off the waiting list at once: a person sees the number and decides; `set_no_reply_needed` is planned for one conversation |
+| `markConversationsRead`, `markConversationRead`, `typeInConversation` | outside | what the person has read and is typing on their own screen |
+| `listConversationEvents` | outside | a part of `list_conversation_activity` |
+| `downloadConversationMedia` | outside | works on a file: a person uploads or downloads it in the panel |
+
+#### departments
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listDepartments` | has a tool | `list_departments` |
+| `createDepartment` | has a tool | `create_department` |
+| `getDepartmentRouting` | has a tool | `get_department_routing` |
+| `getMyStatus` | has a tool | `get_my_status` |
+| `setMyStatus` | has a tool | `set_my_status` |
+| `listDepartmentPresence` | has a tool | `list_department_presence` |
+| `getDepartment` | has a tool | `get_department` |
+| `updateDepartment` | has a tool | `update_department` |
+| `setDepartmentMembers` | has a tool | `set_department_members` |
+| `takeConversation` | has a tool | `take_conversation` |
+| `transferConversation` | has a tool | `transfer_conversation` |
+| `listConversationTransfers` | has a tool | `list_conversation_transfers` |
+| `getDepartmentSettings` | planned | `get_department_settings` |
+| `listSLAPolicies` | planned | `list_sla_policies` |
+| `setSLAPolicies` | planned | `set_sla_policies` |
+| `getSLAReport` | planned | `get_sla_report` |
+| `getPresenceReport` | planned | `get_presence_report` |
+| `listDepartmentMemberCandidates` | planned | `list_department_member_candidates` |
+| `setTemplateDepartments` | planned | `set_template_departments` |
+| `getConversationSLA` | planned | `get_conversation_sla` |
+| `updateDepartmentSettings`, `updateDepartmentRouting`, `getDepartmentSetup`, `completeDepartmentSetup`, `archiveDepartment`, `restoreDepartment`, `setDefaultDepartment` | outside | the set-up and routing of Departments mode decide who sees which conversation: a manager changes them in the panel |
+| `getDepartmentClassifier`, `updateDepartmentClassifier`, `rotateDepartmentClassifierSecret`, `testDepartmentClassifier`, `listDepartmentClassifierCalls` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
+| `deleteDepartment` | outside | deleting stays with a person in the panel |
+| `routeConversation` | outside | the answer of the company's own classifier; a member uses transfer_conversation |
+
+#### extensions
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listExtensions` | has a tool | `list_extensions` |
+| `getExtension` | has a tool | `get_extension` |
+| `installExtension` | has a tool | `install_extension` |
+| `listExtensionInstallations` | has a tool | `list_installed_extensions` |
+| `listExtensionsForAssistant` | has a tool | `list_extension_states` |
+| `suggestExtension` | has a tool | `suggest_extension` |
+| `getExtensionSettings` | has a tool | `get_extension_settings` |
+| `updateExtensionSettings` | has a tool | `update_extension_settings` |
+| `listExtensionConnections` | has a tool | `list_extension_connections` |
+| `listContactCards` | planned | `list_contact_cards` |
+| `runContactCardAction` | planned | `run_contact_card_action` |
+| `listExtensionPeople` | planned | `list_extension_people` |
+| `listExtensionLog` | planned | `list_extension_log` |
+| `retryExtensionLogEntry` | planned | `retry_extension_log_entry` |
+| `listExtensionAutomationPoints` | planned | `list_extension_automation_points` |
+| `refreshContactCards` | outside | asks the connected system again; list_contact_cards shows the newest answer |
+| `uninstallExtension`, `restoreExtensionItems` | outside | disconnects or removes a part of the workspace: a person does it in the panel |
+| `purchaseExtension`, `startExtensionTrial`, `cancelExtensionSubscription`, `resumeExtensionSubscription` | outside | plan, payment and cards stay with people |
+| `getExtensionSettingsForm` | outside | the panel's form for `get_extension_settings` |
+| `updateExtensionPerson` | outside | decides whose records a member sees in the connected system: a person matches them |
+| `createExtensionConnection`, `updateExtensionConnection`, `checkExtensionConnection` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
+| `getExtensionConnection` | outside | `list_extension_connections` has it |
+| `deleteExtensionConnection` | outside | deleting stays with a person in the panel |
+
+#### iys
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getIysStatus` | planned | `get_iys_status` |
+| `listIysTemplateChecks` | planned | `list_iys_template_checks` |
+| `listIysReports` | planned | `list_iys_reports` |
+| `getIysSettings` | planned | `get_iys_settings` |
+| `exportIysEvidence` | outside | export files leave Messora: a person makes and downloads them |
+| `recordIysGateChoice`, `approveIysReport`, `cancelIysReport`, `updateIysSettings`, `testIysConnection` | outside | a legal statement to İYS, or its credentials: a person decides |
+
+#### knowledge
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getKnowledgeUsage` | planned | `get_knowledge_usage` |
+| `listKnowledgeProfiles` | planned | `list_knowledge_profiles` |
+| `updateKnowledgeProfile` | planned | `update_knowledge_profile` |
+| `askKnowledge` | planned | `ask_knowledge` |
+| `listKnowledgeSources` | planned | `list_knowledge_sources` |
+| `createKnowledgeSource` | planned | `create_knowledge_source` |
+| `previewKnowledgeWebsite` | planned | `preview_knowledge_website` |
+| `getKnowledgeSource` | planned | `get_knowledge_source` |
+| `updateKnowledgeSource` | planned | `update_knowledge_source` |
+| `refreshKnowledgeSource` | planned | `refresh_knowledge_source` |
+| `listKnowledgeDocuments` | planned | `list_knowledge_documents` |
+| `getKnowledgeDocument` | planned | `get_knowledge_document` |
+| `createKnowledgeEntry` | planned | `create_knowledge_entry` |
+| `updateKnowledgeEntry` | planned | `update_knowledge_entry` |
+| `listUnansweredQuestions` | planned | added with the unanswered questions work (#278) |
+| `answerUnansweredQuestion` | planned | added with the unanswered questions work (#278) |
+| `uploadKnowledgeFile`, `importKnowledgeEntries` | outside | works on a file: a person uploads or downloads it in the panel |
+| `dismissUnansweredQuestion`, `deleteKnowledgeSource`, `deleteKnowledgeEntry` | outside | deleting stays with a person in the panel |
+
+#### library
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listMediaAssets` | has a tool | `list_media_assets` |
+| `getMediaAsset` | has a tool | `get_media_asset` |
+| `getMediaLibrary` | planned | `get_media_library` |
+| `updateLibrarySettings` | planned | `update_library_settings` |
+| `listMediaFolders` | planned | `list_media_folders` |
+| `createMediaFolder` | planned | `create_media_folder` |
+| `renameMediaFolder` | planned | `rename_media_folder` |
+| `updateMediaAsset` | planned | `update_media_asset` |
+| `deleteMediaFolder`, `deleteMediaAsset` | outside | deleting stays with a person in the panel |
+| `uploadMediaAsset`, `downloadMediaAsset`, `createMediaAssetLink`, `importTemplateMedia` | outside | works on a file: a person uploads or downloads it in the panel |
+
+#### mcp
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `previewOAuthConsent`, `decideOAuthConsent`, `getMCPInfo`, `listMCPConnections`, `revokeMCPConnection` | outside | which AI apps are connected is a person's decision |
+
+#### me
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listNotifications` | has a tool | `list_notifications` |
+| `getNotificationPreferences` | planned | `get_notification_preferences` |
+| `updateNotificationPreferences` | planned | `update_notification_preferences` |
+| `getMe`, `updateMe`, `listMyMemberships`, `listPushSubscriptions`, `createPushSubscription`, `testPushSubscriptions`, `deletePushSubscription` | outside | the person's own profile, browser and phone |
+| `changePassword`, `startTotpSetup`, `disableTotp`, `confirmTotp`, `regenerateRecoveryCodes`, `requestEmailChange`, `listMyPasskeys`, `registerPasskey`, `startPasskeyRegistration`, `renameMyPasskey`, `deleteMyPasskey`, `listMyIdentities`, `linkMyIdentity`, `unlinkMyIdentity` | outside | password, two-factor, passkeys and linked sign-in accounts |
+| `listMyDevices`, `revokeMyDevice`, `listMySessions`, `revokeOtherSessions`, `revokeMySession`, `listMyRecognizedDevices`, `forgetMyRecognizedDevice` | outside | sign-in and sessions |
+| `getAccountDeletion`, `requestAccountDeletion` | outside | deleting the person's account |
+| `markAllNotificationsRead`, `markNotificationRead` | outside | what the person has read and is typing on their own screen |
+
+#### messages
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `sendMessage` | has a tool | `send_message` |
+| `getMessage` | has a tool | `get_message` |
+| `uploadMedia` | outside | works on a file: a person uploads or downloads it in the panel |
+
+#### mobile
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `switchMobileWorkspace` | outside | sign-in and sessions |
+| `getMobileDevice`, `updateMobileDevice`, `getMobileWidgetSummary` | outside | the person's own profile, browser and phone |
+
+#### partner-credits
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getPartnerCustomerCredits`, `grantPartnerCredits`, `adjustPartnerCredits` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### partner-customers
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listPartnerCustomers`, `createPartnerCustomer`, `getPartnerCustomer`, `updatePartnerCustomer` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### partner-messages
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listPartnerMessages`, `sendPartnerMessage`, `getPartnerMessage` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### partner-numbers
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listPartnerNumbers`, `setPartnerNumberNotificationMode` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### partner-opt-outs
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listPartnerOptOuts`, `createPartnerOptOut`, `deletePartnerOptOut` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### partner-settings
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getPartnerSettings`, `updatePartnerSettings`, `getPartnerWarnings` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### partner-templates
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listPartnerTemplates`, `setPartnerTemplateCost`, `setPartnerTemplateCompanyName` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### partner-usage
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getPartnerUsage` | has a tool | `get_partner_usage` |
+
+#### partner-webhooks
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listPartnerWebhookEventTypes`, `listPartnerWebhookEndpoints`, `createPartnerWebhookEndpoint`, `setPartnerWebhookEvents` | outside | Partner API: only the usage report is a tool; credits are granted and adjusted by people |
+
+#### privacy
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listDataRequests` | has a tool | `list_data_requests` |
+| `getDataRequest` | has a tool | `get_data_request` |
+| `getDataRequestOptions`, `createDataRequest`, `cancelDataRequest`, `revealDataRequestPassword`, `downloadDataRequest`, `listContactDataExports`, `createContactDataExport`, `downloadContactDataExport` | outside | company data exports and the company's deletion: the owner asks for them in the panel |
+
+#### realtime
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `createRealtimeConnectionToken`, `createRealtimeSubscriptionToken`, `getRealtimeSync` | outside | live update tokens for the screen; not data |
+
+#### referrals
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getReferrals` | has a tool | `get_referrals` |
+
+#### roles
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listRoles` | planned | `list_roles` |
+
+#### search
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `search` | has a tool | `search` |
+
+#### segments
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listSegments` | has a tool | `list_segments` |
+| `createSegment` | has a tool | `create_segment` |
+| `previewSegment` | has a tool | `preview_segment` |
+| `getSegment` | has a tool | `get_segment` |
+| `updateSegment` | planned | `update_segment` |
+| `deleteSegment` | outside | deleting stays with a person in the panel |
+
+#### settings
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listMetaRates` | has a tool | `list_meta_rates` |
+| `getQuietHours` | has a tool | `get_quiet_hours` |
+| `getAutoReplySettings` | has a tool | `get_auto_reply_settings` |
+| `getSettings` | planned | `get_workspace_settings` |
+| `updateSettings` | planned | `update_workspace_settings` |
+| `getConsentSettings` | planned | `get_consent_settings` |
+| `updateConsentSettings` | planned | `update_consent_settings` |
+| `getWorkspaceRegion` | planned | `get_workspace_region` |
+| `updateQuietHours` | planned | `update_quiet_hours` |
+| `updateAutoReplySettings` | planned | `update_auto_reply_settings` |
+| `previewAutoReplies` | planned | `preview_auto_reply_settings` |
+| `getTemplateDefaults` | planned | `get_template_defaults` |
+| `updateTemplateDefaults` | planned | `update_template_defaults` |
+| `getWaitingAlerts` | planned | `get_waiting_alerts` |
+| `updateWaitingAlerts` | planned | `update_waiting_alerts` |
+| `getCampaignProtectionSettings` | planned | `get_campaign_protection` |
+| `updateCampaignProtectionSettings` | planned | `update_campaign_protection` |
+| `previewCampaignProtection` | planned | `preview_campaign_protection` |
+| `getEmailSettings` | planned | `get_email_settings` |
+| `updateEmailSettings` | planned | `update_email_settings` |
+| `getNotificationDefaults` | planned | `get_notification_defaults` |
+| `updateNotificationDefaults` | planned | `update_notification_defaults` |
+| `getAppearance` | outside | the person's own profile, browser and phone |
+| `getLogo`, `uploadLogo` | outside | works on a file: a person uploads or downloads it in the panel |
+| `deleteLogo` | outside | deleting stays with a person in the panel |
+| `getSmtpSettings`, `updateSmtpSettings`, `testSmtpSettings` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
+| `updateWorkspaceRegion` | outside | fixed once the company has a proforma or an invoice: a person sets it |
+| `resetAutoReplySettings`, `recountAutoReplies` | outside | works on the past or throws saved settings away: a person does it after looking at the settings page |
+| `getPlan`, `listPlans`, `createPlanChangeRequest` | outside | plan, payment and cards stay with people |
+
+#### stores
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listConversationOrders` | planned | `list_conversation_orders` |
+| `listStores` | planned | `list_stores` |
+| `getStore` | planned | `get_store` |
+| `syncStore` | planned | `sync_store` |
+
+#### support
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getSupportOptions` | has a tool | `get_support_options` |
+| `listSupportTickets` | has a tool | `list_support_tickets` |
+| `createSupportTicket` | has a tool | `create_support_ticket` |
+| `getSupportTicket` | has a tool | `get_support_ticket` |
+| `replySupportTicket` | has a tool | `reply_to_support_ticket` |
+| `closeSupportTicket` | planned | `close_support_ticket` |
+| `reopenSupportTicket` | planned | `reopen_support_ticket` |
+| `getSupportSummary` | outside | the count on the panel's menu; `list_support_tickets` has the tickets |
+| `rateSupportTicket`, `createFeedback` | outside | the person's own opinion of Messora |
+| `uploadSupportAttachment`, `downloadSupportAttachment` | outside | works on a file: a person uploads or downloads it in the panel |
+| `getFeedbackState`, `getFeedbackForm`, `claimFeedbackInvitation`, `postponeFeedbackInvitation`, `setFeedbackFrequency`, `reportModuleUsage` | outside | the panel's own feedback invitation and how often it asks; nothing to do for the workspace |
+| `submitFeedbackResponse` | outside | a person's own opinion, in their own words |
+| `allowFeedbackListing`, `listFeedbackPermissions`, `withdrawFeedbackPermission` | outside | a permission to publish is given and taken back by the person |
+
+#### system
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getOpsOverview` | has a tool | `get_overview` |
+| `listFailedJobs` | planned | `list_failed_jobs` |
+| `retryFailedJob` | planned | `retry_failed_job` |
+| `getOpsDashboard` | planned | `get_dashboard` |
+| `deleteFailedJob` | outside | deleting stays with a person in the panel |
+
+#### templates
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listTemplates` | has a tool | `list_templates` |
+| `listTemplateDrafts` | has a tool | `list_template_drafts` |
+| `createTemplateDraft` | has a tool | `create_template_draft` |
+| `getTemplateDraft` | has a tool | `get_template_draft` |
+| `updateTemplateDraft` | has a tool | `update_template_draft` |
+| `listOffers` | has a tool | `list_offers` |
+| `createOffer` | has a tool | `create_offer` |
+| `getOffer` | has a tool | `get_offer` |
+| `updateOffer` | has a tool | `update_offer` |
+| `getTemplateTimeline` | planned | `get_template_timeline` |
+| `getTemplateUsage` | planned | `get_template_usage` |
+| `getTemplateStats` | planned | `get_template_stats` |
+| `setTemplateTags` | planned | `set_template_tags` |
+| `getTemplateButtonAutomations` | planned | `get_template_button_automations` |
+| `setTemplateButtonAutomations` | planned | `set_template_button_automations` |
+| `listTemplateTags` | planned | `list_template_tags` |
+| `createTemplateTag` | planned | `create_template_tag` |
+| `updateTemplateTag` | planned | `update_template_tag` |
+| `getTemplate` | planned | `get_template` |
+| `estimateTemplateFee` | planned | `estimate_template_fee` |
+| `createTemplate`, `updateTemplate` | outside | sends a template to Meta's review, which counts against the account: a person submits it (create_template_draft prepares it) |
+| `deleteTemplateDraft`, `deleteTemplateTag`, `deleteTemplate`, `deleteOffer` | outside | deleting stays with a person in the panel |
+| `uploadTemplateSample`, `uploadTemplateSampleFromLibrary` | outside | works on a file: a person uploads or downloads it in the panel |
+
+#### tickets
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listTickets` | has a tool | `list_tickets` |
+| `createTicket` | has a tool | `create_ticket` |
+| `getTicket` | has a tool | `get_ticket` |
+| `updateTicket` | has a tool | `update_ticket` |
+| `sendTicketMessage` | has a tool | `send_ticket_message` |
+| `createTicketNote` | has a tool | `add_ticket_note` |
+| `linkTicketMessages` | planned | `link_ticket_messages` |
+| `listTicketNotes` | planned | `list_ticket_notes` |
+| `listTicketEvents` | planned | `list_ticket_events` |
+| `getTicketSLA` | planned | `get_ticket_sla` |
+| `listConversationTickets` | planned | `list_conversation_tickets` |
+
+#### users
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listUsers` | planned | `list_members` |
+| `listInvitations` | planned | `list_invitations` |
+| `updateUser`, `createInvitation`, `revokeInvitation` | outside | who may do what is changed by a person; a tool only reads it |
+
+#### webhooks
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `listWebhookEventTypes` | has a tool | `list_webhook_event_types` |
+| `listWebhookEndpoints` | has a tool | `list_webhook_endpoints` |
+| `createWebhookEndpoint` | has a tool | `create_webhook_endpoint` |
+| `getWebhookEndpoint` | has a tool | `get_webhook_endpoint` |
+| `updateWebhookEndpoint` | has a tool | `update_webhook_endpoint` |
+| `sendWebhookTest` | has a tool | `test_webhook_endpoint` |
+| `listWebhookDeliveries` | has a tool | `list_webhook_deliveries` |
+| `redeliverWebhook` | planned | `redeliver_webhook` |
+| `deleteWebhookEndpoint` | outside | deleting stays with a person in the panel |
+| `rotateWebhookSecret` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
 
 ## Model, credits and plans
 
@@ -331,6 +943,8 @@ Panel only (session), not in the public API reference.
 
 ## Tests
 
+- Unit (`apps/backend/internal/modules/mcp`): `inventory_test.go` checks
+  "Every panel operation" against the API and the catalogue.
 - Unit (`apps/backend/internal/modules/assistant`): the loop with a scripted model —
   read tools run as the member and feed the next step, write tools wait,
   unknown tools are refused, step budget, cancellation, provider errors

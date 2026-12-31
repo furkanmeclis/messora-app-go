@@ -423,6 +423,13 @@ const errors: Messages['errors'] = {
         'Der Export ist nicht bereit oder sein Link ist abgelaufen.',
     EXPORT_TOO_LARGE:
         'Der Export ist für einen direkten Download zu groß; erstellen Sie ihn als Bericht.',
+    FEEDBACK_LISTING_EXISTS: 'Ihre Firma steht bereits auf der Kundenliste.',
+    FEEDBACK_NOT_PUBLISHED: 'Dieser Text wurde nie veröffentlicht.',
+    FEEDBACK_OFF: 'Dieses Formular wird derzeit nicht angeboten.',
+    FEEDBACK_PERMISSION_ENDED:
+        'Die Erlaubnis wurde zurückgenommen; dieser Text darf nicht veröffentlicht werden.',
+    FEEDBACK_SET_CHANGED:
+        'Jemand anderes hat diese Texte inzwischen geändert. Laden Sie die Seite neu.',
     FEEDBACK_CONVERTED: 'Dieses Feedback ist bereits eine Support-Anfrage.',
     HANDOFF_INVALID:
         'Dieser Anmeldelink ist ungültig oder abgelaufen. Melden Sie sich erneut an.',

@@ -1219,6 +1219,12 @@ const apiTexts: ApiTexts = {
         'contact.trash_purge': 'Contatti eliminati scaduti rimossi',
         'conversation.bulk_handover': 'Conversazioni passate in blocco',
         'conversation.bulk_read': 'Conversazioni segnate come lette in blocco',
+        'conversation.bulk_no_reply':
+            'Conversazioni segnate in blocco come senza risposta necessaria',
+        'conversation.bulk_no_reply_undo':
+            '«Nessuna risposta necessaria» annullato in blocco',
+        'conversation.no_reply_cleanup':
+            'Vecchie risposte automatiche tolte dalla lista d’attesa',
         'contact.export': 'Contatti esportati',
         'contact.import_upload': 'File dei contatti caricato',
         'contact.opt_in': 'Consenso del contatto registrato',
@@ -1395,6 +1401,18 @@ const apiTexts: ApiTexts = {
             'Aggiornamento di un incidente pubblicato',
         'status.incident.update': 'Incidente modificato',
         'support.end': 'Accesso dell’assistenza terminato',
+        'platform.feedback_questions_update':
+            'Domande dei moduli di opinione modificate',
+        'platform.feedback_settings_update':
+            'Impostazioni dei moduli di opinione modificate',
+        'platform.feedback_takedown':
+            'Testo di una persona o azienda eliminata tolto dal sito',
+        'tenant.feedback_publish':
+            "Testo di un'opinione segnato come pubblicato",
+        'tenant.feedback_response_update':
+            'Risposta a un modulo di opinione modificata',
+        'tenant.feedback_unpublish':
+            "Testo di un'opinione segnato come rimosso",
         'support.feedback': 'Feedback inviato',
         'support.grant': 'Accesso dell’assistenza concesso',
         'support.session_open': 'Spazio di lavoro aperto dall’assistenza',

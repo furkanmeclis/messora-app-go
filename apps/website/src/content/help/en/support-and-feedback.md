@@ -4,7 +4,7 @@ seoTitle: "Opening a support ticket and sending feedback | Messora"
 description: "Open a support ticket from the Messora panel, attach screenshots and files, follow the replies; send feedback, or write through the contact form."
 category: "workspace"
 order: 5
-updated: 2026-12-04
+updated: 2026-12-31
 howto:
   name: "How to open a support ticket from the Messora panel"
   steps:
@@ -27,12 +27,13 @@ When you run into a problem, want to ask something or request a feature, you can
 
 ## The Help & support menu
 
-The **Help & support** menu at the bottom of the sidebar offers four shortcuts:
+The **Help & support** menu at the bottom of the sidebar offers these shortcuts:
 
 - **Help center**: opens this help center in a new tab.
 - **Support tickets**: all of your workspace's tickets.
 - **New support ticket**: opens a new ticket about the page you are on.
 - **Send feedback**: opens a short feedback dialog.
+- **Rate a feature**: when available, opens a short form about one feature or Messora as a whole.
 
 {{shot:help-menu|The Help & support menu open in the sidebar: Help center, Support tickets, New support ticket and Send feedback.}}
 
@@ -96,6 +97,16 @@ Feedback is a lighter route than a ticket: instead of reporting a problem, you s
 4. Click **Send**.
 
 The page you were on is attached to the feedback. Every note is read.
+
+### Short feedback forms
+
+Now and then Messora may ask for your opinion with a small invitation at the bottom right. Choose **Answer** and the form opens beside the page; you can keep working, and what you wrote stays. Choose **Later** and you are not asked for at least three days. Only the score is required.
+
+- **How often:** choose **Every day**, **Every week**, **Every month** or **Never** under the form or in **Account → Notifications → Feedback**. In the mobile app it is under **Settings → Feedback**; the setting is shared.
+- **Who sees it:** only Messora sees your answers, not your company's admins.
+- **Screenshots:** you can attach or paste them. Make sure no customer details are visible.
+- **Permission to publish:** if you like, you can let us publish your answer on our website. The box starts unticked and you see the exact text first. You can take the permission back in the same settings.
+- **Usage counts:** to ask about the right feature, we count how often you open each section per day; no content is kept and the numbers are deleted after 90 days.
 
 ## The help center and the contact form
 

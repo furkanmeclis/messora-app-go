@@ -459,7 +459,7 @@ panel's page). Design: docs/superpowers/specs/2026-12-13-admin-mcp-gate-design.m
   gate and admin tokens at workspaces and on the API. Tables
   `platform_oauth_grants|codes|tokens` (migration 00108); clients are shared
   with the workspace gate (`oauth_clients`).
-- **Tools (37),** each an existing `/platform/...` operation called
+- **Tools (40),** each an existing `/platform/...` operation called
   in-process as the admin (`apiguard.WithDelegate`: a platform delegate only
   reaches platform operations):
 
@@ -467,7 +467,7 @@ panel's page). Design: docs/superpowers/specs/2026-12-13-admin-mcp-gate-design.m
   | --- | --- | --- |
   | Errors | list_errors, get_error | update_error |
   | Mobile app | list_mobile_errors, get_mobile_error, get_mobile_versions, get_mobile_version_impact, list_mobile_source_maps | update_mobile_error |
-  | Support | list_tickets, get_ticket, list_canned_responses, list_support_admins, list_feedback | update_ticket, reply_to_ticket, update_feedback, convert_feedback_to_ticket |
+  | Support | list_tickets, get_ticket, list_canned_responses, list_support_admins, list_feedback, list_feedback_answers, get_feedback_stats, list_feedback_publications | update_ticket, reply_to_ticket, update_feedback, convert_feedback_to_ticket |
   | Companies | list_companies, get_company, get_company_insight, list_users, get_user | — |
   | System | get_system_health, list_failed_jobs, list_status_incidents | — |
   | Google | get_analytics, get_analytics_realtime, get_search_console, get_search_query, get_search_page, get_conversions, get_index_status, list_sitemaps, get_tags, get_google_sync_status, get_acquisition | — |
@@ -511,16 +511,15 @@ assistant, or say why not. Go through this list:
 4. **MCP pack:** add tools to a pack in `tools.go` for the operations the
    assistant may use. Never tools: deletes, members and roles, API keys and
    sessions, billing and payments, security, workspace settings writes,
-   exports. A tag with tenant operations and no tool goes into
-   `mcpExcludedTags` in `apps/backend/internal/modules/mcp/coverage_test.go`,
-   with the reason. The guard sees new tags only: a new operation in an
-   existing tag is not caught, so check the tag's pack yourself.
+   exports. Every new operation a member can call, with a tool or without,
+   gets a row in docs/ASSISTANT.md, "Every panel operation": its tool, the
+   tool that is planned, or the reason it stays with a person.
 5. **Docs:** this page's tool list, the help article about search, and
    `docs/FEATURE_MATRIX.md`.
 
-Two tests keep the list honest: `TestEveryTenantTagHasAPackOrAReason` (Go)
-and `palette-guard.test.ts` (web). They fail when a tag or a page is neither
-covered nor excluded with a reason.
+Two tests keep the list honest: `TestEveryPanelOperationIsInTheInventory`
+(Go) and `palette-guard.test.ts` (web). They fail when an operation or a page
+is neither covered nor excluded with a reason.
 
 ## Not (yet)
 

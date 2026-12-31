@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+    ATTACHED,
     Sheet,
     SheetContent,
     SheetDescription,
@@ -50,7 +51,8 @@ export function useOnlySidePanel(
 
 /**
  * A rounded panel at the right edge: beside the page, which moves over and
- * stays in use, or over it where there is no room (beside: false).
+ * stays in use, or over it where there is no room (beside: false). Not
+ * `pinned`, it floats over the page and a click outside or Escape closes it.
  */
 export function SidePanel({
     dock,
@@ -60,6 +62,7 @@ export function SidePanel({
     title,
     description,
     testId,
+    pinned = true,
     children,
 }: {
     dock: Dock;
@@ -69,10 +72,44 @@ export function SidePanel({
     title: string;
     description?: string;
     testId: string;
+    pinned?: boolean;
     children: ReactNode;
 }) {
     const [el, setEl] = useState<HTMLElement | null>(null);
-    useDock(dock, el, true);
+    useDock(dock, el, pinned);
+    const latest = useRef(onClose);
+    useEffect(() => {
+        latest.current = onClose;
+    });
+    useEffect(() => {
+        if (!el || !beside || pinned) return;
+        const onPointer = (e: PointerEvent) => {
+            const target = e.target;
+            // The root is the target while an open list blocks the page: the
+            // click closes that list only.
+            if (
+                target instanceof Element &&
+                target !== document.documentElement &&
+                !el.contains(target) &&
+                !target.closest(ATTACHED)
+            )
+                latest.current();
+        };
+        const onKey = (e: KeyboardEvent) => {
+            if (
+                e.key === 'Escape' &&
+                !e.defaultPrevented &&
+                !document.querySelector('[role="listbox"],[role="menu"]')
+            )
+                latest.current();
+        };
+        document.addEventListener('pointerdown', onPointer);
+        document.addEventListener('keydown', onKey, true);
+        return () => {
+            document.removeEventListener('pointerdown', onPointer);
+            document.removeEventListener('keydown', onKey, true);
+        };
+    }, [el, beside, pinned]);
     if (beside) {
         if (!open) return null;
         return (

@@ -26,6 +26,8 @@ const adminHome = {
             pending_invoices: 'Invoices to issue',
             trials_ending: 'Trials ending within 7 days',
             feedback: 'Unread feedback',
+            feedback_answers: 'Unread form answers',
+            feedback_to_remove: 'Published texts to take off the website',
             my_tickets: 'Open tickets assigned to you',
             mobile_errors: 'Open mobile app errors',
         },

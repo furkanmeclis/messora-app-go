@@ -1585,4 +1585,13 @@ export default {
  "ClickFix is an AI-assisted customer support platform that brings requests from WhatsApp, email, web chat and other channels into one inbox.": "ClickFix es una plataforma de atención al cliente asistida por IA que reúne en una sola bandeja las solicitudes de WhatsApp, correo electrónico, chat web y otros canales.",
  "See the connection": "Ver la conexión",
  "Visit ClickFix": "Conocer ClickFix",
+ "Our customers": "Nuestros clientes",
+ "Customer reviews": "Opiniones de clientes",
+ "What customers say": "Qué dicen los clientes",
+ "A Messora user": "Una persona que usa Messora",
+ "All reviews": "Todas las opiniones",
+ "What people who use Messora say": "Qué dicen quienes usan Messora",
+ "Customer reviews of Messora for WhatsApp": "Opiniones de clientes sobre Messora para WhatsApp",
+ "What people who use Messora every day say about its WhatsApp inbox, campaigns, AI agents and automations, published word for word with their permission.": "Lo que dicen de la bandeja de entrada, las campañas, los agentes de IA y las automatizaciones quienes usan Messora a diario, palabra por palabra.",
+ "Published word for word, with their permission.": "Publicado palabra por palabra, con su permiso.",
 };

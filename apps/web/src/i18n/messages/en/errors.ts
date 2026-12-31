@@ -367,6 +367,13 @@ const errors = {
     EXPORT_NOT_READY: 'The export is not ready or its link has expired.',
     EXPORT_TOO_LARGE:
         'The export is too large for a direct download; create it as a report.',
+    FEEDBACK_LISTING_EXISTS: 'Your company is on the customer list already.',
+    FEEDBACK_NOT_PUBLISHED: 'This text was never published.',
+    FEEDBACK_OFF: 'This form is not offered at the moment.',
+    FEEDBACK_PERMISSION_ENDED:
+        'The permission was taken back; this text may not be published.',
+    FEEDBACK_SET_CHANGED:
+        'Somebody else changed these texts in the meantime. Reload the page.',
     FEEDBACK_CONVERTED: 'This feedback is already a ticket.',
     HANDOFF_INVALID:
         'This sign-in link is invalid or has expired. Sign in again.',

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import type { ReadChoice } from '@/lib/inbox-live';
+import { BulkNoReply } from './bulk-no-reply';
 import { countUnread, MAX_CHOSEN, useInbox, useInboxState } from './inbox-live';
 
 /** Starts and ends choosing conversations in the list. */
@@ -32,9 +33,16 @@ export function BulkReadButton() {
 /**
  * Marks conversations read together: the chosen ones, or every unread one
  * of the present filters, also those not loaded, after their number was
- * shown. Customers get no read receipts for it (see docs/INBOX.md).
+ * shown. Customers get no read receipts for it (see docs/INBOX.md). Members
+ * who may answer can also say that they need no reply.
  */
-export function BulkReadBar({ filtered }: { filtered: boolean }) {
+export function BulkReadBar({
+    filtered,
+    canReply,
+}: {
+    filtered: boolean;
+    canReply: boolean;
+}) {
     const t = useT();
     const ask = useConfirm();
     const { store, chosen, setChosen } = useInbox();
@@ -133,6 +141,13 @@ export function BulkReadBar({ filtered }: { filtered: boolean }) {
                     )}
                 </Button>
             </div>
+            {canReply && (
+                <BulkNoReply
+                    filtered={filtered}
+                    busy={busy}
+                    setBusy={setBusy}
+                />
+            )}
         </div>
     );
 }

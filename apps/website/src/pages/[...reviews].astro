@@ -1,0 +1,11 @@
+---
+// /customer-reviews in every language, only while there is something to show (src/data/voices.ts).
+import V from '../views/Reviews.astro';
+import { LANGS } from '../i18n/tx';
+import { reviewPages } from '../data/voices';
+export function getStaticPaths() {
+  return reviewPages(LANGS).map(({ lang, path }) => ({ params: { reviews: path }, props: { lang } }));
+}
+const { lang } = Astro.props as any;
+---
+<V lang={lang} />

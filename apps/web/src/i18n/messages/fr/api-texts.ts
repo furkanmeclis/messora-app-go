@@ -1238,6 +1238,12 @@ const apiTexts: ApiTexts = {
         'contact.trash_purge': 'Contacts supprimés expirés effacés',
         'conversation.bulk_handover': 'Conversations transférées en lot',
         'conversation.bulk_read': 'Conversations marquées comme lues en lot',
+        'conversation.bulk_no_reply':
+            'Conversations marquées en lot « Pas de réponse nécessaire »',
+        'conversation.bulk_no_reply_undo':
+            '« Pas de réponse nécessaire » annulé en lot',
+        'conversation.no_reply_cleanup':
+            'Anciennes réponses automatiques retirées de la liste d’attente',
         'contact.export': 'Contacts exportés',
         'contact.import_upload': 'Fichier de contacts importé',
         'contact.opt_in': 'Consentement d’un contact enregistré',
@@ -1411,6 +1417,16 @@ const apiTexts: ApiTexts = {
         'status.incident.post_update': 'Mise à jour d’un incident publiée',
         'status.incident.update': 'Incident modifié',
         'support.end': 'Accès de l’assistance terminé',
+        'platform.feedback_questions_update':
+            "Questions des formulaires d'avis modifiées",
+        'platform.feedback_settings_update':
+            "Réglages des formulaires d'avis modifiés",
+        'platform.feedback_takedown':
+            "Texte d'une personne ou entreprise supprimée retiré du site",
+        'tenant.feedback_publish': "Texte d'avis marqué comme publié",
+        'tenant.feedback_response_update':
+            "Réponse à un formulaire d'avis modifiée",
+        'tenant.feedback_unpublish': "Texte d'avis marqué comme retiré",
         'support.feedback': 'Avis envoyé',
         'support.grant': 'Accès de l’assistance ouvert',
         'support.session_open': 'Espace de travail ouvert par l’assistance',

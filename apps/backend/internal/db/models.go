@@ -1737,6 +1737,76 @@ type FeedbackItem struct {
 	UpdatedAt time.Time
 }
 
+type FeedbackPreference struct {
+	UserID         uuid.UUID
+	Frequency      string
+	LastInvitedAt  *time.Time
+	LastAnsweredAt *time.Time
+	SnoozedUntil   *time.Time
+	ListingAskedAt *time.Time
+	LastForm       *string
+	UpdatedAt      time.Time
+}
+
+type FeedbackPublication struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	Kind           string
+	ResponseID     *uuid.UUID
+	UserID         uuid.UUID
+	Module         *string
+	Text           string
+	Display        string
+	ShownName      string
+	ShownCompany   string
+	ShowLogo       bool
+	ConsentVersion int64
+	ConsentText    string
+	Locale         string
+	ConsentedAt    time.Time
+	WithdrawnAt    *time.Time
+	PublishedAt    *time.Time
+	RemovedAt      *time.Time
+}
+
+type FeedbackQuestionSet struct {
+	Key       string
+	Version   int64
+	Texts     []byte
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type FeedbackResponse struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	SubmissionID uuid.UUID
+	CreatedBy    uuid.UUID
+	Kind         string
+	Module       *string
+	Unused       bool
+	Score        *int16
+	Answers      []byte
+	SetVersion   int64
+	Locale       string
+	Source       string
+	Invited      bool
+	Status       string
+	Tags         []string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type FeedbackTakedown struct {
+	ID          uuid.UUID
+	Kind        string
+	Module      *string
+	Text        string
+	ShownAs     string
+	PublishedAt time.Time
+	CreatedAt   time.Time
+}
+
 type FxRate struct {
 	ID              uuid.UUID
 	Day             pgtype.Date
@@ -2101,6 +2171,14 @@ type MediaFolder struct {
 	CreatedAt time.Time
 }
 
+type MemberModuleUsage struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+	Module   string
+	Day      pgtype.Date
+	Uses     int64
+}
+
 type MemberStatus struct {
 	TenantID  uuid.UUID
 	UserID    uuid.UUID
@@ -2450,6 +2528,25 @@ type MobileSourceMap struct {
 	StorageKey  string
 	Size        int64
 	UploadedAt  time.Time
+}
+
+type NoReplyBatch struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	Kind      string
+	CreatedBy *uuid.UUID
+	Marked    int64
+	Restored  int64
+	CreatedAt time.Time
+	UndoneAt  *time.Time
+}
+
+type NoReplyItem struct {
+	ID             uuid.UUID
+	BatchID        uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	NoReplyAt      time.Time
 }
 
 type NoteMention struct {
@@ -3564,19 +3661,20 @@ type SupportAccessGrant struct {
 }
 
 type SupportAttachment struct {
-	ID           uuid.UUID
-	TenantID     *uuid.UUID
-	TicketID     *uuid.UUID
-	MessageID    *uuid.UUID
-	FeedbackID   *uuid.UUID
-	StorageKey   string
-	Filename     string
-	ContentType  string
-	SizeBytes    int64
-	UploaderKind string
-	UploadedBy   *uuid.UUID
-	Internal     bool
-	CreatedAt    time.Time
+	ID                 uuid.UUID
+	TenantID           *uuid.UUID
+	TicketID           *uuid.UUID
+	MessageID          *uuid.UUID
+	FeedbackID         *uuid.UUID
+	StorageKey         string
+	Filename           string
+	ContentType        string
+	SizeBytes          int64
+	UploaderKind       string
+	UploadedBy         *uuid.UUID
+	Internal           bool
+	CreatedAt          time.Time
+	FeedbackResponseID *uuid.UUID
 }
 
 type SupportCannedResponse struct {
