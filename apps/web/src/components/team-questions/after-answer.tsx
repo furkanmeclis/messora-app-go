@@ -232,7 +232,10 @@ function Save({
                 {a.text}
             </p>
             {check && (
-                <p role="alert" className="text-xs text-amber-700">
+                <p
+                    role="alert"
+                    className="text-xs text-amber-700 dark:text-amber-400"
+                >
                     {t('teamQuestions.knowledge.warnings')}
                 </p>
             )}

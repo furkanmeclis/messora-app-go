@@ -129,7 +129,7 @@ var conversationRepoints = []struct{ table, id string }{
 	{"conversation_activity", "id"}, {"conversation_ai_drafts", "id"}, {"conversation_events", "id"},
 	{"conversation_handoffs", "id"}, {"conversation_notes", "id"},
 	{"conversation_transfers", "id"}, {"conversation_access_grants", "id"}, {"tickets", "id"},
-	{"no_reply_items", "id"}, {"team_questions", "id"},
+	{"no_reply_items", "id"}, {"team_questions", "id"}, {"colleague_questions", "id"},
 	{"deferred_inbound_messages", ""}, // no id: keyed by message
 	{"ai_held_replies", ""},           // no id: keyed by message
 }

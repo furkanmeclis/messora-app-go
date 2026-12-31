@@ -72,11 +72,11 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "contact_import_retention", Every: 6 * time.Hour, TaskType: contacts.TypeImportRetention},
 		// Deleted contacts leave the trash for good after 30 days.
 		{Name: "contact_trash_purge", Every: 6 * time.Hour, TaskType: contacts.TypeTrashPurge},
-		// Customers who wait too long, conversations nobody has taken.
-		// Settled questions of the AI to the team are kept for 180 days.
 		// Questions between members that are due (a lost task), and old ones.
 		{Name: "colleague_questions", Every: time.Hour, TaskType: colleagues.TypeSweep},
+		// Settled questions of the AI to the team are kept for 180 days.
 		{Name: "team_question_retention", Every: 24 * time.Hour, TaskType: conversations.TypeTeamQuestionRetention},
+		// Customers who wait too long, conversations nobody has taken.
 		{Name: "conversations_waiting", Every: time.Minute, TaskType: conversations.TypeWaitingTick},
 		// Customer messages whose decision (automatic or real) got lost.
 		{Name: "autoreply_sweep", Every: time.Minute, TaskType: autoreply.TypeSweep},

@@ -17,6 +17,7 @@ import {
     useRealtimeState,
 } from '@/components/realtime';
 import { Button } from '@/components/ui/button';
+import { useWritingBeside } from '@/hooks/use-writing';
 import { useT } from '@/i18n/client';
 import {
     afterMessages,
@@ -59,6 +60,9 @@ export function ColleagueQuestions() {
     const t = useT();
     const { list, chats } = useColleagueQuestions();
     const [open, setOpen] = useState(false);
+    const cardRef = useRef<HTMLElement>(null);
+    const close = useCallback(() => setOpen(false), []);
+    useWritingBeside(cardRef, close);
     useFresh(reload);
     const waiting = forMe(list);
     const count = waiting.length;
@@ -75,7 +79,7 @@ export function ColleagueQuestions() {
                 type="button"
                 data-testid="colleague-questions-pill"
                 onClick={() => setOpen(true)}
-                className="fixed right-4 bottom-4 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border bg-popover px-3 py-2 text-sm font-medium shadow-lg"
+                className="fixed top-[calc(50%+3.5rem)] right-0 z-30 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-l-full border border-r-0 bg-popover py-2 pr-3 pl-3 text-sm font-medium text-popover-foreground shadow-lg"
             >
                 <OraLive state="question" />
                 <span className="truncate">
@@ -89,6 +93,7 @@ export function ColleagueQuestions() {
         );
     return (
         <section
+            ref={cardRef}
             aria-label={t('colleagueQuestions.title')}
             data-testid="colleague-questions"
             className="fixed right-4 bottom-4 z-30 flex max-h-[calc(100dvh-6rem)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-xl"

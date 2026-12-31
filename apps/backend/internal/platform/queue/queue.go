@@ -225,6 +225,9 @@ var policies = map[string]Policy{
 	// sweep of the assistant's files finds again what it missed.
 	"assistant:read_file":  {Default, 3},
 	"assistant:files_tick": {Default, periodicMaxRetry},
+	// Questions between members: the hourly sweep finds what was missed.
+	"colleagues:look":  {Default, 5},
+	"colleagues:sweep": {Default, periodicMaxRetry},
 }
 
 // Payload marks read by RouteTask. A task without them takes its type's
