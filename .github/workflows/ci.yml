@@ -27,7 +27,9 @@ env:
   # Number of browser test shards (the matrix of e2e lists them).
   E2E_SHARDS: "6"
   # Shards each of those machines runs side by side (scripts/go-shard.sh).
-  APP_JOBS: "3"
+  # Three keep its four processors too busy for the tests that measure how
+  # fast campaigns send.
+  APP_JOBS: "2"
 
 jobs:
   # Pull requests run only the jobs their files need. Pushes to main and
@@ -494,8 +496,8 @@ jobs:
   images:
     # Builds every image of the stack once (layer caches per image in the
     # GitHub Actions cache) and hands them to the stack, browser and scan
-    # jobs as artifacts, so those start without building anything. The two
-    # slow builds have a machine each; the small ones share the third.
+    # jobs as artifacts, so those start without building anything. The
+    # slow builds have a machine each; the others share the fourth.
     name: Images · build (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.stack == 'true'
@@ -507,10 +509,11 @@ jobs:
         include:
           - { part: backend, images: messora/messora:dev, export: messora/messora:dev }
           - { part: web, images: messora/messora-web:dev, export: messora/messora-web:dev }
+          - { part: docs, images: messora/messora-docs:dev, export: messora/messora-docs:dev }
           # The extensions registry is only built and checked: the stack does not run it.
           - part: rest
-            images: messora/messora-docs:dev messora/messora-extensions:dev
-            export: messora/messora-docs:dev messora/messora-caddy:dev messora/messora-backup:dev
+            images: messora/messora-extensions:dev
+            export: messora/messora-caddy:dev messora/messora-backup:dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -536,7 +539,7 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
       - name: Build API reference image
-        if: matrix.part == 'rest'
+        if: matrix.part == 'docs'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ./apps/docs

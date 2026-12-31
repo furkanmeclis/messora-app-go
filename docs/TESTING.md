@@ -49,7 +49,7 @@ these are keyed by tenant ID or set once per process:
 A trial run with `t.Parallel()` found a data race on the opt-out observer.
 It also found a rate-limit check that missed its limit on a loaded machine.
 So the parallelism comes from processes instead. CI runs the app tests
-on six machines, three shards side by side on each, and `make cover APP_SHARDS=18 APP_JOBS=3` runs shards side by
+on six machines, two shards side by side on each, and `make cover APP_SHARDS=12 APP_JOBS=2` runs shards side by
 side locally. Each shard is its own binary with its own containers. Making
 those caches per service would allow `t.Parallel()` later.
 
@@ -65,7 +65,7 @@ CI runs the Go suite as seven jobs:
 
 - `rest`: every package except `./internal/app`, in one `go test`.
 - `app 1/6` to `app 6/6`: `./internal/app`, split by `scripts/go-shard.sh`
-  into eighteen shards. Each job runs three of them side by side (`JOBS=3`), from
+  into twelve shards. Each job runs two of them side by side (`JOBS=2`), from
   one binary, with a process and containers per shard.
 
 `scripts/go-shard.sh run INDEX TOTAL` builds the race-instrumented test
@@ -83,12 +83,12 @@ exactly one shard. The gate then merges `coverage-rest.out` with every
 `coverage-app-*.out` and enforces `COVERAGE_MIN`.
 
 Locally, `make cover` runs a single app shard (`APP_SHARDS=1`).
-`make cover APP_SHARDS=18` reproduces the CI split, and `APP_JOBS=3` runs three
+`make cover APP_SHARDS=12` reproduces the CI split, and `APP_JOBS=2` runs two
 shards at a time.
 To run a single CI shard:
 
 ```bash
-make cover-shard SHARD=app INDEX=2 TOTAL=6 JOBS=3
+make cover-shard SHARD=app INDEX=2 TOTAL=6 JOBS=2
 ```
 
 When the shards drift out of balance, refresh the weights: run CI once with
@@ -162,7 +162,7 @@ instead of waiting. Pass `email` when a spec needs one particular admin.
 | Go tests (rest, app 1/6 to 6/6) | none | race detector; build caches (`rest`, `app`) saved by `main`, without what the build did not use |
 | Go coverage gate | Go tests | every app test in exactly one shard; merged coverage ≥ `COVERAGE_MIN` |
 | Go static | none | golangci-lint with its caches (`LINT_CACHE`) persisted |
-| Images (backend, web, rest) | none | builds the images with per-image layer caches, checks that they run as non-root, uploads them as artifacts |
+| Images (backend, web, docs, rest) | none | builds the images with per-image layer caches, checks that they run as non-root, uploads them as artifacts |
 | Image scan | Images | known vulnerabilities (HIGH/CRITICAL with a fix); nothing waits for it but the gate |
 | Stack | Images | loads the images; Compose up, restart, worker crash, backup and restore |
 | Browser 1/6 to 6/6 | Images | loads the images; a stack per shard; cached Playwright browser |
