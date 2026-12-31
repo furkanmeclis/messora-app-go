@@ -4,7 +4,7 @@ seoTitle: "Bildirim merkezi ve bildirim ayarları | Messora"
 description: "Messora bildirim merkezini kullanın; panel, anlık bildirim ve e-posta kanallarını, özet e-postayı, sessiz saatleri ve çalışma alanı varsayılanlarını ayarlayın."
 category: "workspace"
 order: 3
-updated: 2026-12-28
+updated: 2026-12-31
 howto:
   name: "Messora'da bildirim tercihleri nasıl ayarlanır"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Anlık bildirim almak için Messora'nın açık olması gerekir mi?"
     a: "Hayır. Bir cihazda anlık bildirimleri açtıktan sonra tarayıcı açıkken Messora sekmesi kapalı olsa da bildirim alırsınız. Chrome, Edge, Firefox ve Safari'de (macOS; iOS'ta ana ekrana eklendiğinde) çalışır."
   - q: "Sessiz saatlerde bildirimlerim kaybolur mu?"
-    a: "Hayır. Sessiz saatlerde anlık bildirim ve anında e-posta gönderilmez; e-postalar sessiz saatler bitince gelir. Panel her şeyi göstermeye devam eder."
+    a: "Hayır. Sessiz saatlerde anlık bildirim ve anında e-posta gönderilmez; e-postalar sessiz saatler bitince gelir. O sırada hâlâ yanıt bekleyen müşteri varsa kaç kişi olduğunu söyleyen tek bir anlık bildirim alırsınız. Panel her şeyi göstermeye devam eder."
   - q: "Güvenlik bildirimlerini kapatabilir miyim?"
     a: "Hesabınıza yeni bir giriş yapıldığında gelen bildirim panelde her zaman açıktır ve kapatılamaz. Bu giriş için ayrıca güvenlik e-postası gönderilir."
 ---
@@ -59,9 +59,11 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 | **Bana bir konuşma atandığında** | açık / açık / açık |
 | **Konuşmalarıma yeni mesaj geldiğinde** | açık / açık / kapalı |
 | **Müşterim uzun süredir yanıt beklediğinde** | açık / açık / kapalı |
+| **Yapay zekâ bir müşteriyi ekibe devrettiğinde** | açık / açık / kapalı |
 | **Bir konuşmayı kimse üstlenmediğinde** | açık / açık / kapalı |
 | **Bir ekip arkadaşımın konuşmaları bana devredildiğinde** | açık / açık / açık |
 | **Bir notta benden bahsedildiğinde** | açık / açık / açık |
+| **Bir müşterinin 24 saatlik penceresi kapanıyor** | açık / açık / kapalı |
 | **Bir konuşma bana devredildiğinde** | açık / açık / açık |
 | **Bir kampanya tamamlandığında** | açık / kapalı / açık |
 | **Bir kampanya hatayla durduğunda** | açık / açık / açık |
@@ -89,7 +91,12 @@ Yanıt geciktiğinde Messora ekibinize haber verir, her bekleyiş için bir kez:
 - **Müşteri uzun süredir bekliyor** (başlangıçta 30 dakika) bildirimi konuşmanın sorumlusuna gider.
 - **Konuşmayı kimse üstlenmedi** (başlangıçta 10 dakika) bildirimi departmanın üyelerine, departman yoksa yanıt yazabilen herkese gider.
 
-Aynı anda gelen birkaç bildirim tek satırda birleşir. Yapay zekânın yürüttüğü konuşmalar sayılmaz; yanıt hedefi (SLA) olan departmanlarda bunların yerine departmanın kendi uyarıları gelir. Yöneticiler süreleri **Ayarlar → Bildirim varsayılanları → Bekleyen müşteriler** bölümünde değiştirir ya da bildirimleri kapatır; herkes **Olaylar** tablosunda kendisi için kapatabilir.
+İkinci bildirim açıkken ekip iki durumda daha haber alır:
+
+- **Yapay zekâ bir müşteriyi devrettiğinde** bildirim beklemeden gider ve devrin nedenini söyler. Bir saat içinde kimse almazsa bir kez hatırlatılır.
+- **24 saatlik süre dolmadan iki saat önce** son bir uyarı gelir: konuşmanın sorumlusuna, sorumlusu yoksa yanıt yazabilenlere.
+
+Birden fazla müşteri beklerken tek bir bildirim o anda kaç kişinin beklediğini söyler, örneğin "12 müşteri ekip bekliyor". Yeni müşteriler geldikçe en çok 15 dakikada bir yeniden haber verir. Biri konuşmayı alınca ya da yanıtlayınca sayı kendiliğinden düşer. Yapay zekânın yürüttüğü konuşmalar sayılmaz; yanıt hedefi (SLA) olan departmanlarda bunların yerine departmanın kendi uyarıları gelir. Yöneticiler süreleri **Ayarlar → Bildirim varsayılanları → Bekleyen müşteriler** bölümünde değiştirir ya da bildirimleri kapatır; herkes **Olaylar** tablosunda kendisi için kapatabilir.
 
 ### Şablon değişiklikleri
 

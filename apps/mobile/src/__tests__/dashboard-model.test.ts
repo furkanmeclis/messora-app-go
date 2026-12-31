@@ -385,7 +385,7 @@ describe('attention', () => {
         expect(unassigned.note).toMatch(/"age":"2 dashboard\.units\.h/);
         // A pause for Meta's messaging limit is nobody's to fix.
         expect(items.map((x) => x.path)).toEqual([
-            '/inbox',
+            '/inbox?filter=waitingHuman',
             '/inbox?filter=unassigned',
             '/campaigns/m',
             '/campaigns/s',

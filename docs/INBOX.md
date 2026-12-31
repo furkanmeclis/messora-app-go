@@ -2,7 +2,7 @@
 
 Who is responsible for a conversation, who waits too long, and what happens
 to deleted contacts. Code: `apps/backend/internal/modules/conversations`
-(`handover.go`, `waiting.go`), `apps/backend/internal/modules/contacts/trash.go`,
+(`handover.go`, `waiting.go`, `waitnotices.go`), `apps/backend/internal/modules/contacts/trash.go`,
 migrations `00265` to `00267` and `00299`. Departments and their response targets:
 [DEPARTMENTS.md](DEPARTMENTS.md).
 
@@ -163,11 +163,38 @@ The company sets two times on **Settings → Notification defaults**
 | waited too long (`conversation.waiting`) | 30 minutes | the assignee |
 | nobody has taken it (`conversation.unassigned`) | 10 minutes | the members of its department, else everyone who can reply |
 
+With the second rule on, the team also hears
+
+- **at once** that the AI handed a conversation over that nobody is
+  responsible for (`conversation.ai_handoff`), with the reason, and **once more
+  after an hour** when nobody has taken it. This stands in for the second rule:
+  one wait is never announced as both. When the customer waits anew after an
+  answer, it is announced again after the time above;
+- **two hours before** the 24-hour window of a customer who waits closes
+  (`conversation.window_closing`): the assignee, else whoever can answer, once
+  per customer message. No extension is needed. departments-sla then warns only
+  about customers who do not wait for an answer.
+
+Whoever can answer: members who see the conversation and may reply. In
+Departments mode the department's members; outside every department, or when
+none of them can answer, those who see everything.
+
 The minute task `conversations:waiting` announces each wait once
 (`wait_alerted_for`, `pool_alerted_for` hold the `waiting_since` that was
-announced) and merges several within an hour into one notification. Left out:
-conversations the AI is answering, waits older than a day, and waits a
-response clock of the SLA part covers, which has warnings of its own.
+announced). Several are one notification with the number of customers who wait
+now ([NOTIFICATIONS.md](NOTIFICATIONS.md#customers-who-wait)). Left out:
+conversations the AI is answering, closed ones, those in the trash or marked as
+needing no reply, waits older than a day, and waits a response clock of the SLA
+part covers, which has warnings of its own.
+
+**Waiting for a person** (`ai=waiting_human`, a button above the list with its
+number) shows the open conversations that were handed over and that nobody has
+taken, without those that need no reply, the longest wait first, and how much of
+the 24-hour window is left. Taking one, answering it (also through the API, from
+the phone or from ClickFix) or closing it takes it off the list. Not every one
+has a customer waiting for an answer: the AI may answer and hand over after it.
+The number is `waiting_human` of `GET /conversations/unread-count`; the
+assistant's `list_conversations` uses the same filter.
 
 **Overdue** (`overdue`, and the filter of the same name) means: an unmet
 response clock has passed its target where the SLA part is active and a clock

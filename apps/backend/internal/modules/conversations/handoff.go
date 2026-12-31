@@ -245,7 +245,7 @@ func (s *Service) HandOff(ctx context.Context, p *principal.Principal, id uuid.U
 		if self {
 			return nil
 		}
-		return s.notify(ctx, tx, q, updated, "conversation.handed_over", assignee)
+		return s.notify(ctx, tx, q, updated, NoticeHandedOver, assignee)
 	})
 }
 
@@ -303,8 +303,20 @@ func (s *Service) OnPhoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, c 
 	return s.pause(ctx, tx, q, c, activity.System.Type, nil)
 }
 
-// answeredElsewhere is what an answer written outside the panel (by: phone or
-// clickfix) does to the AI's part in c.
+// answeredByAPI ends the wait for a person when another system answered
+// through the API. A conversation of the AI stays with it.
+func (s *Service) answeredByAPI(ctx context.Context, id uuid.UUID) error {
+	return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		c, err := q.LockConversation(ctx, id)
+		if err != nil || c.PendingHandoffID == nil {
+			return err
+		}
+		return s.answeredElsewhere(ctx, tx, q, c, "api")
+	})
+}
+
+// answeredElsewhere is what an answer written outside the panel (by: phone,
+// clickfix or api) does to the AI's part in c.
 func (s *Service) answeredElsewhere(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, by string) error {
 	c, err := q.LockConversation(ctx, c.ID)
 	if err != nil {

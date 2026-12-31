@@ -5240,7 +5240,7 @@ export interface paths {
         };
         /**
          * How many conversations have unread messages
-         * @description Open conversations with unread customer messages the caller may see, by the same rules as `GET /conversations?status=open&unread=true`. Counting stops at 100: read 100 as "100 or more".
+         * @description Open conversations with unread customer messages the caller may see, by the same rules as `GET /conversations?status=open&unread=true`, and those handed over that nobody has taken, as with `ai=waiting_human`. Counting stops at 100: read 100 as "100 or more".
          */
         get: operations['countUnreadConversations'];
         put?: never;
@@ -23646,7 +23646,7 @@ export interface components {
             waiting_enabled: boolean;
             /** @description How long is too long; also what counts as overdue. */
             waiting_minutes: number;
-            /** @description Notify the team when nobody has taken a conversation. */
+            /** @description Notify the team when nobody has taken a conversation: also at once when the AI hands one over, once more after an hour, and whoever can answer two hours before a waiting customer's 24-hour window closes. */
             unassigned_enabled: boolean;
             unassigned_minutes: number;
         };
@@ -35123,6 +35123,8 @@ export interface components {
         UnreadConversations: {
             /** @description Open conversations with unread messages; 100 means 100 or more. */
             unread: number;
+            /** @description Open conversations handed over to a person that nobody has taken yet (`ai=waiting_human`); 100 means 100 or more. */
+            waiting_human: number;
             /** @description In Departments mode the caller's departments: their realtime channels (`inbox:department:<id>`) announce what changes the number. Empty for a caller who sees every conversation, and outside the mode. */
             department_ids: string[];
         };
@@ -47455,7 +47457,7 @@ export interface operations {
                 contact_id?: string;
                 /** @description Contact name, phone or WhatsApp username (with or without "@") contains */
                 q?: string;
-                /** @description `ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet. */
+                /** @description `ai` — conversations the AI owns; `waiting_human` — open, handed over to a person and not taken yet, without those marked as needing no answer; the longest wait first. */
                 ai?: 'ai' | 'waiting_human';
                 /** @description Customer service window. `open` — the 24-hour window is open (closing ones included); `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote. Omit for every conversation. */
                 window?: 'open' | 'closing' | 'closed';
@@ -47510,6 +47512,7 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "unread": 4,
+                     *         "waiting_human": 2,
                      *         "department_ids": []
                      *       },
                      *       "meta": {

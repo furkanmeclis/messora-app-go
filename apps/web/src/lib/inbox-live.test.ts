@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
     compareTime,
     InboxStore,
+    isWaitingList,
     mergeFirstPage,
     mergeMessages,
     mergeRows,
+    rowOrder,
     type InboxApi,
     type InboxHost,
     type InboxPage,
@@ -672,3 +674,18 @@ timed(
         store.stop();
     },
 );
+
+test('handed-over conversations: the longest wait first, without a wait by the last customer message', () => {
+    assert.equal(isWaitingList('ai=waiting_human'), true);
+    assert.equal(isWaitingList('ai=ai'), false);
+    const answered = {
+        ...row('x', 0),
+        waiting_since: null,
+        last_inbound_at: at(3),
+    };
+    const order = rowOrder(true);
+    assert.deepEqual(
+        ids([row('late', 4), answered, row('early', 2)].sort(order)),
+        'earlyxlate',
+    );
+});

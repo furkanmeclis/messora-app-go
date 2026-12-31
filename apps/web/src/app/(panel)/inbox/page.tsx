@@ -130,6 +130,7 @@ export default async function InboxPage({
         filters.unread ||
         filters.waiting ||
         filters.overdue ||
+        !!filters.ai ||
         activeFilters({ ...filters, q: '' }).length > 0;
     return (
         <InboxDepartmentsProvider value={inboxDepartments}>

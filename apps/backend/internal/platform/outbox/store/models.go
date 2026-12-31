@@ -1312,6 +1312,8 @@ type ConversationHandoff struct {
 	AcceptedBy          pgtype.UUID
 	AcceptedAt          pgtype.Timestamptz
 	TenantID            pgtype.UUID
+	AnnouncedAt         pgtype.Timestamptz
+	RemindedAt          pgtype.Timestamptz
 }
 
 type ConversationNote struct {
@@ -2594,6 +2596,16 @@ type NotificationReceipt struct {
 	EventKey  string
 	UserID    pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+}
+
+type NotificationWait struct {
+	TenantID       pgtype.UUID
+	UserID         pgtype.UUID
+	Kind           string
+	NotificationID pgtype.UUID
+	AnnouncedAt    pgtype.Timestamptz
+	DueAt          pgtype.Timestamptz
+	Held           bool
 }
 
 type NotificationWorkspaceDefault struct {

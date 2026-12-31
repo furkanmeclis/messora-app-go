@@ -21,6 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useWaitingHuman } from '@/hooks/use-unread-conversations';
 import { useT } from '@/i18n/client';
 import {
     activeFilters,
@@ -29,6 +30,7 @@ import {
     type FilterKey,
     type InboxFilterState,
 } from '@/lib/inbox-filters';
+import { badge } from '@/lib/notifications';
 import type { Schemas } from '@/lib/types';
 import { departmentPresenceAction } from '../departments/actions';
 import { PersonAvatar } from '../departments/person-avatar';
@@ -81,6 +83,7 @@ export function InboxFilters({
         );
     };
 
+    const waitingHuman = useWaitingHuman();
     const on = activeFilters(filters);
     const labels: Record<FilterKey, string> = {
         status: t(
@@ -180,6 +183,32 @@ export function InboxFilters({
                 </Popover>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
+                <QuickFilter
+                    on={filters.ai === 'waiting_human'}
+                    onClick={() =>
+                        go({
+                            ai:
+                                filters.ai === 'waiting_human'
+                                    ? ''
+                                    : 'waiting_human',
+                            waiting: false,
+                            overdue: false,
+                            status: 'open',
+                        })
+                    }
+                    title={t('inbox.ai.filters.waitingHint')}
+                    testId="filter-waiting-human"
+                >
+                    {t('inbox.ai.filters.waiting')}
+                    {waitingHuman > 0 && (
+                        <span
+                            className="rounded-full bg-amber-500/15 px-1.5 font-semibold text-amber-700 tabular-nums dark:text-amber-400"
+                            data-testid="waiting-human-count"
+                        >
+                            {badge(waitingHuman)}
+                        </span>
+                    )}
+                </QuickFilter>
                 <QuickFilter
                     on={filters.waiting}
                     onClick={() =>
@@ -362,6 +391,11 @@ function FilterFields({
                             status,
                             waiting: filters.waiting && status === 'open',
                             overdue: filters.overdue && status === 'open',
+                            ai:
+                                filters.ai === 'waiting_human' &&
+                                status !== 'open'
+                                    ? ''
+                                    : filters.ai,
                         })
                     }
                     options={[
@@ -412,7 +446,12 @@ function FilterFields({
                 filters.ai,
                 t('inbox.filters.any'),
                 Object.entries(AI).map(([v, k]) => [v, t(k)]),
-                (v) => go({ ai: v as InboxFilterState['ai'] }),
+                (v) =>
+                    go({
+                        ai: v as InboxFilterState['ai'],
+                        // Only open conversations wait.
+                        ...(v === 'waiting_human' ? { status: 'open' } : {}),
+                    }),
             )}
         </>
     );

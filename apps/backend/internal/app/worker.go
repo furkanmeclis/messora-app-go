@@ -220,6 +220,13 @@ func RunWorker(ctx context.Context) error {
 		_, err := svc.inbox.AnnounceWaiting(ctx)
 		return err
 	})
+	mux.HandleFunc(conversations.TypeTellTeam, func(ctx context.Context, t *asynq.Task) error {
+		var n conversations.TeamNotice
+		if err := json.Unmarshal(t.Payload(), &n); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.inbox.TellTeam(ctx, n)
+	})
 	mux.HandleFunc(billing.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.billing.Tick(ctx)
 		if len(res.Transitions)+len(res.Issued)+len(res.Reminders) > 0 {

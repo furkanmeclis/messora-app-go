@@ -99,6 +99,51 @@ func (q *Queries) DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) 
 	return err
 }
 
+const endWaitNotification = `-- name: EndWaitNotification :many
+UPDATE notifications SET read_at = now()
+WHERE id = (SELECT n.id FROM notifications n WHERE n.id = $1 AND n.read_at IS NULL FOR UPDATE SKIP LOCKED)
+RETURNING id, tenant_id, user_id, kind, category, group_key, title, body, link, data, count, read_at, in_app, email_pending, created_at, updated_at
+`
+
+// Read, because nobody waits any more or a newer one takes its place (see
+// UpdateWaitNotification about the lock).
+func (q *Queries) EndWaitNotification(ctx context.Context, id uuid.UUID) ([]Notification, error) {
+	rows, err := q.db.Query(ctx, endWaitNotification, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Notification{}
+	for rows.Next() {
+		var i Notification
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.UserID,
+			&i.Kind,
+			&i.Category,
+			&i.GroupKey,
+			&i.Title,
+			&i.Body,
+			&i.Link,
+			&i.Data,
+			&i.Count,
+			&i.ReadAt,
+			&i.InApp,
+			&i.EmailPending,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findCoalescibleNotification = `-- name: FindCoalescibleNotification :one
 
 SELECT id, tenant_id, user_id, kind, category, group_key, title, body, link, data, count, read_at, in_app, email_pending, created_at, updated_at FROM notifications
@@ -317,6 +362,60 @@ func (q *Queries) InsertPlanLimitNotice(ctx context.Context, arg InsertPlanLimit
 	return result.RowsAffected(), nil
 }
 
+const insertWaitNotification = `-- name: InsertWaitNotification :one
+INSERT INTO notifications (user_id, kind, category, group_key, title, body, link, data, in_app, count)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, tenant_id, user_id, kind, category, group_key, title, body, link, data, count, read_at, in_app, email_pending, created_at, updated_at
+`
+
+type InsertWaitNotificationParams struct {
+	UserID   uuid.UUID
+	Kind     string
+	Category string
+	GroupKey string
+	Title    string
+	Body     string
+	Link     string
+	Data     []byte
+	InApp    bool
+	Count    int32
+}
+
+func (q *Queries) InsertWaitNotification(ctx context.Context, arg InsertWaitNotificationParams) (Notification, error) {
+	row := q.db.QueryRow(ctx, insertWaitNotification,
+		arg.UserID,
+		arg.Kind,
+		arg.Category,
+		arg.GroupKey,
+		arg.Title,
+		arg.Body,
+		arg.Link,
+		arg.Data,
+		arg.InApp,
+		arg.Count,
+	)
+	var i Notification
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+		&i.Kind,
+		&i.Category,
+		&i.GroupKey,
+		&i.Title,
+		&i.Body,
+		&i.Link,
+		&i.Data,
+		&i.Count,
+		&i.ReadAt,
+		&i.InApp,
+		&i.EmailPending,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listMentionCandidates = `-- name: ListMentionCandidates :many
 SELECT u.id, u.name, u.email, bool_or(rp.permission_key = 'conversations.read_all')::bool AS reads_all FROM users u
 JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
@@ -347,6 +446,61 @@ func (q *Queries) ListMentionCandidates(ctx context.Context) ([]ListMentionCandi
 			&i.Name,
 			&i.Email,
 			&i.ReadsAll,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotificationWaits = `-- name: ListNotificationWaits :many
+
+SELECT w.user_id, w.kind, w.notification_id, w.announced_at, w.due_at, n.read_at, w.held, (n.id IS NOT NULL AND n.read_at IS NULL)::bool AS live,
+    coalesce(n.count, 0)::int AS shown, coalesce(n.data->>'conversation_id', '')::text AS conversation
+FROM notification_waits w LEFT JOIN notifications n ON n.id = w.notification_id
+`
+
+type ListNotificationWaitsRow struct {
+	UserID         uuid.UUID
+	Kind           string
+	NotificationID *uuid.UUID
+	AnnouncedAt    *time.Time
+	DueAt          *time.Time
+	ReadAt         *time.Time
+	Held           bool
+	Live           bool
+	Shown          int32
+	Conversation   string
+}
+
+// ── Customers who wait (waits.go, migration 00430) ─────────────────────────
+// What everybody was told about customers who wait. live: the notification
+// with the number (shown, and the conversation when it is about one) is
+// unread.
+func (q *Queries) ListNotificationWaits(ctx context.Context) ([]ListNotificationWaitsRow, error) {
+	rows, err := q.db.Query(ctx, listNotificationWaits)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNotificationWaitsRow{}
+	for rows.Next() {
+		var i ListNotificationWaitsRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Kind,
+			&i.NotificationID,
+			&i.AnnouncedAt,
+			&i.DueAt,
+			&i.ReadAt,
+			&i.Held,
+			&i.Live,
+			&i.Shown,
+			&i.Conversation,
 		); err != nil {
 			return nil, err
 		}
@@ -585,6 +739,66 @@ func (q *Queries) ListPushSubscriptions(ctx context.Context, userID uuid.UUID) (
 	return items, nil
 }
 
+const listWaitMembers = `-- name: ListWaitMembers :many
+SELECT u.id, u.locale, u.timezone,
+    (SELECT coalesce(array_agg(rp.permission_key), '{}') FROM role_permissions rp WHERE rp.role_id = m.role_id
+        AND rp.permission_key IN ('conversations.read', 'conversations.read_all', 'conversations.reply'))::text[] AS permissions,
+    (SELECT coalesce(array_agg(dm.department_id), '{}') FROM department_members dm JOIN departments d ON d.id = dm.department_id
+        WHERE dm.user_id = u.id AND d.status = 'active')::uuid[] AS departments,
+    p.events, p.email_digest, p.quiet_enabled, p.quiet_start, p.quiet_end
+FROM users u
+JOIN tenant_memberships m ON m.user_id = u.id AND m.status = 'active'
+LEFT JOIN notification_preferences p ON p.user_id = u.id
+WHERE u.status = 'active'
+ORDER BY u.id
+`
+
+type ListWaitMembersRow struct {
+	ID           uuid.UUID
+	Locale       string
+	Timezone     string
+	Permissions  []string
+	Departments  []uuid.UUID
+	Events       []byte
+	EmailDigest  *string
+	QuietEnabled *bool
+	QuietStart   *int16
+	QuietEnd     *int16
+}
+
+// Every active member with what decides whether they can answer a customer
+// who waits (their permissions and active departments) and how they are told.
+func (q *Queries) ListWaitMembers(ctx context.Context) ([]ListWaitMembersRow, error) {
+	rows, err := q.db.Query(ctx, listWaitMembers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWaitMembersRow{}
+	for rows.Next() {
+		var i ListWaitMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Locale,
+			&i.Timezone,
+			&i.Permissions,
+			&i.Departments,
+			&i.Events,
+			&i.EmailDigest,
+			&i.QuietEnabled,
+			&i.QuietStart,
+			&i.QuietEnd,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markAllNotificationsRead = `-- name: MarkAllNotificationsRead :execrows
 UPDATE notifications SET read_at = now() WHERE user_id = $1 AND in_app AND read_at IS NULL
 `
@@ -685,6 +899,20 @@ func (q *Queries) MarkPushSubscriptionUsed(ctx context.Context, id uuid.UUID) er
 	return err
 }
 
+const openNotificationWaits = `-- name: OpenNotificationWaits :one
+SELECT EXISTS (
+    SELECT 1 FROM notification_waits w LEFT JOIN notifications n ON n.id = w.notification_id
+    WHERE w.due_at IS NOT NULL OR w.held OR (n.id IS NOT NULL AND n.read_at IS NULL))
+`
+
+// Whether there is something to bring up to date.
+func (q *Queries) OpenNotificationWaits(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, openNotificationWaits)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const planLimitNoticeExists = `-- name: PlanLimitNoticeExists :one
 SELECT EXISTS (
     SELECT 1 FROM plan_limit_notices
@@ -708,12 +936,55 @@ func (q *Queries) PlanLimitNoticeExists(ctx context.Context, arg PlanLimitNotice
 	return exists, err
 }
 
+const saveNotificationWait = `-- name: SaveNotificationWait :exec
+INSERT INTO notification_waits (user_id, kind, notification_id, announced_at, due_at, held)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (tenant_id, user_id, kind) DO UPDATE SET notification_id = excluded.notification_id,
+    announced_at = excluded.announced_at, due_at = excluded.due_at, held = excluded.held
+`
+
+type SaveNotificationWaitParams struct {
+	UserID         uuid.UUID
+	Kind           string
+	NotificationID *uuid.UUID
+	AnnouncedAt    *time.Time
+	DueAt          *time.Time
+	Held           bool
+}
+
+func (q *Queries) SaveNotificationWait(ctx context.Context, arg SaveNotificationWaitParams) error {
+	_, err := q.db.Exec(ctx, saveNotificationWait,
+		arg.UserID,
+		arg.Kind,
+		arg.NotificationID,
+		arg.AnnouncedAt,
+		arg.DueAt,
+		arg.Held,
+	)
+	return err
+}
+
 const setNotificationEmailPending = `-- name: SetNotificationEmailPending :exec
 UPDATE notifications SET email_pending = true WHERE id = $1
 `
 
 func (q *Queries) SetNotificationEmailPending(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, setNotificationEmailPending, id)
+	return err
+}
+
+const setNotificationWaitsDue = `-- name: SetNotificationWaitsDue :exec
+UPDATE notification_waits SET due_at = $1::timestamptz WHERE kind = $2 AND user_id = ANY ($3::uuid[])
+`
+
+type SetNotificationWaitsDueParams struct {
+	At    time.Time
+	Kind  string
+	Users []uuid.UUID
+}
+
+func (q *Queries) SetNotificationWaitsDue(ctx context.Context, arg SetNotificationWaitsDueParams) error {
+	_, err := q.db.Exec(ctx, setNotificationWaitsDue, arg.At, arg.Kind, arg.Users)
 	return err
 }
 
@@ -823,6 +1094,67 @@ func (q *Queries) UpdateCoalescedNotification(ctx context.Context, arg UpdateCoa
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const updateWaitNotification = `-- name: UpdateWaitNotification :many
+UPDATE notifications SET count = $1, title = $2, body = $3, link = $4, data = $5, updated_at = now()
+WHERE id = (SELECT n.id FROM notifications n WHERE n.id = $6 AND n.read_at IS NULL FOR UPDATE SKIP LOCKED)
+RETURNING id, tenant_id, user_id, kind, category, group_key, title, body, link, data, count, read_at, in_app, email_pending, created_at, updated_at
+`
+
+type UpdateWaitNotificationParams struct {
+	Count int32
+	Title string
+	Body  string
+	Link  string
+	Data  []byte
+	ID    uuid.UUID
+}
+
+// Another number in an unread notification. One that its reader is marking
+// read at the moment is left alone: waiting for it could deadlock.
+func (q *Queries) UpdateWaitNotification(ctx context.Context, arg UpdateWaitNotificationParams) ([]Notification, error) {
+	rows, err := q.db.Query(ctx, updateWaitNotification,
+		arg.Count,
+		arg.Title,
+		arg.Body,
+		arg.Link,
+		arg.Data,
+		arg.ID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Notification{}
+	for rows.Next() {
+		var i Notification
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.UserID,
+			&i.Kind,
+			&i.Category,
+			&i.GroupKey,
+			&i.Title,
+			&i.Body,
+			&i.Link,
+			&i.Data,
+			&i.Count,
+			&i.ReadAt,
+			&i.InApp,
+			&i.EmailPending,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const upsertNotificationDefaults = `-- name: UpsertNotificationDefaults :one

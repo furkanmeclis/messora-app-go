@@ -26,7 +26,8 @@ import (
 // integration for FCM and APNs). Delivery follows the channel rules of
 // Deliver: only new notifications (coalesced ones do not buzz again), never
 // in quiet hours. A message carries IDs and the deep-link path; its words
-// only when the person allows previews (else a neutral line). Expo's
+// only when the person allows previews (else a neutral line, or how many
+// customers wait). Expo's
 // tickets are checked again after receiptDelay (receipts): a token Expo or
 // the platform reports gone (DeviceNotRegistered) is removed, other
 // refusals count towards maxPushFailures.
@@ -166,7 +167,7 @@ type sentTicket struct {
 // HandleMobilePush sends a notification to its recipient's signed-in
 // devices.
 func (s *Service) HandleMobilePush(ctx context.Context, raw []byte) error {
-	var p idPayload
+	var p pushPayload
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return fmt.Errorf("%w: %w", ErrBadPayload, err)
 	}
@@ -177,7 +178,7 @@ func (s *Service) HandleMobilePush(ctx context.Context, raw []byte) error {
 	if err != nil {
 		return err
 	}
-	if n.ReadAt != nil {
+	if n.ReadAt != nil && p.Waiting == 0 {
 		return nil // seen already
 	}
 	client, err := s.expo(ctx)
@@ -197,15 +198,22 @@ func (s *Service) HandleMobilePush(ctx context.Context, raw []byte) error {
 		return err
 	}
 	_, _, link := pushText(n, "", previews, hidden)
+	if p.Waiting > 0 {
+		link = p.Link
+	}
 	data := map[string]string{"notification_id": n.ID.String(), "kind": n.Kind, "category": n.Category,
 		"tenant_id": tenant.ID(ctx).String(), "path": link, "url": s.link(ctx, link)}
-	collapse := n.Kind + ":" + n.GroupKey
-	if n.GroupKey == "" {
-		collapse = n.ID.String()
-	}
+	collapse := pushTag(n, p)
 	msgs := make([]expopush.Message, 0, len(targets))
 	for _, t := range targets {
 		title, body, _ := pushText(n, t.Locale, previews, hidden)
+		switch {
+		case p.Waiting > 0:
+			title, body = "Messora", waitingLine(t.Locale, p.Waiting)
+		case !previews && !hidden:
+			// A number says nothing about anybody.
+			title, body = withoutNames(n, t.Locale, title, body)
+		}
 		msgs = append(msgs, expopush.Message{To: t.PushToken, Title: title, Body: body, Data: data, Sound: "default",
 			Priority: "high", TTL: int((12 * time.Hour).Seconds()), ChannelID: "notifications", CollapseID: topic(collapse), ThreadID: n.Category})
 	}

@@ -8,7 +8,7 @@ const notifications = {
             'Tells the person responsible for the conversation. This time also decides what the inbox marks as overdue.',
         untaken: 'Nobody has taken the conversation',
         untakenHint:
-            'Tells the members of the department, or everyone who can reply when there is none.',
+            'Tells the members of the department, or everyone who can reply when there is none. When the AI hands a customer over, this goes out at once and is repeated once after an hour. A last warning comes two hours before the 24-hour window of a waiting customer closes.',
         after: 'After how many minutes',
         minutes: 'minutes',
     },
@@ -67,6 +67,7 @@ const notifications = {
         'iys.connection_failed': 'The İYS connection stops working',
         'conversation.assigned': 'A conversation is assigned to me',
         'conversation.waiting': 'My customer has waited too long',
+        'conversation.ai_handoff': 'The AI hands a customer over to the team',
         'conversation.unassigned': 'Nobody has taken a conversation',
         'conversation.bulk_handover':
             'A colleague’s conversations are handed over to me',

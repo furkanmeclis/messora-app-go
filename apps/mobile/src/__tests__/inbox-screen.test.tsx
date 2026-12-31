@@ -289,6 +289,11 @@ function mockApi() {
                 },
                 meta,
             });
+        if (p === '/conversations/unread-count')
+            return json({
+                data: { unread: 1, waiting_human: 3, department_ids: [] },
+                meta,
+            });
         if (p === '/conversations')
             return json({ data: [conversation(windowOpen)], meta });
         if (p === `/conversations/${CID}`)
@@ -502,6 +507,24 @@ test('the waiting strip stays hidden when nothing waits', async () => {
         ),
     );
     expect(screen.queryByTestId('waiting-strip')).toBeNull();
+});
+
+test('who waits for a person: a chip with the number, asked from the server', async () => {
+    mockWidth = 390;
+    await render(wrap(<InboxScreen />));
+    const chip = await screen.findByTestId('inbox-chip-waitingHuman');
+    expect(await screen.findByText(/\(3\)$/)).toBeTruthy();
+    await fireEvent.press(chip);
+    await waitFor(() =>
+        expect(
+            requests.some(
+                (r) =>
+                    new URL(r.url).pathname.endsWith('/conversations') &&
+                    new URL(r.url).searchParams.get('ai') === 'waiting_human' &&
+                    new URL(r.url).searchParams.get('status') === 'open',
+            ),
+        ).toBe(true),
+    );
 });
 
 test('the waiting strip stays out when the overview is closed to the member', async () => {

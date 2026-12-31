@@ -306,6 +306,7 @@ const inbox: Messages['inbox'] = {
         unread: 'Non lette',
         mine: 'Mie',
         unassigned: 'Non assegnate',
+        waitingHuman: 'In attesa di una persona',
         closing: 'Finestra in chiusura',
         labels: 'Etichette',
         filters: 'Filtra conversazioni',

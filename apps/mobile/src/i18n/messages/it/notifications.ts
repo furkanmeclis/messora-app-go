@@ -114,6 +114,7 @@ const notifications: Messages['notifications'] = {
         classifier_unavailable:
             'Il classificatore esterno smette di rispondere',
         conversation_waiting: 'Un mio cliente attende da troppo tempo',
+        conversation_ai_handoff: 'L’IA passa un cliente al team',
         conversation_unassigned: 'Nessuno ha preso una conversazione',
         conversation_bulk_handover:
             'Mi vengono passate le conversazioni di un collega',

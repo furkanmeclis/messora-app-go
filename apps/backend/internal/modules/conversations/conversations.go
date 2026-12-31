@@ -82,6 +82,7 @@ type Service struct {
 	waitingAlerts func(ctx context.Context) (settings.WaitingAlerts, error)
 	slaActive     func(ctx context.Context) (bool, error)
 	noReplyHook   NoReplyHook
+	deliverWaits  WaitDelivery // SetWaitDelivery
 	autoReplies   func(ctx context.Context, phone uuid.UUID) (bool, error)
 	// autoDepts is Departments mode for automation steps (nil: none).
 	autoDepts AutomationDepartments
@@ -148,10 +149,12 @@ type Filter struct {
 	PhoneNumberID *uuid.UUID
 	ContactID     *uuid.UUID
 	Query         string
-	AI            string    // "", "ai" (the AI owns it) or "waiting_human" (escalated, not taken)
-	Window        string    // "", "open", "closing" (open, ends within messaging.WindowClosingThreshold) or "closed"
-	Now           time.Time // clock for Window; zero means time.Now()
-	DepartmentID  *uuid.UUID
+	// AI is "", "ai" (the AI owns it) or "waiting_human" (open, handed over
+	// and not taken; the longest wait first).
+	AI           string
+	Window       string    // "", "open", "closing" (open, ends within messaging.WindowClosingThreshold) or "closed"
+	Now          time.Time // clock for Window; zero means time.Now()
+	DepartmentID *uuid.UUID
 	// Routing lists only conversations whose routing runs (read_all).
 	Routing bool
 	// IDs lists only those of these conversations (nil: any).
@@ -278,8 +281,10 @@ func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f 
 			return nil, err
 		}
 		params.BeforeAt, params.BeforeID = &c.LastMessageAt, &c.ID
-		if f.Waiting {
-			params.BeforeAt = c.LastInboundAt
+		if f.Waiting || f.AI == "waiting_human" {
+			if c.LastInboundAt != nil {
+				params.BeforeAt = c.LastInboundAt
+			}
 			if c.WaitingSince != nil {
 				params.BeforeAt = c.WaitingSince
 			}
@@ -300,22 +305,38 @@ func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f 
 		}
 		return out, nil
 	}
+	if f.AI == "waiting_human" {
+		rows, err := s.q.ListHandedOverConversations(ctx, db.ListHandedOverConversationsParams(params))
+		if err != nil {
+			return nil, err
+		}
+		out := make([]db.ListConversationsRow, len(rows))
+		for i, r := range rows {
+			out[i] = db.ListConversationsRow(r)
+		}
+		return out, nil
+	}
 	return s.q.ListConversations(ctx, params)
 }
 
-// UnreadLimit is where UnreadCount stops counting.
+// UnreadLimit is where Counts stops counting.
 const UnreadLimit = 100
 
-// UnreadCount counts the open conversations with unread messages p may
-// read, up to UnreadLimit, and returns p as their viewer.
-func (s *Service) UnreadCount(ctx context.Context, p *principal.Principal) (int64, Viewer, error) {
-	v, err := s.ViewerFor(ctx, s.q, p)
+// Counts are the open conversations p may read with unread messages, and
+// those handed over that nobody has taken (Filter.AI "waiting_human"), each
+// up to UnreadLimit; and p as their viewer.
+func (s *Service) Counts(ctx context.Context, p *principal.Principal) (unread, handedOver int64, v Viewer, err error) {
+	v, err = s.ViewerFor(ctx, s.q, p)
 	if err != nil || !v.CanRead {
-		return 0, v, err
+		return 0, 0, v, err
 	}
-	n, err := s.q.CountUnreadConversations(ctx, db.CountUnreadConversationsParams{SeeAll: v.SeesAll, ViewerID: v.UserID,
-		DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(), Lim: UnreadLimit})
-	return n, v, err
+	params := db.CountUnreadConversationsParams{SeeAll: v.SeesAll, ViewerID: v.UserID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
+		Lim: UnreadLimit}
+	if unread, err = s.q.CountUnreadConversations(ctx, params); err != nil {
+		return 0, 0, v, err
+	}
+	handedOver, err = s.q.CountHandedOverConversations(ctx, db.CountHandedOverConversationsParams(params))
+	return unread, handedOver, v, err
 }
 
 // Assignees lists who a conversation can be given to, and their load; with
@@ -601,9 +622,17 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 	// A person who answers is responsible from now on, unless somebody is.
 	// A reaction is not an answer. The message is on its way whatever
 	// happens here.
-	if p.Kind == principal.KindUser && in.Type != "reaction" {
+	switch {
+	case in.Type == "reaction":
+	case p.Kind == principal.KindUser:
 		if err := s.answered(ctx, p, id); err != nil {
 			s.log.ErrorContext(ctx, "assign after reply", "conversation_id", id, "err", err)
+		}
+	default:
+		// Another system answered for the team: nobody has to take over what
+		// waited for a person.
+		if err := s.answeredByAPI(ctx, id); err != nil {
+			s.log.ErrorContext(ctx, "end handoff after reply", "conversation_id", id, "err", err)
 		}
 	}
 	return m, nil

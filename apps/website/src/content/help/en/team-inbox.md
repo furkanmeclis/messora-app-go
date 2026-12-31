@@ -28,6 +28,7 @@ The list on the left shows the most recently active conversations first. Search 
 |---|---|
 | **Status** | **Open**, **Closed**, **All** |
 | **Assignee** | **Everyone**, **Mine**, **Unassigned**; also one colleague if you see every conversation |
+| **Waiting for a person** | Open conversations handed over by the AI or a colleague that nobody has taken yet, longest wait first. The button shows how many, each row how much of the 24-hour window is left |
 | **Waiting for a reply** | Open conversations where the customer wrote last, longest wait first |
 | **Overdue** | Open conversations where the customer has waited longer than your workspace allows |
 | **Unread** | Only conversations with unread messages |

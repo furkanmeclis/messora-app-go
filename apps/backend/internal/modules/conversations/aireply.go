@@ -740,7 +740,7 @@ func truncateRunes(s string, n int) string {
 // escalateTx records an escalation of conversation c (owned by the AI):
 // the handoff with the summary, the new ownership (a person, waiting),
 // the AI status, the timeline, the audit log, and notices to the people
-// who may take it — the assignee, or everyone who reads conversations.
+// who may take it: the assignee, or everyone who can answer it.
 func (s *Service) escalateTx(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, reason Reason, detail string, sum Summary,
 	fields map[string]*string, prof *ai.Profile) (db.Conversation, error) {
 	c, err := s.assignOnHandoff(ctx, tx, q, c, prof)
@@ -801,38 +801,26 @@ func (s *Service) escalateTx(ctx context.Context, tx pgx.Tx, q *db.Queries, c db
 		Changes: map[string]any{"reason": string(reason), "handoff_id": h.ID, "owner_type": []any{c.OwnerType, updated.OwnerType}}}); err != nil {
 		return updated, err
 	}
-	return updated, s.notify(ctx, tx, q, updated, "conversation.escalated", nil)
+	return updated, s.notify(ctx, tx, q, updated, NoticeEscalated, nil)
 }
 
 // notify tells the people who may take conversation c about it: target,
-// else its assignee, else everyone who can read conversations (a user
-// with conversations.read alone sees unassigned conversations, so the
-// pool may be told).
+// else its assignee, else the team (tellTeam: who can answer it).
 func (s *Service) notify(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, kind string, target *uuid.UUID) error {
-	var users []uuid.UUID
-	switch {
-	case target != nil:
-		users = []uuid.UUID{*target}
-	case c.AssigneeID != nil:
-		users = []uuid.UUID{*c.AssigneeID}
-	default:
-		rows, err := q.ListConversationReaders(ctx)
-		if err != nil {
-			return err
-		}
-		for _, r := range rows {
-			if !slices.Contains(users, r.ID) {
-				users = append(users, r.ID)
-			}
-		}
+	if target == nil {
+		target = c.AssigneeID
 	}
-	// A person it was handed to hears about it in the notification
-	// center (and by push or e-mail) too; the pool gets the toast only.
-	if target != nil || c.AssigneeID != nil {
-		if err := notifyHandedOver(ctx, tx, q, c, users); err != nil {
-			return err
-		}
+	if target == nil {
+		return NotifyTeam(ctx, tx, c.ID, kind)
 	}
+	if err := notifyHandedOver(ctx, tx, q, c, []uuid.UUID{*target}); err != nil {
+		return err
+	}
+	return noticeEvent(ctx, tx, c, kind, []uuid.UUID{*target})
+}
+
+// noticeEvent shows a notice of c in the open panels of users.
+func noticeEvent(ctx context.Context, tx pgx.Tx, c db.Conversation, kind string, users []uuid.UUID) error {
 	ev := realtime.NewNotificationEvent(kind)
 	ev.ContactID, ev.ConversationID = &c.ContactID, &c.ID
 	channels := make([]string, len(users))

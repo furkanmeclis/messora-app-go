@@ -75,6 +75,7 @@ const KINDS: Record<string, Look> = {
     'conversation.message': { icon: MessageCircle, tone: 'primary' },
     'conversation.handoff': { icon: Hand, tone: 'warning' },
     'conversation.waiting': { icon: Clock, tone: 'warning' },
+    'conversation.ai_handoff': { icon: Hand, tone: 'warning' },
     'conversation.unassigned': { icon: Hand, tone: 'warning' },
     'conversation.bulk_handover': { icon: ArrowRightLeft, tone: 'primary' },
     'note.mention': { icon: AtSign, tone: 'primary' },

@@ -385,12 +385,8 @@ func TestAILowConfidenceEscalatesWithSummary(t *testing.T) {
 	if h.count("SELECT count(*) FROM ai_usage WHERE purpose = 'summarize' AND conversation_id = $1", id) != 1 {
 		t.Fatal("summary request not recorded")
 	}
-	notified := false
-	for _, e := range h.rtEvents() {
-		if e.channel == realtime.PersonalChannel(uuid.MustParse(agentID)) && e.body["kind"] == "conversation.escalated" && e.body["conversation_id"] == id {
-			notified = true
-		}
-	}
+	// The new notification pops up by itself: no second toast beside it.
+	notified := len(h.noticesOf(agent, "conversation.ai_handoff")) == 1 && !h.toasted(agentID, id)
 	if !notified || !has(h.activityKinds(env.owner, id), "escalation") {
 		t.Fatal("agent not notified / no escalation item")
 	}

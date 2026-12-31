@@ -188,8 +188,15 @@ export function compareTime(a: string, b: string): number {
 }
 
 /** Whether the list shows who waits, the longest wait first. */
-export const isWaitingList = (query: string) =>
-    new URLSearchParams(query).get('waiting') === '1';
+export const isWaitingList = (query: string) => {
+    const q = new URLSearchParams(query);
+    return q.get('waiting') === '1' || q.get('ai') === 'waiting_human';
+};
+
+/** Since when a conversation of such a list waits: one that was handed over
+ * after an answer counts from the customer's last message. */
+const waitsSince = (c: Conversation) =>
+    c.waiting_since ?? c.last_inbound_at ?? c.last_message_at;
 
 /** The API's order of a list. */
 export function rowOrder(waiting: boolean) {
@@ -197,10 +204,7 @@ export function rowOrder(waiting: boolean) {
         const byId = a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
         if (!waiting)
             return compareTime(b.last_message_at, a.last_message_at) || -byId;
-        return (
-            compareTime(a.waiting_since ?? '9999', b.waiting_since ?? '9999') ||
-            byId
-        );
+        return compareTime(waitsSince(a), waitsSince(b)) || byId;
     };
 }
 

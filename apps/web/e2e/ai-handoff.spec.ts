@@ -184,6 +184,26 @@ test('hand the conversation to the AI, see its reply, escalate and take over', a
         )
         .toBe('customer_request/ai');
 
+    // The team is told at once, in the notification center too.
+    await expect
+        .poll(() =>
+            sql(
+                `SELECT count(*) > 0 FROM notifications WHERE kind = 'conversation.ai_handoff'`,
+            ),
+        )
+        .toBe('t');
+    // One click shows who waits for a person, and how long is left.
+    await page.goto('/inbox');
+    const waiting = page.getByTestId('filter-waiting-human');
+    await expect(waiting.getByTestId('waiting-human-count')).toHaveText(/\d/);
+    await waiting.click();
+    await expect(page).toHaveURL(/\/inbox\?ai=waiting_human/);
+    const row = page.getByRole('listitem').filter({ hasText: CUSTOMER });
+    await expect(row.getByTestId('list-window-left')).toContainText('h left');
+    await row.getByRole('link').first().click();
+    await expect(banner).toBeVisible();
+    await page.getByTestId('tab-activity').click();
+
     // The agent takes over: the banner goes, the conversation is theirs.
     await banner.getByTestId('banner-take-over').click();
     await expect(banner).toHaveCount(0);

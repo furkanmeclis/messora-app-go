@@ -109,7 +109,7 @@ import type { MessageKey, Translate } from '@/i18n/translate';
 import type { SampleContact } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
-import { waited } from '@/lib/waiting';
+import { waited, windowLeft } from '@/lib/waiting';
 import { canCorrect } from '@/lib/auto-replies';
 import {
     AutoReplyButton,
@@ -252,6 +252,26 @@ function WaitingFor({
             <Clock aria-hidden className="size-3" />
             {overdue && `${t('inbox.list.overdue')} · `}
             {t(`inbox.list.waiting.${w.unit}`, { count: w.count })}
+        </span>
+    );
+}
+
+/** How long the customer can still be written to freely. */
+function WindowLeft({ c, now }: { c: Conversation; now: number }) {
+    const t = useT();
+    const left = windowLeft(c, now);
+    if (!left) return null;
+    const soon = left.unit === 'minutes' || left.count < 2;
+    return (
+        <span
+            className={cn(
+                'shrink-0 tabular-nums',
+                soon && 'font-medium text-destructive',
+            )}
+            title={t('inbox.list.left.hint')}
+            data-testid="list-window-left"
+        >
+            {t(`inbox.list.left.${left.unit}`, { count: left.count })}
         </span>
     );
 }
@@ -446,6 +466,7 @@ const ConversationRow = memo(function ConversationRow({
                     </span>
                     {(c.assignee ||
                         c.waiting_since ||
+                        c.pending_handoff_id ||
                         canTake(departments, c)) && (
                         <span
                             className={cn(
@@ -467,6 +488,9 @@ const ConversationRow = memo(function ConversationRow({
                                       })
                                     : t('inbox.filters.unassigned')}
                             </span>
+                            {c.pending_handoff_id && c.status === 'open' && (
+                                <WindowLeft c={c} now={now} />
+                            )}
                             {c.waiting_since &&
                                 c.owner_type !== 'ai' &&
                                 !canTake(departments, c) && (
