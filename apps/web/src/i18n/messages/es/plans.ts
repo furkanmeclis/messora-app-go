@@ -114,7 +114,7 @@ const plans: Messages['plans'] = {
             hint: 'Claude, ChatGPT, Cursor y otras aplicaciones de IA trabajan en el espacio de trabajo mediante MCP.',
         },
         ai_assistant: {
-            name: 'Asistente de IA',
+            name: 'Ora',
             hint: 'Un asistente en el panel que trabaja con sus datos; los cambios requieren su aprobación.',
         },
         mcp_contacts: {
@@ -155,7 +155,7 @@ const plans: Messages['plans'] = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'Las aplicaciones de IA leen el Market; la instalación queda en el Market y el asistente.',
+            hint: 'Las aplicaciones de IA leen el Market; la instalación queda en el Market y en Ora.',
         },
         mcp_ai_profiles: {
             name: 'MCP: perfiles de IA',

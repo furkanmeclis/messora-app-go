@@ -94,6 +94,11 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 | `template.quality_dropped` | templates | on / off·on / on | — | its quality fell (push: phones only) |
 | `template.category_changed` | templates | on / on / on | — | Meta changed its category or announced it: the price changes with it |
 
+The category `assistant` is **Ora's** own (docs/ASSISTANT.md): what it asks or
+reports itself, in the panel under the name and icon of Ora. It has no kind yet, so
+nothing shows in the settings; with its first kind a person chooses its channels
+like any other's. Neither connected apps nor Ora itself read it.
+
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, words
 in all six languages with `{param}` placeholders and `{count}`; a sentence
 built by the producer goes in per language with `notify.InLanguages`), its label in the panel's

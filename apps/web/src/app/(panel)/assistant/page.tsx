@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Sparkles } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requireMe } from '@/lib/server/auth';
@@ -8,6 +7,7 @@ import { planHas } from '@/lib/feature-gates';
 import type { Schemas } from '@/lib/types';
 import { FeatureLockedPage } from '@/components/feature-intro';
 import { AssistantChat } from '@/components/assistant/assistant-chat';
+import { OraLogo } from '@/components/ora/ora-icon';
 import { PageHeading } from '../panel-header';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The AI assistant as a page: the member's chats beside
+ * Ora as a page: the member's chats beside
  * the conversation. Without the assistant in the plan the feature intro
  * shows, unless earlier chats exist (they stay readable and deletable).
  */
@@ -42,8 +42,8 @@ export default async function AssistantPage() {
     return (
         <div className="flex h-[calc(100dvh-var(--topbar-h)-2rem)] min-h-[28rem] flex-col md:h-[calc(100dvh-var(--topbar-h)-3rem)]">
             <PageHeading
-                icon={<Sparkles />}
-                title={t('assistant.title')}
+                icon={<OraLogo />}
+                title={t('assistant.titleExperimental')}
                 description={t('assistant.subtitle')}
             />
             <AssistantChat userName={me.user.name} />

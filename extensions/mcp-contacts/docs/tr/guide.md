@@ -2,7 +2,7 @@
 
 ## Ne yapar
 
-Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun.
+Yapay zekâ uygulamaları kişileri, etiketleri ve grupları arar ve düzenler. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP paketinin parçasıdır: önce MCP'yi kurun.
 
 ## Kurulum
 
@@ -10,7 +10,7 @@ Market'ten kurun. Planınız eklentinin dahil mi yoksa satın alınabilir mi old
 
 ## Duraklatıldığında
 
-Bağlı yapay zekâ uygulamaları ve AI asistanı bu paketin araçlarını artık almaz; bağlantılar saklanır.
+Bağlı yapay zekâ uygulamaları ve Ora bu paketin araçlarını artık almaz; bağlantılar saklanır.
 
 ## Kaldırma
 

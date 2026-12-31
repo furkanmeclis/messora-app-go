@@ -730,9 +730,9 @@ export const validationMessages: Record<string, string> = {
         'Sağlayıcının varsayılan modelini seçin.',
     'Choose the provider of the default model.':
         'Varsayılan modelin sağlayıcısını seçin.',
-    "Choose the assistant's model.": 'Asistanın modelini seçin.',
+    "Choose the assistant's model.": 'Ora’nın modelini seçin.',
     "Choose the provider of the assistant's model.":
-        'Asistan modelinin sağlayıcısını seçin.',
+        'Ora modelinin sağlayıcısını seçin.',
     'This number already has an AI profile.':
         'Bu numaranın zaten bir yapay zekâ profili var.',
     'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':

@@ -244,6 +244,12 @@ test('a write tool runs only after approval, audited via the assistant', async (
         .last();
     await expect(card).toHaveAttribute('data-state', 'pending');
     await expect(card.getByTestId('assistant-approval')).toBeVisible();
+    // Ora's icon in the top bar says it, in the drawing and in words.
+    const ora = page.getByTestId('topbar-assistant');
+    await expect(ora).toHaveAttribute('data-state-ora', 'approval');
+    await expect(ora).toHaveAccessibleName(
+        'Ask Ora · Waiting for your approval',
+    );
     // Everything it would do, by readable names.
     const facts = card.getByTestId('assistant-approval-facts');
     await expect(facts).toContainText('Phone');
@@ -260,6 +266,7 @@ test('a write tool runs only after approval, audited via the assistant', async (
     await shoot(page, 'assistant-page-approval');
 
     await card.getByTestId('assistant-approve').click();
+    await expect(ora).not.toHaveAttribute('data-state-ora', 'approval');
     await expect(card).toHaveAttribute('data-state', 'done');
     await expect(page.getByTestId('assistant-message').last()).toContainText(
         'create_contact',

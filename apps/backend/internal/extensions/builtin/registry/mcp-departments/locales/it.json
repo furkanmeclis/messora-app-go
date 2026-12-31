@@ -1,7 +1,7 @@
 {
   "name": "MCP: reparti",
   "summary": "Le app IA vedono i reparti e trasferiscono le conversazioni.",
-  "description": "Le app IA leggono i Suoi reparti e i loro membri, vedono dove si trova una conversazione e la trasferiscono a un altro reparto. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Richiede MCP e Reparti.",
+  "description": "Le app IA leggono i Suoi reparti e i loro membri, vedono dove si trova una conversazione e la trasferiscono a un altro reparto. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Richiede MCP e Reparti.",
   "privacy.purpose.to_app": "L’app IA che un membro collega riceve i reparti, i loro membri e la cronologia dei trasferimenti quando chiama gli strumenti di questo pacchetto; ciò che modifica, lo modifica come quel membro.",
   "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
   "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",

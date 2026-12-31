@@ -322,13 +322,13 @@ const errors: Messages['errors'] = {
     ACCESS_TOKEN_EXPIRED: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
     API_UNREACHABLE: 'Messora’ya şu an ulaşılamıyor. Birazdan tekrar deneyin.',
     AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık AI bütçesi doldu.',
-    ASSISTANT_BUSY: 'Asistan bu sohbette hâlâ yanıt veriyor.',
-    ASSISTANT_NOT_CONFIGURED: 'Asistan için henüz bir AI modeli seçilmedi.',
+    ASSISTANT_BUSY: 'Ora bu sohbette hâlâ yanıt veriyor.',
+    ASSISTANT_NOT_CONFIGURED: 'Ora için henüz bir AI modeli seçilmedi.',
     ASSISTANT_QUESTION_CLOSED: 'Bu soru artık yanıtlanamıyor.',
     ASSISTANT_NOT_PENDING: 'Bu işlem için zaten karar verildi.',
     ASSISTANT_RATE_LIMITED:
         'Bir dakikada çok fazla soru soruldu. Biraz bekleyin.',
-    ASSISTANT_SUPPORT_SESSION: 'Asistan destek oturumlarında kullanılamaz.',
+    ASSISTANT_SUPPORT_SESSION: 'Ora destek oturumlarında kullanılamaz.',
     BATCH_FAILED: 'Benzersiz kodlar üretilemedi. Başka bir ön ek deneyin.',
     BOOTSTRAP_COMPLETE: 'Platformun zaten bir yöneticisi var.',
     BOOTSTRAP_TOKEN_INVALID:

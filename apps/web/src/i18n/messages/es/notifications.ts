@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Anteriores',
     },
     categories: {
+        assistant: 'Ora',
         compliance: 'Cumplimiento (İYS)',
         inbox: 'Bandeja de entrada',
         campaigns: 'Campañas',

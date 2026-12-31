@@ -1,7 +1,7 @@
 {
   "name": "MCP : automatisations",
   "summary": "Les applications IA créent et activent ou désactivent des automatisations.",
-  "description": "Les applications IA créent et activent ou désactivent des automatisations. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP.",
+  "description": "Les applications IA créent et activent ou désactivent des automatisations. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP.",
   "privacy.purpose.to_app": "L’application IA qu’un membre connecte reçoit les automatisations et leurs exécutions lorsqu’elle appelle les outils de ce pack ; ce qu’elle modifie, elle le modifie en tant que ce membre.",
   "privacy.role": "Vous êtes responsable du traitement des données de votre espace de travail ; Messora les traite pour votre compte, comme le reste de votre espace de travail.",
   "privacy.not.sell": "Messora ne vend jamais vos données et ne les partage pas à des fins publicitaires.",

@@ -733,9 +733,9 @@ const apiTexts: ApiTexts = {
             'Choisissez le modèle par défaut du fournisseur.',
         'Choose the provider of the default model.':
             'Choisissez le fournisseur du modèle par défaut.',
-        "Choose the assistant's model.": 'Choisissez le modèle de l’assistant.',
+        "Choose the assistant's model.": 'Choisissez le modèle d’Ora.',
         "Choose the provider of the assistant's model.":
-            'Choisissez le fournisseur du modèle de l’assistant.',
+            'Choisissez le fournisseur du modèle d’Ora.',
         'This number already has an AI profile.':
             'Ce numéro a déjà un profil IA.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
@@ -1126,8 +1126,8 @@ const apiTexts: ApiTexts = {
         'ai.settings.update': 'Paramètres IA modifiés',
         'api_key.create': 'Clé API créée',
         'api_key.revoke': 'Clé API révoquée',
-        'assistant.tool_call': 'L’assistant IA a utilisé un outil',
-        'assistant.tool_denied': 'Action de l’assistant IA refusée',
+        'assistant.tool_call': 'Ora a utilisé un outil',
+        'assistant.tool_denied': 'Action d’Ora refusée',
         'automation.create': 'Automatisation créée',
         'automation.delete': 'Automatisation supprimée',
         'automation.try_step':

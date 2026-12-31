@@ -2,7 +2,7 @@
 
 ## Ce que fait l’extension
 
-Les applications IA recherchent et modifient les contacts, étiquettes et groupes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans l’assistant IA, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP.
+Les applications IA recherchent et modifient les contacts, étiquettes et groupes. Les outils fonctionnent dans Claude, ChatGPT, Cursor et les autres applications IA que vos membres connectent via MCP, ainsi que dans Ora, toujours dans les limites du rôle du membre. Fait partie du pack MCP : installez d’abord MCP.
 
 ## Installation
 
@@ -10,7 +10,7 @@ Installez-la depuis le Market. Votre plan détermine si elle est incluse ou disp
 
 ## Quand elle est en pause
 
-Les applications IA connectées et l’assistant IA n’ont plus les outils de ce pack ; les connexions sont conservées.
+Les applications IA connectées et Ora n’ont plus les outils de ce pack ; les connexions sont conservées.
 
 ## La retirer
 

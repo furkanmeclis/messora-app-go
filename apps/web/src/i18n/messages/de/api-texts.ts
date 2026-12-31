@@ -734,10 +734,9 @@ const apiTexts: ApiTexts = {
             'Wählen Sie das Standardmodell des Anbieters.',
         'Choose the provider of the default model.':
             'Wählen Sie den Anbieter des Standardmodells.',
-        "Choose the assistant's model.":
-            'Wählen Sie das Modell des Assistenten.',
+        "Choose the assistant's model.": 'Wählen Sie das Modell von Ora.',
         "Choose the provider of the assistant's model.":
-            'Wählen Sie den Anbieter des Assistenten-Modells.',
+            'Wählen Sie den Anbieter des Modells von Ora.',
         'This number already has an AI profile.':
             'Diese Nummer hat bereits ein KI-Profil.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
@@ -1128,8 +1127,8 @@ const apiTexts: ApiTexts = {
         'ai.settings.update': 'KI-Einstellungen geändert',
         'api_key.create': 'API-Schlüssel erstellt',
         'api_key.revoke': 'API-Schlüssel widerrufen',
-        'assistant.tool_call': 'Der KI-Assistent hat ein Tool verwendet',
-        'assistant.tool_denied': 'Aktion des KI-Assistenten abgelehnt',
+        'assistant.tool_call': 'Ora hat ein Tool verwendet',
+        'assistant.tool_denied': 'Aktion von Ora abgelehnt',
         'automation.create': 'Automatisierung erstellt',
         'automation.delete': 'Automatisierung gelöscht',
         'automation.try_step':

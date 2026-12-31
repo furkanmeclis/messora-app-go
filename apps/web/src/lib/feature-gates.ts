@@ -18,7 +18,7 @@ export type GatedFeature =
 export type FeatureIntro = {
     feature: GatedFeature;
     /** lucide icon name, resolved by the component. */
-    icon: 'code' | 'webhook' | 'bot' | 'mail' | 'globe' | 'plug' | 'sparkles';
+    icon: 'code' | 'webhook' | 'bot' | 'mail' | 'globe' | 'plug' | 'ora';
     /** "Learn more" on the website, per language (English paths). */
     learnMore: { tr: string; en: string };
 };
@@ -75,7 +75,7 @@ export const FEATURE_INTROS: Record<GatedFeature, FeatureIntro> = {
     },
     ai_assistant: {
         feature: 'ai_assistant',
-        icon: 'sparkles',
+        icon: 'ora',
         learnMore: {
             tr: 'https://messora.tech/features',
             en: 'https://messora.tech/en/features',

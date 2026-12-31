@@ -2,7 +2,7 @@
 
 ## Qué hace
 
-Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y el asistente de IA se instalan a su lado, uno a uno.
+Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y Ora se instalan a su lado, uno a uno.
 
 ## Instalación
 
@@ -14,7 +14,7 @@ Las aplicaciones de IA conectadas se rechazan; sus conexiones se conservan y vue
 
 ## Quitarla
 
-Quitarla nunca borra datos: las conexiones de las aplicaciones se conservan. Al instalarla de nuevo, todo vuelve. Mientras haya instalado un paquete de herramientas de MCP o el asistente de IA, MCP no se puede quitar: quítelos primero.
+Quitarla nunca borra datos: las conexiones de las aplicaciones se conservan. Al instalarla de nuevo, todo vuelve. Mientras haya instalado un paquete de herramientas de MCP o Ora, MCP no se puede quitar: quítelos primero.
 
 ## Sus datos
 

@@ -67,7 +67,7 @@ const gates: Messages['gates'] = {
         b3: 'Yapay zekâ aracınızdan otomasyon, şablon ve mesaj',
     },
     ai_assistant: {
-        title: 'Yapay zekâ asistanı',
+        title: 'Ora',
         body: 'Panelin içinde kampanya, otomasyon ve raporları sizinle birlikte hazırlayan bir asistan.',
         b1: 'Gündelik dille sorun, işi bitirsin',
         b2: 'Verilerinizle ve rolünüzün yetkileriyle çalışır',

@@ -111,7 +111,7 @@ const plans = {
             hint: 'Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.',
         },
         ai_assistant: {
-            name: 'AI assistant',
+            name: 'Ora',
             hint: 'An assistant in the panel that works with your data; changes need your approval.',
         },
         mcp_contacts: {
@@ -152,7 +152,7 @@ const plans = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'AI apps read the Market; installing stays in the Market and the assistant.',
+            hint: 'AI apps read the Market; installing stays in the Market and Ora.',
         },
         mcp_ai_profiles: {
             name: 'MCP: AI profiles',

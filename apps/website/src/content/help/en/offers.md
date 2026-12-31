@@ -93,11 +93,11 @@ If the offer ends while a campaign is sending, the campaign is paused and the re
 
 > **Tip:** Limited-time offer templates are always in the marketing category and need Meta's approval. Make sure the template is approved before you schedule the campaign.
 
-## The AI assistant and search
+## Ora and search
 
 Offers also appear elsewhere in the panel:
 
 - **Command palette** (⌘K / Ctrl+K): find offers by name, or open a new one with the **Create an offer** quick action. See [Search and the command palette](/en/help/search-command-palette).
-- **AI assistant**: if your plan includes the template tools, the assistant can list offers, fetch an offer's details, and create and update offers after you approve. See [AI assistant](/en/help/ai-assistant).
+- **Ora**: if your plan includes the template tools, Ora can list offers, fetch an offer's details, and create and update offers after you approve. See [Ora](/en/help/ai-assistant).
 
 Deleting an offer does not affect campaigns that used it before; they keep their own values and nothing is sent again.

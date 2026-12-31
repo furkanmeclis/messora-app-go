@@ -2,7 +2,7 @@
 
 ## What it does
 
-AI apps read your departments and their members, see where a conversation is and transfer it to another department. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Needs MCP and Departments.
+AI apps read your departments and their members, see where a conversation is and transfer it to another department. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Needs MCP and Departments.
 
 ## Installing
 

@@ -2,7 +2,7 @@
 
 ## What it does
 
-AI apps read and change AI profiles; the tools also need AI agents. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in the AI assistant, always within the member’s role. Part of the MCP package: install MCP first.
+AI apps read and change AI profiles; the tools also need AI agents. The tools work in Claude, ChatGPT, Cursor and the other AI apps your members connect through MCP, and in Ora, always within the member’s role. Part of the MCP package: install MCP first.
 
 ## Installing
 
@@ -10,7 +10,7 @@ Install it from the Market. Your plan decides whether it is included or availabl
 
 ## When it is paused
 
-Connected AI apps and the AI assistant no longer get this pack’s tools; the connections are kept.
+Connected AI apps and Ora no longer get this pack’s tools; the connections are kept.
 
 ## Removing it
 

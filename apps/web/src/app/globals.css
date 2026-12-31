@@ -202,6 +202,50 @@
     --topbar-h: 4rem;
 }
 
+/* Ora's live icon (components/ora/ora-icon.tsx). Everything turns, grows and
+   spreads around the drawing's middle (12, 12); with reduced motion nothing
+   moves and the ring is not there. */
+.ora-turn,
+.ora-breathe,
+.ora-wave {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+}
+.ora-turn {
+    animation: ora-turn 2.4s linear infinite;
+}
+.ora-breathe {
+    animation: ora-breathe 1.6s ease-in-out infinite;
+}
+.ora-wave {
+    animation: ora-wave 2s ease-out infinite;
+}
+@keyframes ora-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes ora-breathe {
+    50% {
+        transform: scale(1.1);
+    }
+}
+@keyframes ora-wave {
+    to {
+        opacity: 0;
+        transform: scale(2);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ora-turn,
+    .ora-breathe {
+        animation: none;
+    }
+    .ora-wave {
+        display: none;
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;
