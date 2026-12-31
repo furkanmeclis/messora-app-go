@@ -13,7 +13,7 @@ func TestSensitive(t *testing.T) {
 		"ŞİFREM ornek":                                 true,
 		"My password is example":                       true,
 		"Mi contraseña es ejemplo":                     true,
-		"Mon mot de passe est exemple":                 true,
+		"Mon mot de passe est soleil42":                true,
 		"+90 532 000 00 00 numarasını ara":             true,
 		"ornek@example.com adresine yaz":               true,
 		"Sie ist schwanger":                            true,
