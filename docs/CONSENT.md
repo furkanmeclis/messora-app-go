@@ -182,8 +182,12 @@ bırakın", "stop messaging me", "schreiben Sie mir nicht mehr", …;
 `consent/requests.go`). They have to be about messages to the writer: "don't
 send the blue one" and "toplu mesaj gönderme" (bulk messaging, a noun) are
 ordinary messages, and so is a question how something is set up. A person
-confirms, as for every request. The patterns apply to new messages; nobody's
-consent was changed when they came.
+confirms, as for every request. Who asked before the patterns
+came is recorded once per workspace (task `whatsapp:past_opt_out_requests`,
+queued by migration 00406): marketing → `opt_out_requested`, service unchanged,
+so service templates still go. The last request counts, unless a resubscribe
+word or a decision about that person followed; an import or a bulk change is no
+such decision. Nobody is written to or notified and no automation starts.
 
 These defaults are for companies working in Turkish or English. One working
 in German, French, Italian or Spanish starts with words of its language

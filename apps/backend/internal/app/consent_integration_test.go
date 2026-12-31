@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
@@ -550,5 +551,71 @@ func TestMarketingNeedsRecordedConsentByDefault(t *testing.T) {
 	}
 	if skipped, ok := outcomes(purpose); skipped != 0 || ok != 1 {
 		t.Fatalf("including automation: %d skipped, %d ok", skipped, ok)
+	}
+}
+
+// Requests to stop written before they were recognised close marketing on
+// the contact, quietly; service templates still go. What somebody decided
+// since, and a later resubscribe word, stay.
+func TestPastOptOutRequests(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	ctx := h.ctx()
+	people := map[string]struct{ from, text string }{
+		"asked":    {"905551110001", "Bana bir daha yazmayın"},
+		"imported": {"905551110002", "mesaj atmayın"},
+		"decided":  {"905551110003", "mesaj atmayın"},
+		"resumed":  {"905551110004", "mesaj atmayın"},
+		"other":    {"905551110005", "Fiyat nedir?"},
+	}
+	at := time.Now().Add(-48 * time.Hour)
+	ids := map[string]string{}
+	for k, p := range people {
+		h.inbound(p.from, "wamid.past-"+k, p.text, at)
+		h.drain()
+		ids[k] = h.contactID("+" + p.from)
+	}
+	h.inbound(people["resumed"].from, "wamid.past-resumed-2", "BAŞLAT", at.Add(time.Hour))
+	h.drain()
+	// As it was before the phrases were known.
+	set := func(k, status, source string) {
+		t.Helper()
+		if _, err := h.pool.Exec(ctx, `UPDATE contacts SET marketing_consent = $2, marketing_consent_source = nullif($3, ''),
+			marketing_consent_at = CASE WHEN $3 = '' THEN NULL ELSE now() END, marketing_consent_reason = NULL WHERE id = $1`, ids[k], status, source); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("asked", "unknown", "")
+	set("imported", "opted_in", "import")
+	set("decided", "opted_in", "manual")
+	set("resumed", "unknown", "")
+	const quiet = "SELECT (SELECT count(*) FROM messages WHERE direction = 'outbound') + (SELECT count(*) FROM outbox_events WHERE payload->>'kind' = 'consent.opt_out_requested')"
+	before := h.count(quiet)
+
+	for i, want := range []int{2, 0} {
+		if n, err := h.svc.messaging.RecordPastOptOutRequests(ctx); err != nil || n != want {
+			t.Fatalf("run %d: %d contacts, %v", i+1, n, err)
+		}
+	}
+	for k, want := range map[string]string{"asked": "opt_out_requested", "imported": "opt_out_requested", "decided": "opted_in",
+		"resumed": "unknown", "other": "unknown"} {
+		c := h.contactConsent(token, ids[k])
+		if got := c["marketing"].(map[string]any)["status"]; got != want {
+			t.Errorf("%s: marketing %v, want %s", k, got, want)
+		}
+		if got := c["service"].(map[string]any)["status"]; got != "unknown" {
+			t.Errorf("%s: service %v", k, got)
+		}
+	}
+	if h.count(quiet) != before {
+		t.Error("somebody was written to or notified")
+	}
+	// The business can still send its service templates.
+	c, _, _, err := h.svc.contacts.Get(ctx, uuid.MustParse(ids["asked"]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := consent.Decide(consent.StateOf(c), consent.Utility, consent.Policy{}); !d.Allowed() {
+		t.Errorf("service template: %+v", d)
 	}
 }

@@ -434,6 +434,10 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service, cts *contacts.
 	mux.HandleFunc(messaging.TypeCoexistenceSweep, func(ctx context.Context, _ *asynq.Task) error {
 		return m.SweepCoexistence(ctx)
 	})
+	mux.HandleFunc(messaging.TypePastOptOutRequests, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := m.RecordPastOptOutRequests(ctx)
+		return err
+	})
 	mux.HandleFunc(messaging.TypeWebhookCleanup, func(ctx context.Context, _ *asynq.Task) error {
 		_, err := cts.CleanWebhooks(ctx)
 		return errors.Join(m.CleanWebhookEvents(ctx), err)
