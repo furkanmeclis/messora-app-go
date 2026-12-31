@@ -157,6 +157,19 @@ type Filter struct {
 	Routing bool
 	// IDs lists only those of these conversations (nil: any).
 	IDs []uuid.UUID
+	// AutoReplies lists only waiting conversations (Waiting is implied)
+	// whose customer wrote nothing but automatic messages since they wait.
+	AutoReplies bool
+}
+
+// narrow resolves AutoReplies: it names the conversations.
+func (s *Service) narrow(ctx context.Context, f Filter) (Filter, error) {
+	if !f.AutoReplies {
+		return f, nil
+	}
+	ids, err := s.q.AutomaticWaitIDs(ctx, f.IDs)
+	f.Waiting, f.IDs = true, ids
+	return f, err
 }
 
 // params turns f into query parameters for p.
@@ -249,6 +262,10 @@ func (s *Service) List(ctx context.Context, p *principal.Principal, f Filter, cu
 }
 
 func (s *Service) list(ctx context.Context, p *principal.Principal, v Viewer, f Filter, cursor *uuid.UUID, limit int) ([]db.ListConversationsRow, error) {
+	f, err := s.narrow(ctx, f)
+	if err != nil {
+		return nil, err
+	}
 	params, err := f.params(p, v)
 	if err != nil {
 		return nil, err

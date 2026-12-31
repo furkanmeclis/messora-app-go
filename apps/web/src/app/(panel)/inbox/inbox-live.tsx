@@ -30,6 +30,7 @@ import {
 } from '@/lib/inbox-live';
 import { retryDelay } from '@/lib/rate-limit';
 import { isInboxChannel } from '@/lib/realtime-sync';
+import type { Schemas } from '@/lib/types';
 import { useInboxDepartments } from './departments-context';
 
 /** A refusal of the panel's own routes, in the user's language. */
@@ -64,6 +65,18 @@ export const post = <T,>(path: string, body: unknown = {}) =>
 /** How many unread conversations match the list's filters now. */
 export const countUnread = (query: string) =>
     post<{ count: number; as_of: string }>('read', { query, dryRun: true });
+
+export type NoReplyResult = Schemas['MarkNoReplyNeededResult'];
+
+/** "No reply needed" for chosen conversations or every waiting one of the
+ * list's filters; `dryRun` only counts them. */
+export const markNoReply = (
+    choice: { ids: string[] } | { query: string },
+    more: { dryRun?: boolean; asOf?: string; handedOver?: boolean },
+) => post<NoReplyResult>('no-reply', { ...choice, ...more });
+
+export const undoNoReply = (batch: string) =>
+    post<Schemas['UndoNoReplyNeededResult']>('no-reply', { undo: batch });
 
 const inboxApi: InboxApi = {
     rows: (query, { ids, cursor }, signal) =>

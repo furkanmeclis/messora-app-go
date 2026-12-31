@@ -8,6 +8,24 @@ const inbox: Messages['inbox'] = {
         undo: 'Doch Antwort nötig',
         done: 'Die Unterhaltung ist nicht mehr in der Warteliste.',
         undone: 'Die Unterhaltung wartet wieder auf eine Antwort.',
+        bulk: {
+            all: 'Alle Wartenden: keine Antwort nötig',
+            filtered: 'Alle passenden Wartenden: keine Antwort nötig',
+            title: 'Als „Keine Antwort nötig“ markieren?',
+            question:
+                '{count} Unterhaltung verlässt die Warteliste, bis der Kunde wieder schreibt. An den Kunden wird nichts gesendet.|{count} Unterhaltungen verlassen die Warteliste, bis der Kunde wieder schreibt. An die Kunden wird nichts gesendet.',
+            handedOver:
+                '{count} weitere wartet auf eine Antwort des Teams und bleibt in der Liste.|{count} weitere warten auf eine Antwort des Teams und bleiben in der Liste.',
+            include: 'Diese ebenfalls markieren',
+            none: 'Keine dieser Unterhaltungen wartet auf eine Antwort.',
+            done: '{count} Unterhaltung hat die Warteliste verlassen.|{count} Unterhaltungen haben die Warteliste verlassen.',
+            skipped: '{count} blieb unverändert.|{count} blieben unverändert.',
+            undo: 'Rückgängig',
+            undone: '{count} Unterhaltung wartet wieder auf eine Antwort.|{count} Unterhaltungen warten wieder auf eine Antwort.',
+            changed:
+                '{count} hat sich inzwischen geändert und bleibt, wie sie ist.|{count} haben sich inzwischen geändert und bleiben, wie sie sind.',
+            failed: 'Das hat nicht geklappt. Bitte versuchen Sie es erneut.',
+        },
     },
     team: {
         button: 'Auslastung des Teams',
@@ -81,6 +99,9 @@ const inbox: Messages['inbox'] = {
         waiting: 'Warten auf Antwort',
         waitingHint:
             'Offene Unterhaltungen, in denen der Kunde zuletzt schrieb; die längste Wartezeit zuerst',
+        autoReplies: 'Nur automatische Antworten',
+        autoRepliesHint:
+            'Nur Kunden, von denen seit Beginn der Wartezeit ausschließlich automatische Begrüßungs- oder Abwesenheitsnachrichten kamen',
         person: 'Zugewiesen an',
         window: 'Servicefenster',
         windowOpen: 'Fenster offen',

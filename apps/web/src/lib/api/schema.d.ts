@@ -5311,6 +5311,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/no-reply-needed': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark that the customers of many conversations need no answer
+         * @description `PUT /conversations/{conversationId}/no-reply-needed` for the chosen conversations (`conversation_ids`) or for every waiting one that matches a filter (`filter`, the same as `GET /conversations`): exactly one of them. Nothing is sent to the customers. Conversations the caller may not act on, those that do not wait and those whose customer wrote after `as_of` are left alone without an error. One that was handed over to the team and that nobody has taken is left out unless `include_handed_over` is true; `handed_over` says how many there are. With `dry_run` nothing changes: show the numbers first, then send `as_of` back. `batch_id` takes the action back (`POST /conversations/no-reply-needed/{batchId}/undo`).
+         */
+        post: operations['markConversationsNoReplyNeeded'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/no-reply-needed/{batchId}/undo': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back "no reply needed" for many conversations
+         * @description The conversations this action of the caller marked wait again, since when they did. Those that changed since (the customer wrote, somebody answered, closed them or took the mark back) stay as they are. Doing it twice is fine. 404 when the action is not the caller's.
+         */
+        post: operations['undoConversationsNoReplyNeeded'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/{conversationId}': {
         parameters: {
             query?: never;
@@ -24382,6 +24422,87 @@ export interface components {
         };
         /**
          * @example {
+         *       "filter": {
+         *         "auto_replies": true
+         *       },
+         *       "as_of": "2026-12-01T09:30:00Z"
+         *     }
+         */
+        MarkNoReplyNeededRequest: {
+            /** @description These conversations. Not together with `filter`. */
+            conversation_ids?: string[];
+            filter?: components['schemas']['ConversationFilter'];
+            /** @description Also those handed over to the team that nobody has taken. Default: false. */
+            include_handed_over?: boolean;
+            /** @description Only count; nothing changes. */
+            dry_run?: boolean;
+            /**
+             * Format: date-time
+             * @description Conversations whose customer wrote after this stay. Default: now.
+             */
+            as_of?: string;
+        };
+        /**
+         * @example {
+         *       "marked": 42,
+         *       "skipped": 3,
+         *       "handed_over": 3,
+         *       "as_of": "2026-12-01T09:30:00Z",
+         *       "batch_id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000011"
+         *     }
+         */
+        MarkNoReplyNeededResult: {
+            /**
+             * Format: int64
+             * @description Conversations marked (with `dry_run` the ones that would be).
+             */
+            marked: number;
+            /**
+             * Format: int64
+             * @description The other chosen ones, whatever the reason; `handed_over` is part of it unless `include_handed_over` is true.
+             */
+            skipped: number;
+            /**
+             * Format: int64
+             * @description Of the chosen waiting ones those that were handed over to the team and that nobody has taken.
+             */
+            handed_over: number;
+            /** Format: date-time */
+            as_of: string;
+            /**
+             * Format: uuid
+             * @description Takes the action back; null when nothing was marked.
+             */
+            batch_id: string | null;
+        };
+        MarkNoReplyNeededResponse: {
+            data: components['schemas']['MarkNoReplyNeededResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
+         *       "restored": 41,
+         *       "skipped": 1
+         *     }
+         */
+        UndoNoReplyNeededResult: {
+            /**
+             * Format: int64
+             * @description Conversations that wait again.
+             */
+            restored: number;
+            /**
+             * Format: int64
+             * @description Those that changed since and stay as they are.
+             */
+            skipped: number;
+        };
+        UndoNoReplyNeededResponse: {
+            data: components['schemas']['UndoNoReplyNeededResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @example {
          *       "no_reply_needed": true
          *     }
          */
@@ -24463,8 +24584,10 @@ export interface components {
             status?: 'open' | 'closed';
             /** @description `me`, `unassigned` or a user ID. */
             assignee?: string;
+            unread?: boolean;
             waiting?: boolean;
             overdue?: boolean;
+            auto_replies?: boolean;
             /** Format: uuid */
             phone_number_id?: string;
             /** Format: uuid */
@@ -36820,6 +36943,8 @@ export interface components {
         DepartmentId: string;
         QuickReplyId: string;
         MessageId: string;
+        /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
+        NoReplyBatchId: string;
         ConversationId: string;
         MediaId: string;
         ContactId: string;
@@ -46766,6 +46891,8 @@ export interface operations {
                 waiting?: boolean;
                 /** @description Only open conversations whose customer has waited too long: past the department's response target where one applies, otherwise longer than the company's waiting time (`GET /settings/waiting-alerts`). */
                 overdue?: boolean;
+                /** @description Only conversations waiting for an answer whose customer wrote nothing but automatic replies (greeting or away messages) since they wait; like `waiting`, the longest wait first. */
+                auto_replies?: boolean;
                 phone_number_id?: string;
                 /** @description Only the conversations with this contact. */
                 contact_id?: string;
@@ -46923,6 +47050,64 @@ export interface operations {
             };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    markConversationsNoReplyNeeded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MarkNoReplyNeededRequest'];
+            };
+        };
+        responses: {
+            /** @description Done, or with `dry_run` what would be done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MarkNoReplyNeededResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    undoConversationsNoReplyNeeded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
+                batchId: components['parameters']['NoReplyBatchId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taken back */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['UndoNoReplyNeededResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
             429: components['responses']['RateLimited'];
             default: components['responses']['Error'];

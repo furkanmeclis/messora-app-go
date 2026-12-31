@@ -1232,6 +1232,12 @@ const apiTexts: ApiTexts = {
         'contact.trash_purge': 'Contatti eliminati scaduti rimossi',
         'conversation.bulk_handover': 'Conversazioni passate in blocco',
         'conversation.bulk_read': 'Conversazioni segnate come lette in blocco',
+        'conversation.bulk_no_reply':
+            'Conversazioni segnate in blocco come senza risposta necessaria',
+        'conversation.bulk_no_reply_undo':
+            '«Nessuna risposta necessaria» annullato in blocco',
+        'conversation.no_reply_cleanup':
+            'Vecchie risposte automatiche tolte dalla lista d’attesa',
         'contact.export': 'Contatti esportati',
         'contact.import_upload': 'File dei contatti caricato',
         'contact.opt_in': 'Consenso del contatto registrato',
