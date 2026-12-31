@@ -9,6 +9,7 @@ import {
     PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useIsRestoring } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
 import { getLocales } from 'expo-localization';
@@ -78,7 +79,10 @@ function Shell({
     const { ready: prefsReady } = usePreferences();
     const { ready: workspacesReady } = useWorkspaces();
     const { colors, scheme } = useTheme();
-    const ready = fontsReady && prefsReady && workspacesReady;
+    // The tab bar depends on the kept /me: without waiting for it the tabs
+    // would show once for nobody in particular and then start over.
+    const restoring = useIsRestoring();
+    const ready = fontsReady && prefsReady && workspacesReady && !restoring;
     // The bar's glass buttons and search field follow this, not our colours.
     const navigation = useMemo(() => {
         const base = scheme === 'dark' ? DarkTheme : DefaultTheme;

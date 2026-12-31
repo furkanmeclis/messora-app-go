@@ -2,7 +2,7 @@
 
 ## Was es tut
 
-KI-Apps lesen und ändern KI-Profile; die Werkzeuge benötigen auch KI-Agenten. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP.
+KI-Apps lesen und ändern KI-Profile; die Werkzeuge benötigen auch KI-Agenten. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Teil des MCP-Pakets: Installieren Sie zuerst MCP.
 
 ## Installation
 
@@ -10,7 +10,7 @@ Installieren Sie die Erweiterung im Market. Ihr Plan entscheidet, ob sie enthalt
 
 ## Wenn es pausiert ist
 
-Verbundene KI-Apps und der KI-Assistent erhalten die Werkzeuge dieses Pakets nicht mehr; die Verbindungen bleiben erhalten.
+Verbundene KI-Apps und Ora erhalten die Werkzeuge dieses Pakets nicht mehr; die Verbindungen bleiben erhalten.
 
 ## Entfernen
 

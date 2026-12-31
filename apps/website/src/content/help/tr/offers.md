@@ -93,11 +93,11 @@ Teklif kampanya sürerken biterse kampanya duraklatılır ve kalan alıcılar be
 
 > **İpucu:** Süreli teklif şablonları yalnızca pazarlama kategorisinde olur ve Meta onayı gerektirir. Kampanyayı planlamadan önce şablonun onaylandığından emin olun.
 
-## AI asistanı ve arama
+## Ora ve arama
 
 Teklifler panelin başka yerlerinde de karşınıza çıkar:
 
 - **Komut paleti** (⌘K / Ctrl+K): teklifleri adıyla bulabilir, **Teklif oluştur** hızlı işlemiyle yeni bir teklif açabilirsiniz. Bkz. [Arama ve komut paleti](/help/search-command-palette).
-- **AI asistanı**: planınız şablon araçlarını içeriyorsa asistan teklifleri listeleyebilir, bir teklifin ayrıntısını getirebilir ve sizin onayınızla teklif oluşturup güncelleyebilir. Bkz. [AI asistanı](/help/ai-assistant).
+- **Ora**: planınız şablon araçlarını içeriyorsa Ora teklifleri listeleyebilir, bir teklifin ayrıntısını getirebilir ve sizin onayınızla teklif oluşturup güncelleyebilir. Bkz. [Ora](/help/ai-assistant).
 
 Teklifi silmek, onu daha önce kullanmış kampanyaları etkilemez; kampanyalar kendi değerlerini korur ve hiçbir mesaj yeniden gönderilmez.

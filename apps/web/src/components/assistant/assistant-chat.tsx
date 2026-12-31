@@ -43,7 +43,6 @@ import {
     Puzzle,
     ShieldAlert,
     ShieldCheck,
-    Sparkles,
     Square,
     Trash2,
     TriangleAlert,
@@ -72,6 +71,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { OraLogo } from '@/components/ora/ora-icon';
+import { oraDone, tellOra } from '@/components/ora/ora-live';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
@@ -90,6 +91,7 @@ import {
     type SuggestionKey,
 } from '@/lib/assistant';
 import { approvalFacts, stepProblem, toolTitle } from '@/lib/assistant-facts';
+import { chatFacts } from '@/lib/ora-state';
 import { formatCredits } from '@/lib/plan';
 import { cn } from '@/lib/utils';
 import {
@@ -486,8 +488,8 @@ function AssistantMessageView() {
             className="group flex gap-2.5 py-2"
             data-testid="assistant-message"
         >
-            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Sparkles className="size-3.5" />
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">
+                <OraLogo className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
                 {/* "Thinking" only before the first part arrives: a tool
@@ -616,6 +618,22 @@ export function AssistantChat({
     const [renaming, setRenaming] = useState<AssistantThread | null>(null);
     const abort = useRef<AbortController | null>(null);
 
+    // The top bar's icon shows what this chat does. Closing the chat ends its
+    // run; a change that waits for approval goes on waiting.
+    const available = info ? info.available : null;
+    const failed = live.error?.code ?? null;
+    useEffect(() => {
+        tellOra(
+            chatFacts({
+                available,
+                running,
+                error: failed,
+                messages: live.messages,
+            }),
+        );
+    }, [available, running, failed, live.messages]);
+    useEffect(() => () => tellOra({ working: false, problem: false }), []);
+
     const loadThreads = useCallback(async () => {
         const r = await listAssistantThreadsAction();
         if (r.ok) setThreads(r.data);
@@ -688,6 +706,7 @@ export function AssistantChat({
         abort.current = ctrl;
         let worked = false;
         setRunning(true);
+        let ended = false;
         try {
             const res = await fetch(url, {
                 method: 'POST',
@@ -723,6 +742,15 @@ export function AssistantChat({
                 buf += decoder.decode(value, { stream: true });
                 const { events, rest } = parseEvents(buf);
                 buf = rest;
+                // A question at the end is no finished work.
+                ended ||= events.some(
+                    (e) =>
+                        e.event === 'done' &&
+                        e.data.message.status === 'complete' &&
+                        !e.data.message.parts.some(
+                            (p) => p.question?.state === 'open',
+                        ),
+                );
                 if (events.length) setLive((s) => events.reduce(applyEvent, s));
                 worked ||= events.some(
                     (e) => e.event === 'done' && finishedWork(e.data.message),
@@ -739,6 +767,7 @@ export function AssistantChat({
             if (abort.current === ctrl) abort.current = null;
             setRunning(false);
             setLive((s) => ({ ...s, streaming: null }));
+            if (ended) oraDone();
             // A moment later the answer stands on the screen.
             if (worked && !ctrl.signal.aborted)
                 setTimeout(assistantWorked, 1000);
@@ -1058,8 +1087,8 @@ export function AssistantChat({
                                             )}
                                         >
                                             {!compact && (
-                                                <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-chart-5 text-primary-foreground">
-                                                    <Sparkles className="size-5" />
+                                                <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-muted">
+                                                    <OraLogo className="size-7" />
                                                 </span>
                                             )}
                                             <h2 className="text-xl font-semibold tracking-tight text-balance">

@@ -232,13 +232,13 @@ const admin = {
         marketExtension: 'Market extension: {key}',
         featureNames: {
             mcp_server: 'MCP server',
-            ai_assistant: 'AI assistant',
+            ai_assistant: 'Ora',
         },
         featureHints: {
             mcp_server:
                 'Claude, ChatGPT, Cursor and other AI clients work with the workspace through MCP (tool packs by plan).',
             ai_assistant:
-                'The in-panel assistant that runs the same tools with Messora’s AI keys and credits.',
+                'Ora in the panel: the same tools with Messora’s AI keys and credits.',
         },
         units: {
             count: 'items',

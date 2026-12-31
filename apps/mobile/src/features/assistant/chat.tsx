@@ -16,7 +16,6 @@ import {
     Loader,
     Megaphone,
     Puzzle,
-    Sparkles,
     Square,
     Wrench,
     type LucideIcon,
@@ -77,6 +76,8 @@ import {
     type AssistantPart,
     type SuggestionKey,
 } from './logic';
+import { OraLive } from './ora-icon';
+import { chatFacts, NO_FACTS, oraState, type OraState } from './ora-state';
 import { approvalFacts, stepProblem, toolTitle } from './facts';
 import { QuestionPart } from './question';
 import { privacyLines, toolIcon } from './tools';
@@ -378,12 +379,15 @@ export function ToolCard({
 
 function MessageView({
     message,
+    ora,
     streaming,
     busy,
     onDecide,
     onAnswer,
 }: {
     message: AssistantMessage;
+    /** What Ora does now, on the newest answer. */
+    ora?: OraState;
     streaming: boolean;
     busy: boolean;
     onDecide: (callId: string, approve: boolean) => void;
@@ -434,8 +438,12 @@ function MessageView({
                     gap: spacing.xs,
                 }}
             >
-                <Sparkles color={colors.primary} size={16} />
-                <Text {...muted}>{t('assistant.title')}</Text>
+                <OraLive state={ora ?? 'idle'} size={18} />
+                <Text testID="assistant-ora" {...muted}>
+                    {ora && ora !== 'idle'
+                        ? `${t('assistant.title')} · ${t(`assistant.state.${ora}`, { count: 1 })}`
+                        : t('assistant.title')}
+                </Text>
             </View>
             {message.parts.length === 0 && streaming ? (
                 <Text {...muted}>{t('assistant.thinking')}</Text>
@@ -607,7 +615,7 @@ export function AssistantChat({
     const { colors, spacing } = useTheme();
     const info = useAssistantInfo();
     const [text, setText] = useState('');
-    // Feedback may be asked for once the assistant finished something, never
+    // Feedback may be asked for once Ora finished something, never
     // over a message that is being written.
     const chat = useAssistantChat(threadId, onThreadCreated, () => {
         if (!text.trim()) assistantWorked();
@@ -638,6 +646,17 @@ export function AssistantChat({
     const suggestions = info.data ? suggestionsFor(info.data.tools) : [];
     const firstName = me.data?.user.name?.split(' ')[0] ?? '';
     const messages = chat.live.messages;
+    const newest = messages.findLast((m) => m.role === 'assistant')?.id;
+    const state = oraState({
+        ...NO_FACTS,
+        ...chatFacts({
+            available: info.data ? info.data.available : null,
+            running: chat.running,
+            error: chat.live.error?.code ?? null,
+            messages,
+        }),
+        done: chat.done,
+    });
 
     const welcome = (
         <View style={{ gap: spacing.md, paddingVertical: spacing.xl }}>
@@ -651,7 +670,7 @@ export function AssistantChat({
                     justifyContent: 'center',
                 }}
             >
-                <Sparkles color={colors.primary} size={26} />
+                <OraLive state={state} size={30} />
             </View>
             <Text
                 role="heading"
@@ -681,7 +700,7 @@ export function AssistantChat({
             accessibilityLabel={t('assistant.title')}
             data={messages}
             keyExtractor={(m) => m.id}
-            extraData={`${chat.live.streaming}-${chat.running}`}
+            extraData={`${chat.live.streaming}-${chat.running}-${state}`}
             renderScrollComponent={ChatScrollView}
             maintainVisibleContentPosition={{
                 startRenderingFromBottom: true,
@@ -704,6 +723,7 @@ export function AssistantChat({
             renderItem={({ item }) => (
                 <MessageView
                     message={item}
+                    ora={item.id === newest ? state : undefined}
                     streaming={chat.live.streaming === item.id}
                     busy={chat.running}
                     onDecide={chat.decide}

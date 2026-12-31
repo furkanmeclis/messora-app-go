@@ -1,5 +1,17 @@
 const assistant = {
-    title: 'AI assistant',
+    title: 'Ora',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Ready',
+        working: 'Working',
+        question:
+            'A question waits for your answer|{count} questions wait for your answer',
+        approval: 'Waiting for your approval',
+        news: 'Has news for you',
+        done: 'Done',
+        problem: 'Something went wrong',
+        off: 'Off right now',
+    },
     subtitle:
         'Ask about your workspace. It works with your role’s permissions; changes run only after you approve them.',
     newChat: 'New chat',
@@ -20,7 +32,7 @@ const assistant = {
     send: 'Send',
     stop: 'Stop',
     disclaimer:
-        'The assistant can make mistakes; check important answers. Every change waits for your approval.',
+        'Ora can make mistakes; check important answers. Every change waits for your approval.',
     thinking: 'Thinking…',
     welcome: {
         title: 'Hello {name}, how can I help?',
@@ -84,7 +96,7 @@ const assistant = {
     },
     approval: {
         title: 'Approve this action?',
-        body: 'The assistant wants to run “{tool}” as you. It is recorded in the audit log.',
+        body: 'Ora wants to run “{tool}” as you. It is recorded in the audit log.',
         approve: 'Approve and run',
         deny: 'Decline',
         privacy: 'Privacy declaration of “{name}” (version {version})',
@@ -101,12 +113,12 @@ const assistant = {
         AI_BUSY: 'The AI provider is busy. Try again in a moment.',
         AI_REFUSED: 'The model declined to answer.',
         AI_DISABLED: 'AI is turned off for the workspace.',
-        ASSISTANT_BUSY: 'The assistant is still answering in this chat.',
+        ASSISTANT_BUSY: 'Ora is still answering in this chat.',
         ASSISTANT_RATE_LIMITED:
             'Too many questions in a minute. Wait a moment.',
-        ASSISTANT_NOT_CONFIGURED: 'The assistant has no AI model yet.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora has no AI model yet.',
         network: 'The connection was lost. Try again.',
-        generic: 'The assistant could not answer. Try again.',
+        generic: 'Ora could not answer. Try again.',
         ASSISTANT_QUESTION_CLOSED: 'This question no longer takes an answer.',
     },
     unavailable: {
@@ -120,19 +132,19 @@ const assistant = {
         },
         credits_exhausted: {
             title: 'The AI credits are used up',
-            body: 'The assistant pauses until the credits renew.',
+            body: 'Ora pauses until the credits renew.',
         },
         not_configured: {
-            title: 'The assistant is not set up yet',
-            body: 'Messora has not chosen the assistant’s AI model yet. Try again later.',
+            title: 'Ora is not set up yet',
+            body: 'Messora has not chosen Ora’s AI model yet. Try again later.',
         },
         support_session: {
             title: 'Not in support sessions',
-            body: 'The assistant works only in the members’ own sessions.',
+            body: 'Ora works only in the members’ own sessions.',
         },
         not_in_plan: {
             title: 'Not in your plan',
-            body: 'The workspace’s plan does not include the AI assistant.',
+            body: 'The workspace’s plan does not include Ora.',
         },
     },
     copy: 'Copy',
@@ -410,7 +422,7 @@ const assistant = {
         VALIDATION_ERROR: 'Some details were missing or wrong.',
         NOT_FOUND: 'It was not found.',
         FORBIDDEN: 'Your role does not allow this.',
-        UNKNOWN_TOOL: 'The assistant cannot do this.',
+        UNKNOWN_TOOL: 'Ora cannot do this.',
         RESULT_TOO_LARGE: 'There were too many records at once.',
         RATE_LIMITED: 'Too many requests; try again in a moment.',
         PAID_EXTENSION:

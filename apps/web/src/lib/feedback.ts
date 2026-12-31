@@ -76,7 +76,7 @@ export function quiet(now: {
 }
 
 /**
- * Whether the assistant has just finished a piece of work: a complete answer
+ * Whether Ora has just finished a piece of work: a complete answer
  * for which it ran a tool, with nothing left for the person to decide.
  */
 export function finishedWork(

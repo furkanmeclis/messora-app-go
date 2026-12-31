@@ -35,7 +35,7 @@ test('no invitation while preparing a campaign or paying', () => {
         assert.ok(!busyPath(p), p);
 });
 
-test('the assistant finished something only when nothing is left to decide', () => {
+test('Ora finished something only when nothing is left to decide', () => {
     type M = Parameters<typeof finishedWork>[0];
     const step = { type: 'tool', state: 'done' };
     const m = (parts: object[], over: object = {}) =>

@@ -1,7 +1,7 @@
 {
   "name": "MCP: Abteilungen",
   "summary": "KI-Apps sehen Abteilungen und übergeben Gespräche.",
-  "description": "KI-Apps lesen Ihre Abteilungen und deren Mitglieder, sehen, wo ein Gespräch liegt, und übergeben es an eine andere Abteilung. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen.",
+  "description": "KI-Apps lesen Ihre Abteilungen und deren Mitglieder, sehen, wo ein Gespräch liegt, und übergeben es an eine andere Abteilung. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen.",
   "privacy.purpose.to_app": "Die KI-App, die ein Mitglied verbindet, erhält Abteilungen, ihre Mitglieder und den Übergabeverlauf, wenn sie die Werkzeuge dieses Pakets aufruft; was sie ändert, ändert sie als dieses Mitglied.",
   "privacy.role": "Sie sind Verantwortlicher für die Daten Ihres Workspace; Messora verarbeitet sie in Ihrem Auftrag, wie den Rest Ihres Workspace.",
   "privacy.not.sell": "Messora verkauft Ihre Daten nie und gibt sie nicht zu Werbezwecken weiter.",

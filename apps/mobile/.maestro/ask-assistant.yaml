@@ -1,38 +1,18 @@
-# Asks the AI assistant a question in a new chat and waits for the
-# streamed answer. The workspace's plan must include the AI assistant and
-# the assistant must be available (AI on, credits left).
+# Asks Ora a question in a new chat and waits for the streamed answer. The
+# workspace's plan must include Ora (the extension ai-assistant), and Ora
+# must be available (AI on, credits left).
 #
 #   maestro test .maestro/ask-assistant.yaml \
 #     -e MESSORA_HOST=app.messora.tech \
 #     -e MESSORA_EMAIL=you@example.com -e MESSORA_PASSWORD=secret
 appId: tech.messora.app
-name: Ask the assistant
+name: Ask Ora
 tags:
   - assistant
 ---
 - runFlow: sign-in.yaml
-# Phones: More → AI assistant; tablets: the sidebar.
-- runFlow:
-    when:
-      visible:
-        id: tab-more
-    commands:
-      - tapOn:
-          id: tab-more
-      - scrollUntilVisible:
-          element:
-            id: more-assistant
-          direction: DOWN
-          timeout: 10000
-      - tapOn:
-          id: more-assistant
-- runFlow:
-    when:
-      visible:
-        id: nav-assistant
-    commands:
-      - tapOn:
-          id: nav-assistant
+# Ora has a tab of its own; the native bar is found by its label.
+- tapOn: Ora
 - extendedWaitUntil:
     visible:
       id: assistant-screen

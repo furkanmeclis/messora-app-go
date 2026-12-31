@@ -1,4 +1,8 @@
-# AI assistant
+# Ora
+
+## 1.1.0
+
+- The assistant is called Ora and has its own icon. What it does, its key, its chats and its privacy declaration stay as they were; nothing has to be installed again.
 
 ## 1.0.0
 

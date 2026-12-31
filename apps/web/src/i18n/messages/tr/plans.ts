@@ -111,7 +111,7 @@ const plans: Messages['plans'] = {
             hint: 'Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile çalışma alanında çalışır.',
         },
         ai_assistant: {
-            name: 'AI asistanı',
+            name: 'Ora',
             hint: 'Panelde verilerinizle çalışan asistan; değişiklikler onayınızla yapılır.',
         },
         mcp_contacts: {
@@ -152,7 +152,7 @@ const plans: Messages['plans'] = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'Yapay zekâ uygulamaları Market’i okur; kurulum Market’te ve asistanda kalır.',
+            hint: 'Yapay zekâ uygulamaları Market’i okur; kurulum Market’te ve Ora içinde kalır.',
         },
         mcp_ai_profiles: {
             name: 'MCP: AI profilleri',

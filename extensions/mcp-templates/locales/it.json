@@ -1,7 +1,7 @@
 {
   "name": "MCP: modelli e offerte",
   "summary": "Le app IA creano bozze di modelli e offerte.",
-  "description": "Le app IA creano bozze di modelli e offerte. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e nell’assistente IA, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP.",
+  "description": "Le app IA creano bozze di modelli e offerte. Gli strumenti funzionano in Claude, ChatGPT, Cursor e nelle altre app IA che i Suoi membri collegano tramite MCP, e in Ora, sempre entro il ruolo del membro. Fa parte del pacchetto MCP: installi prima MCP.",
   "privacy.purpose.to_app": "L’app IA che un membro collega riceve modelli, bozze di modelli e offerte quando chiama gli strumenti di questo pacchetto; ciò che modifica, lo modifica come quel membro.",
   "privacy.role": "Lei è titolare dei dati del Suo spazio di lavoro; Messora li tratta per Suo conto, come il resto dello spazio di lavoro.",
   "privacy.not.sell": "Messora non vende mai i Suoi dati né li condivide a fini pubblicitari.",

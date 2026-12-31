@@ -243,7 +243,7 @@ func TestDBProviderExtensions(t *testing.T) {
 		t.Fatalf("paused: %v", pl.Extensions)
 	}
 	// A pack whose main (mcp) is not installed.
-	exec(`INSERT INTO extension_installations (tenant_id, extension_key, version, language) VALUES ($1, 'mcp-contacts', '1.0.0', 'en')`, id)
+	exec(`INSERT INTO extension_installations (tenant_id, extension_key, version, language) SELECT $1, key, version, 'en' FROM extension_versions WHERE key = 'mcp-contacts'`, id)
 	exec(`UPDATE extension_plan_rules SET state = 'included' WHERE plan_key = 'growth' AND extension_key = 'mcp-contacts'`)
 	if pl := state("requires"); pl.Extension("mcp-contacts") != entitlements.ExtRequiresInactive || pl.Has(entitlements.MCPContacts) {
 		t.Fatalf("requires: %v", pl.Extensions)
@@ -252,6 +252,36 @@ func TestDBProviderExtensions(t *testing.T) {
 	exec(`UPDATE tenants SET plan_key = NULL WHERE id = $1`, id)
 	if pl := state("no plan"); pl.Extensions != nil || !pl.Has(entitlements.PublicAPI) {
 		t.Fatalf("no plan: %+v", pl)
+	}
+}
+
+// A workspace that installed the assistant before it was called Ora keeps
+// it: the newer version brings the name and the icon and asks for nothing,
+// neither an installation nor a new consent.
+func TestAssistantRenameKeepsInstallations(t *testing.T) {
+	m := newMarketCase(t)
+	m.rule("growth", "mcp", "included")
+	m.rule("growth", "ai-assistant", "included")
+	m.h.ownerExec(`INSERT INTO extension_versions (key, version, kind, runtime, categories, content_hash, manifest, privacy, privacy_version, content, locales, guides, icon, state, published_at)
+		SELECT key, '1.0.0', kind, runtime, categories, repeat('0', 64), jsonb_set(manifest, '{version}', '"1.0.0"'), privacy, privacy_version, content,
+			jsonb_set(locales, '{en,name}', '"AI assistant"'), guides, icon, 'live', now() - interval '30 days' FROM extension_versions WHERE key = 'ai-assistant'`)
+	m.h.ownerExec(`UPDATE extension_installations SET version = '1.0.0' WHERE tenant_id = $1 AND extension_key = 'ai-assistant'`, m.h.tenantID)
+	m.h.svc.planDB.Invalidate(m.h.tenantID)
+
+	e := m.listed("ai-assistant")
+	if e == nil || e["name"] != "Ora – Messora’s AI assistant" {
+		t.Fatalf("the Market lists %v", e)
+	}
+	r := m.h.do(call{method: "GET", path: "/api/v1/assistant/info", token: m.tok})
+	m.h.expect(r, 200, "")
+	if r.data()["in_plan"] != true {
+		t.Fatalf("the assistant stopped with the update: %v", r.data())
+	}
+	if got := m.detail("ai-assistant")["privacy"].(map[string]any)["version"]; got != float64(1) {
+		t.Fatalf("the declaration asks again: version %v", got)
+	}
+	if !m.installed("ai-assistant") {
+		t.Fatal("the installation is gone")
 	}
 }
 

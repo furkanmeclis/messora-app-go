@@ -1,7 +1,19 @@
 import type { Messages } from '../en';
 
 const assistant: Messages['assistant'] = {
-    title: 'Assistente IA',
+    title: 'Ora',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Pronto',
+        working: 'Al lavoro',
+        question:
+            'Una domanda attende la Sua risposta|{count} domande attendono la Sua risposta',
+        approval: 'Attende la Sua approvazione',
+        news: 'Ha novità per Lei',
+        done: 'Fatto',
+        problem: 'C’è un problema',
+        off: 'Al momento non attivo',
+    },
     subtitle:
         'Faccia domande sul Suo spazio di lavoro. Opera con i permessi del Suo ruolo; le modifiche partono solo dopo la Sua approvazione.',
     newChat: 'Nuova chat',
@@ -23,7 +35,7 @@ const assistant: Messages['assistant'] = {
     send: 'Invia',
     stop: 'Interrompi',
     disclaimer:
-        'L’assistente può sbagliare; verifichi le risposte importanti. Ogni modifica attende la Sua approvazione.',
+        'L’assistente Ora può sbagliare; verifichi le risposte importanti. Ogni modifica attende la Sua approvazione.',
     thinking: 'Sto pensando…',
     welcome: {
         title: 'Salve {name}, come posso aiutarLa?',
@@ -87,7 +99,7 @@ const assistant: Messages['assistant'] = {
     },
     approval: {
         title: 'Approvare questa azione?',
-        body: 'L’assistente vuole eseguire “{tool}” a Suo nome. L’azione viene annotata nel registro di controllo.',
+        body: 'L’assistente Ora vuole eseguire “{tool}” a Suo nome. L’azione viene annotata nel registro di controllo.',
         approve: 'Approva ed esegui',
         deny: 'Rifiuta',
         privacy: 'Informativa sulla privacy di “{name}” (versione {version})',
@@ -106,12 +118,14 @@ const assistant: Messages['assistant'] = {
         AI_BUSY: 'Il fornitore IA è occupato. Riprovi tra un momento.',
         AI_REFUSED: 'Il modello ha rifiutato di rispondere.',
         AI_DISABLED: 'L’IA è disattivata per lo spazio di lavoro.',
-        ASSISTANT_BUSY: 'L’assistente sta ancora rispondendo in questa chat.',
+        ASSISTANT_BUSY:
+            'L’assistente Ora sta ancora rispondendo in questa chat.',
         ASSISTANT_RATE_LIMITED:
             'Troppe domande in un minuto. Attenda un momento.',
-        ASSISTANT_NOT_CONFIGURED: 'L’assistente non ha ancora un modello IA.',
+        ASSISTANT_NOT_CONFIGURED:
+            'L’assistente Ora non ha ancora un modello IA.',
         network: 'Connessione persa. Riprovi.',
-        generic: 'L’assistente non è riuscito a rispondere. Riprovi.',
+        generic: 'L’assistente Ora non è riuscito a rispondere. Riprovi.',
         ASSISTANT_QUESTION_CLOSED: 'Questa domanda non accetta più risposte.',
     },
     unavailable: {
@@ -125,19 +139,19 @@ const assistant: Messages['assistant'] = {
         },
         credits_exhausted: {
             title: 'I crediti IA sono esauriti',
-            body: 'L’assistente è in pausa fino al rinnovo dei crediti.',
+            body: 'L’assistente Ora è in pausa fino al rinnovo dei crediti.',
         },
         not_configured: {
-            title: 'L’assistente non è ancora configurato',
-            body: 'Messora non ha ancora scelto il modello IA dell’assistente. Riprovi più tardi.',
+            title: 'L’assistente Ora non è ancora configurato',
+            body: 'Messora non ha ancora scelto il modello IA di Ora. Riprovi più tardi.',
         },
         support_session: {
             title: 'Non disponibile nelle sessioni di assistenza',
-            body: 'L’assistente funziona solo nelle sessioni personali dei membri.',
+            body: 'L’assistente Ora funziona solo nelle sessioni personali dei membri.',
         },
         not_in_plan: {
             title: 'Non incluso nel Suo piano',
-            body: 'Il piano dello spazio di lavoro non include l’assistente IA.',
+            body: 'Il piano dello spazio di lavoro non include Ora.',
         },
     },
     copy: 'Copia',
@@ -417,7 +431,7 @@ const assistant: Messages['assistant'] = {
         VALIDATION_ERROR: 'Alcuni dati mancavano o erano errati.',
         NOT_FOUND: 'L’elemento non è stato trovato.',
         FORBIDDEN: 'Il Suo ruolo non lo consente.',
-        UNKNOWN_TOOL: 'L’assistente non può farlo.',
+        UNKNOWN_TOOL: 'L’assistente Ora non può farlo.',
         RESULT_TOO_LARGE: 'C’erano troppi elementi in una volta.',
         RATE_LIMITED: 'Troppe richieste; riprovi tra poco.',
         PAID_EXTENSION:

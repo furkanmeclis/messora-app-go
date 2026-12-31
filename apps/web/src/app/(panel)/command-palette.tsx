@@ -46,7 +46,6 @@ import {
     Puzzle,
     Search,
     Settings,
-    Sparkles,
     SunMoon,
     Tag,
     Upload,
@@ -93,6 +92,7 @@ import {
 import { cn } from '@/lib/utils';
 import { paletteSettings } from '@/lib/settings-nav';
 import { openAssistant } from '@/components/assistant/events';
+import { OraMono } from '@/components/ora/ora-icon';
 
 type Payload =
     | { kind: 'hit'; hit: SearchHit }
@@ -517,7 +517,7 @@ export function CommandPalette({
                 },
             },
         ];
-        // The AI assistant: with a query, it is asked right
+        // Ora: with a query, it is asked right
         // away in the side panel.
         const assistant: { id: string; payload: Payload }[] = restricted
             ? []
@@ -529,7 +529,7 @@ export function CommandPalette({
                           label: q
                               ? t('search.quick.askAssistant', { q })
                               : t('assistant.open'),
-                          icon: Sparkles,
+                          icon: OraMono,
                           run: () => openAssistant(q || undefined),
                       },
                   },
@@ -555,7 +555,16 @@ export function CommandPalette({
             'pages',
             visibleNav(permissions, restricted, features, extensions)
                 .map((n) => ({ n, label: t(n.label) }))
-                .filter(({ n, label }) => matchesQuery(q, label, n.href))
+                .filter(({ n, label }) =>
+                    matchesQuery(
+                        q,
+                        label,
+                        n.href,
+                        n.id === 'ai-assistant'
+                            ? t('search.keywords.assistant')
+                            : '',
+                    ),
+                )
                 .map(({ n, label }) => ({
                     id: `page:${n.id}`,
                     payload: {

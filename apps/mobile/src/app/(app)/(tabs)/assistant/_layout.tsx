@@ -5,8 +5,8 @@ import { sidebarInsetLayout, useStackOptions } from '@/ui/kit';
 
 export const unstable_settings = { anchor: 'index' };
 
-/** The notifications tab's native stack: the list and the preferences. */
-export default function NotificationsLayout() {
+/** Ora's tab: the chats; a chat itself covers the tabs. */
+export default function AssistantLayout() {
     const stack = useStackOptions();
     return (
         <ErrorBoundary>

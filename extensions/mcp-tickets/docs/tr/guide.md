@@ -2,7 +2,7 @@
 
 ## Ne yapar
 
-Yapay zekâ uygulamaları talepleri listeler, okur, açar ve günceller. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve AI asistanında, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar: talepler gerekir.
+Yapay zekâ uygulamaları talepleri listeler, okur, açar ve günceller. Araçlar, üyelerinizin MCP ile bağladığı Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamalarında ve Ora içinde, her zaman üyenin rolü içinde çalışır. MCP ve Departmanlar: talepler gerekir.
 
 ## Kurulum
 

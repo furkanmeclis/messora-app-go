@@ -1,7 +1,19 @@
 import type { Messages } from '../en';
 
 const assistant: Messages['assistant'] = {
-    title: 'KI-Assistent',
+    title: 'Ora',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Bereit',
+        working: 'Arbeitet',
+        question:
+            'Eine Frage wartet auf Ihre Antwort|{count} Fragen warten auf Ihre Antwort',
+        approval: 'Wartet auf Ihre Genehmigung',
+        news: 'Hat Neuigkeiten für Sie',
+        done: 'Erledigt',
+        problem: 'Es gibt ein Problem',
+        off: 'Derzeit aus',
+    },
     subtitle:
         'Fragen Sie zu Ihrem Workspace. Er arbeitet mit den Rechten Ihrer Rolle; Änderungen laufen erst nach Ihrer Freigabe.',
     newChat: 'Neuer Chat',
@@ -23,7 +35,7 @@ const assistant: Messages['assistant'] = {
     send: 'Senden',
     stop: 'Stopp',
     disclaimer:
-        'Der Assistent kann Fehler machen; prüfen Sie wichtige Antworten. Jede Änderung wartet auf Ihre Freigabe.',
+        'Ora kann Fehler machen; prüfen Sie wichtige Antworten. Jede Änderung wartet auf Ihre Freigabe.',
     thinking: 'Denkt nach…',
     welcome: {
         title: 'Hallo {name}, wie kann ich helfen?',
@@ -87,7 +99,7 @@ const assistant: Messages['assistant'] = {
     },
     approval: {
         title: 'Diese Aktion freigeben?',
-        body: 'Der Assistent möchte „{tool}“ in Ihrem Namen ausführen. Das wird im Audit-Log erfasst.',
+        body: 'Ora möchte „{tool}“ in Ihrem Namen ausführen. Das wird im Audit-Log erfasst.',
         approve: 'Freigeben und ausführen',
         deny: 'Ablehnen',
         privacy: 'Datenschutzerklärung von „{name}“ (Version {version})',
@@ -106,13 +118,12 @@ const assistant: Messages['assistant'] = {
             'Der KI-Anbieter ist ausgelastet. Versuchen Sie es gleich erneut.',
         AI_REFUSED: 'Das Modell hat die Antwort abgelehnt.',
         AI_DISABLED: 'Die KI ist für den Workspace deaktiviert.',
-        ASSISTANT_BUSY: 'Der Assistent antwortet in diesem Chat noch.',
+        ASSISTANT_BUSY: 'Ora antwortet in diesem Chat noch.',
         ASSISTANT_RATE_LIMITED:
             'Zu viele Fragen in einer Minute. Warten Sie kurz.',
-        ASSISTANT_NOT_CONFIGURED: 'Der Assistent hat noch kein KI-Modell.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora hat noch kein KI-Modell.',
         network: 'Die Verbindung wurde unterbrochen. Versuchen Sie es erneut.',
-        generic:
-            'Der Assistent konnte nicht antworten. Versuchen Sie es erneut.',
+        generic: 'Ora konnte nicht antworten. Versuchen Sie es erneut.',
         ASSISTANT_QUESTION_CLOSED:
             'Diese Frage kann nicht mehr beantwortet werden.',
     },
@@ -127,19 +138,19 @@ const assistant: Messages['assistant'] = {
         },
         credits_exhausted: {
             title: 'Die KI-Credits sind aufgebraucht',
-            body: 'Der Assistent pausiert, bis die Credits erneuert werden.',
+            body: 'Ora pausiert, bis die Credits erneuert werden.',
         },
         not_configured: {
-            title: 'Der Assistent ist noch nicht eingerichtet',
-            body: 'Messora hat das KI-Modell des Assistenten noch nicht gewählt. Versuchen Sie es später erneut.',
+            title: 'Ora ist noch nicht eingerichtet',
+            body: 'Messora hat das KI-Modell von Ora noch nicht gewählt. Versuchen Sie es später erneut.',
         },
         support_session: {
             title: 'Nicht in Support-Sitzungen',
-            body: 'Der Assistent funktioniert nur in den eigenen Sitzungen der Mitglieder.',
+            body: 'Ora funktioniert nur in den eigenen Sitzungen der Mitglieder.',
         },
         not_in_plan: {
             title: 'Nicht in Ihrem Tarif',
-            body: 'Der Tarif des Workspace enthält den KI-Assistenten nicht.',
+            body: 'Der Tarif des Workspace enthält Ora nicht.',
         },
     },
     copy: 'Kopieren',
@@ -417,7 +428,7 @@ const assistant: Messages['assistant'] = {
         VALIDATION_ERROR: 'Einige Angaben fehlten oder waren falsch.',
         NOT_FOUND: 'Der Eintrag wurde nicht gefunden.',
         FORBIDDEN: 'Ihre Rolle erlaubt das nicht.',
-        UNKNOWN_TOOL: 'Das kann der Assistent nicht.',
+        UNKNOWN_TOOL: 'Das kann Ora nicht.',
         RESULT_TOO_LARGE: 'Es waren zu viele Einträge auf einmal.',
         RATE_LIMITED: 'Zu viele Anfragen; versuchen Sie es gleich noch einmal.',
         PAID_EXTENSION:

@@ -5,8 +5,8 @@ import { Invitation } from './invitation';
 import type { Form } from './logic';
 
 /**
- * Where the feedback engine and the assistant's chat meet (docs/SUPPORT.md
- * "In the assistant's chat"): the chat says that it finished a piece of work
+ * Where the feedback engine and Ora's chat meet (docs/SUPPORT.md
+ * "In Ora's chat"): the chat says that it finished a piece of work
  * and shows the card under its last answer; whether there is an invitation,
  * and which, stays with the engine. No model is asked.
  */
@@ -16,7 +16,7 @@ let current: Offer | null = null;
 const watchers = new Set<() => void>();
 let ask: (() => void) | null = null;
 
-/** The engine: what to do when the assistant finished something. */
+/** The engine: what to do when Ora finished something. */
 export function onAssistantWork(fn: () => void): () => void {
     ask = fn;
     return () => {
@@ -24,7 +24,7 @@ export function onAssistantWork(fn: () => void): () => void {
     };
 }
 
-/** The chat: the assistant has just finished something. */
+/** The chat: Ora has just finished something. */
 export const assistantWorked = () => ask?.();
 
 /** The engine: the card the open chat shows, or none. */

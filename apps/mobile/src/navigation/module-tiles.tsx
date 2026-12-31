@@ -7,7 +7,7 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import { systemType } from '@/ui/kit';
 
-import type { ModuleKey } from './modules';
+import { moduleHref, type ModuleKey } from './modules';
 import { useModules } from './use-modules';
 
 /**
@@ -43,7 +43,11 @@ export function ModuleTiles({ keys }: { keys: readonly ModuleKey[] }) {
                                 ? `${t(m.title)}, ${t('gates.locked')}`
                                 : t(m.title)
                         }
-                        onPress={() => router.navigate(`/${m.key}` as never)}
+                        onPress={() =>
+                            router.navigate(
+                                moduleHref(m.key, Boolean(m.locked)) as never,
+                            )
+                        }
                         style={({ pressed }) => ({
                             width: tile,
                             minHeight: 76,

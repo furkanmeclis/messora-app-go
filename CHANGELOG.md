@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Feedback in the assistant's chat** (docs/SUPPORT.md): once the assistant
-  finished something, the feedback invitation may come as a small card under the
+- **Feedback in Ora's chat** (docs/SUPPORT.md): once Ora finished something, the
+  feedback invitation may come as a small card under the
   answer, in the panel and the app, by the same rules and without AI credits.
 - **Feedback engine** (docs/SUPPORT.md "Feedback engine"), off until the platform
   admin turns it on: short forms about a feature, about what a member used and did
@@ -709,6 +709,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The assistant is called Ora** (docs/ASSISTANT.md), in the panel, the Market
+  ("Ora – Messora's AI assistant"), the plans, the audit log, the search and the help
+  articles, in six languages. It has its own icon; the one in the top bar shows what
+  Ora is doing: ready, working, waiting for your approval, done, a problem, off.
+  Nothing has to be installed again: the extension `ai-assistant` (1.1.0), the feature
+  `ai_assistant`, the API and `/assistant` stay as they were, and so does the privacy
+  declaration. The MCP packs' texts name Ora too (1.0.1). The AI profiles that answer
+  customers keep their names.
+- **Mobile app: Ora has a place in the tab bar** (docs/MOBILE.md), where the
+  notifications were; those open with a bell at the top of the inbox that shows how
+  many are unread. Without Ora in the plan the notifications keep their tab. Links to
+  notifications, their settings and the assistant work as before.
 - **The browser tab icon of the panel is always Messora's**, also when the
   company uploaded a logo; the logo stays in the sidebar and on the sign-in
   page.

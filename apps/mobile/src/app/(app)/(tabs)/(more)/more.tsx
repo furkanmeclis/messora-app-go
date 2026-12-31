@@ -5,8 +5,8 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
-import { groups, phoneTabs } from '@/navigation/modules';
-import { useModules } from '@/navigation/use-modules';
+import { groups, moduleHref, phoneTabs } from '@/navigation/modules';
+import { useModules, useOraTab } from '@/navigation/use-modules';
 import { WorkspaceSwitcher } from '@/navigation/workspace-switcher';
 import { Form, FormItem, FormSection } from '@/ui/kit';
 
@@ -15,8 +15,9 @@ export default function More() {
     const t = useT();
     const router = useRouter();
     const { colors } = useTheme();
+    const tabs = phoneTabs(useOraTab());
     const moreModules = useModules().filter(
-        (m) => !phoneTabs.some((p) => p.key === m.key),
+        (m) => !tabs.some((p) => p.key === m.key),
     );
     return (
         <Form testID="more-screen">
@@ -54,7 +55,14 @@ export default function More() {
                                         m.locked ? t('gates.locked') : undefined
                                     }
                                     chevron={!m.locked}
-                                    onPress={() => router.navigate(`/${m.key}`)}
+                                    onPress={() =>
+                                        router.navigate(
+                                            moduleHref(
+                                                m.key,
+                                                Boolean(m.locked),
+                                            ) as never,
+                                        )
+                                    }
                                 />
                             );
                         })}

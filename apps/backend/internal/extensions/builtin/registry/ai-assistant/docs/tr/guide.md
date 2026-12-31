@@ -1,8 +1,8 @@
-# AI asistanı
+# Ora – Messora'nın AI asistanı
 
 ## Ne yapar
 
-Panelde veya mobil uygulamada sorun: asistan, MCP'nin ve çalışma alanınızın kurduğu paketlerin araçlarıyla rolünüz içinde arar, özetler ve iş hazırlar. Önerdiği her değişiklik onayınızı bekler. MCP paketinin parçasıdır: önce MCP'yi kurun. Kullanım AI kredileriyle veya kendi AI anahtarınızla ödenir.
+Panelde veya mobil uygulamada sorun: Ora, MCP'nin ve çalışma alanınızın kurduğu paketlerin araçlarıyla rolünüz içinde arar, özetler ve iş hazırlar. Önerdiği her değişiklik onayınızı bekler. MCP paketinin parçasıdır: önce MCP'yi kurun. Kullanım AI kredileriyle veya kendi AI anahtarınızla ödenir.
 
 ## Kurulum
 
@@ -10,11 +10,11 @@ Market'ten kurun. Planınız eklentinin dahil mi yoksa satın alınabilir mi old
 
 ## Duraklatıldığında
 
-Asistanın sohbetleri okunabilir kalır, ancak yeni mesajlara yanıt vermez.
+Ora'nın sohbetleri okunabilir kalır, ancak yeni mesajlara yanıt vermez.
 
 ## Kaldırma
 
-Kaldırmak hiçbir veriyi silmez: asistanın sohbetleri kalır. Yeniden kurduğunuzda her şey geri gelir.
+Kaldırmak hiçbir veriyi silmez: Ora'nın sohbetleri kalır. Yeniden kurduğunuzda her şey geri gelir.
 
 ## Verileriniz
 

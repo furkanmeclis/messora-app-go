@@ -203,6 +203,8 @@ test('an invitation waits for a quiet moment', () => {
         sinceTypedMs: 60_000,
     };
     expect(quiet(calm)).toBe(true);
+    // Without Ora the notifications are a tab with an address of its own.
+    expect(quiet({ ...calm, path: '/alerts' })).toBe(true);
     for (const now of [
         { path: '/campaigns/new' },
         { path: '/inbox/1' },

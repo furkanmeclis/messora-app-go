@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Prima',
     },
     categories: {
+        assistant: 'Ora',
         compliance: 'Conformità (İYS)',
         inbox: 'Posta in arrivo',
         campaigns: 'Campagne',

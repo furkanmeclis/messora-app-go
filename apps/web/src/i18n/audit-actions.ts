@@ -52,15 +52,11 @@ const ACTIONS: [string, string, string][] = [
     ['ai.settings.update', 'AI settings changed', 'AI ayarları değiştirildi'],
     ['api_key.create', 'API key created', 'API anahtarı oluşturuldu'],
     ['api_key.revoke', 'API key revoked', 'API anahtarı iptal edildi'],
-    [
-        'assistant.tool_call',
-        'The AI assistant used a tool',
-        'AI asistanı bir araç kullandı',
-    ],
+    ['assistant.tool_call', 'Ora used a tool', 'Ora bir araç kullandı'],
     [
         'assistant.tool_denied',
-        'AI assistant action refused',
-        'AI asistanının işlemi reddedildi',
+        'Ora action refused',
+        'Ora’nın işlemi reddedildi',
     ],
     ['automation.create', 'Automation created', 'Otomasyon oluşturuldu'],
     ['automation.delete', 'Automation deleted', 'Otomasyon silindi'],

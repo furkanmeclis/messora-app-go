@@ -1,4 +1,13 @@
-# AI assistant
+# Ora, the AI assistant
+
+The team's assistant is called **Ora** in the panel, the notifications and the
+Market ("Ora – Messora's AI assistant"; label "Ora · Experimental"). Only the name
+changed: the extension `ai-assistant`, the feature `ai_assistant`, the API paths,
+`/assistant` and the event names stay. Ora never means the **AI profiles** that
+answer customers; those keep their own names and words. The name is always
+capitalised; in Turkish a suffix takes an apostrophe and sentences avoid "Ora'ya"
+and "Ora'da", in Italian a sentence starts with "L'assistente Ora" ("ora" means
+"now"). `apps/web/src/lib/ora-name.test.ts` keeps the old name out.
 
 An assistant inside the panel: a member asks in plain language, the
 assistant looks things up in the workspace and prepares changes, and every
@@ -16,16 +25,43 @@ assistant card of Platform settings → AI keys.
 
 ## Where it is
 
-- **Side panel** from the top bar's ✨ button, **⌘J**, or the command
-  palette (**⌘K → Ask the assistant**; with a query typed, the query is
+- **Side panel** from the top bar's Ora button, **⌘J**, or the command
+  palette (**⌘K → Ask Ora**; with a query typed, the query is
   asked right away). Full width on phones.
-- **Page** `/assistant` (sidebar: AI assistant, `G` then `J`): the member's
+- **Page** `/assistant` (sidebar: Ora, `G` then `J`): the member's
   chats beside the conversation.
 - Chats are the member's own (nobody else sees them, not even the
   workspace's admins): new chat, rename, delete; at most 200 per member
   (the oldest are removed). The first message names a chat.
 - Suggested first questions follow the member's tools (waiting
   conversations, new contacts, approved templates, campaign results).
+
+## The live icon
+
+The top bar's button shows one of eight states. The drawings are the owner's
+(issue #285) and are not redrawn: `apps/web/src/components/ora/ora-icon.tsx`, with
+the logo in colour and in one colour; the Market's square is
+`extensions/ai-assistant/assets/icon.svg`. The rules are in
+`apps/web/src/lib/ora-state.ts`, the words in `assistant.state.*` (tooltip and
+screen readers).
+
+| State | When |
+| --- | --- |
+| `off` | not in the plan or paused, a support session, AI off, budget or credits used up; stands for all others |
+| `problem` | the last run failed or the connection broke |
+| `question` | a question of Ora waits; from two on with their number. **Not triggered yet** |
+| `approval` | a change in the open chat waits for approval |
+| `working` | a run is going on |
+| `done` | a run just ended well, for 2 seconds; never over a waiting question or approval |
+| `news` | Ora has something to tell. **Not triggered yet** |
+| `idle` | nothing of the above |
+
+The first that applies shows, from the top of the table down. The chat (side panel or page) tells the
+icon what happens (`tellOra`, `components/ora/ora-live.ts`); before a chat was
+opened it knows only `off` and `idle`. With reduced motion nothing moves.
+
+The mobile app draws the same states (`features/assistant/ora-icon.tsx`, rules in
+`ora-state.ts`) on the newest answer of a chat. Its tab shows the one-colour logo.
 
 ## How a run works
 
@@ -141,7 +177,7 @@ Chat Completions `tool_calls`/`tool` messages).
   `apps/web/src/lib/assistant-facts.test.ts`.
 
 - **Feedback:** after a finished piece of work a small feedback invitation may
-  stand under the answer (docs/SUPPORT.md "In the assistant's chat"). It is not
+  stand under the answer (docs/SUPPORT.md "In Ora's chat"). It is not
   a message, the model does not know of it and it costs no credits.
 
 ## Charts, tables and questions
@@ -822,7 +858,7 @@ operation to the API means adding its row**, under its tag.
 - Every model call is one `ai_usage` row of purpose **`assistant`**
   (`key_source = platform`), charged with the workspace's **AI credits**
   like every call with Messora's keys; it appears in Settings → AI → Usage
-  ("AI assistant"). The assistant message keeps the turn's tokens, credits
+  ("Ora"). The assistant message keeps the turn's tokens, credits
   and cost; the API returns only the credits (the token fields are `null`,
   docs/AI.md "What a company reads about Messora AI") and the panel shows
   them under the answer.
@@ -870,7 +906,7 @@ operation to the API means adding its row**, under its tag.
 
 - Every change a tool makes is recorded by its operation as usual, as the
   member, with `audit_logs.via = 'assistant'` (the audit log page shows
-  "via the AI assistant").
+  "via Ora").
 - Each approved write tool is also `assistant.tool_call` (tool, operation,
   status, target id) and each declined one `assistant.tool_denied`, on the
   chat (`assistant_thread`).
@@ -932,7 +968,7 @@ Panel only (session), not in the public API reference.
   and the usage page, the platform summary, plans without the assistant.
 - E2E `assistant.spec.ts`: the platform admin chooses the model, the side
   panel answers with a read tool, a write tool waits for approval and runs
-  after it (audit "via the AI assistant"), a declined one never runs, a chart
+  after it (audit "via Ora"), a declined one never runs, a chart
   and a table from a tool's answer, the three kinds of question (answered,
   kept after a reload, ignored), a narrow dark screen, mobile layout, the admin usage page (`E2E_SHOTS` for screenshots). The
   fake provider calls a tool for `fake:tool:<name> <json>` and quotes the

@@ -3,8 +3,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 /**
- * Where the feedback engine and the assistant's chat meet (docs/SUPPORT.md
- * "In the assistant's chat"). The chat says that it finished a piece of work
+ * Where the feedback engine and Ora's chat meet (docs/SUPPORT.md
+ * "In Ora's chat"). The chat says that it finished a piece of work
  * and keeps a place under its last answer; whether there is an invitation,
  * and which, stays with the engine. No model is asked, nothing is stored in
  * the chat.
@@ -13,7 +13,7 @@ let place: HTMLElement | null = null;
 const watchers = new Set<() => void>();
 let offer: (() => void) | null = null;
 
-/** The engine: what to do when the assistant finished something. */
+/** The engine: what to do when Ora finished something. */
 export function onAssistantWork(fn: () => void): () => void {
     offer = fn;
     return () => {
@@ -21,7 +21,7 @@ export function onAssistantWork(fn: () => void): () => void {
     };
 }
 
-/** The chat: the assistant has just finished something. */
+/** The chat: Ora has just finished something. */
 export const assistantWorked = () => offer?.();
 
 /** The place in the open chat, or null while there is none. */

@@ -182,8 +182,10 @@ type Def struct {
 	More map[string]Words
 }
 
-// Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments", "templates"}
+// Categories in display order. "assistant" is Ora (docs/ASSISTANT.md): what
+// it asks or reports itself; the choice of its channels appears with its
+// first kind.
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments", "templates", "assistant"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",

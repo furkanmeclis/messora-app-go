@@ -214,14 +214,24 @@ describe('modules', () => {
     });
 
     it('phones show four tabs plus More', () => {
-        expect(phoneTabs.map((m) => m.key)).toEqual([
+        const tabs = (ora: boolean) => phoneTabs(ora).map((m) => m.key);
+        expect(tabs(true)).toEqual([
+            'inbox',
+            'contacts',
+            'assistant',
+            'search',
+        ]);
+        // Without Ora the notifications keep their place.
+        expect(tabs(false)).toEqual([
             'inbox',
             'contacts',
             'notifications',
             'search',
         ]);
-        expect(phoneTabFor('inbox')).toBe('inbox');
-        expect(phoneTabFor('campaigns')).toBe('more');
+        expect(phoneTabFor('inbox', true)).toBe('inbox');
+        expect(phoneTabFor('assistant', true)).toBe('assistant');
+        expect(phoneTabFor('assistant', false)).toBe('more');
+        expect(phoneTabFor('campaigns', true)).toBe('more');
         expect(findModule('settings')?.group).toBe('account');
     });
 });

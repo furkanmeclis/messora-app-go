@@ -2,11 +2,24 @@ import type { Messages } from '../en';
 
 /** The in-panel AI assistant. */
 const assistant: Messages['assistant'] = {
-    title: 'Assistant IA',
+    title: 'Ora',
+    titleExperimental: 'Ora · Expérimental',
+    /** What the live icon shows, for its tooltip and screen readers. */
+    state: {
+        idle: 'Prêt',
+        working: 'Travaille',
+        question:
+            'Une question attend votre réponse|{count} questions attendent votre réponse',
+        approval: 'Attend votre approbation',
+        news: 'A du nouveau pour vous',
+        done: 'Terminé',
+        problem: 'Un problème est survenu',
+        off: 'Désactivé pour le moment',
+    },
     subtitle:
         'Posez vos questions sur votre espace de travail. Il agit avec les autorisations de votre rôle ; les modifications ne s’exécutent qu’après votre approbation.',
-    open: 'Demander à l’assistant',
-    openShort: 'Assistant',
+    open: 'Demander à Ora',
+    openShort: 'Ora',
     fullPage: 'Ouvrir en pleine page',
     close: 'Fermer',
     newChat: 'Nouvelle discussion',
@@ -26,7 +39,7 @@ const assistant: Messages['assistant'] = {
     send: 'Envoyer',
     stop: 'Arrêter',
     disclaimer:
-        'L’assistant peut se tromper ; vérifiez les réponses importantes. Chaque modification attend votre approbation.',
+        'Ora peut se tromper ; vérifiez les réponses importantes. Chaque modification attend votre approbation.',
     thinking: 'Réflexion…',
     welcome: {
         title: 'Bonjour {name}, comment puis-je vous aider ?',
@@ -91,7 +104,7 @@ const assistant: Messages['assistant'] = {
     },
     approval: {
         title: 'Approuver cette action ?',
-        body: 'L’assistant souhaite exécuter « {tool} » en votre nom. L’action est consignée dans le journal d’audit.',
+        body: 'Ora souhaite exécuter « {tool} » en votre nom. L’action est consignée dans le journal d’audit.',
         approve: 'Approuver et exécuter',
         deny: 'Refuser',
         privacy:
@@ -374,7 +387,7 @@ const assistant: Messages['assistant'] = {
         VALIDATION_ERROR: 'Des informations manquaient ou étaient incorrectes.',
         NOT_FOUND: 'L’élément est introuvable.',
         FORBIDDEN: 'Votre rôle ne le permet pas.',
-        UNKNOWN_TOOL: 'L’assistant ne peut pas faire cela.',
+        UNKNOWN_TOOL: 'Ora ne peut pas faire cela.',
         RESULT_TOO_LARGE: 'Il y avait trop d’éléments à la fois.',
         RATE_LIMITED: 'Trop de requêtes ; réessayez dans un instant.',
         PAID_EXTENSION:
@@ -422,19 +435,19 @@ const assistant: Messages['assistant'] = {
         AI_REFUSED: 'Le modèle a refusé de répondre.',
         AI_DISABLED: 'L’IA est désactivée pour l’espace de travail.',
         ASSISTANT_BUSY:
-            'L’assistant est encore en train de répondre dans cette discussion.',
+            'Ora est encore en train de répondre dans cette discussion.',
         ASSISTANT_RATE_LIMITED:
             'Trop de questions en une minute. Patientez un instant.',
-        ASSISTANT_NOT_CONFIGURED: 'L’assistant n’a pas encore de modèle d’IA.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora n’a pas encore de modèle d’IA.',
         network: 'La connexion a été perdue. Réessayez.',
         gone: 'Cette discussion n’existe plus.',
-        generic: 'L’assistant n’a pas pu répondre. Réessayez.',
+        generic: 'Ora n’a pas pu répondre. Réessayez.',
         ASSISTANT_QUESTION_CLOSED: 'Cette question n’accepte plus de réponse.',
     },
     unavailable: {
         ai_disabled: {
             title: 'L’IA est désactivée',
-            body: 'Activez l’IA dans les paramètres IA de l’espace de travail pour utiliser l’assistant.',
+            body: 'Activez l’IA dans les paramètres IA de l’espace de travail pour utiliser Ora.',
             action: 'Paramètres IA',
         },
         budget_exceeded: {
@@ -444,36 +457,36 @@ const assistant: Messages['assistant'] = {
         },
         credits_exhausted: {
             title: 'Les crédits IA sont épuisés',
-            body: 'L’assistant est en pause jusqu’au renouvellement des crédits ou à l’ajout de crédits.',
+            body: 'Ora est en pause jusqu’au renouvellement des crédits ou à l’ajout de crédits.',
             action: 'Forfait et crédits',
         },
         not_configured: {
-            title: 'L’assistant n’est pas encore configuré',
-            body: 'Messora n’a pas encore choisi le modèle d’IA de l’assistant. Réessayez plus tard.',
+            title: 'Ora n’est pas encore configuré',
+            body: 'Messora n’a pas encore choisi le modèle d’IA d’Ora. Réessayez plus tard.',
             action: '',
         },
         support_session: {
             title: 'Indisponible en session d’assistance',
-            body: 'L’assistant ne fonctionne que dans les propres sessions des membres.',
+            body: 'Ora ne fonctionne que dans les propres sessions des membres.',
             action: '',
         },
         not_in_plan: {
             title: 'Non inclus dans votre forfait',
-            body: 'L’assistant IA est inclus dans les forfaits Growth, Pro et Enterprise.',
+            body: 'Ora est inclus dans les forfaits Growth, Pro et Enterprise.',
             action: 'Voir les forfaits',
         },
     },
     usage: '{credits} crédits',
-    via: 'via l’assistant IA',
+    via: 'via Ora',
     copy: 'Copier',
     copied: 'Copié.',
     admin: {
-        title: 'Utilisation de l’assistant',
+        title: 'Utilisation d’Ora',
         description:
-            'Utilisation de l’assistant IA intégré par espace de travail : réponses, appels d’outils, tokens et crédits IA consommés (sans le texte des messages).',
+            'Utilisation d’Ora par espace de travail : réponses, appels d’outils, tokens et crédits IA consommés (sans le texte des messages).',
         days: '{count} derniers jours',
         search: 'Rechercher des espaces de travail',
-        empty: 'Aucun espace de travail n’a utilisé l’assistant sur cette période.',
+        empty: 'Aucun espace de travail n’a utilisé Ora sur cette période.',
         cols: {
             tenant: 'Espace de travail',
             tenants: 'Espaces de travail',
@@ -486,13 +499,13 @@ const assistant: Messages['assistant'] = {
             errors: 'Erreurs',
             lastUsed: 'Dernière utilisation',
         },
-        modelTitle: 'Modèle de l’assistant IA',
+        modelTitle: 'Modèle d’Ora',
         modelHint:
-            'La clé et le modèle avec lesquels répond l’assistant intégré. Sans choix, il utilise le modèle par défaut ci-dessus. Les appels sont payés avec les crédits IA de l’espace de travail.',
+            'La clé et le modèle avec lesquels répond Ora. Sans choix, Ora utilise le modèle par défaut ci-dessus. Les appels sont payés avec les crédits IA de l’espace de travail.',
         model: 'Modèle',
         useDefault: 'Modèle par défaut',
         toolsHint:
-            'Choisissez un modèle qui appelle bien les outils (par ex. Claude Sonnet, GPT-5) : l’assistant travaille via les outils MCP.',
+            'Choisissez un modèle qui appelle bien les outils (par ex. Claude Sonnet, GPT-5) : Ora travaille via les outils MCP.',
     },
 };
 

@@ -43,7 +43,7 @@ const gates: Messages['gates'] = {
         b3: 'Automazioni, modelli e messaggi dal Suo strumento IA',
     },
     ai_assistant: {
-        title: 'Assistente IA',
+        title: 'Ora',
         body: 'Un assistente nel pannello che prepara con Lei campagne, automazioni e report.',
         b1: 'Chieda in linguaggio semplice, ed è fatto',
         b2: 'Lavora con i Suoi dati e i permessi del Suo ruolo',

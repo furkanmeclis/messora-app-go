@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { MessagesSquare, SquarePen } from 'lucide-react-native';
+import { Bell, MessagesSquare, SquarePen } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -9,9 +9,12 @@ import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { useDepartmentsMode } from '@/features/departments/api';
 import { StatusButton } from '@/features/departments/status-sheet';
+import { useUnreadNotificationCount } from '@/features/notifications/api';
 import { browserUrl, type Target } from '@/features/search/search-logic';
 import { useDebounced } from '@/features/search/use-search';
 import { useI18n } from '@/i18n/i18n';
+import { tabBadge } from '@/navigation/app-routes';
+import { useOraTab } from '@/navigation/use-modules';
 import {
     HeaderButton,
     StateView,
@@ -24,6 +27,26 @@ import { ConversationView } from './conversation-view';
 import { InboxSearch } from './inbox-search';
 import type { InboxChip } from './list-logic';
 import { WaitingStrip } from './waiting-strip';
+
+/** The notifications, where Ora has their tab: a bell with the unread. */
+function NotificationsBell() {
+    const { t } = useI18n();
+    const router = useRouter();
+    const unread = useUnreadNotificationCount();
+    return (
+        <HeaderButton
+            testID="inbox-notifications"
+            icon={Bell}
+            label={
+                unread > 0
+                    ? `${t('nav.notifications')}, ${t('notifications.unreadCount', { count: unread })}`
+                    : t('nav.notifications')
+            }
+            badge={tabBadge(unread)}
+            onPress={() => router.push('/notifications')}
+        />
+    );
+}
 
 /**
  * The inbox: a native large title with a search bar (the global search,
@@ -56,6 +79,7 @@ export function InboxScreen({
     const debounced = useDebounced(q);
     const current = selected ?? initialId;
     const mode = useDepartmentsMode();
+    const ora = useOraTab();
 
     const all = (
         <ConversationList
@@ -100,12 +124,15 @@ export function InboxScreen({
                     }),
                     headerLeft: mode ? () => <StatusButton /> : undefined,
                     headerRight: () => (
-                        <HeaderButton
-                            testID="inbox-new"
-                            icon={SquarePen}
-                            label={t('inbox.new.title')}
-                            onPress={() => router.push('/contacts')}
-                        />
+                        <View style={{ flexDirection: 'row', gap: 4 }}>
+                            {ora ? <NotificationsBell /> : null}
+                            <HeaderButton
+                                testID="inbox-new"
+                                icon={SquarePen}
+                                label={t('inbox.new.title')}
+                                onPress={() => router.push('/contacts')}
+                            />
+                        </View>
                     ),
                 }}
             />

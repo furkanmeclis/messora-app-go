@@ -103,7 +103,7 @@ export function FeedbackEngine() {
                 .catch(() => undefined),
         [claim],
     );
-    // In the assistant's chat it may come right after a finished piece of
+    // In Ora's chat it may come right after a finished piece of
     // work; the chat itself sees to it that nothing is being written.
     useEffect(() => {
         if (!due) return;

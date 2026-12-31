@@ -83,7 +83,7 @@ type Kept = {
     view: 'closed' | 'card' | 'panel';
     form: Form | null;
     invited: boolean;
-    /** The card stands in the assistant's chat while one is open. */
+    /** The card stands in Ora's chat while one is open. */
     inChat: boolean;
     draft: Draft;
     listingText: string;
@@ -221,7 +221,7 @@ export function FeedbackEngine({ userId }: { userId: string }) {
     useEffect(() => {
         where.current = path;
     }, [path]);
-    // In the assistant's chat the invitation may come right after a finished
+    // In Ora's chat the invitation may come right after a finished
     // piece of work. The chat's field has the focus then, so only a text that
     // was not sent counts as writing; the rest of the rules is the same.
     const place = useChatPlace();

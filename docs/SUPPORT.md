@@ -92,7 +92,7 @@ opens the forms.
 one choice every drawer shares: unpinned it floats over the page and a click
 outside closes it. What was written stays.
 
-**In the assistant's chat.** When the assistant finished a piece of work (a
+**In Ora's chat.** When Ora (docs/ASSISTANT.md) finished a piece of work (a
 complete answer for which a tool ran, nothing left to approve or answer), the
 same invitation may come as a small card under that answer, by the same rules
 and out of the same question sets: one a day, "Later", the chosen frequency.

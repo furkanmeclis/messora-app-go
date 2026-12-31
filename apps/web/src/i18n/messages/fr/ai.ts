@@ -102,7 +102,7 @@ const ai: Messages['ai'] = {
             summarize: 'Résumé',
             automation: 'Automatisation',
             test: 'Test',
-            assistant: 'Assistant IA',
+            assistant: 'Ora',
             route: 'Routage',
             auto_reply: 'Détection des réponses automatiques',
         },

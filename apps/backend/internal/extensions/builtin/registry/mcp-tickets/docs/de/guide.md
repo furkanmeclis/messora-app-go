@@ -2,7 +2,7 @@
 
 ## Was es tut
 
-KI-Apps listen, lesen, eröffnen und aktualisieren Tickets. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie im KI-Assistenten, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen: Tickets.
+KI-Apps listen, lesen, eröffnen und aktualisieren Tickets. Die Werkzeuge arbeiten in Claude, ChatGPT, Cursor und den anderen KI-Apps, die Ihre Mitglieder über MCP verbinden, sowie in Ora, immer im Rahmen der Rolle des Mitglieds. Benötigt MCP und Abteilungen: Tickets.
 
 ## Installation
 

@@ -370,14 +370,14 @@ const errors: Messages['errors'] = {
         'No se puede acceder a la API de Messora. Inténtelo de nuevo en un momento.',
     AI_BUDGET_EXCEEDED:
         'Se ha agotado el presupuesto mensual de IA del espacio de trabajo.',
-    ASSISTANT_BUSY: 'El asistente todavía está respondiendo en este chat.',
-    ASSISTANT_NOT_CONFIGURED: 'El asistente aún no tiene un modelo de IA.',
+    ASSISTANT_BUSY: 'Ora todavía está respondiendo en este chat.',
+    ASSISTANT_NOT_CONFIGURED: 'Ora aún no tiene un modelo de IA.',
     ASSISTANT_QUESTION_CLOSED: 'Esta pregunta ya no admite respuesta.',
     ASSISTANT_NOT_PENDING: 'Ya se ha tomado una decisión sobre esta acción.',
     ASSISTANT_RATE_LIMITED:
         'Demasiadas preguntas en un minuto. Espere un momento.',
     ASSISTANT_SUPPORT_SESSION:
-        'El asistente no está disponible en las sesiones de soporte.',
+        'Ora no está disponible en las sesiones de soporte.',
     BATCH_FAILED:
         'No se han podido generar códigos únicos. Pruebe otro prefijo.',
     BOOTSTRAP_COMPLETE: 'La plataforma ya tiene un administrador.',

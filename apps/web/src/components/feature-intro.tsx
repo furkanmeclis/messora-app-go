@@ -12,8 +12,8 @@ import {
     Lock,
     Mail,
     Plug,
-    Sparkles,
     Webhook,
+    Sparkles,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,7 @@ import {
     type GatedFeature,
 } from '@/lib/feature-gates';
 import type { Schemas } from '@/lib/types';
+import { OraMono } from '@/components/ora/ora-icon';
 import { cn } from '@/lib/utils';
 import { loadPlanCatalogAction } from '@/app/(panel)/gate-actions';
 
@@ -45,7 +46,7 @@ const ICONS = {
     mail: Mail,
     globe: Globe,
     plug: Plug,
-    sparkles: Sparkles,
+    ora: OraMono,
 } as const;
 
 type Plans = Schemas['CatalogPlan'][];

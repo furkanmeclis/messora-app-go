@@ -2,7 +2,7 @@
 
 ## Was es tut
 
-Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und der KI-Assistent werden einzeln daneben installiert.
+Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und Ora werden einzeln daneben installiert.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Verbundene KI-Apps werden abgelehnt; ihre Verbindungen bleiben erhalten und funk
 
 ## Entfernen
 
-Beim Entfernen werden nie Daten gelöscht: die App-Verbindungen bleiben erhalten. Nach einer erneuten Installation ist alles wieder da. Solange ein Paket des MCP-Pakets oder der KI-Assistent installiert ist, kann MCP nicht entfernt werden: Entfernen Sie diese zuerst.
+Beim Entfernen werden nie Daten gelöscht: die App-Verbindungen bleiben erhalten. Nach einer erneuten Installation ist alles wieder da. Solange ein Paket des MCP-Pakets oder Ora installiert ist, kann MCP nicht entfernt werden: Entfernen Sie diese zuerst.
 
 ## Ihre Daten
 

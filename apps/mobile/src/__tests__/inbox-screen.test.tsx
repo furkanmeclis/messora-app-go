@@ -207,6 +207,9 @@ let engine = 'meilisearch';
 let requests: Request[] = [];
 let ops: object | null = null;
 let recognised: boolean | undefined;
+/** The plan's features of /me; none: no plan information. */
+let features: string[] | undefined;
+let unreadNotifications = 0;
 
 function mockApi() {
     requests = [];
@@ -226,6 +229,16 @@ function mockApi() {
                         'quick_replies.manage',
                     ],
                     user: { id: 'u1', name: 'Mehmet' },
+                    ...(features ? { tenant: { plan: { features } } } : {}),
+                },
+                meta,
+            });
+        if (p === '/notifications')
+            return json({
+                data: {
+                    items: [],
+                    has_more: false,
+                    unread_count: unreadNotifications,
                 },
                 meta,
             });
@@ -382,6 +395,8 @@ beforeEach(async () => {
     offers = [];
     engine = 'meilisearch';
     ops = null;
+    features = undefined;
+    unreadNotifications = 0;
     outbox.update(() => []);
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -405,6 +420,29 @@ test('lists conversations with unread badges and opens one on phones', async () 
     expect(
         requests.every((r) => r.headers.get('Authorization') === 'Bearer tok'),
     ).toBe(true);
+});
+
+test('the bell stands in the inbox where Ora has the tab', async () => {
+    features = ['ai_assistant'];
+    unreadNotifications = 3;
+    await render(wrap(<InboxScreen />));
+    const bell = await screen.findByTestId('inbox-notifications');
+    await waitFor(() =>
+        expect(bell.props.accessibilityLabel).toBe('Notifications, 3 unread'),
+    );
+    expect(screen.getByTestId('inbox-notifications-badge')).toHaveTextContent(
+        '3',
+    );
+    await fireEvent.press(bell);
+    expect(mockPush).toHaveBeenCalledWith('/notifications');
+});
+
+test('without Ora the notifications keep their tab and there is no bell', async () => {
+    features = [];
+    unreadNotifications = 3;
+    await render(wrap(<InboxScreen />));
+    await screen.findByTestId('conversation-row');
+    expect(screen.queryByTestId('inbox-notifications')).toBeNull();
 });
 
 test('the waiting strip counts what waits and opens the overview', async () => {
