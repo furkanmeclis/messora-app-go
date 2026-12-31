@@ -84,6 +84,7 @@ const notifications = {
             'A campaign waits for approval because the template’s category changed',
         'campaign.not_resumed':
             'A campaign does not go on although WhatsApp is connected again',
+        'assistant.team_question': 'The AI asks the team a question',
         'assistant.file_ready': 'A file Ora prepared is ready',
         'assistant.file_failed': 'Ora could not prepare a file',
         'import.finished': 'A contact import finishes',

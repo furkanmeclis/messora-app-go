@@ -98,6 +98,7 @@ const notifications = {
         template_disabled: 'Meta disabled a template',
         template_quality_dropped: 'A template’s quality dropped',
         template_category_changed: 'Meta changes a template’s category',
+        assistant_team_question: 'The AI asks the team a question',
         assistant_file_ready: 'A file Ora prepared is ready',
         assistant_file_failed: 'Ora could not prepare a file',
         import_finished: 'A contact import finished',

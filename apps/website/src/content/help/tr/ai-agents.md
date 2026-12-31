@@ -73,6 +73,7 @@ Devirde görüşme ekibin havuzuna (ya da atanan kişiye) geçer; gelen kutusund
 
 **Devrederken** bölümündeki ayarlar isteğe bağlıdır:
 
+- **Bilmediğinde ekibe sorsun**: AI yanıtı bilmediğinde görüşmeyi hemen devretmez, müşteriyi yanıtlayabilen herkese sorar. Panelde ve mobil uygulamada bir kart çıkar. **Bakıyorum** diyen kişi soruyu 5 dakika üstlenir; yazdığı yanıt müşteriye aynen gider ve AI görüşmeye devam eder. Müşteri 10 dakikaya kadar bekleyebilir; yanıt gelmezse görüşme her zamanki gibi devredilir. Kartta öneri yalnızca bilgi bankasında kaynağı varsa görünür ve kendiliğinden gönderilmez. İsterseniz bu sırada müşteriye kısa bir mesaj gönderilir. Yanıttan sonra aynı soruyu soran başka müşterileri tek tek seçebilir, yanıtı bilgi bankasına ekleyebilirsiniz. ClickFix'e bağlı numaralarda ve departmanın mesai saatleri dışında çalışmaz.
 - **Bilmediğinde önce bir soru sorsun**: AI yanıtı bilmediğinde devretmeden önce tek bir netleştirici soru sorar; yine bilemezse devreder. İnsan isteği, kritik konular ve yetkisiz işlemler her zaman hemen devredilir.
 - **Devir mesajı**: konuşma devredildiğinde müşteriye bir kez gider (24 saat penceresi açıksa). Tutamayacağınız bir söz ya da süre yazmayın.
 - **Devredilen konuşmanın sorumlusu**: sorumlusu olmayan konuşma bu kişiye atanır ve kişiye bildirim gider. Departmanı olan konuşmaları departman dağıtır.

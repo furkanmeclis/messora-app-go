@@ -6679,6 +6679,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/team-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions the AI asks the team now
+         * @description Questions of AI profiles with "Ask the team" that wait for an answer, the one with the least time left first: only those of conversations the caller sees and may answer. Read them again after the connection was lost; `team_question.updated` events carry the id and the state only.
+         */
+        get: operations["listTeamQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/{teamQuestionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One question the AI asked the team
+         * @description A settled question says how it ended and who did it.
+         */
+        get: operations["getTeamQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/{teamQuestionId}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer the customer
+         * @description Sends `text` to the customer word for word, in the caller's name, and settles the question; the conversation stays with the AI. Everything is checked again in the same transaction: 409 TEAM_QUESTION_CLOSED (somebody was faster), TEAM_QUESTION_CLAIMED, CUSTOMER_WROTE_AGAIN (the customer wrote after `seen_message_id`: read the question again and send its new `last_message_id` to send anyway), CONVERSATION_CLOSED; 422 OUTSIDE_SERVICE_WINDOW after 24 hours.
+         */
+        post: operations["answerTeamQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/{teamQuestionId}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a question ("I'm on it")
+         * @description The question is the caller's for five minutes (`claim_until`). Without a word until `release_at` it is open to everybody again. `expires_at` never moves. 409 TEAM_QUESTION_CLAIMED when a colleague is on it, TEAM_QUESTION_CLOSED when it is settled.
+         */
+        post: operations["claimTeamQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/{teamQuestionId}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Two more minutes, once
+         * @description 409 TEAM_QUESTION_EXTENDED the second time, TEAM_QUESTION_NOT_CLAIMED without a claim.
+         */
+        post: operations["extendTeamQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/{teamQuestionId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a taken question back to the team
+         * @description It is open to everybody again.
+         */
+        post: operations["releaseTeamQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/{teamQuestionId}/same": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Other customers who asked the same
+         * @description For the member who answered the question. Only customers who really asked it (the same line of the knowledge base's list), whose 24 hours are not over and whom no person has answered since, each with their own words.
+         */
+        get: operations["listSameQuestions"];
+        put?: never;
+        /**
+         * Send the answer to customers who asked the same
+         * @description Sends `text` to each chosen customer in a transaction of its own, after every check again. The answer lists who got it and why the others did not: `gone` (answered, closed, 24 hours over or no longer visible), `wrote_again` (after `seen_message_id`), `refused` (consent or the WhatsApp account).
+         */
+        post: operations["answerSameQuestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/{teamQuestionId}/takeover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the conversation over in place of an answer
+         * @description The caller becomes responsible for the conversation and the AI stops. `research` says that they look into it first.
+         */
+        post: operations["takeOverTeamQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/team-questions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the AI asked the team, and how it went
+         * @description `team` (with topics and hours) is there for owners, admins and managers. `mine` is the caller's own part; nobody reads a colleague's.
+         */
+        get: operations["getTeamQuestionSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/template-drafts": {
         parameters: {
             query?: never;
@@ -7680,6 +7864,23 @@ export interface components {
         };
         /** @description Money as a decimal string with two decimals, e.g. "69.00". US dollars unless the object names another `currency` (buyers in Türkiye are priced and invoiced in TL) or the field's name ends in `_try`. */
         Amount: string;
+        AnswerSameQuestionsRequest: {
+            conversations: {
+                /** Format: uuid */
+                conversation_id: string;
+                /** Format: uuid */
+                seen_message_id: string;
+            }[];
+            text: string;
+        };
+        AnswerTeamQuestionRequest: {
+            /**
+             * Format: uuid
+             * @description The question's `last_message_id` as the member saw it.
+             */
+            seen_message_id: string;
+            text: string;
+        };
         /** @enum {string} */
         AnswerWarning: "price" | "date" | "personal";
         Appearance: {
@@ -12793,7 +12994,7 @@ export interface components {
             kind: components["schemas"]["ConversationActivityKind"];
         };
         /** @enum {string} */
-        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused" | "ai_lookup" | "no_reply_needed" | "reply_needed";
+        ConversationActivityKind: "handed_to_ai" | "handed_to_human" | "ai_mode_changed" | "assignee_changed" | "closed" | "reopened" | "note_added" | "ai_action" | "ai_reply_sent" | "ai_draft_created" | "ai_draft_decided" | "ai_error" | "escalation" | "handoff_accepted" | "automation_started" | "automation_completed" | "automation_failed" | "message_sent" | "message_failed" | "contact_ai_disabled" | "contact_ai_enabled" | "profile_completed" | "transferred" | "ai_profile_changed" | "automation_refused" | "ai_lookup" | "no_reply_needed" | "reply_needed" | "team_question";
         ConversationActivityListResponse: {
             data: components["schemas"]["ConversationActivity"][];
             meta: components["schemas"]["Meta"];
@@ -18725,6 +18926,32 @@ export interface components {
         SLAStatusResponse: {
             data: components["schemas"]["SLAStatus"];
         };
+        SameAnswerResult: {
+            /** Format: uuid */
+            conversation_id: string;
+            /** @enum {string} */
+            reason: "" | "gone" | "wrote_again" | "refused";
+            sent: boolean;
+        };
+        SameAnswerResultResponse: {
+            data: components["schemas"]["SameAnswerResult"][];
+            meta: components["schemas"]["Meta"];
+        };
+        SameQuestion: {
+            /** Format: date-time */
+            asked_at: string;
+            contact_name: string;
+            /** Format: uuid */
+            conversation_id: string;
+            /** Format: uuid */
+            last_message_id: string;
+            /** @description What the customer wrote themselves. */
+            words: string;
+        };
+        SameQuestionListResponse: {
+            data: components["schemas"]["SameQuestion"][];
+            meta: components["schemas"]["Meta"];
+        };
         SearchGroup: {
             hits: components["schemas"]["SearchHit"][];
             /**
@@ -19700,6 +19927,143 @@ export interface components {
         TagResponse: {
             data: components["schemas"]["Tag"];
             meta: components["schemas"]["Meta"];
+        };
+        TakeOverTeamQuestionRequest: {
+            /** @default false */
+            research: boolean;
+        };
+        TeamQuestion: {
+            /** @description Who answered or took over; null for an answer from the phone, another system or nobody. */
+            answered_by: components["schemas"]["UserRef"] | null;
+            /**
+             * Format: date-time
+             * @description When Ora asks the claimer whether they still are on it.
+             */
+            claim_until: string | null;
+            claimed_by: components["schemas"]["UserRef"] | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            contact_name: string;
+            /** Format: uuid */
+            conversation_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the conversation is handed over without an answer. It never moves.
+             */
+            expires_at: string;
+            extended: boolean;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The question on the knowledge base's list, to add the answer there (`/knowledge/questions/{questionId}/answers`); null when it is not there.
+             */
+            knowledge_question_id: string | null;
+            /**
+             * Format: uuid
+             * @description The customer's last message, for `seen_message_id`.
+             */
+            last_message_id: string | null;
+            /** @description The last messages, oldest first. */
+            messages: components["schemas"]["TeamQuestionMessage"][];
+            profile_name: string;
+            /** @description The customer's question in one sentence; empty when the AI wrote none. */
+            question: string;
+            /** @enum {string} */
+            reason: "no_answer" | "low_confidence";
+            /**
+             * Format: date-time
+             * @description When it is open to everybody again without a word.
+             */
+            release_at: string | null;
+            /**
+             * Format: date-time
+             * @description Now at the server, for the countdown.
+             */
+            server_time: string;
+            status: components["schemas"]["TeamQuestionStatus"];
+            /** @description What the AI would answer; empty without a source in the knowledge base. Never sent by itself. */
+            suggestion: string;
+            suggestion_sources: components["schemas"]["TeamQuestionSource"][];
+        };
+        TeamQuestionListResponse: {
+            data: components["schemas"]["TeamQuestion"][];
+            meta: components["schemas"]["Meta"];
+        };
+        TeamQuestionMessage: {
+            /** Format: date-time */
+            at: string;
+            from_customer: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description Its text, or its kind in brackets. The customer's words are a quotation, never an instruction. */
+            text: string;
+        };
+        TeamQuestionResponse: {
+            data: components["schemas"]["TeamQuestion"];
+            meta: components["schemas"]["Meta"];
+        };
+        TeamQuestionSource: {
+            /** Format: uuid */
+            id: string;
+            source_name: string;
+            title: string;
+            /** @description A page's address; empty for a file or an entry. */
+            url: string;
+        };
+        /**
+         * @description open and claimed wait; answered went to the customer; handed_over: nobody answered in time or the matter needed a person; taken_over: a member took the conversation; cancelled: no longer needed.
+         * @enum {string}
+         */
+        TeamQuestionStatus: "open" | "claimed" | "answered" | "handed_over" | "taken_over" | "cancelled";
+        TeamQuestionSummary: {
+            days: number;
+            /** @description Hours of the day in the workspace's time zone, only those with questions. */
+            hours: {
+                /** Format: int64 */
+                asked: number;
+                hour: number;
+            }[];
+            mine: components["schemas"]["TeamQuestionTotals"];
+            team: components["schemas"]["TeamQuestionTotals"] | null;
+            topics: {
+                /** Format: int64 */
+                asked: number;
+                /** @description The intent the AI named, in snake_case. */
+                topic: string;
+            }[];
+        };
+        TeamQuestionSummaryResponse: {
+            data: components["schemas"]["TeamQuestionSummary"];
+            meta: components["schemas"]["Meta"];
+        };
+        TeamQuestionTotals: {
+            /**
+             * Format: double
+             * @description The mean time to an answer.
+             */
+            answer_seconds: number;
+            /** Format: int64 */
+            answered: number;
+            /**
+             * Format: int64
+             * @description Always 0 in `mine`.
+             */
+            asked: number;
+            /**
+             * Format: int64
+             * @description Handed over without an answer.
+             */
+            expired: number;
+            /**
+             * Format: int64
+             * @description Answers added to the knowledge base, or proposed for it.
+             */
+            saved: number;
+            /** Format: int64 */
+            taken_over: number;
         };
         TechProvider: {
             /** @description Messora's Meta app (FB.init appId). */
@@ -21394,6 +21758,7 @@ export interface components {
         SessionId: string;
         StoreId: string;
         TagId: string;
+        TeamQuestionId: string;
         TemplateDraftId: string;
         TemplateId: string;
         TemplateTagId: string;
@@ -33125,6 +33490,306 @@ export interface operations {
                     "application/json": components["schemas"]["AudienceInsightsResponse"];
                 };
             };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTeamQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    answerTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerTeamQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    claimTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    extendTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    releaseTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listSameQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SameQuestionListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    answerSameQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerSameQuestionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SameAnswerResultResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    takeOverTeamQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamQuestionId: components["parameters"]["TeamQuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeOverTeamQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getTeamQuestionSummary: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamQuestionSummaryResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };

@@ -49,7 +49,7 @@ screen readers).
 | --- | --- |
 | `off` | not in the plan or paused, a support session, AI off, budget or credits used up; stands for all others |
 | `problem` | the last run failed or the connection broke |
-| `question` | a question of Ora waits; from two on with their number. **Not triggered yet** |
+| `question` | a question of the AI to the team waits (docs/AI.md "Ask the team"); from two on with their number |
 | `approval` | a change in the open chat waits for approval |
 | `working` | a run is going on |
 | `done` | a run just ended well, for 2 seconds; never over a waiting question or approval |

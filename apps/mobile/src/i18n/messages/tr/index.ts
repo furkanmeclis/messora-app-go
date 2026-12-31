@@ -35,6 +35,7 @@ import ui from './ui';
 import links from './links';
 import tickets from './tickets';
 import questions from './questions';
+import teamQuestions from './team-questions';
 import departments from './departments';
 
 export const tr: Messages = {
@@ -75,4 +76,5 @@ export const tr: Messages = {
     departments,
     tickets,
     questions,
+    teamQuestions,
 };

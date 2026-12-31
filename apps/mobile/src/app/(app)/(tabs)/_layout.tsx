@@ -4,6 +4,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { useTheme } from '@/design/theme';
 import { useUnreadConversationCount } from '@/features/inbox/api';
 import { useUnreadNotificationCount } from '@/features/notifications/api';
+import { useQuestionCount } from '@/features/team-questions/api';
 import { useT } from '@/i18n/i18n';
 import { tabBadge } from '@/navigation/app-routes';
 import { IPAD_SIDEBAR, useSidebarPaint } from '@/navigation/ipad-sidebar';
@@ -28,6 +29,7 @@ export default function TabsLayout() {
     const inbox = useUnreadConversationCount();
     const notifications = useUnreadNotificationCount();
     const ora = useOraTab();
+    const questions = useQuestionCount();
     const hidden = useTabBarHidden();
     useSidebarPaint();
     return (
@@ -76,6 +78,9 @@ export default function TabsLayout() {
                         src={ORA}
                         renderingMode="template"
                     />
+                    <NativeTabs.Trigger.Badge hidden={!tabBadge(questions)}>
+                        {tabBadge(questions)}
+                    </NativeTabs.Trigger.Badge>
                 </NativeTabs.Trigger>
             </Stack.Protected>
             <Stack.Protected guard={!ora} redirectTo="/notifications">

@@ -73,6 +73,7 @@ On handoff the conversation goes to the team's pool (or its assignee); the inbox
 
 The settings under **On handoff** are optional:
 
+- **Ask the team when it does not know**: the AI does not hand over at once but asks everybody who can answer the customer. A card appears in the panel and the mobile app. Whoever says **I’m on it** has the question for 5 minutes; their answer goes to the customer word for word and the AI goes on. The customer may wait up to 10 minutes; without an answer the conversation is handed over as usual. A suggestion shows only with its source in the knowledge base and is never sent by itself. If you like, the customer gets a short message meanwhile. After the answer you can choose other customers who asked the same, one by one, and add the answer to the knowledge base. It does not work on numbers connected to ClickFix or outside the department's business hours.
 - **Ask one question first when it does not know**: before it hands over for not knowing, the AI asks one clarifying question; if that does not help, it hands over. Requests for a person, critical intents and actions it may not take are always handed over at once.
 - **Handoff message**: goes to the customer once when the conversation is handed over (while the 24-hour window is open). Do not promise anything you may not keep.
 - **Responsible for handed over conversations**: a conversation nobody is responsible for is assigned to this person, who is notified. A department distributes its own conversations.

@@ -637,6 +637,54 @@ the stored ones. It is not in the mobile subset (`x-mobile: false`).
   over. A request for a person, a critical intent, an action it may not take and
   the model's own `escalate` always come first.
 
+### Ask the team
+
+> Code: `modules/conversations/teamquestion.go`, `samequestion.go`. Migration `00450`.
+> Panel `components/team-questions`, app `features/team-questions`.
+
+`handoff_options.ask_team` (`enabled`, `notice`), **off by default**. An AI that does
+not know (`no_answer`, `low_confidence`) asks the people who can answer the customer,
+passes the answer on and keeps the conversation. Off, nothing changes.
+
+- **One AI request.** The turn that finds no answer also writes `team_suggestion`. It
+  is kept only when `sources` names a passage the turn was really shown; without one
+  the card's box is empty. Nothing of it is sent by itself.
+- **Never asked, always handed over at once:** a request for a person, critical
+  intents, actions the profile may not take, sensitive or unread files, every error. Also: a
+  number open to a ClickFix connection, outside the business hours of the
+  conversation's department (there are no company-wide hours), less than ten minutes
+  left of the 24-hour window, and nobody who could answer.
+- **Times** are columns of `team_questions`: `expires_at` is ten minutes after the
+  question and never moves. "I'm on it" lasts five minutes (`claim_until`); after two
+  more without a word (`release_at`) the question is open to everybody again. "Two more
+  minutes" works once per claim. The task `conversations:team_question` looks at them when they are
+  due, the minute task finds what was lost. At `expires_at` the usual handoff follows
+  (detail `team_silent`).
+- **One question per conversation.** When the customer writes on and the AI still does
+  not know, the same question goes on with the time it has.
+- **Answering** is one transaction with the conversation locked first, then the
+  question: still waiting, not a colleague's, permission and visibility, conversation
+  open, nothing new from the customer (`seen_message_id`, else `409
+  CUSTOMER_WROTE_AGAIN`), window and consent. The text goes out in the member's name.
+- **An answer in the chat**, from the phone or through the API settles the question in
+  its own transaction. A claim does not stop a colleague from writing there; when both
+  happen at once the second gets `CONVERSATION_ADVANCED`.
+- **Who hears of it:** members who see the conversation and may answer it
+  (`assistant.team_question`, docs/NOTIFICATIONS.md); it ends for everybody with the
+  question. `team_question.updated` carries ids and the state, never words.
+- **The same question of others** (`/team-questions/{id}/same`): customers in the same
+  line of the unanswered questions (docs/KNOWLEDGE.md §11), inside 24 hours and not answered
+  by a person since. The member reads each one's own words and chooses; every
+  conversation is a transaction of its own with every check again. One that waited for
+  a person becomes the member's, as after any answer.
+- **Into the knowledge base:** offered after the answer, by the rules of
+  docs/KNOWLEDGE.md §11 (approval, warnings). It takes the line off the list, so the
+  others who asked are offered first.
+- **Summary** (`GET /team-questions/summary`): the team's figures, topics and hours for
+  owners, admins and managers (`conversations.read_all` with `ai.read`); everybody
+  else reads their own part. Nobody sees who left how many.
+- Settled questions are deleted after 180 days, and with the conversation.
+
 ### Customers' files
 
 > Code: `modules/conversations/customerfiles.go`. Migration `00471`.
@@ -672,7 +720,7 @@ neither in user content sent to the model nor in any payload sent to Meta.
 `handed_to_ai`, `handed_to_human`, `ai_mode_changed`, `assignee_changed`,
 `closed`, `reopened`, `note_added`, `ai_action`, `ai_reply_sent`,
 `ai_draft_created`, `ai_draft_decided`, `ai_error`, `escalation`,
-`handoff_accepted`, `ai_lookup`, `automation_started` / `automation_completed` /
+`handoff_accepted`, `ai_lookup`, `team_question`, `automation_started` / `automation_completed` /
 `automation_failed` (name, started by, steps, error), `message_sent`,
 `message_failed` (campaign messages are left out), `contact_ai_disabled` /
 `contact_ai_enabled`. `GET /conversations/{id}/activity` pages it (latest

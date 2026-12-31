@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The AI asks the team** (docs/AI.md "Ask the team"), off by default for every AI
+  profile: when it does not know an answer, everybody who can answer the customer gets
+  a card in the panel and the app, and a notification. One person takes it for five
+  minutes; the answer goes to the customer word for word and the AI keeps the
+  conversation. After ten minutes without one the usual handoff follows. A suggestion
+  shows only with its source in the knowledge base. Afterwards the same answer can go
+  to other customers who asked the same, chosen one by one, and into the knowledge
+  base. Owners, admins and managers see how it goes. API `/team-questions`, migration
+  `00450`, notification `assistant.team_question`.
 - **Unanswered questions as a team's list** (docs/KNOWLEDGE.md §11): questions that
   may ask the same are suggested side by side; a person joins them and can undo it.
   Closing as not needed and opening again, filters, and the AI profile that could not

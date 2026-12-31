@@ -219,5 +219,13 @@ const errors: Messages['errors'] = {
     COMPARE_TOO_LARGE:
         'Más de 500 campañas llevan estas etiquetas. Elija un periodo más corto.',
     COMPARE_EMPTY: 'Ninguna de las campañas elegidas ha comenzado aún.',
+    TEAM_QUESTION_CLOSED: 'Esta pregunta ya está resuelta.',
+    TEAM_QUESTION_CLAIMED: 'Un compañero se encarga de esta pregunta.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Encárgate primero de la pregunta.',
+    TEAM_QUESTION_EXTENDED: 'El tiempo ya se amplió una vez.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Responde primero a la pregunta.',
+    CUSTOMER_WROTE_AGAIN:
+        'El cliente ha vuelto a escribir. No se ha enviado nada.',
+    CONVERSATION_CLOSED: 'La conversación está cerrada.',
 };
 export default errors;

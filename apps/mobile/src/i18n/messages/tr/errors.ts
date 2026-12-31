@@ -195,5 +195,13 @@ const errors: Messages['errors'] = {
     COMPARE_TOO_LARGE:
         'Bu etiketleri 500’den çok kampanya taşıyor. Daha kısa bir dönem seçin.',
     COMPARE_EMPTY: 'Seçilen kampanyaların hiçbiri henüz başlamadı.',
+    TEAM_QUESTION_CLOSED: 'Bu soru zaten halledildi.',
+    TEAM_QUESTION_CLAIMED: 'Bu soruya bir ekip arkadaşınız bakıyor.',
+    TEAM_QUESTION_NOT_CLAIMED: 'Önce soruyu üstlenin.',
+    TEAM_QUESTION_EXTENDED: 'Süre zaten bir kez uzatıldı.',
+    TEAM_QUESTION_NOT_ANSWERED: 'Önce soruyu yanıtlayın.',
+    CUSTOMER_WROTE_AGAIN:
+        'Müşteri bu arada yeniden yazdı. Hiçbir şey gönderilmedi.',
+    CONVERSATION_CLOSED: 'Konuşma kapalı.',
 };
 export default errors;

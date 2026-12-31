@@ -86,6 +86,7 @@ const notifications: Messages['notifications'] = {
             'Quand une campagne attend un accord car la catégorie du modèle a changé',
         'campaign.not_resumed':
             'Une campagne ne reprend pas alors que WhatsApp est reconnecté',
+        'assistant.team_question': 'L’IA pose une question à l’équipe',
         'assistant.file_ready': 'Un fichier préparé par Ora est prêt',
         'assistant.file_failed': 'Ora n’a pas pu préparer un fichier',
         'import.finished': 'Un import de contacts se termine',

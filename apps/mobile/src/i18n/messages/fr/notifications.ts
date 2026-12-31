@@ -100,6 +100,7 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta a désactivé un modèle',
         template_quality_dropped: 'La qualité d’un modèle a baissé',
         template_category_changed: 'Meta change la catégorie d’un modèle',
+        assistant_team_question: 'L’IA pose une question à l’équipe',
         assistant_file_ready: 'Un fichier préparé par Ora est prêt',
         assistant_file_failed: 'Ora n’a pas pu préparer un fichier',
         import_finished: 'Une importation de contacts est terminée',

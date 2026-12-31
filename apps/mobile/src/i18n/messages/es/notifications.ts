@@ -101,6 +101,7 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta desactivó una plantilla',
         template_quality_dropped: 'La calidad de una plantilla bajó',
         template_category_changed: 'Meta cambia la categoría de una plantilla',
+        assistant_team_question: 'La IA hace una pregunta al equipo',
         assistant_file_ready: 'Un archivo preparado por Ora está listo',
         assistant_file_failed: 'Ora no pudo preparar un archivo',
         import_finished: 'Una importación de contactos ha finalizado',
