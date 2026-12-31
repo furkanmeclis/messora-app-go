@@ -285,3 +285,7 @@ UPDATE plan_limit_templates SET name = @name, overrides = @overrides, updated_at
 
 -- name: DeleteLimitTemplate :one
 DELETE FROM plan_limit_templates WHERE id = @id RETURNING *;
+
+-- name: GetPlatformAIModelMaxOutput :one
+-- The most a synced model writes in one answer (null: the provider does not say).
+SELECT max_output FROM platform_ai_models WHERE provider_id = @provider_id AND model_id = @model_id;

@@ -12,16 +12,14 @@ import (
 // Answers that reach a model call's output limit (docs/ASSISTANT.md "Long
 // answers"). The model is asked to go on from where it stopped and its text
 // joins the same part; a tool call that was cut never runs and never waits
-// for approval: the model makes it again, with more room. The continuations
-// of a run are bounded, and an answer that is still not finished says so.
+// for approval: the model makes it again. A run goes on
+// once, and an answer that is still not finished says so.
 
 const (
 	// maxContinuations bounds how often a run goes on after the output limit.
-	maxContinuations = 3
-	// maxCallOutput is the output limit of the call after a cut tool call:
-	// long arguments (an automation, a template) would be cut again at the
-	// usual limit. Only what the model writes is paid.
-	maxCallOutput = 4 * maxStepOutput
+	// It is the exception: each one sends the whole chat again, and a model
+	// that thinks may use up the limit again.
+	maxContinuations = 1
 
 	// maxOverlap is how much of the text before the cut a continuation is
 	// checked against; minOverlapLetters is how many letters make a
@@ -37,6 +35,8 @@ const (
 const (
 	goOnText = "(Automatic note, not from the member: your answer reached the length limit and stops in the middle. " +
 		"Go on exactly where it stops, from the next character. Do not repeat anything, do not start again and do not mention this note.)"
+	goOnEmpty = "(Automatic note, not from the member: you reached the length limit before you wrote anything. " +
+		"Answer now, briefly and without long deliberation. Do not mention this note.)"
 	goOnCall = "(Automatic note, not from the member: your answer reached the length limit inside a tool call. No tool ran. " +
 		"Make the call again with complete arguments, as short as they can be. Do not repeat the text you already wrote and do not mention this note.)"
 )
@@ -45,23 +45,19 @@ const (
 type unfinished struct {
 	// text is the part the next text joins (-1: none).
 	text int
-	// call says that a tool call was cut.
-	call bool
+	// call says that a tool call was cut, empty that nothing was written at
+	// all (the model only thought).
+	call, empty bool
 }
 
 func (u *unfinished) note() string {
-	if u.call {
+	switch {
+	case u.call:
 		return goOnCall
+	case u.empty:
+		return goOnEmpty
 	}
 	return goOnText
-}
-
-// output is the output limit of the next model call.
-func (u *unfinished) output() int64 {
-	if u != nil && u.call {
-		return maxCallOutput
-	}
-	return maxStepOutput
 }
 
 // joiner hands on a continuation's text without what it repeats of the text

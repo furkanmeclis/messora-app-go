@@ -46,8 +46,12 @@ const (
 	// maxRunDuration and maxRunTokens are the run's time and token budgets.
 	maxRunDuration = 4 * time.Minute
 	maxRunTokens   = 600_000
-	// maxStepOutput caps the answer of one model call.
-	maxStepOutput = 2048
+	// maxStepOutput caps what one model call writes, thinking included: a
+	// model that thinks first may use half of a small limit before the first
+	// word. It is a ceiling, not a length: the prompt asks for brief answers,
+	// and only what is written is paid. A model that allows less gets its own
+	// limit (ai.Service.Assist).
+	maxStepOutput = 8192
 	// historyMessages is how many earlier turns the model sees.
 	historyMessages = 30
 	// maxResultChars bounds a tool result given to the model and stored;

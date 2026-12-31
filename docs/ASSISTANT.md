@@ -102,7 +102,7 @@ assistant card of Platform settings → AI keys.
    answers `EXTENSION_SETTING_SENSITIVE`; docs/EXTENSIONS.md §15.2.1).
 4. Budgets: **8 model calls** per run (`MAX_STEPS`: the answer says it
    stopped), **600,000 tokens** per run (`TOKEN_BUDGET`), **4 minutes**
-   per run (`TIME_BUDGET`), 2 minutes and 2,048 output tokens per model
+   per run (`TIME_BUDGET`), 3 minutes and 8,192 output tokens per model
    call. Closing the stream (the panel's Stop) **cancels** the run: what
    was produced is kept, the message is `cancelled`. One run per chat at a
    time (`409 ASSISTANT_BUSY`).
@@ -240,23 +240,25 @@ is never repeated (`NOT_READABLE`). Code:
 
 ## Long answers
 
-A model call writes at most 2,048 tokens. An answer that reaches this limit is
-not finished, and the run does not treat it as such
-(`apps/backend/internal/modules/assistant/continue.go`):
+A model call writes at most 8,192 tokens, thinking included, or what its model
+allows when that is less (`platform_ai_models.max_output`). It is a ceiling, not
+a length: the prompt asks for brief answers and only what is written is paid.
+The limit is the assistant's alone; AI profiles and classification have their
+own. An answer that still reaches it is not finished, and the run does not treat
+it as such (`apps/backend/internal/modules/assistant/continue.go`):
 
-- **It goes on in the same text.** The model is asked to continue where it
-  stopped, at most 3 times in a run and within the run's step, token and time
-  budgets. What it repeats of the text before is left out.
+- **It goes on in the same text, once in a run**, within the run's step, token
+  and time budgets. What the model repeats of the text before is left out. Once
+  only, because a continuation sends the whole chat again and a thinking model
+  may use up the limit again. A model that only thought and wrote nothing gets
+  the same one try.
 - **A tool call that was cut never runs and never waits for approval**, nor
-  does any other call of the same answer. The model makes it again with 8,192
-  tokens of room, since long arguments (an automation, a template) would be cut
-  again. Arguments that are not a whole JSON object are refused for any call
+  does any other call of the same answer: the model makes it again. Arguments
+  that are not a whole JSON object are refused for any call
   (`INVALID_ARGUMENTS`).
 - **Still not finished:** the answer ends with a note that it was cut
   (`OUTPUT_LIMIT`), in the member's language (six; the panel and the app ask
   for Turkish or English, so the other four come from the member's profile).
-- Credits: only what is written is paid, and each continuation reads the chat
-  once more.
 - Stopping, or a provider that fails, keeps the text that was written.
 
 ## Every panel operation

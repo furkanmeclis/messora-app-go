@@ -95,13 +95,18 @@ func TestAnswerThatStaysCutSaysSo(t *testing.T) {
 		t.Errorf("%d calls, code %q", len(h.model.reqs), m.ErrorCode)
 	}
 	got := said(t, h, m)
-	if !strings.HasPrefix(got, "bölüm a, bölüm b, bölüm c, bölüm d, ") || !strings.HasSuffix(got, limitNote("de", "cut")) {
+	if !strings.HasPrefix(got, "bölüm a, bölüm b, ") || strings.Contains(got, "bölüm c") || !strings.HasSuffix(got, limitNote("de", "cut")) {
 		t.Errorf("%q", got)
 	}
-	// Nothing written at all (the model only thought): no use in going on.
-	h, m = runLoop(t, cutAnswer(""))
-	if len(h.model.reqs) != 1 || m.ErrorCode != codeOutputLimit || said(t, h, m) != limitNote("tr", "cut") {
+	// Nothing written at all, the model only thought: one more try, and never
+	// an empty answer that looks finished.
+	h, m = runLoop(t, cutAnswer(""), cutAnswer(""), answer("never asked"))
+	if len(h.model.reqs) != 2 || m.ErrorCode != codeOutputLimit || said(t, h, m) != limitNote("tr", "cut") {
 		t.Errorf("an empty answer: %d calls, %q", len(h.model.reqs), m.ErrorCode)
+	}
+	h, m = runLoop(t, cutAnswer(""), answer("Kısa cevap."))
+	if msgs := h.model.reqs[1].Messages; said(t, h, m) != "Kısa cevap." || m.ErrorCode != "" || msgs[len(msgs)-1].Text != goOnEmpty {
+		t.Errorf("after an empty answer: %q %q", said(t, h, m), m.ErrorCode)
 	}
 	// The run's own limits hold during a continuation, and say it as well.
 	var long []func(ai.Request) (ai.Result, error)
@@ -115,7 +120,7 @@ func TestAnswerThatStaysCutSaysSo(t *testing.T) {
 }
 
 // A call that was cut never runs and never waits for approval, not even one
-// that looks whole; the model makes it again with more room.
+// that looks whole; the model makes it again.
 func TestCutToolCallNeverRuns(t *testing.T) {
 	half := ai.ToolCall{ID: "w1", Name: "create_tag", Arguments: json.RawMessage(`{}`), Broken: true}
 	whole := ai.ToolCall{ID: "r1", Name: "list_tags", Arguments: json.RawMessage(`{}`)}
@@ -135,7 +140,7 @@ func TestCutToolCallNeverRuns(t *testing.T) {
 	if waiting != 1 {
 		t.Errorf("%d calls wait", waiting)
 	}
-	if r := h.model.reqs[1]; r.MaxTokens != maxCallOutput || r.Messages[len(r.Messages)-1].Text != goOnCall || h.model.reqs[0].MaxTokens != maxStepOutput {
+	if r := h.model.reqs[1]; r.Messages[len(r.Messages)-1].Text != goOnCall || r.MaxTokens != maxStepOutput {
 		t.Errorf("the second try has %d tokens", r.MaxTokens)
 	}
 

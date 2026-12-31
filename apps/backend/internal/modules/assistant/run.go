@@ -623,7 +623,7 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			streamed = true
 			add(join.write(d))
 		}
-		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: offer(sess, hist, m), MaxTokens: cont.output()}, onText)
+		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: offer(sess, hist, m), MaxTokens: maxStepOutput}, onText)
 		m.Steps++
 		m.InputTokens += res.Usage.TotalInput()
 		m.OutputTokens += res.Usage.OutputTokens
@@ -665,11 +665,11 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			// may look whole and not be.
 			cut := len(res.ToolCalls) > 0
 			wrote := textIdx >= 0 && m.Parts[textIdx].Text != before
-			if continued >= maxContinuations || !cut && !wrote {
+			if continued >= maxContinuations {
 				return cutShort(codeOutputLimit)
 			}
 			continued++
-			cont = &unfinished{text: textIdx, call: cut}
+			cont = &unfinished{text: textIdx, call: cut, empty: !cut && !wrote}
 			if err := s.save(ctx, m); err != nil {
 				return err
 			}

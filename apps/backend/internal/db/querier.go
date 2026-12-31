@@ -1281,6 +1281,8 @@ type Querier interface {
 	GetPhoneNumberThroughput(ctx context.Context, id uuid.UUID) (GetPhoneNumberThroughputRow, error)
 	GetPlan(ctx context.Context, key string) (Plan, error)
 	GetPlanChangeRequest(ctx context.Context, id uuid.UUID) (PlanChangeRequest, error)
+	// The most a synced model writes in one answer (null: the provider does not say).
+	GetPlatformAIModelMaxOutput(ctx context.Context, arg GetPlatformAIModelMaxOutputParams) (*int64, error)
 	GetPlatformAIProvider(ctx context.Context, id uuid.UUID) (PlatformAiProvider, error)
 	// An active platform admin (ticket assignment).
 	GetPlatformAdmin(ctx context.Context, id uuid.UUID) (GetPlatformAdminRow, error)
