@@ -164,6 +164,23 @@ test('an invitation, the form beside the page, and a permission taken back', asy
     await expect(panel.getByTestId('feedback-liked-0')).toHaveValue(
         'One place for all chats',
     );
+    // Unpinned it floats over the page, which gets its room back, and a click
+    // beside it closes it; pinned again it stays.
+    const right = () =>
+        page
+            .locator('#page')
+            .evaluate((el) => Math.round(el.getBoundingClientRect().right));
+    await expect.poll(right).toBeLessThan(1000);
+    await panel.getByTestId('feedback-pin').click();
+    await expect.poll(right).toBeGreaterThan(1300);
+    await expect(panel).toBeVisible();
+    await shoot(page, 'panel-feedback-unpinned');
+    await page.locator('#profile-name').click();
+    await expect(panel).toHaveCount(0);
+    await page.getByTestId('help-menu').click();
+    await page.getByTestId('feedback-forms-open').click();
+    await panel.getByTestId('feedback-pin').click();
+    await expect.poll(right).toBeLessThan(1000);
     // Closed, opened again, reloaded: still there.
     await panel.getByTestId('feedback-close').click();
     await expect(panel).toHaveCount(0);

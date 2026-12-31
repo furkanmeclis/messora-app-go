@@ -8,7 +8,14 @@ import {
     useSyncExternalStore,
 } from 'react';
 import { usePathname } from 'next/navigation';
-import { CircleCheck, MessageSquareHeart, Undo2, X } from 'lucide-react';
+import {
+    CircleCheck,
+    MessageSquareHeart,
+    Pin,
+    PinOff,
+    Undo2,
+    X,
+} from 'lucide-react';
 import { SidePanel, useOnlySidePanel } from '@/components/side-panel';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +25,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { useSheetPin } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { useBeside } from '@/hooks/use-dock';
 import { useT } from '@/i18n/client';
@@ -155,6 +163,7 @@ export function FeedbackEngine({ userId }: { userId: string }) {
     const key = `messora:feedback:${userId}`;
     const path = usePathname();
     const beside = useBeside();
+    const [pinned, setPinned] = useSheetPin();
     const [state, setState] = useState<State | null>(null);
     const [kept, setKept] = useState<Kept>(NOTHING);
     const [sent, setSent] = useState(false);
@@ -278,6 +287,7 @@ export function FeedbackEngine({ userId }: { userId: string }) {
                 onClose={close}
                 title={t('feedback.panel.title')}
                 testId="feedback-panel"
+                pinned={pinned}
             >
                 <div className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -297,6 +307,23 @@ export function FeedbackEngine({ userId }: { userId: string }) {
                             }
                         >
                             <Undo2 />
+                        </Button>
+                    )}
+                    {beside && (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t('common.pinPanel')}
+                            aria-pressed={pinned}
+                            title={t(
+                                pinned
+                                    ? 'common.unpinPanel'
+                                    : 'common.pinPanel',
+                            )}
+                            onClick={() => setPinned(!pinned)}
+                            data-testid="feedback-pin"
+                        >
+                            {pinned ? <PinOff /> : <Pin />}
                         </Button>
                     )}
                     <Button

@@ -88,6 +88,10 @@ payment pages. A support access session is never asked or counted. After
 "Never" one optional "Why?" follows and nothing more; the help menu still
 opens the forms.
 
+**The panel.** In a wide window the form stands beside the page. Its pin is the
+one choice every drawer shares: unpinned it floats over the page and a click
+outside closes it. What was written stays.
+
 **Usage.** `member_module_usage` has one number per member, module and day.
 The clients count openings and send them every five minutes and when the page
 is left (`POST /feedback/usage`): no content, address, search or customer.
