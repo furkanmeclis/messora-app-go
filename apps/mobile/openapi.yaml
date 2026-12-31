@@ -264,6 +264,15 @@ components:
       schema:
         format: uuid
         type: string
+    QuestionId:
+      description: The question part's id.
+      in: path
+      name: questionId
+      required: true
+      schema:
+        maxLength: 200
+        minLength: 1
+        type: string
     QueuePath:
       in: path
       name: queue
@@ -1681,6 +1690,97 @@ components:
       required:
         - assignee_id
       type: object
+    AssistantAnswerInput:
+      additionalProperties: false
+      properties:
+        locale:
+          enum:
+            - tr
+            - en
+          type: string
+        option_ids:
+          items:
+            maxLength: 20
+            type: string
+          maxItems: 8
+          type: array
+        other:
+          maxLength: 1000
+          type: string
+        page:
+          maxLength: 200
+          type: string
+      required:
+        - option_ids
+      type: object
+    AssistantChart:
+      description: A chart with one scale. The server fills in the values from the
+        answers of tools that ran in the chat; the titles and labels are the model's
+        (plain text).
+      properties:
+        categories:
+          description: At most 120.
+          items:
+            type: string
+          type: array
+        category_kind:
+          enum:
+            - text
+            - status
+            - date
+            - datetime
+          type: string
+        currency:
+          description: ISO 4217 code of a money unit.
+          type: string
+        description:
+          type: string
+        partial:
+          description: The tool had more items than it returned; say so.
+          type: boolean
+        series:
+          description: At most 5; a value per category (null is a gap).
+          items:
+            properties:
+              label:
+                type: string
+              values:
+                items:
+                  format: double
+                  type:
+                    - number
+                    - "null"
+                type: array
+            required:
+              - label
+              - values
+            type: object
+          type: array
+        title:
+          type: string
+        type:
+          enum:
+            - line
+            - bar
+            - stacked_bar
+            - donut
+          type: string
+        unit:
+          description: 'ratio: 0–1, shown as a percentage.'
+          enum:
+            - number
+            - ratio
+            - money
+          type: string
+      required:
+        - type
+        - title
+        - unit
+        - category_kind
+        - categories
+        - series
+        - partial
+      type: object
     AssistantExtensionNotice:
       description: 'The extension a call waiting for approval installs (install_extension),
         with its privacy declaration in the call''s language. Show it on the approval
@@ -1851,21 +1951,36 @@ components:
         - text
       type: object
     AssistantPart:
-      description: 'A piece of a message: text (markdown, rendered sanitised), or
-        a tool call with its arguments, state and result. result is the tool''s answer
-        (the API operation''s data) or {"error":{…}}.'
+      description: 'A piece of a message: text (markdown, rendered sanitised), a tool
+        call with its state, or a chart, a table or a question. What a tool was given
+        and what it answered are not sent, but for the arguments of a call that waits
+        for approval. Skip a type you do not know, or show its text.'
       properties:
         args:
           additionalProperties: true
+          description: 'Only while state is pending: what the member approves. Show
+            every field by a readable name.'
           type: object
+        chart:
+          $ref: '#/components/schemas/AssistantChart'
         extension:
           $ref: '#/components/schemas/AssistantExtensionNotice'
         id:
-          description: The tool call's id (tool parts).
+          description: The id of the tool call, chart, table or question.
           type: string
         name:
           type: string
-        result: {}
+        question:
+          $ref: '#/components/schemas/AssistantQuestion'
+        records:
+          description: 'Only while state is pending: names of the records whose ids
+            are in args, as far as the member may read them.'
+          items:
+            $ref: '#/components/schemas/AssistantRecord'
+          type: array
+        result:
+          deprecated: true
+          description: Never sent any more; see summary.
         state:
           enum:
             - running
@@ -1875,19 +1990,156 @@ components:
             - denied
             - cancelled
           type: string
+        summary:
+          $ref: '#/components/schemas/AssistantStepSummary'
+        table:
+          $ref: '#/components/schemas/AssistantTable'
         text:
+          description: The text; of a chart, table or question the same in markdown,
+            for apps that cannot draw it (at most 20 rows).
           type: string
         title:
+          description: The tool's English title; show your own by name.
           type: string
         type:
           enum:
             - text
             - tool
+            - chart
+            - table
+            - question
           type: string
         write:
           type: boolean
       required:
         - type
+      type: object
+    AssistantQuestion:
+      description: A question with choices. single and buttons take one choice, multiple
+        any number; allow_other lets the member write something else (instead, or
+        beside with multiple).
+      properties:
+        allow_other:
+          type: boolean
+        kind:
+          enum:
+            - single
+            - multiple
+            - buttons
+          type: string
+        options:
+          items:
+            properties:
+              description:
+                type: string
+              id:
+                type: string
+              label:
+                type: string
+            required:
+              - id
+              - label
+            type: object
+          type: array
+        other:
+          description: What the member wrote instead.
+          type: string
+        selected:
+          description: The chosen options' ids.
+          items:
+            type: string
+          type: array
+        state:
+          description: 'closed: the member wrote on without answering.'
+          enum:
+            - open
+            - answered
+            - closed
+          type: string
+        text:
+          type: string
+      required:
+        - kind
+        - text
+        - options
+        - allow_other
+        - state
+        - selected
+      type: object
+    AssistantRecord:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    AssistantStepSummary:
+      description: How a finished tool call went.
+      properties:
+        code:
+          description: The API's error code when it failed.
+          type: string
+        count:
+          description: Items it found.
+          format: int64
+          type: integer
+      type: object
+    AssistantTable:
+      description: A table to sort, search and page, filled like a chart.
+      properties:
+        columns:
+          description: At most 8.
+          items:
+            properties:
+              currency:
+                type: string
+              kind:
+                enum:
+                  - text
+                  - status
+                  - date
+                  - datetime
+                  - boolean
+                  - number
+                  - ratio
+                  - money
+                type: string
+              label:
+                type: string
+            required:
+              - label
+              - kind
+            type: object
+          type: array
+        description:
+          type: string
+        partial:
+          type: boolean
+        rows:
+          description: At most 200.
+          items:
+            properties:
+              cells:
+                description: A string, number, boolean or null per column.
+                items: {}
+                type: array
+              href:
+                description: The record's page in the panel (a relative path).
+                type: string
+            required:
+              - cells
+            type: object
+          type: array
+        title:
+          type: string
+      required:
+        - title
+        - columns
+        - rows
+        - partial
       type: object
     AssistantThread:
       properties:
@@ -23787,12 +24039,15 @@ paths:
     post:
       description: 'Stores the member''s message and runs the assistant: the answer
         arrives as server-sent events (text/event-stream) — `message` (the stored
-        user message), `start` (the assistant message''s id), `text` ({"delta"}),
-        `tool` (a tool call part as it runs or waits for approval), `done` ({"message"}:
+        user message), `updated` ({"message"}: the assistant''s previous message,
+        when this one closed what waited in it), `start` (the assistant message''s
+        id), `text` ({"delta"}), `tool` (a tool call part as it runs or waits for
+        approval), `part` (a chart, table or question part), `done` ({"message"}:
         the stored assistant message) and `error` ({"code","message"}). A write tool
         stops the run with the call pending (status pending_approval) until the member
-        decides. Closing the connection cancels the run; what was produced is kept.
-        Errors before the stream starts are the usual JSON errors.'
+        decides; a question ends the run until the member answers it (answerAssistantQuestion)
+        or writes on, which closes it. Closing the connection cancels the run; what
+        was produced is kept. Errors before the stream starts are the usual JSON errors.'
       operationId: sendAssistantMessage
       parameters:
         - $ref: '#/components/parameters/ThreadId'
@@ -23824,6 +24079,49 @@ paths:
       security:
         - session: []
       summary: Ask the assistant (server-sent events)
+      tags:
+        - assistant
+      x-messora-feature: ai_assistant
+      x-mobile: true
+  /assistant/threads/{threadId}/questions/{questionId}/answer:
+    post:
+      description: 'Stores the choice as the member''s own message, locks the question
+        and runs the assistant on it, with the same events as sendAssistantMessage.
+        Only the open question of the chat''s newest answer takes one, once; otherwise
+        409 ASSISTANT_QUESTION_CLOSED. A choice never approves a tool call: a tool
+        that changes something still waits for decideAssistantToolCall.'
+      operationId: answerAssistantQuestion
+      parameters:
+        - $ref: '#/components/parameters/ThreadId'
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantAnswerInput'
+        required: true
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                type: string
+          description: The run's events
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Answer a question of the assistant (server-sent events)
       tags:
         - assistant
       x-messora-feature: ai_assistant

@@ -165,6 +165,24 @@ export function useAssistantChat(
         [threadId, running, run, locale],
     );
 
+    const answer = useCallback(
+        (questionId: string, optionIds: string[], other: string) => {
+            const id = threadId ?? current.current;
+            if (!id || running) return;
+            void run(
+                id,
+                `/assistant/threads/${id}/questions/${encodeURIComponent(questionId)}/answer`,
+                {
+                    option_ids: optionIds,
+                    ...(other ? { other } : {}),
+                    locale: contentLocale(locale),
+                    page: '/mobile',
+                },
+            );
+        },
+        [threadId, running, run, locale],
+    );
+
     const stop = useCallback(() => abort.current?.abort(), []);
 
     return {
@@ -174,6 +192,7 @@ export function useAssistantChat(
         loadError: thread.error,
         send,
         decide,
+        answer,
         stop,
     };
 }

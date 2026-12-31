@@ -370,6 +370,7 @@ const errors: Messages['errors'] = {
     ASSISTANT_BUSY:
         'L’assistant est encore en train de répondre dans cette discussion.',
     ASSISTANT_NOT_CONFIGURED: 'L’assistant n’a pas encore de modèle d’IA.',
+    ASSISTANT_QUESTION_CLOSED: 'Cette question n’accepte plus de réponse.',
     ASSISTANT_NOT_PENDING: 'Une décision a déjà été prise pour cette action.',
     ASSISTANT_RATE_LIMITED:
         'Trop de questions en une minute. Patientez un instant.',
