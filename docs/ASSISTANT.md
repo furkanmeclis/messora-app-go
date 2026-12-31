@@ -131,6 +131,9 @@ Chat Completions `tool_calls`/`tool` messages).
   (name)"; nothing is left out and no JSON is shown. `records` names the
   records behind the ids (`card.go`), read as the member with their own read
   tools; one they may not read stays the end of its id.
+- The system prompt tells the model to write no JSON, raw answers, tool names
+  or codes in its text either. (The fake provider of the test stacks quotes
+  them on purpose, for the browser tests.)
 - Older mobile apps read `args` of a waiting call too, so their card keeps
   saying what it would do; on finished steps they show the state alone.
 - **Names:** `assistant.tools.<name>` in the six languages of the panel and of
