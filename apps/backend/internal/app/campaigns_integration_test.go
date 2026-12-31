@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
@@ -261,22 +262,25 @@ func (h *harness) assertExactlyOnce(campaign string, want int) {
 			ids[s.Message.BizOpaqueCallbackData]++
 		}
 	}
-	rows, err := h.pool.Query(h.ctx(), "SELECT id::text FROM messages WHERE campaign_id = $1", campaign)
+	rows, err := h.pool.Query(h.ctx(), `SELECT id::text, status || coalesce(' ' || error_code, '') || coalesce(': ' || error_title, '') AS outcome
+		FROM messages WHERE campaign_id = $1`, campaign)
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	n := 0
-	for rows.Next() {
-		var id string
-		_ = rows.Scan(&id)
-		if ids[id] != 1 {
-			h.t.Fatalf("message %s accepted %d times", id, ids[id])
-		}
-		n++
+	// All rows first: a failure with rows still open keeps their connection,
+	// and closing the pool then waits for it until the whole run times out.
+	type message struct{ ID, Outcome string }
+	messages, err := pgx.CollectRows(rows, pgx.RowToStructByPos[message])
+	if err != nil {
+		h.t.Fatal(err)
 	}
-	rows.Close()
-	if n != want {
-		h.t.Fatalf("campaign has %d messages, want %d", n, want)
+	for _, m := range messages {
+		if ids[m.ID] != 1 {
+			h.t.Errorf("message %s accepted %d times (%s)", m.ID, ids[m.ID], m.Outcome)
+		}
+	}
+	if len(messages) != want {
+		h.t.Fatalf("campaign has %d messages, want %d", len(messages), want)
 	}
 	if lost := h.count("SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'pending'", campaign); lost != 0 {
 		h.t.Fatalf("%d recipients never queued", lost)

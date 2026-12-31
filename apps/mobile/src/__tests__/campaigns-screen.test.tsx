@@ -1010,7 +1010,7 @@ test('the later tries are planned, or the campaign ended', async () => {
     );
     const sent = () =>
         calls.filter((c) => c.url.pathname.endsWith('/c8/resend-plan'));
-    await fireEvent.press(screen.getByTestId('resend-change'));
+    await fireEvent.press(await screen.findByTestId('resend-change'));
     await tapInSheet('resend-at');
     expect(await screen.findByTestId('resend-at-time')).toBeTruthy();
     await tapInSheet('resend-save');
