@@ -36,6 +36,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/centrifugo"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
@@ -150,6 +151,13 @@ func newHarnessWith(t *testing.T, change func(cfg *config.Config)) *harness {
 		Storage: config.StorageConfig{Driver: config.StorageLocal, LocalDir: t.TempDir(), SigningKey: bytes.Repeat([]byte{9}, 32)},
 		Meta:    config.MetaConfig{GraphBaseURL: meta.URL, GraphVersion: "v26.0", WebhookBaseURL: "https://hooks.messora.test"}}
 	change(cfg)
+	if n := cfg.Database.MaxConns; n > 0 {
+		var err error
+		if pool, err = database.Open(context.Background(), database.PoolOptions{DSN: pool.Config().ConnString(), MaxConns: n, TenantScoped: true}, 30*time.Second, testutil.DiscardLogger()); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(pool.Close)
+	}
 	cfg.Centrifugo.HMACSecret = testHMACSecret // see realtime_integration_test.go
 	// Tenant A is tenant #1, reached at the PUBLIC_APP_URL host.
 	if _, err := tenant.BootstrapDomains(context.Background(), tdb.Owner, cfg.PublicAppURL, ""); err != nil {
