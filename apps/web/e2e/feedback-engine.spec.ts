@@ -52,10 +52,14 @@ async function shoot(page: Page, name: string) {
 
 test.beforeAll(() => {
     sql(`
-        WITH u AS (INSERT INTO users (email, name, password_hash, email_verified_at, created_at)
+        WITH r AS (INSERT INTO roles (key, name, rank) VALUES ('e2e_feedback', 'Manager (E2E)', 25)
+                   ON CONFLICT (key) DO UPDATE SET name = EXCLUDED.name RETURNING id),
+             p AS (INSERT INTO role_permissions (role_id, permission_key)
+                   SELECT r.id, k FROM r, unnest(ARRAY['settings.read', 'settings.update']) k ON CONFLICT DO NOTHING),
+             u AS (INSERT INTO users (email, name, password_hash, email_verified_at, created_at)
                    SELECT '${USER.email}', 'Finn Feedback', password_hash, now(), now() - interval '30 days' FROM users WHERE email = 'ari@example.com'
                    ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name RETURNING id)
-        INSERT INTO tenant_memberships (user_id, role_id) SELECT u.id, r.id FROM u, roles r WHERE r.key = 'admin' ON CONFLICT DO NOTHING;`);
+        INSERT INTO tenant_memberships (user_id, role_id) SELECT u.id, r.id FROM u, r ON CONFLICT DO NOTHING;`);
     expect(
         sql(`SELECT count(*) FROM users WHERE email = '${USER.email}'`),
     ).toBe('1');
@@ -97,8 +101,6 @@ test('an invitation, the form beside the page, and a permission taken back', asy
     await page.getByLabel('E-mail').fill(USER.email);
     await page.getByLabel('Password', { exact: true }).fill(USER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    if (page.url().includes('/account/security'))
-        throw new Error('the role needs a second factor here');
     await expect(
         page.getByRole('heading', { name: homeHeading('Finn') }),
     ).toBeVisible();
@@ -150,15 +152,15 @@ test('an invitation, the form beside the page, and a permission taken back', asy
     await expect(panel).toContainText('no customer details are visible');
     await shoot(page, 'panel-feedback-form');
 
-    // The page stays in use: go to the contacts and search there.
+    // The page stays in use: go to another page and type there.
     await page
         .locator('[data-sidebar="sidebar"]')
-        .getByRole('link', { name: 'Contacts' })
+        .getByRole('link', { name: 'Profile' })
         .click();
-    await expect(page).toHaveURL(/\/contacts$/);
-    const search = page.locator('#page').getByRole('searchbox').first();
-    await search.fill('Somebody');
-    await expect(search).toHaveValue('Somebody');
+    await expect(page).toHaveURL(/\/account\/profile$/);
+    const name = page.locator('#profile-name');
+    await name.fill('Finn F.');
+    await expect(name).toHaveValue('Finn F.');
     await expect(panel.getByTestId('feedback-liked-0')).toHaveValue(
         'One place for all chats',
     );
@@ -181,6 +183,7 @@ test('an invitation, the form beside the page, and a permission taken back', asy
     await page.setViewportSize({ width: 1440, height: 900 });
     await panel.getByTestId('feedback-send').click();
     await expect(panel.getByTestId('feedback-thanks')).toBeVisible();
+    await panel.getByTestId('feedback-close').click();
 
     // The admin reads it and publishes the text.
     await admin.goto(PLATFORM.adminUrl + '/feedback/answers');

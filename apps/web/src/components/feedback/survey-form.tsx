@@ -155,7 +155,7 @@ function Publish({
                                 {t('feedback.publish.signedAs')}
                             </span>
                             <Segmented
-                                fill
+                                className="justify-self-start"
                                 aria-label={t('feedback.publish.signedAs')}
                                 value={shown.key}
                                 onValueChange={onChange}

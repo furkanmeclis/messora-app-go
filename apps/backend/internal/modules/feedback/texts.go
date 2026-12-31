@@ -19,7 +19,7 @@ const (
 	setListing  = "listing"
 )
 
-// StruggleBelow: a score below it also asks what was hardest.
+// StruggleBelow is the limit: a score below it also asks what was hardest.
 const StruggleBelow = 6
 
 // quoteKey is the answer that may be published.
@@ -119,7 +119,7 @@ var builtin = map[string]texts{
 			"question": "Qu'est-ce que Messora a facilité dans la gestion de votre entreprise ?"},
 		"it": {"consent": "Il nome della nostra azienda e la mia risposta possono essere mostrati nella sezione \"I nostri clienti\" del sito di Messora.",
 			"question": "Che cosa ha semplificato Messora nella gestione della tua azienda?"},
-		"es": {"consent": "El nombre de nuestra empresa y mi respuesta pueden mostrarse en la sección «Nuestros clientes» del sitio web de Messora.",
+		"es": {"consent": "El nombre de nuestra empresa y mi respuesta pueden mostrarse en la sección «Nuestros clientes» del sitio web de Messora.", //nolint:misspell // Spanish "clientes"
 			"question": "¿Qué le ha facilitado Messora en la gestión de su empresa?"},
 	},
 }
