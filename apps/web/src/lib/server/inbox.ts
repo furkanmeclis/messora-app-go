@@ -47,6 +47,15 @@ export const inboxListQuery = (ui: string) =>
         parseInboxFilters(Object.fromEntries(new URLSearchParams(ui))),
     );
 
+/** The list's filters as the API takes them in the body of a bulk action. */
+export function bulkFilter(ui: string): Schemas['ConversationFilter'] {
+    const q = inboxListQuery(ui);
+    q.delete('limit');
+    return Object.fromEntries(
+        [...q].map(([k, v]) => [k, v === 'true' && k !== 'q' ? true : v]),
+    ) as Schemas['ConversationFilter'];
+}
+
 /**
  * Reads parts of a conversation; null when it is not visible. A part that
  * cannot be read now is left out (the browser keeps what it has; `missed`

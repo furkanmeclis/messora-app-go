@@ -497,6 +497,21 @@ const ACTIONS: [string, string, string][] = [
         'Conversations marked as read in bulk',
         'Konuşmalar toplu okundu sayıldı',
     ],
+    [
+        'conversation.bulk_no_reply',
+        'Conversations marked as needing no reply in bulk',
+        'Konuşmalar toplu “yanıt gerekmiyor” işaretlendi',
+    ],
+    [
+        'conversation.bulk_no_reply_undo',
+        '“No reply needed” taken back in bulk',
+        'Toplu “yanıt gerekmiyor” işareti geri alındı',
+    ],
+    [
+        'conversation.no_reply_cleanup',
+        'Old automatic replies taken off the waiting list',
+        'Eski otomatik yanıtlar bekleyenler listesinden çıkarıldı',
+    ],
     ['conversation.close', 'Conversation closed', 'Konuşma kapatıldı'],
     [
         'conversation.escalate',

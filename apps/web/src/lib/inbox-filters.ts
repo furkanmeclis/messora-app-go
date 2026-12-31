@@ -9,6 +9,9 @@ export type InboxFilterState = {
     unread: boolean;
     /** Waiting for an answer, longest first (open conversations). */
     waiting: boolean;
+    /** Of those waiting, only the ones that wrote nothing but automatic
+     * replies. */
+    auto: boolean;
     /** Waiting longer than the company's limit (open conversations). */
     overdue: boolean;
     ai: '' | 'ai' | 'waiting_human';
@@ -37,6 +40,7 @@ export function parseInboxFilters(
                 : pick(sp.assignee, ['me', 'unassigned'] as const),
         unread: sp.unread === '1' || sp.unread === 'true',
         waiting: sp.waiting === '1',
+        auto: sp.waiting === '1' && sp.auto === '1',
         overdue: sp.overdue === '1',
         ai: pick(sp.ai, ['ai', 'waiting_human'] as const),
         window: pick(sp.window, ['open', 'closing', 'closed'] as const),
@@ -53,6 +57,7 @@ export function inboxParams(f: InboxFilterState): URLSearchParams {
     if (f.assignee) p.set('assignee', f.assignee);
     if (f.unread) p.set('unread', '1');
     if (f.waiting) p.set('waiting', '1');
+    if (f.waiting && f.auto) p.set('auto', '1');
     if (f.overdue) p.set('overdue', '1');
     if (f.q) p.set('q', f.q);
     if (f.ai) p.set('ai', f.ai);
@@ -76,6 +81,7 @@ export function inboxApiQuery(f: InboxFilterState): URLSearchParams {
     if (f.assignee) q.set('assignee', f.assignee);
     if (f.unread) q.set('unread', 'true');
     if (f.waiting) q.set('waiting', 'true');
+    if (f.waiting && f.auto) q.set('auto_replies', 'true');
     if (f.overdue) q.set('overdue', 'true');
     if (f.q) q.set('q', f.q);
     if (f.ai) q.set('ai', f.ai);

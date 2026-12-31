@@ -9,6 +9,26 @@ const inbox: Messages['inbox'] = {
         undo: 'Risposta necessaria',
         done: 'La conversazione è uscita dalla lista d’attesa.',
         undone: 'La conversazione attende di nuovo una risposta.',
+        bulk: {
+            all: 'Tutte in attesa: nessuna risposta necessaria',
+            filtered:
+                'Tutte quelle corrispondenti: nessuna risposta necessaria',
+            title: 'Segnare come «Nessuna risposta necessaria»?',
+            question:
+                '{count} conversazione esce dalla lista d’attesa finché il cliente non scrive di nuovo. Al cliente non viene inviato nulla.|{count} conversazioni escono dalla lista d’attesa finché il cliente non scrive di nuovo. Ai clienti non viene inviato nulla.',
+            handedOver:
+                'Un’altra ({count}) attende una risposta dal team e resta nella lista.|Altre {count} attendono una risposta dal team e restano nella lista.',
+            include: 'Segna anche queste',
+            none: 'Nessuna di queste conversazioni attende una risposta.',
+            done: '{count} conversazione è uscita dalla lista d’attesa.|{count} conversazioni sono uscite dalla lista d’attesa.',
+            skipped:
+                '{count} è rimasta com’era.|{count} sono rimaste com’erano.',
+            undo: 'Annulla',
+            undone: '{count} conversazione attende di nuovo una risposta.|{count} conversazioni attendono di nuovo una risposta.',
+            changed:
+                '{count} è cambiata nel frattempo e resta com’è.|{count} sono cambiate nel frattempo e restano come sono.',
+            failed: 'Operazione non riuscita. Riprovi.',
+        },
     },
     team: {
         button: 'Carico del team',
@@ -82,6 +102,9 @@ const inbox: Messages['inbox'] = {
         waiting: 'In attesa di risposta',
         waitingHint:
             'Conversazioni aperte in cui ha scritto per ultimo il cliente, prima l’attesa più lunga',
+        autoReplies: 'Solo risposte automatiche',
+        autoRepliesHint:
+            'Solo i clienti che, da quando attendono, hanno inviato esclusivamente messaggi automatici di benvenuto o di assenza',
         person: 'Assegnata a',
         window: 'Finestra di servizio',
         windowOpen: 'Finestra aperta',
