@@ -639,7 +639,7 @@ the stored ones. It is not in the mobile subset (`x-mobile: false`).
 
 ### Ask the team
 
-> Code: `modules/conversations/teamquestion.go`, `samequestion.go`. Migration `00450`.
+> Code: `modules/conversations/teamquestion.go`, `samequestion.go`. Migration `00472`.
 > Panel `components/team-questions`, app `features/team-questions`.
 
 `handoff_options.ask_team` (`enabled`, `notice`), **off by default**. An AI that does

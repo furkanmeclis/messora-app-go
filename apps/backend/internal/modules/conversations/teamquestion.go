@@ -30,7 +30,7 @@ import (
 // Without an answer in time the usual handoff follows.
 //
 // Whoever changes a question locks its conversation first, then the question.
-// Its times are columns (migration 00450): a task looks at them when they are
+// Its times are columns (migration 00472): a task looks at them when they are
 // due, and the minute task looks after those whose task was lost.
 
 // TypeTeamQuestion looks at a question whose time may be up.

@@ -59,7 +59,7 @@ All notable changes to this project are documented here. The format follows
   shows only with its source in the knowledge base. Afterwards the same answer can go
   to other customers who asked the same, chosen one by one, and into the knowledge
   base. Owners, admins and managers see how it goes. API `/team-questions`, migration
-  `00450`, notification `assistant.team_question`.
+  `00472`, notification `assistant.team_question`.
 - **Unanswered questions as a team's list** (docs/KNOWLEDGE.md §11): questions that
   may ask the same are suggested side by side; a person joins them and can undo it.
   Closing as not needed and opening again, filters, and the AI profile that could not
