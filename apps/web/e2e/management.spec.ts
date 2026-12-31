@@ -212,6 +212,12 @@ test('the tab icon stays Messora’s when the company has a logo', async () => {
         const r = await page.request.get('/bff/favicon', { maxRedirects: 0 });
         expect(r.status()).toBe(200);
         expect(r.headers()['content-type']).toContain('image/svg+xml');
+        // The address a browser asks for by itself answers with it too.
+        const byDefault = await page.request.get('/favicon.ico', {
+            maxRedirects: 0,
+        });
+        expect(byDefault.status()).toBe(200);
+        expect(await byDefault.text()).toBe(await r.text());
         return r.text();
     };
     await page.goto('/settings');

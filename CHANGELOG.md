@@ -576,6 +576,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The panel answers `/favicon.ico`, which some browsers ask for by themselves.
 
 - Two unanswered questions that differ only in a single digit or in a word's ending
   ("3 taksit" and "6 taksit") were counted as one. Only the same question is now.
