@@ -15,7 +15,7 @@ const assistant: Messages['assistant'] = {
     remove: 'Supprimer',
     removeTitle: 'Supprimer cette discussion ?',
     removeBody:
-        'La discussion et ses messages seront supprimés. Cette action est irréversible.',
+        'La discussion, ses messages et ses fichiers sont supprimés. Cette action est irréversible.',
     removed: 'Discussion supprimée.',
     chatActions: 'Actions de la discussion',
     placeholder: 'Questions sur les contacts, conversations, modèles…',
@@ -84,6 +84,38 @@ const assistant: Messages['assistant'] = {
         cleared: 'Sera vidé',
         more: 'et {count} autre|et {count} autres',
     },
+    files: {
+        add: 'Ajouter des fichiers',
+        uploading: 'Envoi… {percent} %',
+        reading: 'Lecture…',
+        truncated: 'Seul le début a été lu',
+        notRead: 'Lecture impossible',
+        remove: 'Retirer {name}',
+        tooMany: 'Un message contient au maximum {count} fichiers.',
+        tooLarge: '{name} est trop volumineux : {size} au maximum.',
+        blind: 'Le modèle d’IA utilisé ne voit pas les images. Écrivez ce que dit l’image ou envoyez le fichier en PDF ou Excel.',
+        preparing: 'En préparation…',
+        preparingHint:
+            'Vous pouvez fermer la discussion ; vous serez prévenu quand le fichier sera prêt.',
+        download: 'Télécharger',
+        rows: '{count} ligne|{count} lignes',
+        partial: 'Pas tous les enregistrements : les {count} premières lignes.',
+        until: 'Téléchargeable jusqu’au {date}.',
+        expired:
+            'Le téléchargement a expiré. Redemandez-le à l’assistant si besoin.',
+        problems: {
+            type: 'Ce type de fichier ne peut pas être lu.',
+            broken: 'Le fichier est endommagé.',
+            password:
+                'Le fichier est protégé par un mot de passe. Ajoutez une version sans mot de passe.',
+            empty: 'Le fichier ne contient pas de texte ; c’est peut-être un scan. Ajoutez une photo de la page.',
+            too_big: 'Le fichier est trop volumineux pour être lu.',
+            no_rows: 'Aucun enregistrement à écrire.',
+            forbidden: 'Vous ne pouvez pas exporter ces données.',
+            lost: 'L’opération a été interrompue. Réessayez.',
+            internal: 'Un problème est survenu. Réessayez.',
+        },
+    },
     approval: {
         title: 'Approuver cette action ?',
         body: 'L’assistant veut exécuter « {tool} » en votre nom. L’action est consignée dans le journal d’audit.',
@@ -110,6 +142,8 @@ const assistant: Messages['assistant'] = {
         ASSISTANT_RATE_LIMITED:
             'Trop de questions en une minute. Patientez un instant.',
         ASSISTANT_NOT_CONFIGURED: 'L’assistant n’a pas encore de modèle d’IA.',
+        ASSISTANT_FILE_READING:
+            'Un fichier est encore en cours de lecture. Patientez un instant.',
         network: 'La connexion a été perdue. Réessayez.',
         generic: 'L’assistant n’a pas pu répondre. Réessayez.',
         ASSISTANT_QUESTION_CLOSED: 'Cette question n’accepte plus de réponse.',
@@ -340,6 +374,7 @@ const assistant: Messages['assistant'] = {
         model: 'Modèle',
         mode: 'Mode',
         autoReply: 'Réponse automatique',
+        readFiles: 'Lecture des fichiers des clients',
         handoff: 'Passage à une personne',
         message: 'Message',
         replyTo: 'En réponse au message',

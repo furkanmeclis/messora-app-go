@@ -33,6 +33,7 @@ describe('deep links', () => {
         [`/templates/${ID}`, `/templates/${ID}`, true],
         [`/support/${ID}`, `/support/${ID}`, true],
         [`/assistant?thread=${ID}`, `/assistant/${ID}`, true],
+        [`/assistant?chat=${ID}`, `/assistant/${ID}`, true],
         [`/ai-profiles/${ID}`, `/agents/${ID}`, true],
         ['/settings/team', '/team', true],
         ['/settings/phone-numbers', '/channels', true],

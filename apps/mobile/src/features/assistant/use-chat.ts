@@ -12,6 +12,7 @@ import {
     emptyLive,
     localUserMessage,
     messageText,
+    type AssistantFile,
     type LiveState,
 } from './logic';
 import { streamAssistant } from './stream';
@@ -115,14 +116,14 @@ export function useAssistantChat(
     );
 
     const send = useCallback(
-        async (text: string) => {
+        async (text: string, files: AssistantFile[] = []) => {
             const body = text.trim();
-            if (!body || running) return;
+            if ((!body && !files.length) || running) return;
             let id = threadId;
             setLive((s) => ({
                 ...s,
                 error: null,
-                messages: [...s.messages, localUserMessage(body)],
+                messages: [...s.messages, localUserMessage(body, files)],
             }));
             if (!id) {
                 try {
@@ -145,7 +146,9 @@ export function useAssistantChat(
             }
             await run(id, `/assistant/threads/${id}/messages`, {
                 text: body,
+                ...(files.length ? { file_ids: files.map((f) => f.id) } : {}),
                 locale: contentLocale(locale),
+                file_locale: locale,
                 page: '/mobile',
             });
         },
@@ -159,7 +162,11 @@ export function useAssistantChat(
             void run(
                 id,
                 `/assistant/threads/${id}/tool-calls/${encodeURIComponent(callId)}`,
-                { approve, locale: contentLocale(locale) },
+                {
+                    approve,
+                    locale: contentLocale(locale),
+                    file_locale: locale,
+                },
             );
         },
         [threadId, running, run, locale],
@@ -176,6 +183,7 @@ export function useAssistantChat(
                     option_ids: optionIds,
                     ...(other ? { other } : {}),
                     locale: contentLocale(locale),
+                    file_locale: locale,
                     page: '/mobile',
                 },
             );

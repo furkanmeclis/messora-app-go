@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
   Large files are finished in the background with a notification; each can be
   downloaded for 7 days, only by who asked for it, and needs the usual export
   permission.
+- **Assistant files in the mobile app**: add files from the camera, the photo library
+  or the phone's files, and open or save the Excel and PDF files the assistant
+  prepared.
 - **AI profiles: read customers' files** (docs/AI.md), off by default. Payment
   receipts, identity and health documents always go to a person, and so does a
   file the AI could not read. API: `AIProfile.read_files`.

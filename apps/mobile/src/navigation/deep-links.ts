@@ -133,7 +133,11 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case 'automations':
         case 'library':
         case 'assistant':
-            return withId(first, second ?? query.get('thread') ?? '');
+            // The panel names an open chat `chat`.
+            return withId(
+                first,
+                second ?? query.get('thread') ?? query.get('chat') ?? '',
+            );
         case 'templates':
             if (second === 'offers') return withId('offers', segments[2]);
             if (second === 'new')

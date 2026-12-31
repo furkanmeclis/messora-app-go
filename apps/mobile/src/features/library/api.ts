@@ -5,17 +5,16 @@ import {
     useQuery,
     useQueryClient,
 } from '@tanstack/react-query';
-import { File, UploadType } from 'expo-file-system';
 
 import { unwrap, unwrapEmpty, type Schemas } from '@/api/client';
-import { appVersionHeaders } from '@/api/app-version';
-import { ApiError, toApiError } from '@/api/errors';
 import { apiBaseUrl } from '@/api/host';
 import { normalizeFilters } from '@/api/keys';
 import { wsKey } from '@/api/query';
+import { uploadFile } from '@/api/upload';
 import { useApi } from '@/api/use-api';
-import { sessions } from '@/auth/session';
 import type { Workspace } from '@/workspace/workspaces';
+
+export { UploadCancelled } from '@/api/upload';
 
 export type MediaAsset = Schemas['MediaAsset'];
 export type MediaAssetDetail = Schemas['MediaAssetDetail'];
@@ -216,6 +215,8 @@ export type LocalFile = {
     width?: number;
     height?: number;
     durationMs?: number;
+    /** Bytes, when the picker knows them. */
+    size?: number;
 };
 
 /**
@@ -243,69 +244,7 @@ export async function uploadLibraryAsset(
     if (file.height) q.set('height', String(Math.round(file.height)));
     if (file.durationMs)
         q.set('duration_ms', String(Math.round(file.durationMs)));
-    const url = `${apiBaseUrl(ws.origin)}/library/assets?${q}`;
-    const local = new File(file.uri);
-    const send = async (token: string | null) => {
-        const options = {
-            httpMethod: 'POST' as const,
-            uploadType: UploadType.BINARY_CONTENT,
-            mimeType: file.mimeType,
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': file.mimeType,
-                ...appVersionHeaders(),
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-        };
-        if (opts.signal?.aborted) throw new UploadCancelled();
-        // With progress or cancelling, an upload task; otherwise one call.
-        if (
-            (opts.onProgress || opts.signal) &&
-            typeof local.createUploadTask === 'function'
-        ) {
-            const task = local.createUploadTask(url, {
-                ...options,
-                onProgress: ({ bytesSent, totalBytes }) =>
-                    opts.onProgress?.(bytesSent, totalBytes),
-            });
-            const cancel = () => task.cancel();
-            opts.signal?.addEventListener('abort', cancel);
-            try {
-                return await task.uploadAsync();
-            } catch (e) {
-                if (opts.signal?.aborted) throw new UploadCancelled();
-                throw e;
-            } finally {
-                opts.signal?.removeEventListener('abort', cancel);
-            }
-        }
-        return local.upload(url, options);
-    };
-    let token = await sessions.accessToken(ws.id);
-    let res = await send(token);
-    if (res.status === 401 && token) {
-        token = await sessions.renewAfterExpiry(ws.id, token);
-        res = await send(token);
-    }
-    let body: unknown;
-    try {
-        body = JSON.parse(res.body);
-    } catch {
-        body = undefined;
-    }
-    if (res.status < 200 || res.status >= 300)
-        throw toApiError(res.status, body);
-    const data = (body as { data?: MediaAsset } | undefined)?.data;
-    if (!data) throw new ApiError(res.status, 'upload_failed', 'Upload failed');
-    return data;
-}
-
-/** An upload the user cancelled. */
-export class UploadCancelled extends Error {
-    constructor() {
-        super('Upload cancelled');
-        this.name = 'UploadCancelled';
-    }
+    return uploadFile<MediaAsset>(ws, `/library/assets?${q}`, file, opts);
 }
 
 /** Upload with cache invalidation, for screens. */

@@ -76,7 +76,7 @@ Rakamlar asistanın kendi sözlerinden değil, doğrudan çalışma alanınızı
 
 ## Dosya hakkında soru sorma
 
-Dosyayı ataç düğmesiyle ekleyin, sohbetin üzerine sürükleyin ya da ekran görüntüsünü yapıştırın, sonra sorun: "Bu listede 1.000'in üzerindeki siparişler hangileri?" Asistan **resim, PDF, Word (.docx), Excel (.xlsx), CSV ve metin dosyalarını** okur: bir mesajda en çok 5 dosya, her biri en çok 20 MB.
+Dosyayı ataç düğmesiyle ekleyin, sohbetin üzerine sürükleyin ya da ekran görüntüsünü yapıştırın (mobil uygulamada: kamera, fotoğraflar ya da dosyalar), sonra sorun: "Bu listede 1.000'in üzerindeki siparişler hangileri?" Asistan **resim, PDF, Word (.docx), Excel (.xlsx), CSV ve metin dosyalarını** okur: bir mesajda en çok 5 dosya, her biri en çok 20 MB.
 
 - Yanıt, bilginin hangi sayfada ya da satırda olduğunu söyler.
 - Çok uzun bir dosyanın yalnızca baş tarafı okunur; dosyada **Yalnızca baş tarafı okundu** yazar.

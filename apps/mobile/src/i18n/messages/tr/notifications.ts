@@ -98,6 +98,8 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta bir şablonu devre dışı bıraktı',
         template_quality_dropped: 'Bir şablonun kalitesi düştü',
         template_category_changed: 'Meta bir şablonun kategorisini değiştirir',
+        assistant_file_ready: 'Asistanın hazırladığı dosya hazır olduğunda',
+        assistant_file_failed: 'Asistan bir dosyayı hazırlayamadığında',
         import_finished: 'Bir kişi içe aktarımı bittiğinde',
         automation_failed: 'Bir otomasyon başarısız olduğunda',
         channel_disconnected: 'WhatsApp bağlantısı kesildiğinde',

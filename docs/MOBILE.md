@@ -130,6 +130,7 @@ The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these 
 |---|---|
 | Flow canvas | Read-only on every device, tablets too: cards and SVG connectors in a two-way scroll view with zoom buttons, laid out like the panel's `graph.ts`. Editing happens in the web panel, and the screen says so. |
 | Assistant streaming | `fetch` from `expo/fetch`, whose body is a stream (no new dependency): the bearer token, one refresh and retry after `401 ACCESS_TOKEN_EXPIRED`, a pure SSE parser (`src/features/assistant/logic.ts`). Leaving the chat or Stop aborts the request; the API keeps what was produced. The thread is re-read after every run. |
+| Uploads | `src/api/upload.ts`: the native uploader streams a file's bytes with the bearer token, progress and cancelling. The library and the assistant's files use it. |
 | Presence | The API has no live presence; Team shows the last sign-in (a dot within 24 hours) and says so. Members, invitations and roles need `users.manage` in the API, so other members see their own role. |
 | Audit log filters | Action, person and item type (the API has no date filter). |
 | Template drafts | There is no PATCH for drafts: saving an opened draft creates a new one and deletes the old; a submitted draft is deleted, as on the web. |

@@ -99,6 +99,9 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta ha disattivato un modello',
         template_quality_dropped: 'La qualità di un modello è scesa',
         template_category_changed: 'Meta cambia la categoria di un modello',
+        assistant_file_ready: 'Un file preparato dall’assistente è pronto',
+        assistant_file_failed:
+            'L’assistente non è riuscito a preparare un file',
         import_finished: 'Un’importazione di contatti è terminata',
         automation_failed: 'Un’automazione non è riuscita',
         channel_disconnected: 'WhatsApp viene scollegato',

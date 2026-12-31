@@ -99,6 +99,9 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta desactivó una plantilla',
         template_quality_dropped: 'La calidad de una plantilla bajó',
         template_category_changed: 'Meta cambia la categoría de una plantilla',
+        assistant_file_ready:
+            'Un archivo preparado por el asistente está listo',
+        assistant_file_failed: 'El asistente no pudo preparar un archivo',
         import_finished: 'Una importación de contactos ha finalizado',
         automation_failed: 'Una automatización ha fallado',
         channel_disconnected: 'WhatsApp se desconecta',

@@ -76,7 +76,7 @@ The figures come straight from your workspace's data, not from the assistant's o
 
 ## Asking about a file
 
-Add files with the paperclip, drag them onto the chat or paste a screenshot, then ask: "Which orders on this list are above 1,000?" The assistant reads **pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files**: up to 5 with a message, 20 MB each.
+Add files with the paperclip, drag them onto the chat or paste a screenshot (in the mobile app: camera, photos or files), then ask: "Which orders on this list are above 1,000?" The assistant reads **pictures, PDF, Word (.docx), Excel (.xlsx), CSV and text files**: up to 5 with a message, 20 MB each.
 
 - The answer names the page or the row it comes from.
 - Of a very long file only the beginning is read; the file says **Only its beginning was read**.

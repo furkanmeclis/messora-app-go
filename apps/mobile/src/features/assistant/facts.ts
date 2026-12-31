@@ -79,6 +79,7 @@ const ARGS: Record<string, string> = {
     auto_reply: 'autoReply',
     automatic: 'autoReply',
     handoff_options: 'handoff',
+    read_files: 'readFiles',
     reply_to: 'replyTo',
     interactive: 'buttons',
     template_params: 'params',
