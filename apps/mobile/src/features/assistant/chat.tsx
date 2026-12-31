@@ -189,6 +189,7 @@ export function ToolCard({
                   records: part.records,
                   people: part.people,
                   cost: part.cost,
+                  credits: part.credits,
                   money: (amount, currency) => money(amount, currency, intl),
               },
               part.name ?? '',

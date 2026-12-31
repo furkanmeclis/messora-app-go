@@ -23,6 +23,8 @@ export type Words = {
     people?: { count: number | null };
     /** What Meta is estimated to charge; amount is null when not known. */
     cost?: { amount: string | null; currency: string; unpriced: number };
+    /** About what a new routine uses; null when not known. */
+    credits?: { per_run: number | null; per_month: number | null };
     /** An amount of money as the member reads it. */
     money?: (amount: string, currency: string) => string;
 };
@@ -472,6 +474,18 @@ function costValue(w: Words, c: NonNullable<Words['cost']>): string {
         : amount;
 }
 
+/** About how many AI credits a routine uses; a big number needs no decimals. */
+function creditsValue(w: Words, c: NonNullable<Words['credits']>): string {
+    if (c.per_run === null || c.per_month === null)
+        return w.t('assistant.tool.peopleUnknown');
+    const n = (x: number) =>
+        String(x < 10 ? Math.round(x * 10) / 10 : Math.round(x));
+    return w.t('assistant.tool.creditsAbout', {
+        run: n(c.per_run),
+        month: n(c.per_month),
+    });
+}
+
 /** What a waiting call would do, as label and value. */
 export function approvalFacts(
     w: Words,
@@ -491,6 +505,11 @@ export function approvalFacts(
         out.push({
             label: w.t('assistant.args.estimatedCost'),
             value: costValue(w, w.cost),
+        });
+    if (w.credits)
+        out.push({
+            label: w.t('assistant.args.credits'),
+            value: creditsValue(w, w.credits),
         });
     for (const [key, v] of Object.entries(args ?? {})) {
         // Only guards a retry; it changes nothing.

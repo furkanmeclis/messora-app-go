@@ -225,5 +225,14 @@ const errors: Messages['errors'] = {
     COLLEAGUE_QUESTION_CLOSED: 'Questa domanda non attende più risposta.',
     COLLEAGUE_NOBODY_NAMED: 'Il collega non ha proposto nessun altro.',
     NOT_THE_MEMBERS_WORDS: 'Una domanda a un collega parte solo con le Sue parole.',
+    ROUTINE_NOT_ALLOWED: 'Il Suo ruolo non lo consente.',
+    ROUTINE_EXISTS: 'Esiste già. La modifichi invece di aggiungerne un’altra.',
+    ROUTINES_FULL: 'Può avere al massimo dieci attività. Ne elimini prima una.',
+    ROUTINE_RUNNING: 'È già in esecuzione.',
+    MEMORY_OFF: 'La memoria è disattivata. Può attivarla nelle impostazioni dell’assistente Ora.',
+    MEMORY_FULL: 'Si conservano al massimo cinquanta preferenze. Ne elimini prima una.',
+    MEMORY_SENSITIVE: 'Questo non viene conservato: dati dei clienti, password, numeri personali e dati sensibili come la salute non entrano in memoria.',
+    SUGGESTION_DECIDED: 'Su questo suggerimento si è già deciso.',
+    AI_PROFILE_CHANGED: 'Nel frattempo il testo del profilo IA è cambiato. Riguardi il suggerimento.',
 };
 export default errors;

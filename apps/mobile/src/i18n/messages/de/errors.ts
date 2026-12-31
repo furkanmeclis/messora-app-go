@@ -238,5 +238,14 @@ const errors: Messages['errors'] = {
     COLLEAGUE_QUESTION_CLOSED: 'Diese Frage wartet nicht mehr auf eine Antwort.',
     COLLEAGUE_NOBODY_NAMED: 'Es wurde niemand anderes genannt.',
     NOT_THE_MEMBERS_WORDS: 'Eine Frage an das Team geht nur in Ihren eigenen Worten raus.',
+    ROUTINE_NOT_ALLOWED: 'Ihre Rolle erlaubt das nicht.',
+    ROUTINE_EXISTS: 'Das gibt es schon. Ändern Sie es, statt ein weiteres hinzuzufügen.',
+    ROUTINES_FULL: 'Es sind höchstens zehn Aufgaben möglich. Löschen Sie zuerst eine.',
+    ROUTINE_RUNNING: 'Das läuft bereits.',
+    MEMORY_OFF: 'Das Gedächtnis ist aus. Sie können es in den Einstellungen von Ora einschalten.',
+    MEMORY_FULL: 'Höchstens fünfzig Vorlieben werden gemerkt. Löschen Sie zuerst eine.',
+    MEMORY_SENSITIVE: 'Das wird nicht gemerkt: Kundendaten, Passwörter, persönliche Nummern und sensible Daten wie Gesundheit gehören nicht ins Gedächtnis.',
+    SUGGESTION_DECIDED: 'Über diesen Vorschlag wurde bereits entschieden.',
+    AI_PROFILE_CHANGED: 'Der Text des KI-Profils wurde inzwischen geändert. Sehen Sie sich den Vorschlag noch einmal an.',
 };
 export default errors;

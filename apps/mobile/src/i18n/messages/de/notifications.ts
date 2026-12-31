@@ -62,6 +62,7 @@ const notifications: Messages['notifications'] = {
         'Speichern fehlgeschlagen. Ihre vorherigen Einstellungen wurden wiederhergestellt.',
     categories: {
         assistant: 'Ora',
+        routines: 'Eigene Aufgaben von Ora',
         compliance: 'Compliance (İYS)',
         inbox: 'Posteingang',
         campaigns: 'Kampagnen',
@@ -103,6 +104,10 @@ const notifications: Messages['notifications'] = {
         template_category_changed: 'Meta ändert die Kategorie einer Vorlage',
         assistant_colleague_question: 'Jemand aus dem Team fragt mich etwas',
         assistant_colleague_answer: 'Meine Frage ans Team wurde beantwortet oder ist abgelaufen',
+        routine_summary: 'Die Zusammenfassung von Ora ist da',
+        routine_result: 'Ora hat eine geplante Aufgabe erledigt',
+        routine_suggestions: 'Ora hat Vorschläge für die KI-Profile',
+        routine_problem: 'Ora konnte eine Aufgabe nicht ausführen oder sie wurde gestoppt',
         assistant_team_question: 'Die KI stellt dem Team eine Frage',
         assistant_file_ready: 'Eine von Ora erstellte Datei ist fertig',
         assistant_file_failed: 'Ora konnte eine Datei nicht erstellen',

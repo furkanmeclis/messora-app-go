@@ -61,6 +61,7 @@ const notifications: Messages['notifications'] = {
     saveFailed: 'Kaydedilemedi. Önceki ayarlarınız geri yüklendi.',
     categories: {
         assistant: 'Ora',
+        routines: 'Ora’nın kendi işleri',
         compliance: 'Uyum (İYS)',
         inbox: 'Gelen kutusu',
         campaigns: 'Kampanyalar',
@@ -102,6 +103,10 @@ const notifications: Messages['notifications'] = {
         template_category_changed: 'Meta bir şablonun kategorisini değiştirir',
         assistant_colleague_question: 'Bir meslektaşım bana soru sorduğunda',
         assistant_colleague_answer: 'Meslektaşıma sorum yanıtlandığında ya da sona erdiğinde',
+        routine_summary: 'Ora’nın özeti hazır olduğunda',
+        routine_result: 'Ora zamanlanmış bir işi bitirdiğinde',
+        routine_suggestions: 'Ora’nın AI profilleri için önerisi olduğunda',
+        routine_problem: 'Ora kendi işini yapamadığında ya da durduğunda',
         assistant_team_question: 'Yapay zekâ ekibe soru sorduğunda',
         assistant_file_ready: 'Ora’nın hazırladığı dosya hazır olduğunda',
         assistant_file_failed: 'Ora bir dosyayı hazırlayamadığında',

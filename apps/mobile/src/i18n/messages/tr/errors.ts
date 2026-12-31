@@ -209,5 +209,14 @@ const errors: Messages['errors'] = {
     COLLEAGUE_QUESTION_CLOSED: 'Bu soru artık yanıt beklemiyor.',
     COLLEAGUE_NOBODY_NAMED: 'Meslektaşınız başka birini önermedi.',
     NOT_THE_MEMBERS_WORDS: 'Meslektaşa soru yalnızca sizin yazdığınız sözlerle gider.',
+    ROUTINE_NOT_ALLOWED: 'Rolünüz buna izin vermiyor.',
+    ROUTINE_EXISTS: 'Bu zaten var. Yenisini eklemek yerine onu değiştirin.',
+    ROUTINES_FULL: 'En çok on işiniz olabilir. Önce birini silin.',
+    ROUTINE_RUNNING: 'Bu zaten çalışıyor.',
+    MEMORY_OFF: 'Hafıza kapalı. Ora ayarlarından açabilirsiniz.',
+    MEMORY_FULL: 'En çok elli tercih hatırlanır. Önce birini silin.',
+    MEMORY_SENSITIVE: 'Bu hatırlanmaz: müşteri bilgisi, parola, kişisel numara ve sağlık gibi hassas veri hafızaya yazılmaz.',
+    SUGGESTION_DECIDED: 'Bu öneriye zaten karar verilmiş.',
+    AI_PROFILE_CHANGED: 'AI profilinin metni bu arada değişti. Öneriye yeniden bakın.',
 };
 export default errors;

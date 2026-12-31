@@ -61,6 +61,7 @@ const notifications: Messages['notifications'] = {
         'Enregistrement impossible. Vos paramètres précédents sont rétablis.',
     categories: {
         assistant: 'Ora',
+        routines: 'Travail d’Ora',
         compliance: 'Conformité (İYS)',
         inbox: 'Boîte de réception',
         campaigns: 'Campagnes',
@@ -102,6 +103,10 @@ const notifications: Messages['notifications'] = {
         template_category_changed: 'Meta change la catégorie d’un modèle',
         assistant_colleague_question: 'Un collègue me pose une question',
         assistant_colleague_answer: 'Ma question à un collègue a reçu une réponse ou a pris fin',
+        routine_summary: 'Le résumé d’Ora est prêt',
+        routine_result: 'Ora a terminé une tâche planifiée',
+        routine_suggestions: 'Ora a des suggestions pour les profils IA',
+        routine_problem: 'Ora n’a pas pu faire son travail ou s’est arrêtée',
         assistant_team_question: 'L’IA pose une question à l’équipe',
         assistant_file_ready: 'Un fichier préparé par Ora est prêt',
         assistant_file_failed: 'Ora n’a pas pu préparer un fichier',

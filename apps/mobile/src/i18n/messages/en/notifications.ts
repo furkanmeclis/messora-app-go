@@ -59,6 +59,7 @@ const notifications = {
     saveFailed: 'Could not save. Your previous settings are back.',
     categories: {
         assistant: 'Ora',
+        routines: 'Ora’s own work',
         compliance: 'Compliance (İYS)',
         inbox: 'Inbox',
         campaigns: 'Campaigns',
@@ -100,6 +101,10 @@ const notifications = {
         template_category_changed: 'Meta changes a template’s category',
         assistant_colleague_question: 'A colleague asks me something',
         assistant_colleague_answer: 'My question to a colleague was answered or ended',
+        routine_summary: 'Ora’s summary is ready',
+        routine_result: 'Ora finished a scheduled task',
+        routine_suggestions: 'Ora has suggestions for the AI profiles',
+        routine_problem: 'Ora could not do its own work, or it stopped',
         assistant_team_question: 'The AI asks the team a question',
         assistant_file_ready: 'A file Ora prepared is ready',
         assistant_file_failed: 'Ora could not prepare a file',

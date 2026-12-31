@@ -133,14 +133,26 @@ export function routeForPath(path: string | null | undefined): AppRoute {
                 };
             }
             return withId(first, second);
-        case 'automations':
-        case 'library':
         case 'assistant':
+            if (second === 'settings')
+                return { href: '/assistant/settings', native: true };
+            if (second === 'routines') {
+                const run = query.get('run') ?? '';
+                return {
+                    href: UUID.test(run)
+                        ? `/assistant/routines?run=${run.toLowerCase()}`
+                        : '/assistant/routines',
+                    native: true,
+                };
+            }
             // The panel names an open chat `chat`.
             return withId(
                 first,
                 second ?? query.get('thread') ?? query.get('chat') ?? '',
             );
+        case 'automations':
+        case 'library':
+            return withId(first, second);
         case 'templates':
             if (second === 'offers') return withId('offers', segments[2]);
             if (second === 'new')
@@ -167,6 +179,8 @@ export function routeForPath(path: string | null | undefined): AppRoute {
             };
         }
         case 'ai-profiles':
+            if (second === 'suggestions')
+                return { href: '/agents/suggestions', native: true };
             return withId('agents', second);
         case 'settings':
             return settingsRoute(second);
