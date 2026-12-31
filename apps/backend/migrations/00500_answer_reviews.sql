@@ -20,7 +20,7 @@ ALTER TABLE answer_review_settings FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON answer_review_settings USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
 -- Companies in Europe the platform admin allows to switch them on. A
--- platform table: written by messora_platform only, read by the app.
+-- list written by messora_platform only; the company reads its own row.
 CREATE TABLE answer_review_permits (
     tenant_id  uuid PRIMARY KEY REFERENCES tenants (id) ON DELETE CASCADE,
     reason     text NOT NULL CHECK (length(reason) BETWEEN 1 AND 500),
@@ -31,6 +31,10 @@ REVOKE INSERT, UPDATE, DELETE ON answer_review_permits FROM messora_app;
 GRANT SELECT ON answer_review_permits TO messora_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON answer_review_permits TO messora_platform;
 GRANT SELECT ON answer_review_settings TO messora_platform;
+ALTER TABLE answer_review_permits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE answer_review_permits FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON answer_review_permits USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
+CREATE POLICY platform_access ON answer_review_permits TO messora_platform USING (true) WITH CHECK (true);
 
 -- Who was told what is reviewed, why and for how long it is kept. Answers
 -- somebody wrote before they were told are never reviewed.
