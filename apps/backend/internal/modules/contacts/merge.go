@@ -102,6 +102,10 @@ var mergeRepoints = []struct{ table, sql string }{
 		SELECT tenant_id, connection_id, $1, external_id, external_url, person_id, ambiguous, card, synced_at FROM extension_contacts
 		WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
 	{"extension_operations", `UPDATE extension_operations SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	// Whether an event reaches a ClickFix connection depends on the contact
+	// (docs/CLICKFIX.md); older ones have been delivered or given up.
+	{"outgoing_webhook_events", `UPDATE outgoing_webhook_events SET contact_id = $1
+		WHERE contact_id = $2 AND created_at > now() - interval '7 days' RETURNING id`},
 	// Exports of one person's data. An open one stays behind (and fails)
 	// when the kept contact has its own: one at a time per person.
 	{"contact_exports", `UPDATE contact_exports d SET contact_id = $1 WHERE d.contact_id = $2
