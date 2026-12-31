@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-185 operations.
+187 operations.
 
 ## Messaging
 
@@ -61,6 +61,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | GET | `/conversations` | Conversations visible to the caller, most recent activity first | `conversations.read`, `conversations.read_all` | 300/min per key |
+| GET | `/conversations/requests` | What customers asked for in a period | `conversations.read` | 300/min per key |
 | GET | `/conversations/unread-count` | How many conversations have unread messages | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/conversations/{conversationId}` | A conversation with its contact and 24-hour window | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/conversations/{conversationId}/activity` | The conversation's activity timeline, newest last | `conversations.read`, `conversations.read_all` | 300/min per key |
@@ -133,6 +134,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | POST | `/campaign-labels/{campaignLabelId}/merge` | Merge a campaign label into another one | `campaigns.create` | 300/min per key |
 | GET | `/campaigns` | Campaigns, newest first | `campaigns.read` | 300/min per key |
 | POST | `/campaigns` | Create a draft campaign | `campaigns.create` | 300/min per key |
+| GET | `/campaigns/breakdown` | Figures of a period's campaigns per group, segment, tag, contact type or attribute value | `campaigns.read` | 300/min per key |
 | GET | `/campaigns/compare` | Compare campaigns or groups of labelled campaigns | `campaigns.read` | 300/min per key |
 | POST | `/campaigns/forecast` | Pre-launch analysis of a campaign | `campaigns.create` | 300/min per key |
 | POST | `/campaigns/preflight` | How many recipients of an audience may receive a template | `campaigns.create` | 300/min per key |

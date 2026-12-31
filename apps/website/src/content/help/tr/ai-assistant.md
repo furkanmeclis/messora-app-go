@@ -50,10 +50,10 @@ Asistan, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **ay
 | Konu | Örnekler |
 |---|---|
 | Kişiler | Kişi arama, kişi ayrıntısı, kişi oluşturma ve güncelleme, etiket, grup ve segment işlemleri, kişi notları |
-| Gelen kutusu | Konuşmaları listeleme ve okuma, yanıt yazma, atama, kapatma, yeniden açma, iç not, hazır yanıtlar |
+| Gelen kutusu | Konuşmaları listeleme ve okuma, yanıt yazma, atama, kapatma, yeniden açma, iç not, hazır yanıtlar; "En sık ne istendi?" gibi sorular için müşterilerin dokunduğu düğmeler ve not edilen istekler |
 | Mesajlaşma | Numaraları listeleme, mesaj gönderme |
 | Şablonlar ve teklifler | Şablonları listeleme, şablon taslağı oluşturma ve değiştirme, teklifleri listeleme, oluşturma ve güncelleme |
-| Kampanyalar | Kampanya taslağı oluşturma, ön kontrol, planlama, duraklatma, devam ettirme, istatistikler |
+| Kampanyalar | Kampanya taslağı oluşturma, ön kontrol, planlama, duraklatma, devam ettirme, istatistikler; "Bu hafta en çok hangi sektör zorladı?" gibi sorular için dönemin tüm kampanyaları birlikte |
 | Otomasyonlar | Otomasyon oluşturma ve güncelleme, açma/kapatma, çalışmaları listeleme |
 | Webhook'lar | Uç noktaları listeleme, oluşturma, güncelleme, test etme, teslimatlar |
 | Kütüphane | Medya dosyalarını listeleme ve görüntüleme |

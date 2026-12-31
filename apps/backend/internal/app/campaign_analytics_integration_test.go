@@ -537,6 +537,8 @@ func TestCampaignRecipientsTableExportsAndBreakdowns(t *testing.T) {
 		}
 	}
 
+	h.checkPeriodBreakdown(token, id, c1)
+
 	// Bulk: tag the delivered ones, then a follow-up draft from them.
 	var follow string
 	_ = h.pool.QueryRow(ctx, "INSERT INTO tags (name) VALUES ('takip') RETURNING id").Scan(&follow)

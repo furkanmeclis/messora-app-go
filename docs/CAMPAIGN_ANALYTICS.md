@@ -406,6 +406,14 @@ contact in two tags counts in both; segments are evaluated as `FILTER`
 clauses of one query, at most 30). Contacts have an optional free-text
 `contact_type` (contact detail page).
 
+`GET /campaigns/breakdown?from=&to=&dimension=&attr_key=` is the same over
+every campaign that started in the period, with `total` (each message once),
+the blocked and failed messages, and the rates of the comparison below. It
+answers questions like "which sector was hardest this week": the assistant's
+`get_campaigns_breakdown` reads it. At most 500 campaigns
+(`COMPARE_TOO_LARGE`) and 20 seconds (`COMPARE_TOO_SLOW`); at most 100 buckets,
+and `bucket_count` says how many there are.
+
 ## Activity over time
 
 `GET /campaigns/{id}/analytics` takes four optional parameters; with any of

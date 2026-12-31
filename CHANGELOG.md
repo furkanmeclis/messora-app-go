@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
   workspace's settings. Deleting, members and roles, security, payment and
   credentials stay with a person. Only the in-panel assistant changes settings,
   never a connected app.
+- **The assistant answers questions about many customers at once**
+  (docs/ASSISTANT.md "Questions about customers"): which sector, tag or kind of
+  customer a period's campaigns did well or badly with (`GET
+  /campaigns/breakdown`), and what customers asked for most (`GET
+  /conversations/requests`: buttons they tapped, why a person took over, the
+  needs noted then), only from conversations the member may read.
 - **MCP's privacy declarations name everything a connected app can read**, in six
   languages: orders, members and roles, İYS, the knowledge base, workspace
   settings and what the packs' tools return. The audit log never goes to a

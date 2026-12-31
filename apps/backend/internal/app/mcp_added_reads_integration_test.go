@@ -37,6 +37,8 @@ func TestMCPAddedReads(t *testing.T) {
 		"compare_campaign_signals": {"ids": []string{unknown}},
 		"estimate_template_fee":    {"template_name": "ornek", "template_language": "tr", "to": "+905000000000"},
 		"get_campaign_breakdown":   {"dimension": "tag"},
+		"get_campaigns_breakdown":  {"dimension": "tag", "from": day(7) + "T00:00:00Z", "to": day(0) + "T00:00:00Z"},
+		"get_customer_requests":    {"from": day(7) + "T00:00:00Z", "to": day(0) + "T00:00:00Z"},
 		"list_extension_log":       {"extensionKey": "webhooks"},
 		"list_extension_people":    {"extensionKey": "webhooks"},
 	}

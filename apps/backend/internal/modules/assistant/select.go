@@ -71,7 +71,7 @@ var packTopics = map[string]packTopic{
 	},
 	"inbox": {
 		about: "conversations: reading, replying, assigning, closing, internal notes, quick replies",
-		words: []string{"gorusme", "donus yap", "kime", "ustlen", "ilgilen", "temsilci", "kapat", "thread", "respond", "give this", "hand over", "close this", "get back to", "talked", "wrote", "writes", "beantwort", "schliess", "ferme ", "contest", "cierra", "chiudi", "scritto", "escrib",
+		words: []string{"gorusme", "donus yap", "kime", "ustlen", "ilgilen", "temsilci", "kapat", "thread", "respond", "give this", "hand over", "close this", "get back to", "talked", "wrote", "writes", "ask for", "asked", "asking", "istendi", "istedi", "istiyor", "sordu", "soruyor", "soruldu", "gefragt", "gewunscht", "demande par", "ont demande", "pidier", "preguntar", "hanno chiesto", "beantwort", "schliess", "ferme ", "contest", "cierra", "chiudi", "scritto", "escrib",
 			"konusma", "sohbet", "gelen kutu", "mesaj", "yanit", "cevap", "bekleyen", "atan", "devral", "hazir cevap", "hazir yanit", "yaz", "sikayet",
 			"conversation", "chat", "inbox", "message", "reply", "replies", "answer", "waiting", "assign", "unread", "respond", "complain",
 			"unterhaltung", "gesprach", "posteingang", "nachricht", "antwort", "wartend", "wartet", "zuweis", "ungelesen", "beschwer",

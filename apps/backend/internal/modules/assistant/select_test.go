@@ -112,6 +112,15 @@ var questions = []struct{ tool, text string }{
 	{"get_template", "Onay metnindeki şablonun tamamını oku"},
 	{"list_campaign_failures", "Kampanyada mesajlar neden başarısız oldu?"},
 	{"get_campaign_breakdown", "Which group answered the campaign best?"},
+	{"get_campaigns_breakdown", "Bu hafta kampanyalarda en çok hangi sektör zorladı?"},
+	{"get_campaigns_breakdown", "Welche Branche hat diese Woche auf die Kampagnen am schlechtesten reagiert?"},
+	{"get_customer_requests", "En sık ne istendi?"},
+	{"get_customer_requests", "What did customers ask for most this month?"},
+	{"get_customer_requests", "Müşteriler bu ay en çok ne istedi?"},
+	{"get_customer_requests", "Was haben unsere Kunden am häufigsten gefragt?"},
+	{"get_customer_requests", "Qu'est-ce que les clients ont demandé le plus souvent ?"},
+	{"get_customer_requests", "¿Qué pidieron más los clientes?"},
+	{"get_customer_requests", "Che cosa hanno chiesto di più i clienti?"},
 }
 
 func names(tools []*mcp.Tool) []string {

@@ -309,6 +309,9 @@ const assistant: Messages['assistant'] = {
         list_campaign_events: 'Verlauf einer Kampagne ansehen',
         get_campaign_health: 'Versandzustand einer Kampagne ansehen',
         get_campaign_breakdown: 'Kampagnenergebnisse nach Gruppe ansehen',
+        get_campaigns_breakdown:
+            'Kampagnenergebnisse eines Zeitraums nach Kundenart ansehen',
+        get_customer_requests: 'Ansehen, was Kunden am häufigsten wollten',
         get_campaign_forecast: 'Kampagne mit ihrer Prognose vergleichen',
         get_campaign_protection: 'Kampagnenschutz ansehen',
         get_automation_run: 'Einen Automatisierungslauf ansehen',

@@ -299,6 +299,199 @@ func (q *Queries) CountUnreadConversations(ctx context.Context, arg CountUnreadC
 	return count, err
 }
 
+const countWritingCustomers = `-- name: CountWritingCustomers :one
+
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE c.last_inbound_at >= $1::timestamptz
+      AND ($3::bool OR c.assignee_id = $4::uuid
+           OR (NOT $5::bool AND c.assignee_id IS NULL)
+           OR ($5::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($6::uuid[])
+               OR (cardinality($6::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, $4::uuid, $6::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND ($7::uuid[] IS NULL OR c.phone_number_id = ANY ($7::uuid[]))
+)
+SELECT count(DISTINCT s.contact_id) FROM seen s
+JOIN messages m ON m.contact_id = s.contact_id AND m.phone_number_id = s.phone_number_id
+WHERE m.direction = 'inbound' AND m.type <> 'reaction' AND m.occurred_at >= $1::timestamptz AND m.occurred_at < $2::timestamptz
+`
+
+type CountWritingCustomersParams struct {
+	FromAt        time.Time
+	ToAt          time.Time
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Numbers       []uuid.UUID
+}
+
+// ── What customers asked for (requests.go) ─────────────────────────────────
+// Each reads only the conversations the viewer may read, by the rule of
+// ListConversations.
+func (q *Queries) CountWritingCustomers(ctx context.Context, arg CountWritingCustomersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countWritingCustomers,
+		arg.FromAt,
+		arg.ToAt,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Numbers,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const customerChoices = `-- name: CustomerChoices :many
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE c.last_inbound_at >= $1::timestamptz
+      AND ($4::bool OR c.assignee_id = $5::uuid
+           OR (NOT $6::bool AND c.assignee_id IS NULL)
+           OR ($6::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($7::uuid[])
+               OR (cardinality($7::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, $5::uuid, $7::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND ($8::uuid[] IS NULL OR c.phone_number_id = ANY ($8::uuid[]))
+)
+SELECT btrim(m.body)::text AS text, count(*) AS taps, count(DISTINCT s.contact_id) AS customers, count(*) OVER () AS choices
+FROM seen s JOIN messages m ON m.contact_id = s.contact_id AND m.phone_number_id = s.phone_number_id
+WHERE m.direction = 'inbound' AND m.type IN ('button', 'interactive') AND btrim(m.body) <> ''
+  AND m.occurred_at >= $1::timestamptz AND m.occurred_at < $2::timestamptz
+GROUP BY btrim(m.body) ORDER BY count(*) DESC, 1 LIMIT $3
+`
+
+type CustomerChoicesParams struct {
+	FromAt        time.Time
+	ToAt          time.Time
+	Lim           int32
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Numbers       []uuid.UUID
+}
+
+type CustomerChoicesRow struct {
+	Text      string
+	Taps      int64
+	Customers int64
+	Choices   int64
+}
+
+// The buttons and list options customers tapped, by their text.
+func (q *Queries) CustomerChoices(ctx context.Context, arg CustomerChoicesParams) ([]CustomerChoicesRow, error) {
+	rows, err := q.db.Query(ctx, customerChoices,
+		arg.FromAt,
+		arg.ToAt,
+		arg.Lim,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Numbers,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CustomerChoicesRow{}
+	for rows.Next() {
+		var i CustomerChoicesRow
+		if err := rows.Scan(
+			&i.Text,
+			&i.Taps,
+			&i.Customers,
+			&i.Choices,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const customerNeeds = `-- name: CustomerNeeds :many
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE true
+      AND ($5::bool OR c.assignee_id = $6::uuid
+           OR (NOT $7::bool AND c.assignee_id IS NULL)
+           OR ($7::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($8::uuid[])
+               OR (cardinality($8::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, $6::uuid, $8::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND ($9::uuid[] IS NULL OR c.phone_number_id = ANY ($9::uuid[]))
+)
+SELECT h.id, h.conversation_id, h.detected_need, h.reason, h.created_at
+FROM seen s JOIN conversation_handoffs h ON h.conversation_id = s.id
+WHERE h.to_type <> 'ai' AND btrim(h.detected_need) <> '' AND h.created_at >= $1::timestamptz AND h.created_at < $2::timestamptz
+  AND ($3::uuid IS NULL OR h.id < $3::uuid)
+ORDER BY h.id DESC LIMIT $4
+`
+
+type CustomerNeedsParams struct {
+	FromAt        time.Time
+	ToAt          time.Time
+	BeforeID      *uuid.UUID
+	Lim           int32
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Numbers       []uuid.UUID
+}
+
+type CustomerNeedsRow struct {
+	ID             uuid.UUID
+	ConversationID uuid.UUID
+	DetectedNeed   string
+	Reason         string
+	CreatedAt      time.Time
+}
+
+func (q *Queries) CustomerNeeds(ctx context.Context, arg CustomerNeedsParams) ([]CustomerNeedsRow, error) {
+	rows, err := q.db.Query(ctx, customerNeeds,
+		arg.FromAt,
+		arg.ToAt,
+		arg.BeforeID,
+		arg.Lim,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Numbers,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CustomerNeedsRow{}
+	for rows.Next() {
+		var i CustomerNeedsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ConversationID,
+			&i.DetectedNeed,
+			&i.Reason,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const databaseNow = `-- name: DatabaseNow :one
 SELECT clock_timestamp()::timestamptz AS at
 `
@@ -592,6 +785,69 @@ func (q *Queries) GetConversationRow(ctx context.Context, arg GetConversationRow
 		&i.Overdue,
 	)
 	return i, err
+}
+
+const handoverReasons = `-- name: HandoverReasons :many
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE true
+      AND ($3::bool OR c.assignee_id = $4::uuid
+           OR (NOT $5::bool AND c.assignee_id IS NULL)
+           OR ($5::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY ($6::uuid[])
+               OR (cardinality($6::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, $4::uuid, $6::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND ($7::uuid[] IS NULL OR c.phone_number_id = ANY ($7::uuid[]))
+)
+SELECT h.reason, count(*) AS handovers, count(*) FILTER (WHERE btrim(h.detected_need) <> '') AS needs
+FROM seen s JOIN conversation_handoffs h ON h.conversation_id = s.id
+WHERE h.to_type <> 'ai' AND h.created_at >= $1::timestamptz AND h.created_at < $2::timestamptz
+GROUP BY h.reason ORDER BY count(*) DESC, h.reason
+`
+
+type HandoverReasonsParams struct {
+	FromAt        time.Time
+	ToAt          time.Time
+	SeeAll        bool
+	ViewerID      uuid.UUID
+	DeptMode      bool
+	MyDepartments []uuid.UUID
+	Numbers       []uuid.UUID
+}
+
+type HandoverReasonsRow struct {
+	Reason    string
+	Handovers int64
+	Needs     int64
+}
+
+// Why conversations went to a person, and how many of them have a need.
+func (q *Queries) HandoverReasons(ctx context.Context, arg HandoverReasonsParams) ([]HandoverReasonsRow, error) {
+	rows, err := q.db.Query(ctx, handoverReasons,
+		arg.FromAt,
+		arg.ToAt,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.Numbers,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HandoverReasonsRow{}
+	for rows.Next() {
+		var i HandoverReasonsRow
+		if err := rows.Scan(&i.Reason, &i.Handovers, &i.Needs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertConversationEvent = `-- name: InsertConversationEvent :one

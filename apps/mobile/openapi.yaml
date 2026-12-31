@@ -8526,6 +8526,217 @@ components:
         - data
         - meta
       type: object
+    CampaignsBreakdown:
+      example:
+        bucket_count: 1
+        buckets:
+          - figures:
+              blocked: 4
+              delivered: 1212
+              delivery_rate: 0.977
+              failed: 29
+              failed_rate: 0.023
+              negative: 9
+              negative_rate: 0.007
+              opt_out_rate: 0.002
+              opted_out: 2
+              positive: 76
+              positive_rate: 0.063
+              read: 845
+              read_rate: 0.697
+              recipients: 1250
+              replied: 117
+              reply_rate: 0.097
+              sent: 1241
+            key: tekstil
+            label: tekstil
+        campaigns: 3
+        from: "2026-11-23T00:00:00Z"
+        to: "2026-11-30T00:00:00Z"
+        total:
+          blocked: 4
+          delivered: 1212
+          delivery_rate: 0.977
+          failed: 29
+          failed_rate: 0.023
+          negative: 9
+          negative_rate: 0.007
+          opt_out_rate: 0.002
+          opted_out: 2
+          positive: 76
+          positive_rate: 0.063
+          read: 845
+          read_rate: 0.697
+          recipients: 1250
+          replied: 117
+          reply_rate: 0.097
+          sent: 1241
+      properties:
+        bucket_count:
+          description: All buckets; more than 100 are not all in `buckets`.
+          type: integer
+        buckets:
+          items:
+            $ref: '#/components/schemas/CampaignsBreakdownBucket'
+          type: array
+        campaigns:
+          description: How many campaigns started in the period.
+          type: integer
+        from:
+          format: date-time
+          type: string
+        to:
+          format: date-time
+          type: string
+        total:
+          $ref: '#/components/schemas/CampaignsBreakdownFigures'
+      required:
+        - from
+        - to
+        - campaigns
+        - total
+        - buckets
+        - bucket_count
+      type: object
+    CampaignsBreakdownBucket:
+      properties:
+        figures:
+          $ref: '#/components/schemas/CampaignsBreakdownFigures'
+        key:
+          description: The id of the group, segment or tag, or the value itself; ""
+            = without one.
+          type: string
+        label:
+          type: string
+      required:
+        - key
+        - label
+        - figures
+      type: object
+    CampaignsBreakdownFigures:
+      example:
+        blocked: 4
+        delivered: 1212
+        delivery_rate: 0.977
+        failed: 29
+        failed_rate: 0.023
+        negative: 9
+        negative_rate: 0.007
+        opt_out_rate: 0.002
+        opted_out: 2
+        positive: 76
+        positive_rate: 0.063
+        read: 845
+        read_rate: 0.697
+        recipients: 1250
+        replied: 117
+        reply_rate: 0.097
+        sent: 1241
+      properties:
+        blocked:
+          description: 'Not written to: no consent, or opted out.'
+          format: int64
+          type: integer
+        delivered:
+          format: int64
+          type: integer
+        delivery_rate:
+          description: Delivered of sent.
+          format: double
+          type:
+            - number
+            - "null"
+        failed:
+          description: Rejected by Meta or undeliverable.
+          format: int64
+          type: integer
+        failed_rate:
+          description: Failed of recipients less blocked.
+          format: double
+          type:
+            - number
+            - "null"
+        negative:
+          format: int64
+          type: integer
+        negative_rate:
+          description: Negative of delivered.
+          format: double
+          type:
+            - number
+            - "null"
+        opt_out_rate:
+          description: Opted out of delivered.
+          format: double
+          type:
+            - number
+            - "null"
+        opted_out:
+          format: int64
+          type: integer
+        positive:
+          format: int64
+          type: integer
+        positive_rate:
+          description: Positive of delivered.
+          format: double
+          type:
+            - number
+            - "null"
+        read:
+          format: int64
+          type: integer
+        read_rate:
+          description: Read of delivered.
+          format: double
+          type:
+            - number
+            - "null"
+        recipients:
+          description: Planned messages, the blocked ones too.
+          format: int64
+          type: integer
+        replied:
+          format: int64
+          type: integer
+        reply_rate:
+          description: Replied of delivered.
+          format: double
+          type:
+            - number
+            - "null"
+        sent:
+          format: int64
+          type: integer
+      required:
+        - recipients
+        - blocked
+        - sent
+        - failed
+        - delivered
+        - read
+        - replied
+        - positive
+        - negative
+        - opted_out
+        - delivery_rate
+        - failed_rate
+        - read_rate
+        - reply_rate
+        - positive_rate
+        - negative_rate
+        - opt_out_rate
+      type: object
+    CampaignsBreakdownResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CampaignsBreakdown'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     ChangePasswordRequest:
       additionalProperties: false
       properties:
@@ -11486,6 +11697,50 @@ components:
         - subject
         - contact_id
       type: object
+    CustomerChoice:
+      example:
+        customers: 37
+        taps: 42
+        text: Kargom nerede?
+      properties:
+        customers:
+          description: How many different customers tapped it.
+          format: int64
+          type: integer
+        taps:
+          format: int64
+          type: integer
+        text:
+          description: The button's or the list option's text.
+          type: string
+      required:
+        - text
+        - taps
+        - customers
+      type: object
+    CustomerNeed:
+      example:
+        at: "2026-11-25T14:32:00Z"
+        conversation_id: 0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e
+        need: Siparişin teslim tarihi
+        reason: customer_request
+      properties:
+        at:
+          format: date-time
+          type: string
+        conversation_id:
+          format: uuid
+          type: string
+        need:
+          type: string
+        reason:
+          $ref: '#/components/schemas/HandoffReason'
+      required:
+        - conversation_id
+        - need
+        - reason
+        - at
+      type: object
     CustomerOrders:
       example:
         connected: true
@@ -11536,6 +11791,88 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/CustomerOrders'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    CustomerRequestReason:
+      example:
+        count: 12
+        reason: no_answer
+      properties:
+        count:
+          format: int64
+          type: integer
+        reason:
+          $ref: '#/components/schemas/HandoffReason'
+      required:
+        - reason
+        - count
+      type: object
+    CustomerRequests:
+      example:
+        choice_count: 1
+        choices:
+          - customers: 37
+            taps: 42
+            text: Kargom nerede?
+        customers: 184
+        from: "2026-11-23T00:00:00Z"
+        need_count: 12
+        needs:
+          - at: "2026-11-25T14:32:00Z"
+            conversation_id: 0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e
+            need: Siparişin teslim tarihi
+            reason: customer_request
+        reasons:
+          - count: 12
+            reason: customer_request
+        to: "2026-11-30T00:00:00Z"
+      properties:
+        choice_count:
+          format: int64
+          type: integer
+        choices:
+          items:
+            $ref: '#/components/schemas/CustomerChoice'
+          type: array
+        customers:
+          description: How many customers wrote in the period.
+          format: int64
+          type: integer
+        from:
+          format: date-time
+          type: string
+        need_count:
+          format: int64
+          type: integer
+        needs:
+          items:
+            $ref: '#/components/schemas/CustomerNeed'
+          type: array
+        reasons:
+          items:
+            $ref: '#/components/schemas/CustomerRequestReason'
+          type: array
+        to:
+          format: date-time
+          type: string
+      required:
+        - from
+        - to
+        - customers
+        - choices
+        - choice_count
+        - reasons
+        - needs
+        - need_count
+      type: object
+    CustomerRequestsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/CustomerRequests'
         meta:
           $ref: '#/components/schemas/Meta'
       required:
@@ -29280,6 +29617,81 @@ paths:
         - campaigns
       x-messora-read-only: allow
       x-mobile: true
+  /campaigns/breakdown:
+    get:
+      description: 'Every campaign that started between `from` (inclusive) and `to`
+        (exclusive) together, its messages grouped by `dimension` (group, segment,
+        tag, contact_type, or attribute with `attr_key` naming the custom attribute,
+        for example the sector): which kind of customer a week''s campaigns did well
+        or badly with. Everything counted is what happened until now. A person two
+        campaigns wrote to counts twice, and a contact in two groups (tags, segments)
+        counts in both buckets; `total` counts every message once. Contacts without
+        a type (or without the attribute) form the bucket with key "". Buckets are
+        ordered by recipients, largest first, at most 100; `bucket_count` says how
+        many there are. Rates are between 0 and 1 and null without anything to take
+        them from; those of a bucket with few messages say little. At most 500 campaigns
+        (`COMPARE_TOO_LARGE`) and 20 seconds (`COMPARE_TOO_SLOW`): choose a shorter
+        period then. Only totals are returned, never a recipient.'
+      operationId: getCampaignsBreakdown
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - in: query
+          name: to
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - in: query
+          name: dimension
+          required: true
+          schema:
+            enum:
+              - group
+              - segment
+              - tag
+              - contact_type
+              - attribute
+            type: string
+        - description: The custom attribute of dimension attribute.
+          in: query
+          name: attr_key
+          schema:
+            maxLength: 100
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignsBreakdownResponse'
+          description: The figures
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - campaigns.read
+        - apiKey:
+            - campaigns.read
+      summary: Figures of a period's campaigns per group, segment, tag, contact type
+        or attribute value
+      tags:
+        - campaigns
+      x-mobile: true
   /campaigns/compare:
     get:
       description: Up to 8 campaigns side by side, or up to 8 labels with the campaigns
@@ -32805,6 +33217,62 @@ paths:
       tags:
         - conversations
       x-messora-read-only: allow
+      x-mobile: true
+  /conversations/requests:
+    get:
+      description: 'What customers asked for between `from` (inclusive) and `to` (exclusive),
+        at most 93 days, in the conversations the caller may read. `choices` counts
+        the buttons and list options customers tapped, most tapped first, at most
+        50 (`choice_count` says how many there are). `reasons` counts why conversations
+        were handed to a person. `needs` are the needs noted at those handovers, in
+        the words of the AI''s summary, newest first and paged with `meta.next_cursor`;
+        `need_count` says how many there are. The counts are exact. The needs are
+        free text that Messora does not group, and nothing is noted for conversations
+        that were never handed over. The first three parts are the same on every page.
+        `REQUESTS_TOO_SLOW`: choose a shorter period.'
+      operationId: getCustomerRequests
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - in: query
+          name: to
+          required: true
+          schema:
+            format: date-time
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerRequestsResponse'
+          description: What was asked for
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.read
+        - apiKey:
+            - conversations.read
+      summary: What customers asked for in a period
+      tags:
+        - conversations
       x-mobile: true
   /conversations/unread-count:
     get:

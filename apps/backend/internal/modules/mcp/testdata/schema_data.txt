@@ -126,6 +126,10 @@ CampaignTest campaign.tests
 CampaignTestList campaign.tests
 CampaignTestListResponse campaign.tests
 CampaignTestResponse campaign.tests
+CampaignsBreakdown campaign.results
+CampaignsBreakdownBucket campaign.results
+CampaignsBreakdownFigures campaign.results
+CampaignsBreakdownResponse campaign.results
 CoexistenceSync whatsapp.number
 ComparedCampaign campaign.results
 ComparisonChance campaign.results
@@ -182,8 +186,13 @@ ConversationPhoneNumber whatsapp.number
 ConversationResponse conversation.messages
 ConversationTransfer conversation.transfer_log
 ConversationTransferList conversation.transfer_log
+CustomerChoice conversation.activity
+CustomerNeed conversation.activity
 CustomerOrders store.orders
 CustomerOrdersResponse store.orders
+CustomerRequestReason conversation.activity
+CustomerRequests conversation.activity
+CustomerRequestsResponse conversation.activity
 DataRequest data_requests.status
 DataRequestAcceptedDeclaration data_requests.status
 DataRequestEvent data_requests.status

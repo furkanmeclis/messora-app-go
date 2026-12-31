@@ -1204,6 +1204,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Figures of a period's campaigns per group, segment, tag, contact type or attribute value
+         * @description Every campaign that started between `from` (inclusive) and `to` (exclusive) together, its messages grouped by `dimension` (group, segment, tag, contact_type, or attribute with `attr_key` naming the custom attribute, for example the sector): which kind of customer a week's campaigns did well or badly with. Everything counted is what happened until now. A person two campaigns wrote to counts twice, and a contact in two groups (tags, segments) counts in both buckets; `total` counts every message once. Contacts without a type (or without the attribute) form the bucket with key "". Buckets are ordered by recipients, largest first, at most 100; `bucket_count` says how many there are. Rates are between 0 and 1 and null without anything to take them from; those of a bucket with few messages say little. At most 500 campaigns (`COMPARE_TOO_LARGE`) and 20 seconds (`COMPARE_TOO_SLOW`): choose a shorter period then. Only totals are returned, never a recipient.
+         */
+        get: operations["getCampaignsBreakdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/compare": {
         parameters: {
             query?: never;
@@ -2728,6 +2748,26 @@ export interface paths {
          * @description Moves every open conversation of one member to another person (`to: user` with `assignee_id`), to a department (`to: department` with `department_id`; Departments mode, needs conversations.transfer) or back to the pool (`to: pool`), for a holiday or an illness. Moving the conversations of somebody else needs conversations.read_all. Closed conversations and tickets stay. The change is in each conversation's history and once, with the count, in the audit log; the receiver gets one notification.
          */
         post: operations["handOverConversations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What customers asked for in a period
+         * @description What customers asked for between `from` (inclusive) and `to` (exclusive), at most 93 days, in the conversations the caller may read. `choices` counts the buttons and list options customers tapped, most tapped first, at most 50 (`choice_count` says how many there are). `reasons` counts why conversations were handed to a person. `needs` are the needs noted at those handovers, in the words of the AI's summary, newest first and paged with `meta.next_cursor`; `need_count` says how many there are. The counts are exact. The needs are free text that Messora does not group, and nothing is noted for conversations that were never handed over. The first three parts are the same on every page. `REQUESTS_TOO_SLOW`: choose a shorter period.
+         */
+        get: operations["getCustomerRequests"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11058,6 +11098,167 @@ export interface components {
             data: components["schemas"]["CampaignTest"];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @example {
+         *       "bucket_count": 1,
+         *       "buckets": [
+         *         {
+         *           "figures": {
+         *             "blocked": 4,
+         *             "delivered": 1212,
+         *             "delivery_rate": 0.977,
+         *             "failed": 29,
+         *             "failed_rate": 0.023,
+         *             "negative": 9,
+         *             "negative_rate": 0.007,
+         *             "opt_out_rate": 0.002,
+         *             "opted_out": 2,
+         *             "positive": 76,
+         *             "positive_rate": 0.063,
+         *             "read": 845,
+         *             "read_rate": 0.697,
+         *             "recipients": 1250,
+         *             "replied": 117,
+         *             "reply_rate": 0.097,
+         *             "sent": 1241
+         *           },
+         *           "key": "tekstil",
+         *           "label": "tekstil"
+         *         }
+         *       ],
+         *       "campaigns": 3,
+         *       "from": "2026-11-23T00:00:00Z",
+         *       "to": "2026-11-30T00:00:00Z",
+         *       "total": {
+         *         "blocked": 4,
+         *         "delivered": 1212,
+         *         "delivery_rate": 0.977,
+         *         "failed": 29,
+         *         "failed_rate": 0.023,
+         *         "negative": 9,
+         *         "negative_rate": 0.007,
+         *         "opt_out_rate": 0.002,
+         *         "opted_out": 2,
+         *         "positive": 76,
+         *         "positive_rate": 0.063,
+         *         "read": 845,
+         *         "read_rate": 0.697,
+         *         "recipients": 1250,
+         *         "replied": 117,
+         *         "reply_rate": 0.097,
+         *         "sent": 1241
+         *       }
+         *     }
+         */
+        CampaignsBreakdown: {
+            /** @description All buckets; more than 100 are not all in `buckets`. */
+            bucket_count: number;
+            buckets: components["schemas"]["CampaignsBreakdownBucket"][];
+            /** @description How many campaigns started in the period. */
+            campaigns: number;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            total: components["schemas"]["CampaignsBreakdownFigures"];
+        };
+        CampaignsBreakdownBucket: {
+            figures: components["schemas"]["CampaignsBreakdownFigures"];
+            /** @description The id of the group, segment or tag, or the value itself; "" = without one. */
+            key: string;
+            label: string;
+        };
+        /**
+         * @example {
+         *       "blocked": 4,
+         *       "delivered": 1212,
+         *       "delivery_rate": 0.977,
+         *       "failed": 29,
+         *       "failed_rate": 0.023,
+         *       "negative": 9,
+         *       "negative_rate": 0.007,
+         *       "opt_out_rate": 0.002,
+         *       "opted_out": 2,
+         *       "positive": 76,
+         *       "positive_rate": 0.063,
+         *       "read": 845,
+         *       "read_rate": 0.697,
+         *       "recipients": 1250,
+         *       "replied": 117,
+         *       "reply_rate": 0.097,
+         *       "sent": 1241
+         *     }
+         */
+        CampaignsBreakdownFigures: {
+            /**
+             * Format: int64
+             * @description Not written to: no consent, or opted out.
+             */
+            blocked: number;
+            /** Format: int64 */
+            delivered: number;
+            /**
+             * Format: double
+             * @description Delivered of sent.
+             */
+            delivery_rate: number | null;
+            /**
+             * Format: int64
+             * @description Rejected by Meta or undeliverable.
+             */
+            failed: number;
+            /**
+             * Format: double
+             * @description Failed of recipients less blocked.
+             */
+            failed_rate: number | null;
+            /** Format: int64 */
+            negative: number;
+            /**
+             * Format: double
+             * @description Negative of delivered.
+             */
+            negative_rate: number | null;
+            /**
+             * Format: double
+             * @description Opted out of delivered.
+             */
+            opt_out_rate: number | null;
+            /** Format: int64 */
+            opted_out: number;
+            /** Format: int64 */
+            positive: number;
+            /**
+             * Format: double
+             * @description Positive of delivered.
+             */
+            positive_rate: number | null;
+            /** Format: int64 */
+            read: number;
+            /**
+             * Format: double
+             * @description Read of delivered.
+             */
+            read_rate: number | null;
+            /**
+             * Format: int64
+             * @description Planned messages, the blocked ones too.
+             */
+            recipients: number;
+            /** Format: int64 */
+            replied: number;
+            /**
+             * Format: double
+             * @description Replied of delivered.
+             */
+            reply_rate: number | null;
+            /** Format: int64 */
+            sent: number;
+        };
+        CampaignsBreakdownResponse: {
+            data: components["schemas"]["CampaignsBreakdown"];
+            meta: components["schemas"]["Meta"];
+        };
         ChangePasswordRequest: {
             current_password: string;
             new_password: components["schemas"]["Password"];
@@ -12521,6 +12722,40 @@ export interface components {
         };
         /**
          * @example {
+         *       "customers": 37,
+         *       "taps": 42,
+         *       "text": "Kargom nerede?"
+         *     }
+         */
+        CustomerChoice: {
+            /**
+             * Format: int64
+             * @description How many different customers tapped it.
+             */
+            customers: number;
+            /** Format: int64 */
+            taps: number;
+            /** @description The button's or the list option's text. */
+            text: string;
+        };
+        /**
+         * @example {
+         *       "at": "2026-11-25T14:32:00Z",
+         *       "conversation_id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
+         *       "need": "Siparişin teslim tarihi",
+         *       "reason": "customer_request"
+         *     }
+         */
+        CustomerNeed: {
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            conversation_id: string;
+            need: string;
+            reason: components["schemas"]["HandoffReason"];
+        };
+        /**
+         * @example {
          *       "connected": true,
          *       "orders": [
          *         {
@@ -12571,6 +12806,69 @@ export interface components {
         };
         CustomerOrdersResponse: {
             data: components["schemas"]["CustomerOrders"];
+            meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @example {
+         *       "count": 12,
+         *       "reason": "no_answer"
+         *     }
+         */
+        CustomerRequestReason: {
+            /** Format: int64 */
+            count: number;
+            reason: components["schemas"]["HandoffReason"];
+        };
+        /**
+         * @example {
+         *       "choice_count": 1,
+         *       "choices": [
+         *         {
+         *           "customers": 37,
+         *           "taps": 42,
+         *           "text": "Kargom nerede?"
+         *         }
+         *       ],
+         *       "customers": 184,
+         *       "from": "2026-11-23T00:00:00Z",
+         *       "need_count": 12,
+         *       "needs": [
+         *         {
+         *           "at": "2026-11-25T14:32:00Z",
+         *           "conversation_id": "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e",
+         *           "need": "Siparişin teslim tarihi",
+         *           "reason": "customer_request"
+         *         }
+         *       ],
+         *       "reasons": [
+         *         {
+         *           "count": 12,
+         *           "reason": "customer_request"
+         *         }
+         *       ],
+         *       "to": "2026-11-30T00:00:00Z"
+         *     }
+         */
+        CustomerRequests: {
+            /** Format: int64 */
+            choice_count: number;
+            choices: components["schemas"]["CustomerChoice"][];
+            /**
+             * Format: int64
+             * @description How many customers wrote in the period.
+             */
+            customers: number;
+            /** Format: date-time */
+            from: string;
+            /** Format: int64 */
+            need_count: number;
+            needs: components["schemas"]["CustomerNeed"][];
+            reasons: components["schemas"]["CustomerRequestReason"][];
+            /** Format: date-time */
+            to: string;
+        };
+        CustomerRequestsResponse: {
+            data: components["schemas"]["CustomerRequests"];
             meta: components["schemas"]["Meta"];
         };
         DataRequest: {
@@ -22283,6 +22581,38 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getCampaignsBreakdown: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                dimension: "group" | "segment" | "tag" | "contact_type" | "attribute";
+                /** @description The custom attribute of dimension attribute. */
+                attr_key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignsBreakdownResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
     compareCampaigns: {
         parameters: {
             query?: {
@@ -24890,6 +25220,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HandOverConversationsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    getCustomerRequests: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was asked for */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerRequestsResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

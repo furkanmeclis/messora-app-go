@@ -262,6 +262,9 @@ const assistant: Messages['assistant'] = {
         list_campaign_events: 'Kampanyada olanlara bakma',
         get_campaign_health: 'Kampanyanın gönderim sağlığına bakma',
         get_campaign_breakdown: 'Kampanya sonuçlarına gruplara göre bakma',
+        get_campaigns_breakdown:
+            'Bir dönemin kampanya sonuçlarına müşteri türüne göre bakma',
+        get_customer_requests: 'Müşterilerin en çok ne istediğine bakma',
         get_campaign_forecast: 'Kampanyayı tahminiyle karşılaştırma',
         get_campaign_protection: 'Kampanya korumasına bakma',
         get_automation_run: 'Otomasyon çalışmasına bakma',

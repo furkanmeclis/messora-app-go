@@ -516,3 +516,78 @@ WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id
   AND direction = 'inbound' AND wamid IS NOT NULL AND source <> 'history'
 ORDER BY occurred_at DESC, id DESC
 LIMIT 1;
+
+-- ── What customers asked for (requests.go) ─────────────────────────────────
+-- Each reads only the conversations the viewer may read, by the rule of
+-- ListConversations.
+
+-- name: CountWritingCustomers :one
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE c.last_inbound_at >= @from_at::timestamptz
+      AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+           OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+           OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+               OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
+)
+SELECT count(DISTINCT s.contact_id) FROM seen s
+JOIN messages m ON m.contact_id = s.contact_id AND m.phone_number_id = s.phone_number_id
+WHERE m.direction = 'inbound' AND m.type <> 'reaction' AND m.occurred_at >= @from_at::timestamptz AND m.occurred_at < @to_at::timestamptz;
+
+-- name: CustomerChoices :many
+-- The buttons and list options customers tapped, by their text.
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE c.last_inbound_at >= @from_at::timestamptz
+      AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+           OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+           OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+               OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
+)
+SELECT btrim(m.body)::text AS text, count(*) AS taps, count(DISTINCT s.contact_id) AS customers, count(*) OVER () AS choices
+FROM seen s JOIN messages m ON m.contact_id = s.contact_id AND m.phone_number_id = s.phone_number_id
+WHERE m.direction = 'inbound' AND m.type IN ('button', 'interactive') AND btrim(m.body) <> ''
+  AND m.occurred_at >= @from_at::timestamptz AND m.occurred_at < @to_at::timestamptz
+GROUP BY btrim(m.body) ORDER BY count(*) DESC, 1 LIMIT @lim;
+
+-- name: HandoverReasons :many
+-- Why conversations went to a person, and how many of them have a need.
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE true
+      AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+           OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+           OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+               OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
+)
+SELECT h.reason, count(*) AS handovers, count(*) FILTER (WHERE btrim(h.detected_need) <> '') AS needs
+FROM seen s JOIN conversation_handoffs h ON h.conversation_id = s.id
+WHERE h.to_type <> 'ai' AND h.created_at >= @from_at::timestamptz AND h.created_at < @to_at::timestamptz
+GROUP BY h.reason ORDER BY count(*) DESC, h.reason;
+
+-- name: CustomerNeeds :many
+WITH seen AS (
+    SELECT c.id, c.contact_id, c.phone_number_id FROM conversations c
+    WHERE true
+      AND (@see_all::bool OR c.assignee_id = @viewer_id::uuid
+           OR (NOT @dept_mode::bool AND c.assignee_id IS NULL)
+           OR (@dept_mode::bool AND c.routing_state <> 'pending' AND (c.department_id = ANY (@my_departments::uuid[])
+               OR (cardinality(@my_departments::uuid[]) = 0 AND c.assignee_id IS NULL AND c.department_id IS NULL)
+               OR conversation_granted(c.id, @viewer_id::uuid, @my_departments::uuid[]))))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
+)
+SELECT h.id, h.conversation_id, h.detected_need, h.reason, h.created_at
+FROM seen s JOIN conversation_handoffs h ON h.conversation_id = s.id
+WHERE h.to_type <> 'ai' AND btrim(h.detected_need) <> '' AND h.created_at >= @from_at::timestamptz AND h.created_at < @to_at::timestamptz
+  AND (sqlc.narg(before_id)::uuid IS NULL OR h.id < sqlc.narg(before_id)::uuid)
+ORDER BY h.id DESC LIMIT @lim;

@@ -225,9 +225,9 @@ something cannot be done. A member with 40 tools or fewer always gets all of
 them. The choice is no permission: what the member may do is decided as
 before, for every call.
 
-Measured in `select_test.go` with the catalogue of 273 tools: the tool
-definitions of a call shrink from 249,457 characters to 36,378 on average (85%
-less) over 95 example questions, all of which get their tool at once. Of 30
+Measured in `select_test.go` with the catalogue of 275 tools: the tool
+definitions of a call shrink from 251,195 characters to 46,136 on average (82%
+less) over 104 example questions, all of which get their tool at once. Of 30
 questions written without looking at the words, 19 get it at once and 11 after
 `open_tools`. A new pack needs a topic and example questions
 (`TestEveryPackHasATopic`).
@@ -242,6 +242,26 @@ their rights at that moment, and answers the next piece, so one long record (a
 template, an automation) can be read to its end. A call that changed something
 is never repeated (`NOT_READABLE`). Code:
 `apps/backend/internal/modules/assistant/more.go`.
+
+## Questions about customers
+
+Two reads answer what is asked about many customers at once, with figures the
+server counts and not the model:
+
+- **`get_campaigns_breakdown`** ("Which sector was hardest this week?"): every
+  campaign started in a period together, per group, segment, tag, contact type
+  or custom field, with counts and rates (docs/CAMPAIGN_ANALYTICS.md
+  "Breakdowns"). A sector is a custom field of the contacts; people without it
+  are their own row, so the assistant can say how many are missing.
+- **`get_customer_requests`** ("What was asked for most?"): the buttons and list
+  options customers tapped and the reasons a person took over, counted; and the
+  needs the AI's summaries noted at handovers, listed one by one, newest first.
+  Only conversations the member may read count (role and departments). At most
+  93 days. **What it cannot say:** Messora stores no topic for a conversation, so
+  free text is never counted by the server. The model groups the needs it has
+  read, and is told to say so and out of how many. A conversation that was never
+  handed over has no need noted. Code:
+  `apps/backend/internal/modules/conversations/requests.go`.
 
 ## Every panel operation
 
@@ -377,6 +397,7 @@ operation to the API means adding its row**, under its tag.
 | `setCampaignReactionMap` | has a tool | `set_campaign_reaction_map` |
 | `getCampaignHealth` | has a tool | `get_campaign_health` |
 | `getCampaignBreakdown` | has a tool | `get_campaign_breakdown` |
+| `getCampaignsBreakdown` | has a tool | `get_campaigns_breakdown` |
 | `getCampaignForecast` | has a tool | `get_campaign_forecast` |
 | `deleteCampaignLabel`, `deleteCampaign` | outside | deleting stays with a person in the panel |
 | `mergeCampaignLabel` | outside | joins two records and removes one, which cannot be undone: a person decides |
@@ -459,6 +480,7 @@ operation to the API means adding its row**, under its tag.
 | `createConversationNote` | has a tool | `add_conversation_note` |
 | `getQuickReply` | has a tool | `get_quick_reply` |
 | `countUnreadConversations` | has a tool | `count_unread_conversations` |
+| `getCustomerRequests` | has a tool | `get_customer_requests` |
 | `listConversationAssignees` | has a tool | `list_conversation_assignees` |
 | `handOverConversations` | has a tool | `hand_over_conversations` |
 | `setNoReplyNeeded` | has a tool | `set_no_reply_needed` |

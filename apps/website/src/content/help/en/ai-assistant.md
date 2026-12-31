@@ -50,10 +50,10 @@ The assistant uses the **same tools** as the MCP server that outside AI apps con
 | Topic | Examples |
 |---|---|
 | Contacts | Searching contacts, contact details, creating and updating contacts, tags, groups and segments, contact notes |
-| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes, quick replies |
+| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes, quick replies; for questions like "What was asked for most?", the buttons customers tapped and the needs noted |
 | Messaging | Listing numbers, sending a message |
 | Templates and offers | Listing templates, creating and changing a template draft, listing, creating and updating offers |
-| Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics |
+| Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics; for questions like "Which sector was hardest this week?", all of a period's campaigns together |
 | Automations | Creating and updating automations, switching them on and off, listing runs |
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |

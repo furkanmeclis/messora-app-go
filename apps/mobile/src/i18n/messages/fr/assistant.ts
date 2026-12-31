@@ -310,6 +310,9 @@ const assistant: Messages['assistant'] = {
         get_campaign_health: 'Consulter la santé d’envoi d’une campagne',
         get_campaign_breakdown:
             'Consulter les résultats d’une campagne par groupe',
+        get_campaigns_breakdown:
+            'Consulter les résultats des campagnes d’une période par type de client',
+        get_customer_requests: 'Voir ce que les clients ont le plus demandé',
         get_campaign_forecast: 'Comparer une campagne à sa prévision',
         get_campaign_protection: 'Consulter la protection des campagnes',
         get_automation_run: 'Consulter une exécution d’automatisation',

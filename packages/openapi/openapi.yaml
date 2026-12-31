@@ -7281,6 +7281,42 @@ paths:
               schema: { type: string, format: binary }
         default: { $ref: "#/components/responses/Error" }
 
+  /campaigns/breakdown:
+    get:
+      operationId: getCampaignsBreakdown
+      x-mobile: true
+      tags: [campaigns]
+      summary: Figures of a period's campaigns per group, segment, tag, contact type or attribute value
+      description: >-
+        Every campaign that started between `from` (inclusive) and `to` (exclusive) together, its messages
+        grouped by `dimension` (group, segment, tag, contact_type, or attribute with `attr_key` naming the
+        custom attribute, for example the sector): which kind of customer a week's campaigns did well or
+        badly with. Everything counted is what happened until now. A person two campaigns wrote to counts
+        twice, and a contact in two groups (tags, segments) counts in both buckets; `total` counts every
+        message once. Contacts without a type (or without the attribute) form the bucket with key "".
+        Buckets are ordered by recipients, largest first, at most 100; `bucket_count` says how many there
+        are. Rates are between 0 and 1 and null without anything to take them from; those of a bucket with
+        few messages say little. At most 500 campaigns (`COMPARE_TOO_LARGE`) and 20 seconds
+        (`COMPARE_TOO_SLOW`): choose a shorter period then. Only totals are returned, never a recipient.
+      security: [{ session: [campaigns.read] }, { apiKey: [campaigns.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: dimension, in: query, required: true, schema: { type: string, enum: [group, segment, tag, contact_type, attribute] } }
+        - { name: attr_key, in: query, schema: { type: string, maxLength: 100 }, description: The custom attribute of dimension attribute. }
+      responses:
+        "200":
+          description: The figures
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampaignsBreakdownResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /campaigns/queue:
     get:
       operationId: getCampaignQueue
@@ -8542,6 +8578,40 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
+  /conversations/requests:
+    get:
+      operationId: getCustomerRequests
+      x-mobile: true
+      tags: [conversations]
+      summary: What customers asked for in a period
+      description: >-
+        What customers asked for between `from` (inclusive) and `to` (exclusive), at most 93 days, in the
+        conversations the caller may read. `choices` counts the buttons and list options customers tapped,
+        most tapped first, at most 50 (`choice_count` says how many there are). `reasons` counts why
+        conversations were handed to a person. `needs` are the needs noted at those handovers, in the words
+        of the AI's summary, newest first and paged with `meta.next_cursor`; `need_count` says how many
+        there are. The counts are exact. The needs are free text that Messora does not group, and nothing
+        is noted for conversations that were never handed over. The first three parts are the same on
+        every page. `REQUESTS_TOO_SLOW`: choose a shorter period.
+      security: [{ session: [conversations.read] }, { apiKey: [conversations.read] }]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: What was asked for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerRequestsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/assignees:
     get:
       operationId: listConversationAssignees
@@ -30109,6 +30179,57 @@ components:
       enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error, manual,
              ai_budget, ai_credits, profile_complete, automation, extension_inactive]
       description: "ai_budget: older records only (a monthly budget was used up); ai_credits: the company's AI credits are used up; extension_inactive: the AI agents extension is not active (reason_detail: its state: not_installed, not_entitled, paused, requires_inactive)."
+    CustomerChoice:
+      type: object
+      required: [text, taps, customers]
+      example: { text: Kargom nerede?, taps: 42, customers: 37 }
+      properties:
+        text: { type: string, description: The button's or the list option's text. }
+        taps: { type: integer, format: int64 }
+        customers: { type: integer, format: int64, description: How many different customers tapped it. }
+    CustomerRequestReason:
+      type: object
+      required: [reason, count]
+      example: { reason: no_answer, count: 12 }
+      properties:
+        reason: { $ref: "#/components/schemas/HandoffReason" }
+        count: { type: integer, format: int64 }
+    CustomerNeed:
+      type: object
+      required: [conversation_id, need, reason, at]
+      example: { conversation_id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e", need: Siparişin teslim tarihi, reason: customer_request, at: "2026-11-25T14:32:00Z" }
+      properties:
+        conversation_id: { type: string, format: uuid }
+        need: { type: string }
+        reason: { $ref: "#/components/schemas/HandoffReason" }
+        at: { type: string, format: date-time }
+    CustomerRequests:
+      type: object
+      example:
+        from: "2026-11-23T00:00:00Z"
+        to: "2026-11-30T00:00:00Z"
+        customers: 184
+        choices: [{ text: Kargom nerede?, taps: 42, customers: 37 }]
+        choice_count: 1
+        reasons: [{ reason: customer_request, count: 12 }]
+        needs: [{ conversation_id: "0195f0c2-6b1e-7c4a-9d3e-2f1a4b5c6d7e", need: Siparişin teslim tarihi, reason: customer_request, at: "2026-11-25T14:32:00Z" }]
+        need_count: 12
+      required: [from, to, customers, choices, choice_count, reasons, needs, need_count]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        customers: { type: integer, format: int64, description: How many customers wrote in the period. }
+        choices: { type: array, items: { $ref: "#/components/schemas/CustomerChoice" } }
+        choice_count: { type: integer, format: int64 }
+        reasons: { type: array, items: { $ref: "#/components/schemas/CustomerRequestReason" } }
+        needs: { type: array, items: { $ref: "#/components/schemas/CustomerNeed" } }
+        need_count: { type: integer, format: int64 }
+    CustomerRequestsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CustomerRequests" }
+        meta: { $ref: "#/components/schemas/Meta" }
     ConversationHandoff:
       type: object
       required: [id, from_type, from_user, to_type, to_user, reason, reason_detail, summary, summary_source, detected_need,
@@ -32550,6 +32671,65 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/CampaignBreakdownBucket" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    CampaignsBreakdownFigures:
+      type: object
+      required: [recipients, blocked, sent, failed, delivered, read, replied, positive, negative, opted_out, delivery_rate, failed_rate,
+                 read_rate, reply_rate, positive_rate, negative_rate, opt_out_rate]
+      example: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9,
+                 opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063,
+                 negative_rate: 0.007, opt_out_rate: 0.002 }
+      properties:
+        recipients: { type: integer, format: int64, description: "Planned messages, the blocked ones too." }
+        blocked: { type: integer, format: int64, description: "Not written to: no consent, or opted out." }
+        sent: { type: integer, format: int64 }
+        failed: { type: integer, format: int64, description: Rejected by Meta or undeliverable. }
+        delivered: { type: integer, format: int64 }
+        read: { type: integer, format: int64 }
+        replied: { type: integer, format: int64 }
+        positive: { type: integer, format: int64 }
+        negative: { type: integer, format: int64 }
+        opted_out: { type: integer, format: int64 }
+        delivery_rate: { type: [number, "null"], format: double, description: Delivered of sent. }
+        failed_rate: { type: [number, "null"], format: double, description: Failed of recipients less blocked. }
+        read_rate: { type: [number, "null"], format: double, description: Read of delivered. }
+        reply_rate: { type: [number, "null"], format: double, description: Replied of delivered. }
+        positive_rate: { type: [number, "null"], format: double, description: Positive of delivered. }
+        negative_rate: { type: [number, "null"], format: double, description: Negative of delivered. }
+        opt_out_rate: { type: [number, "null"], format: double, description: Opted out of delivered. }
+
+    CampaignsBreakdownBucket:
+      type: object
+      required: [key, label, figures]
+      properties:
+        key: { type: string, description: "The id of the group, segment or tag, or the value itself; \"\" = without one." }
+        label: { type: string }
+        figures: { $ref: "#/components/schemas/CampaignsBreakdownFigures" }
+
+    CampaignsBreakdown:
+      type: object
+      example:
+        from: "2026-11-23T00:00:00Z"
+        to: "2026-11-30T00:00:00Z"
+        campaigns: 3
+        total: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9, opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063, negative_rate: 0.007, opt_out_rate: 0.002 }
+        buckets: [{ key: tekstil, label: tekstil, figures: { recipients: 1250, blocked: 4, sent: 1241, failed: 29, delivered: 1212, read: 845, replied: 117, positive: 76, negative: 9, opted_out: 2, delivery_rate: 0.977, failed_rate: 0.023, read_rate: 0.697, reply_rate: 0.097, positive_rate: 0.063, negative_rate: 0.007, opt_out_rate: 0.002 } }]
+        bucket_count: 1
+      required: [from, to, campaigns, total, buckets, bucket_count]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        campaigns: { type: integer, description: How many campaigns started in the period. }
+        total: { $ref: "#/components/schemas/CampaignsBreakdownFigures" }
+        buckets: { type: array, items: { $ref: "#/components/schemas/CampaignsBreakdownBucket" } }
+        bucket_count: { type: integer, description: "All buckets; more than 100 are not all in `buckets`." }
+
+    CampaignsBreakdownResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/CampaignsBreakdown" }
         meta: { $ref: "#/components/schemas/Meta" }
 
     CampaignRecipientFilter:

@@ -260,6 +260,9 @@ const assistant = {
         list_campaign_events: 'Look at what happened to a campaign',
         get_campaign_health: 'Look at a campaign’s sending health',
         get_campaign_breakdown: 'Look at a campaign’s results by group',
+        get_campaigns_breakdown:
+            'Look at a period’s campaign results by kind of customer',
+        get_customer_requests: 'Look at what customers asked for most',
         get_campaign_forecast: 'Compare a campaign with its forecast',
         get_campaign_protection: 'Look at the campaign protection',
         get_automation_run: 'Look at an automation run',
