@@ -1,0 +1,29 @@
+---
+// "Our customers": companies that allowed it. Not the partners page.
+import { translator } from '../i18n/tx';
+import type { Lang } from '../data/types';
+import { customers } from '../data/voices';
+interface Props { lang: Lang; fog?: boolean }
+const { lang, fog = false } = Astro.props;
+const T = translator(lang);
+---
+{customers.length > 0 && (
+  <section class:list={['sec', { fog }]} id="customers">
+    <div class="wrap">
+      <div class="sec-head"><h2>{T('Müşterilerimiz', 'Our customers')}</h2></div>
+      <ul class="grid g3 customers">
+        {customers.map((c) => (
+          <li class="card rv">
+            {c.logo ? <img src={`/customers/${c.logo}`} alt={c.name} loading="lazy" height="48" /> : <strong>{c.name}</strong>}
+            {c.text && <p lang={c.lang}>{c.text}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
+<style>
+  .customers { list-style: none; padding: 0; }
+  .customers img { height: 48px; width: auto; max-width: 100%; object-fit: contain; }
+  .customers p { margin-top: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+</style>

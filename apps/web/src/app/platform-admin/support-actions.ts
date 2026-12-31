@@ -159,3 +159,52 @@ export async function convertFeedbackAction(
         'support.admin.feedback.converted',
     );
 }
+
+/* The feedback engine (docs/SUPPORT.md "Feedback engine"). */
+
+export async function updateFeedbackResponseAction(
+    id: string,
+    body: Schemas['PlatformFeedbackPatch'],
+): Promise<ActionResult<Schemas['PlatformFeedbackResponse']>> {
+    return call(
+        `/platform/feedback/responses/${id}`,
+        'PATCH',
+        body,
+        'support.admin.feedback.saved',
+    );
+}
+
+export async function markPublicationAction(
+    id: string,
+    state: 'published' | 'removed',
+): Promise<ActionResult<unknown>> {
+    return call(
+        `/platform/feedback/publications/${id}`,
+        'PATCH',
+        { state },
+        'feedback.admin.publications.marked',
+    );
+}
+
+export async function saveFeedbackSettingsAction(
+    body: Schemas['PlatformFeedbackSettings'],
+): Promise<ActionResult<Schemas['PlatformFeedbackSettings']>> {
+    return call(
+        '/platform/feedback/settings',
+        'PUT',
+        body,
+        'feedback.admin.settings.saved',
+    );
+}
+
+export async function saveQuestionSetAction(
+    key: Schemas['FeedbackQuestionSetKey'],
+    body: Schemas['PlatformFeedbackQuestionSetInput'],
+): Promise<ActionResult<Schemas['PlatformFeedbackQuestionSet']>> {
+    return call(
+        `/platform/feedback/question-sets/${key}`,
+        'PUT',
+        body,
+        'feedback.admin.settings.textsSaved',
+    );
+}

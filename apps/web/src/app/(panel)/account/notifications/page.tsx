@@ -5,6 +5,7 @@ import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { PreferencesForm } from './prefs-form';
 import { PushCard } from './push-card';
+import { FeedbackCard } from './feedback-card';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -14,10 +15,16 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Account → Notifications: which events reach the person, and how. */
 export default async function NotificationSettingsPage() {
     const t = await getT();
-    const [prefs, devices, phones] = await Promise.all([
+    const [prefs, devices, phones, feedback, permissions] = await Promise.all([
         api<Schemas['NotificationPreferences']>('/me/notification-preferences'),
         api<Schemas['PushSubscriptionList']>('/me/push-subscriptions'),
         api<Schemas['MobileDevice'][]>('/me/devices'),
+        api<Schemas['FeedbackState']>('/feedback'),
+        // A support access session has none of its own (403).
+        api<Schemas['FeedbackPermission'][]>('/feedback/permissions').then(
+            (r) => r.data,
+            () => [],
+        ),
     ]);
     return (
         <>
@@ -31,6 +38,12 @@ export default async function NotificationSettingsPage() {
                     mobileDevices={phones.data.filter((d) => d.push).length}
                 />
                 <PushCard devices={devices.data} />
+                {(feedback.data.enabled || permissions.length > 0) && (
+                    <FeedbackCard
+                        state={feedback.data}
+                        permissions={permissions}
+                    />
+                )}
             </div>
         </>
     );

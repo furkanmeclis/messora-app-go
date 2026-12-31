@@ -52,12 +52,12 @@ export function pageInfo(html) {
 }
 
 const SECTIONS = [
-  { key: 'product', en: 'Product', tr: 'Ürün', test: (p) => /^(|\/features(\/.*)?|\/solutions(\/.*)?|\/market(\/.*)?|\/pricing|\/security|\/faq|\/about|\/demo|\/contact|\/partners|\/provider-programme)$/.test(p) },
+  { key: 'product', en: 'Product', tr: 'Ürün', test: (p) => /^(|\/features(\/.*)?|\/solutions(\/.*)?|\/market(\/.*)?|\/pricing|\/security|\/faq|\/about|\/demo|\/contact|\/customer-reviews|\/partners|\/provider-programme)$/.test(p) },
   { key: 'guides', en: 'Guides', tr: 'Rehberler', test: (p) => /^(\/resources|\/what-is-whatsapp-business-api|\/blog\/.+)$/.test(p) },
   { key: 'help', en: 'Help center', tr: 'Yardım merkezi', test: (p) => /^(\/help(\/.+)?|\/status)$/.test(p) },
   { key: 'legal', en: 'Legal and privacy', tr: 'Hukuki metinler ve gizlilik', test: (p) => /^(\/legal(\/.+)?|\/delete-account|\/data-request)$/.test(p) },
 ];
-const ORDER = ['', '/features', '/solutions', '/pricing', '/market', '/security', '/faq', '/about', '/demo', '/contact', '/partners', '/provider-programme', '/resources', '/what-is-whatsapp-business-api', '/help', '/status', '/legal'];
+const ORDER = ['', '/features', '/solutions', '/pricing', '/market', '/security', '/faq', '/about', '/demo', '/contact', '/customer-reviews', '/partners', '/provider-programme', '/resources', '/what-is-whatsapp-business-api', '/help', '/status', '/legal'];
 const OTHER = { de: 'Deutsch', fr: 'Français', it: 'Italiano', es: 'Español' };
 
 /** A page's path without its language prefix (/en/pricing → /pricing, the Turkish home → ''). */

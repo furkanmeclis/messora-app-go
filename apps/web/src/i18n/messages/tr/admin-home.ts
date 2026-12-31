@@ -28,6 +28,8 @@ const adminHome: Messages['adminHome'] = {
             pending_invoices: 'Kesilecek faturalar',
             trials_ending: '7 gün içinde biten denemeler',
             feedback: 'Okunmamış geri bildirimler',
+            feedback_answers: 'Okunmamış form yanıtları',
+            feedback_to_remove: 'Siteden kaldırılacak yayın metinleri',
             my_tickets: 'Size atanan açık destek talepleri',
             mobile_errors: 'Açık mobil uygulama hataları',
         },

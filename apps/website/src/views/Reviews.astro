@@ -1,0 +1,25 @@
+---
+import { translator } from '../i18n/tx';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Customers from '../components/Customers.astro';
+import Quotes from '../components/Quotes.astro';
+import type { Lang } from '../data/types';
+import { meta } from '../data/meta';
+import { pageDates } from '../data/dates';
+import { staticRoutes } from '../data/routes';
+import { quotes } from '../data/voices';
+import { r } from '../lib/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = translator(lang);
+const m = meta.reviews[lang];
+const crumbs = [{ name: m.og!, path: r(lang, 'reviews') }];
+---
+<Base lang={lang} updated={pageDates.reviews} title={m.title} description={m.description} path={r(lang, 'reviews')} alt={staticRoutes.reviews} crumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs} title={T('Messora kullananlar ne diyor?', 'What people who use Messora say')} lead={T('Kendi sözleriyle, izinleriyle.', 'Published word for word, with their permission.')} />
+  {quotes.length > 0 && <section class="sec"><div class="wrap"><Quotes lang={lang} items={quotes} /></div></section>}
+  <Customers lang={lang} fog />
+  <CtaBand lang={lang} />
+</Base>

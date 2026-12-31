@@ -360,6 +360,12 @@ const errors: Messages['errors'] = {
         'Dışa aktarma hazır değil ya da bağlantısının süresi dolmuş.',
     EXPORT_TOO_LARGE:
         'Bu dışa aktarma doğrudan indirmek için çok büyük; rapor olarak oluşturun.',
+    FEEDBACK_LISTING_EXISTS: 'Firmanız zaten müşteri listesinde.',
+    FEEDBACK_NOT_PUBLISHED: 'Bu metin hiç yayınlanmadı.',
+    FEEDBACK_OFF: 'Bu form şu anda sunulmuyor.',
+    FEEDBACK_PERMISSION_ENDED: 'İzin geri alındı; bu metin yayınlanamaz.',
+    FEEDBACK_SET_CHANGED:
+        'Bu metinleri bu arada başkası değiştirdi. Sayfayı yenileyin.',
     FEEDBACK_CONVERTED: 'Bu geri bildirim zaten bir talebe dönüştürüldü.',
     HANDOFF_INVALID:
         'Bu giriş bağlantısı geçersiz veya süresi dolmuş. Yeniden giriş yapın.',

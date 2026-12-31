@@ -147,6 +147,21 @@ export const NAV: NavGroup[] = [
                 href: '/feedback',
                 label: 'support.admin.nav.feedback',
                 icon: MessageSquareHeart,
+                pages: [
+                    { href: '/feedback', label: 'feedback.admin.tabs.quick' },
+                    {
+                        href: '/feedback/answers',
+                        label: 'feedback.admin.tabs.answers',
+                    },
+                    {
+                        href: '/feedback/publications',
+                        label: 'feedback.admin.tabs.publications',
+                    },
+                    {
+                        href: '/feedback/settings',
+                        label: 'feedback.admin.tabs.settings',
+                    },
+                ],
             },
             {
                 href: '/data-requests',

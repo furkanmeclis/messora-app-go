@@ -361,6 +361,9 @@ SELECT
           AND s.read_only_since = d.read_only_since AND d.delete_after <= now()) AS workspace_deletions,
     (SELECT count(*) FROM partner_applications WHERE status = 'pending') AS provider_applications,
     (SELECT count(*) FROM feedback_items WHERE status = 'new') AS new_feedback,
+    (SELECT count(*) FROM feedback_responses WHERE status = 'new') AS new_feedback_answers,
+    ((SELECT count(*) FROM feedback_publications WHERE withdrawn_at IS NOT NULL AND published_at IS NOT NULL AND removed_at IS NULL)
+        + (SELECT count(*) FROM feedback_takedowns))::bigint AS feedback_to_remove,
     (SELECT count(*) FROM error_events WHERE status = 'open') AS open_errors,
     (SELECT coalesce(max(last_seen), 'epoch') FROM error_events WHERE status = 'open')::timestamptz AS last_error_at,
     (SELECT count(*) FROM meta_onboardings WHERE status = 'failed') AS failed_onboardings,
@@ -400,6 +403,8 @@ type OverviewAttentionRow struct {
 	WorkspaceDeletions   int64
 	ProviderApplications int64
 	NewFeedback          int64
+	NewFeedbackAnswers   int64
+	FeedbackToRemove     int64
 	OpenErrors           int64
 	LastErrorAt          time.Time
 	FailedOnboardings    int64
@@ -440,6 +445,8 @@ func (q *Queries) OverviewAttention(ctx context.Context, arg OverviewAttentionPa
 		&i.WorkspaceDeletions,
 		&i.ProviderApplications,
 		&i.NewFeedback,
+		&i.NewFeedbackAnswers,
+		&i.FeedbackToRemove,
 		&i.OpenErrors,
 		&i.LastErrorAt,
 		&i.FailedOnboardings,

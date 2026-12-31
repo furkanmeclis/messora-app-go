@@ -1,0 +1,91 @@
+import type { Messages } from '../en';
+
+const feedback: Messages['feedback'] = {
+    menu: 'Évaluer une fonctionnalité',
+    panel: {
+        title: 'Votre avis',
+        choose: 'De quoi souhaitez-vous nous parler ?',
+        module: 'Une partie de Messora',
+        pickModule: 'Choisissez une fonctionnalité',
+        general: 'Messora dans son ensemble',
+        listing: 'Figurer parmi nos clients',
+        back: 'Autre sujet',
+        failed: "Le formulaire n'a pas pu être chargé.",
+        use: 'Nous utilisons vos réponses uniquement pour améliorer le produit.',
+        private: 'Les administrateurs de votre entreprise ne les voient pas.',
+        lowest: 'Pas bien du tout',
+        highest: 'Excellent',
+        scoreNeeded: 'Choisissez une note.',
+        optional: 'facultatif',
+        screenshots: "Captures d'écran",
+        paste: 'Coller une image',
+        customerData: "Vérifiez qu'aucune donnée client n'est visible.",
+        send: 'Envoyer',
+        thanks: 'Merci ! Nous lisons chaque réponse.',
+        another: "Parler d'autre chose",
+        noPicture: 'Aucune image dans le presse-papiers.',
+        remove: 'Retirer {name}',
+    },
+    publish: {
+        signedAs: 'Comment la signer ?',
+        display: {
+            name_company: 'Nom et entreprise',
+            company: 'Entreprise uniquement',
+            anonymous: 'Anonyme',
+        },
+        anonymousAs: 'Une personne utilisant Messora',
+        preview: 'Voici exactement ce qui serait publié :',
+        hint: "Facultatif. Vous pouvez revenir dessus à tout moment dans Réglages → Avis. Les captures d'écran ne sont jamais publiées.",
+    },
+    listing: {
+        intro: 'Nous aimerions présenter {company} parmi nos clients sur notre site web.',
+        logo: 'Notre logo peut aussi être affiché',
+        allow: "Donner l'autorisation",
+    },
+    invite: {
+        title: 'Vous avez une minute ?',
+        module: 'Dites-nous ce que vous pensez de {module}.',
+        periodic:
+            'Quelques questions courtes sur ce que vous avez utilisé récemment.',
+        general: 'Dites-nous ce que vous pensez de Messora.',
+        listing: 'Votre entreprise souhaite-t-elle figurer parmi nos clients ?',
+        answer: 'Répondre',
+        later: 'Plus tard',
+    },
+    frequency: {
+        label: 'À quelle fréquence pouvons-nous demander ?',
+        daily: 'Chaque jour',
+        weekly: 'Chaque semaine',
+        monthly: 'Chaque mois',
+        never: 'Jamais',
+        why: 'Pourquoi ? (facultatif)',
+        skip: 'Ignorer',
+        saved: 'Enregistré',
+        neverSaved:
+            "Nous ne vous solliciterons plus. Vous pouvez toujours nous écrire depuis le menu d'aide.",
+    },
+    settings: {
+        title: 'Avis',
+        description:
+            "De temps en temps, nous demandons ce qui vous aide et ce qui manque. Le réglage vaut pour le panneau et l'application mobile.",
+        usage: 'Pour poser les bonnes questions, nous comptons combien de fois vous ouvrez chaque section : un nombre par jour, aucun contenu, supprimé après 90 jours.',
+        permissions: 'Ce que vous nous autorisez à publier',
+        listing: 'Nos clients : {company}',
+        published: 'Sur le site',
+        waiting: 'Pas encore publié',
+        leaving: 'Retiré ; suppression du site en cours',
+        withdrawn: 'Retiré',
+        withdraw: 'Retirer',
+        withdrawTitle: 'Retirer cette autorisation ?',
+        withdrawBody:
+            "Nous ne publierons pas le texte et le retirerons du site s'il y figure.",
+        withdrawnToast: 'Autorisation retirée',
+    },
+    modules: {
+        knowledge: 'Base de connaissances',
+        departments: 'Services',
+        apiKeys: 'Clés API',
+        webhooks: 'Webhooks',
+    },
+};
+export default feedback;

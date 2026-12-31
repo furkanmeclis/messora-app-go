@@ -411,6 +411,14 @@ const errors: Messages['errors'] = {
     EXPORT_NOT_READY: 'L’export n’est pas prêt ou son lien a expiré.',
     EXPORT_TOO_LARGE:
         'L’export est trop volumineux pour un téléchargement direct ; créez-le sous forme de rapport.',
+    FEEDBACK_LISTING_EXISTS:
+        'Votre entreprise figure déjà dans la liste des clients.',
+    FEEDBACK_NOT_PUBLISHED: "Ce texte n'a jamais été publié.",
+    FEEDBACK_OFF: "Ce formulaire n'est pas proposé pour le moment.",
+    FEEDBACK_PERMISSION_ENDED:
+        "L'autorisation a été retirée ; ce texte ne peut pas être publié.",
+    FEEDBACK_SET_CHANGED:
+        "Quelqu'un d'autre a modifié ces textes entre-temps. Rechargez la page.",
     FEEDBACK_CONVERTED: 'Ce retour est déjà une demande d’assistance.',
     HANDOFF_INVALID:
         'Ce lien de connexion n’est pas valide ou a expiré. Reconnectez-vous.',

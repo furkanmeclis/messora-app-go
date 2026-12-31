@@ -100,6 +100,10 @@ var personalTables = []string{
 	// Ticket notes are free text about the customer; ticket events carry
 	// old and new subjects.
 	"ticket_notes", "ticket_events",
+	// The permissions to publish a member's words (a published text stays
+	// on the platform's list until it is off the website) and how often
+	// members opened which module.
+	"feedback_publications", "member_module_usage",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",
@@ -146,6 +150,8 @@ var anonymizeStatements = []string{
 		requester_email = NULL, requester_name = NULL WHERE tenant_id = $1`,
 	`UPDATE support_messages SET body = '', body_html = NULL WHERE tenant_id = $1`,
 	`UPDATE feedback_items SET message = '', page_url = '', context = '{}'::jsonb WHERE tenant_id = $1`,
+	// The feedback forms keep their scores, for the averages per module.
+	`UPDATE feedback_responses SET answers = '[]'::jsonb, tags = '{}' WHERE tenant_id = $1`,
 	// WhatsApp accounts stay for the messages sent with them, without the
 	// token and app secret of the company's own Meta app.
 	`UPDATE whatsapp_accounts SET access_token_enc = ''::bytea, app_secret_enc = NULL, status = 'disabled',
@@ -317,6 +323,7 @@ func anonymizeAccounts(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) error {
 		`DELETE FROM recognized_devices WHERE user_id = ANY($1)`,
 		`DELETE FROM user_recovery_codes WHERE user_id = ANY($1)`,
 		`DELETE FROM user_sessions WHERE user_id = ANY($1)`,
+		`DELETE FROM feedback_preferences WHERE user_id = ANY($1)`,
 	} {
 		if _, err := tx.Exec(ctx, q, ids); err != nil {
 			return fmt.Errorf("accounts: %w", err)

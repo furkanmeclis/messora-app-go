@@ -54,13 +54,93 @@ Support endpoints accept panel sessions only (no API keys) and work while a
 subscription is read-only (`x-messora-read-only: allow`): a company that
 cannot pay must still reach support.
 
+## Feedback engine
+
+Short forms that ask what helps and what is missing, the permission to publish
+an answer on the website, and the numbers behind who is asked what. Quick
+feedback above stays as it is, with its API; its 1–5 faces and the 1–10 scores
+here are never averaged together. Code: `apps/backend/internal/modules/feedback`,
+migrations `00420`–`00422`; panel `src/components/feedback`, app
+`src/features/feedback`; admin panel `/feedback/answers`, `/feedback/publications`,
+`/feedback/settings`. **Everything is off until an admin turns it on.**
+
+| Form | Asks |
+| --- | --- |
+| Feature (`module`) | what helped, a score 1–10, what was hardest (score below 6 only), what to add |
+| Periodic (`periodic`) | one module used often (score, liked, complaint) and one not used ("Why not?"); two at most |
+| General (`general`) | the feature form about Messora as a whole |
+| Our customers (`listing`) | once, members with `settings.update`: name (and logo) on the website, what Messora made easier |
+
+Only the score is required. `modules.go` lists the modules with the permission
+and the Market extension each needs: a module that the member may not open or
+whose extension is not active is never asked about (a test makes every new
+extension choose). Modules have no names in the backend: texts carry
+`{module}` and the panel and the app put the name of their own menu there.
+
+**When.** `rules.go`: not in an account's first seven days; every day, week,
+month (default) or never, one setting per account for the panel and the app;
+at most one invitation per calendar day of the person's time zone on all
+devices together (`POST /feedback/invitation` takes it under a row lock right
+before it is shown); "Later" waits 72 hours; the kinds take turns; an answered
+module rests for 90 days. The clients wait for a quiet moment: no other window,
+nothing being written, not on the campaign, template, automation, plan and
+payment pages. A support access session is never asked or counted. After
+"Never" one optional "Why?" follows and nothing more; the help menu still
+opens the forms.
+
+**Usage.** `member_module_usage` has one number per member, module and day.
+The clients count openings and send them every five minutes and when the page
+is left (`POST /feedback/usage`): no content, address, search or customer.
+Nothing is counted while the engine is off; rows older than 90 days go with
+the hourly `support:tick`. "Not used" is only claimed when openings on five
+days over two weeks are known, as an older app version does not count.
+
+**Who sees an answer.** Messora only, and the form says so. The application
+role may write `feedback_responses` but has no right to read a score or a text
+back; there is no entry in the company's audit log, no notification and no log
+line. An answer cannot be turned into a ticket, because every member sees the
+workspace's tickets. The company's data export lists that a form was sent, not
+by whom or what it said.
+
+**Texts.** Six languages, built in as version 1 (`texts.go`); saving in
+`/feedback/settings` opens a new version. An answer keeps the question it was
+asked and its version; a permission keeps the wording that was agreed to.
+
+### On the website
+
+Publishing is asked per question set, off by default; the box starts unticked
+and is not needed to send. The text is the "what helped" answer, word for word,
+shown before sending. A member with `settings.update` may sign with name and
+company, company only, or stay anonymous; everybody else is anonymous. Stored:
+text, signature, version, wording, language and time of the agreement.
+Screenshots are never published.
+
+1. `/feedback/publications` → **Ready to publish**: copy the text unchanged into
+   `apps/website/src/data/voices.ts` (a shorter one needs a new permission), and
+   after the website's release **Mark published**.
+2. A permission taken back (Account → Notifications; app: Settings → Feedback)
+   moves a published text to **Remove from the website**, also on the admin's
+   "Today" list. Take it out of the file, release, **Mark removed**.
+3. When the person or the company is deleted, the published text alone moves to
+   `feedback_takedowns` (a trigger, so every kind of deletion is covered) and
+   waits there until it is marked removed; then nothing of it is left.
+
+While `voices.ts` is empty the website builds no section, no `/customer-reviews`
+page and no link. Never add an example or a made-up comment.
+
+**Deletion.** An account takes its answers, permissions, usage and setting along
+(foreign keys); its screenshots become unsent uploads, which the hourly job
+removes. A company's deletion removes all its rows; an anonymization keeps the
+scores without the texts.
+
 ## Platform admin panel
 
 | Route | What |
 | --- | --- |
 | `/tickets` | Support inbox: DataTable of every company's tickets with filters (status with counts, category, priority, company, assignee: anyone / me / unassigned / an admin, search by subject, number or company) and both SLA timers |
 | `/tickets/<id>` | Thread with internal notes (dashed amber, a lock), the composer (reply or internal note, canned responses in the customer's language, files, the status after sending — default *waiting for the customer*), status / priority / category / assignee, SLA, rating, the context, *Open company* (`/tenants/<id>`), one-click **support access**, **merge** into another ticket of the same company |
-| `/feedback` | Feedback board: ratings (average), text, screenshots, company, tags, status (new / reviewed / ticket); *Turn into ticket* |
+| `/feedback` | Quick feedback board: ratings (average), text, screenshots, company, tags, status (new / reviewed / ticket); *Turn into ticket* |
+| `/feedback/answers`, `/feedback/publications`, `/feedback/settings` | The feedback engine: answers with filters and averages, texts for the website, switches and question texts |
 | `/settings/support` | Categories (key, name in six languages, active), the signature in six languages, SLA targets per priority, automatic closing, attachment limits, notification recipients, canned responses |
 
 **Statuses.** `open` (waiting for support), `pending` (waiting for the
@@ -317,6 +397,16 @@ Platform: `GET /platform/support/tickets`, `GET|PATCH /platform/support/tickets/
 `POST /platform/support/feedback/{id}/ticket`,
 `POST /platform/realtime/connection-token`.
 
+Feedback engine: `GET /feedback`, `PUT /feedback/frequency`,
+`POST /feedback/invitation`, `POST /feedback/invitation/later`,
+`GET /feedback/form`, `POST /feedback/responses`, `POST /feedback/listing`,
+`GET /feedback/permissions`, `POST /feedback/permissions/{id}/withdraw`,
+`POST /feedback/usage`; platform `GET|PUT /platform/feedback/settings`,
+`GET /platform/feedback/question-sets`, `PUT …/question-sets/{key}`,
+`GET /platform/feedback/responses`, `PATCH …/responses/{id}`,
+`GET /platform/feedback/stats`, `GET /platform/feedback/publications`,
+`PATCH …/publications/{id}`.
+
 None of these is part of the public API reference (session or platform
 only).
 
@@ -341,6 +431,12 @@ only).
   `TestSupportRealtime`: who is told about which change, per writer, and the
   tokens of both sides; `TestCentrifugoAcceptsIssuedTokensAndRefusesOthers`
   has the platform's channel on a real Centrifugo.
+- Feedback engine: rules, texts and averages in
+  `apps/backend/internal/modules/feedback`; `TestFeedbackForms`,
+  `TestFeedbackInvitations`, `TestFeedbackSkipsMissingExtensions` and
+  `TestFeedbackPublishing` (`apps/backend/internal/app`); panel
+  `src/lib/feedback.test.ts` and `feedback-engine.spec.ts`; app
+  `src/__tests__/feedback.test.tsx`; website `src/scripts/voices.test.ts`.
 - E2E: `support.spec.ts` (a member opens a ticket with an uploaded
   screenshot, the admin adds a note and replies in the inbox, the member
   sees the reply but not the note, without a reload and with their own

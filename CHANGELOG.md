@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Feedback engine** (docs/SUPPORT.md "Feedback engine"), off until the platform
+  admin turns it on: short forms about a feature, about what a member used and did
+  not use lately, and about Messora as a whole, in six languages. A small
+  invitation asks first, at most once a day and as often as the person chose
+  (every day, week, month or never); the form stands beside the page and keeps
+  what was written. Members may allow an answer, and managers the company's name,
+  to be published on the website, and take that back. Only Messora sees the
+  answers. Admin panel: answers with averages, texts for the website, question
+  texts; three read tools for the admin MCP gate. In the panel and the app. API:
+  `/feedback*`, `/platform/feedback/*`; `POST /support/feedback` is unchanged.
 - **ClickFix connection** (docs/CLICKFIX.md): the free ClickFix extension opens the
   WhatsApp numbers you choose to one ClickFix organisation, connected with an
   authorization code and PKCE. Conversations are shared; the connection's key and

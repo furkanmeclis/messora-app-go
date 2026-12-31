@@ -1415,6 +1415,16 @@ const apiTexts: ApiTexts = {
             'Actualización de una incidencia publicada',
         'status.incident.update': 'Incidencia modificada',
         'support.end': 'Acceso de soporte finalizado',
+        'platform.feedback_questions_update':
+            'Preguntas de los formularios de opinión cambiadas',
+        'platform.feedback_settings_update':
+            'Ajustes de los formularios de opinión cambiados',
+        'platform.feedback_takedown':
+            'Texto de una persona o empresa eliminada quitado del sitio web',
+        'tenant.feedback_publish': 'Texto de opinión marcado como publicado',
+        'tenant.feedback_response_update':
+            'Respuesta de un formulario de opinión cambiada',
+        'tenant.feedback_unpublish': 'Texto de opinión marcado como quitado',
         'support.feedback': 'Comentarios enviados',
         'support.grant': 'Acceso de soporte abierto',
         'support.session_open': 'Espacio de trabajo abierto por soporte',

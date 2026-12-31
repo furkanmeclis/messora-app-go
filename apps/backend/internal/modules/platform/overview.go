@@ -128,12 +128,14 @@ func attention(a db.OverviewAttentionRow) []api.PlatformAttention {
 	money(api.PlatformAttentionKindUnmatchedTransfers, warning, a.UnmatchedTransfers, a.UnmatchedCents, a.UnmatchedKurus)
 	add(api.PlatformAttentionKindFailedOnboardings, warning, a.FailedOnboardings, nil)
 	add(api.PlatformAttentionKindMobileErrors, warning, a.OpenMobileErrors, known(a.LastMobileErrorAt))
+	add(api.PlatformAttentionKindFeedbackToRemove, warning, a.FeedbackToRemove, nil)
 	add(api.PlatformAttentionKindOpenTickets, info, a.OpenTickets, nil)
 	add(api.PlatformAttentionKindPlanRequests, info, a.PlanRequests, nil)
 	add(api.PlatformAttentionKindProviderApplications, info, a.ProviderApplications, nil)
 	add(api.PlatformAttentionKindPendingInvoices, info, a.PendingInvoices, nil)
 	add(api.PlatformAttentionKindTrialsEnding, info, a.TrialsEnding, known(a.NextTrialEnd))
 	add(api.PlatformAttentionKindFeedback, info, a.NewFeedback, nil)
+	add(api.PlatformAttentionKindFeedbackAnswers, info, a.NewFeedbackAnswers, nil)
 	return out
 }
 

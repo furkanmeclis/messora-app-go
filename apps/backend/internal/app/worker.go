@@ -232,7 +232,9 @@ func RunWorker(ctx context.Context) error {
 		if n > 0 {
 			log.InfoContext(ctx, "support tickets closed automatically", "count", n)
 		}
-		return err
+		// How often members opened which module is kept 90 days.
+		_, uerr := svc.feedback.CleanUsage(ctx)
+		return errors.Join(err, uerr)
 	})
 	registerPrivacy(mux, svc.privacy, sysPool, client, log)
 	mux.HandleFunc(partners.TypeExpire, func(ctx context.Context, _ *asynq.Task) error {

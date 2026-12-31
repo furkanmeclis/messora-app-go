@@ -1,0 +1,22 @@
+---
+// Comments people allowed us to publish, unchanged and in their own language.
+import { translator } from '../i18n/tx';
+import type { Lang } from '../data/types';
+import type { Quote } from '../data/voices';
+interface Props { lang: Lang; items: Quote[] }
+const { lang, items } = Astro.props;
+const T = translator(lang);
+---
+<div class="grid g2 quotes">
+  {items.map((q) => (
+    <figure class="card rv">
+      <blockquote lang={q.lang}>{q.text}</blockquote>
+      <figcaption>{q.signedAs || T('Bir Messora kullanıcısı', 'A Messora user')}</figcaption>
+    </figure>
+  ))}
+</div>
+<style>
+  .quotes blockquote { margin: 0; font-size: 1.05rem; white-space: pre-line; overflow-wrap: anywhere; }
+  .quotes figure { margin: 0; }
+  .quotes figcaption { margin-top: 16px; color: var(--muted); font-weight: 600; font-size: .92rem; }
+</style>

@@ -8,6 +8,7 @@ import {
     Info,
     LogOut,
     Moon,
+    MessageSquareHeart,
     MonitorSmartphone,
     ShieldCheck,
     Smartphone,
@@ -28,6 +29,10 @@ import {
 } from '@/auth/biometric';
 import { useAuthActions } from '@/auth/use-auth';
 import { useTheme } from '@/design/theme';
+import {
+    useFeedbackPermissions,
+    useFeedbackState,
+} from '@/features/feedback/api';
 import { localeNames, locales } from '@/i18n/config';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
@@ -77,6 +82,9 @@ export function SettingsHome() {
     const { preferences, setPreference } = usePreferences();
     const support = useBiometricSupport();
     const { signOut, signOutEverywhere } = useAuthActions();
+    // Off for everyone: only a permission given before keeps the row.
+    const feedback = useFeedbackState().data?.enabled;
+    const permissions = useFeedbackPermissions().data?.length;
     const [picking, setPicking] = useState(false);
     const [leaving, setLeaving] = useState<'device' | 'all' | null>(null);
 
@@ -229,6 +237,17 @@ export function SettingsHome() {
                             router.push('/notifications/preferences' as never)
                         }
                     />
+                    {feedback || permissions ? (
+                        <FormItem
+                            testID="settings-feedback"
+                            title={t('feedback.settings.title')}
+                            leading={icon(MessageSquareHeart)}
+                            chevron
+                            onPress={() =>
+                                router.push('/settings/feedback' as never)
+                            }
+                        />
+                    ) : null}
                     <FormItem
                         testID="settings-security"
                         title={t('settings.security')}
