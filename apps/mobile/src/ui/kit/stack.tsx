@@ -127,6 +127,7 @@ export function HeaderButton({
     onPress,
     testID,
     color,
+    badge,
 }: {
     icon: LucideIcon;
     label: string;
@@ -134,6 +135,8 @@ export function HeaderButton({
     testID?: string;
     /** The icon's colour (a status dot); the primary colour otherwise. */
     color?: string;
+    /** A short count on the icon; `label` says it in words. */
+    badge?: string;
 }) {
     const { colors } = useTheme();
     return (
@@ -151,6 +154,30 @@ export function HeaderButton({
             }}
         >
             <Icon color={color ?? colors.primary} size={22} />
+            {badge ? (
+                <Text
+                    testID={testID ? `${testID}-badge` : undefined}
+                    allowFontScaling={false}
+                    style={{
+                        position: 'absolute',
+                        top: 0,
+                        right: 0,
+                        minWidth: 17,
+                        height: 17,
+                        borderRadius: 8.5,
+                        overflow: 'hidden',
+                        paddingHorizontal: 4,
+                        textAlign: 'center',
+                        fontSize: 11,
+                        lineHeight: 17,
+                        fontWeight: '600',
+                        color: colors.onPrimary,
+                        backgroundColor: colors.primary,
+                    }}
+                >
+                    {badge}
+                </Text>
+            ) : null}
         </Pressable>
     );
 }

@@ -35,6 +35,7 @@ import { Text, View } from 'react-native';
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
+import { OraMono } from '@/features/assistant/ora-icon';
 import { useI18n } from '@/i18n/i18n';
 import { routeForPath } from '@/navigation/deep-links';
 import { OfflineBanner } from '@/ui/error-boundary';
@@ -119,6 +120,7 @@ const CATEGORIES: Record<string, Look> = {
     security: { icon: ShieldAlert, tone: 'warning' },
     approvals: { icon: ClipboardCheck, tone: 'primary' },
     compliance: { icon: ShieldAlert, tone: 'warning' },
+    assistant: { icon: OraMono, tone: 'primary' },
 };
 
 export function notificationLook(kind: string, category: string): Look {
@@ -154,9 +156,10 @@ type Row =
  * and settings, an All/Unread switch, then the notifications newest first
  * under sticky day headers, live through the realtime connection. A tap
  * marks one read and opens the screen it is about (or the web panel when
- * the app has none); swipe or long press to mark it read.
+ * the app has none); swipe or long press to mark it read. `pushed`: over
+ * the tabs with a back button, not a tab's first screen.
  */
-export function NotificationCenter() {
+export function NotificationCenter({ pushed }: { pushed?: boolean }) {
     const { t, intl } = useI18n();
     const router = useRouter();
     const toast = useToast();
@@ -241,7 +244,9 @@ export function NotificationCenter() {
         <View testID="notifications-screen" style={{ flex: 1 }}>
             <Stack.Screen
                 options={{
-                    ...tabTitleOptions(t('notifications.title')),
+                    ...(pushed
+                        ? { title: t('notifications.title') }
+                        : tabTitleOptions(t('notifications.title'))),
                     headerRight: () => (
                         <View style={{ flexDirection: 'row', gap: 4 }}>
                             {unread > 0 ? (

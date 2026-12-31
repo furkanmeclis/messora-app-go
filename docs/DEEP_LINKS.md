@@ -81,10 +81,10 @@ from its own copy. A test fails when the two differ.
 | `/templates` | `/templates/<id>`, `/templates/offers/<id>`, `/templates/new`. |
 | `/offers` | `/offers/<id>`. |
 | `/library` | |
-| `/assistant` | `?thread=<id>`. |
+| `/assistant` | `?thread=<id>`. Ora's tab; for a member without Ora the page that says so (`/ora`). |
 | `/ai-profiles` | `/ai-profiles/<id>`, which is "agents" in the app. |
 | `/support` | `/support/<id>`. |
-| `/notifications` | |
+| `/notifications` | Over the tabs, for everyone. |
 | `/search` | |
 | `/account/notifications`, `/account/security` | |
 | `/settings/team`, `/settings/phone-numbers`, `/settings/meta`, `/settings/connected-apps`, `/settings/audit-log`, `/settings/library` | |

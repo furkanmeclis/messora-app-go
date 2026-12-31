@@ -7,6 +7,7 @@ const notifications = {
     markAllRead: 'Mark all as read',
     markRead: 'Mark as read',
     markedAllRead: 'All notifications are read',
+    unreadCount: '{count} unread|{count} unread',
     unread: 'Unread',
     coalesced: '+{count} more|+{count} more',
     emptyTitle: 'You are all caught up',
@@ -57,6 +58,7 @@ const notifications = {
     saved: 'Notification settings saved',
     saveFailed: 'Could not save. Your previous settings are back.',
     categories: {
+        assistant: 'Ora',
         compliance: 'Compliance (İYS)',
         inbox: 'Inbox',
         campaigns: 'Campaigns',

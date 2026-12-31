@@ -9,6 +9,7 @@ const notifications: Messages['notifications'] = {
     markAllRead: 'Tümünü okundu say',
     markRead: 'Okundu say',
     markedAllRead: 'Tüm bildirimler okundu',
+    unreadCount: '{count} okunmamış|{count} okunmamış',
     unread: 'Okunmamış',
     coalesced: '+{count} tane daha|+{count} tane daha',
     emptyTitle: 'Hepsini gördünüz',
@@ -59,6 +60,7 @@ const notifications: Messages['notifications'] = {
     saved: 'Bildirim ayarları kaydedildi',
     saveFailed: 'Kaydedilemedi. Önceki ayarlarınız geri yüklendi.',
     categories: {
+        assistant: 'Ora',
         compliance: 'Uyum (İYS)',
         inbox: 'Gelen kutusu',
         campaigns: 'Kampanyalar',

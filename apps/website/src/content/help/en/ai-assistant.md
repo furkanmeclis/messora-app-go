@@ -26,12 +26,14 @@ Ora is Messora’s AI assistant inside the panel, still experimental: you ask in
 
 ## Opening Ora
 
-There are four ways to reach Ora:
+There are four ways to reach Ora in the panel:
 
 - **Top bar**: the Ora icon (**Ask Ora**) opens Ora in a side panel. On a phone the panel opens full screen.
 - **⌘J** (**Ctrl+J** on Windows and Linux): opens or closes the side panel.
 - **⌘K / Ctrl+K command palette**: type something and choose **Ask Ora: “…”** to ask your text right away. See [Search and the command palette](/en/help/search-command-palette).
 - **Full page**: **Ora** in the sidebar (or **G** then **J**) opens the `/assistant` page with your chats side by side. **Open as a page** in the side panel goes there too.
+
+In the mobile app Ora has its own place in the bottom bar. The notifications then open with the bell at the top right of the **Inbox**. If your plan lacks Ora, the bottom bar keeps **Notifications**.
 
 {{shot:assistant|Ora’s side panel: a question, the tools Ora used and an answer as a table.}}
 

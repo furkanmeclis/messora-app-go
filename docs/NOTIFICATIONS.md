@@ -98,7 +98,9 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 The category `assistant` is **Ora's** own (docs/ASSISTANT.md): what it asks or
 reports itself, in the panel under the name and icon of Ora. It has no kind yet, so
 nothing shows in the settings; with its first kind a person chooses its channels
-like any other's. Neither connected apps nor Ora itself read it.
+like any other's, in the panel and in the app. On Android it uses the app's one
+channel (`notifications`) like every category; a channel of its own would need a
+store build and is not made. Neither connected apps nor Ora itself read it.
 
 Adding a kind: a `Def` in `catalog.go` (category, defaults, window, words
 in all six languages with `{param}` placeholders and `{count}`; a sentence

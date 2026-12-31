@@ -9,6 +9,7 @@ const notifications: Messages['notifications'] = {
     markAllRead: 'Segna tutte come lette',
     markRead: 'Segna come letta',
     markedAllRead: 'Tutte le notifiche sono lette',
+    unreadCount: '{count} non letta|{count} non lette',
     unread: 'Non letta',
     coalesced: '+{count} altra|+{count} altre',
     emptyTitle: 'È tutto in ordine',
@@ -60,6 +61,7 @@ const notifications: Messages['notifications'] = {
     saveFailed:
         'Salvataggio non riuscito. Sono state ripristinate le impostazioni precedenti.',
     categories: {
+        assistant: 'Ora',
         compliance: 'Conformità (İYS)',
         inbox: 'Posta in arrivo',
         campaigns: 'Campagne',

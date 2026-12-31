@@ -207,6 +207,9 @@ let engine = 'meilisearch';
 let requests: Request[] = [];
 let ops: object | null = null;
 let recognised: boolean | undefined;
+/** The plan's features of /me; none: no plan information. */
+let features: string[] | undefined;
+let unreadNotifications = 0;
 
 function mockApi() {
     requests = [];
@@ -226,6 +229,16 @@ function mockApi() {
                         'quick_replies.manage',
                     ],
                     user: { id: 'u1', name: 'Mehmet' },
+                    ...(features ? { tenant: { plan: { features } } } : {}),
+                },
+                meta,
+            });
+        if (p === '/notifications')
+            return json({
+                data: {
+                    items: [],
+                    has_more: false,
+                    unread_count: unreadNotifications,
                 },
                 meta,
             });
@@ -387,6 +400,8 @@ beforeEach(async () => {
     offers = [];
     engine = 'meilisearch';
     ops = null;
+    features = undefined;
+    unreadNotifications = 0;
     outbox.update(() => []);
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -412,22 +427,27 @@ test('lists conversations with unread badges and opens one on phones', async () 
     ).toBe(true);
 });
 
-test('who waits for a person: a chip with the number, asked from the server', async () => {
-    mockWidth = 390;
+test('the bell stands in the inbox where Ora has the tab', async () => {
+    features = ['ai_assistant'];
+    unreadNotifications = 3;
     await render(wrap(<InboxScreen />));
-    const chip = await screen.findByTestId('inbox-chip-waitingHuman');
-    expect(await screen.findByText(/\(3\)$/)).toBeTruthy();
-    await fireEvent.press(chip);
+    const bell = await screen.findByTestId('inbox-notifications');
     await waitFor(() =>
-        expect(
-            requests.some(
-                (r) =>
-                    new URL(r.url).pathname.endsWith('/conversations') &&
-                    new URL(r.url).searchParams.get('ai') === 'waiting_human' &&
-                    new URL(r.url).searchParams.get('status') === 'open',
-            ),
-        ).toBe(true),
+        expect(bell.props.accessibilityLabel).toBe('Notifications, 3 unread'),
     );
+    expect(screen.getByTestId('inbox-notifications-badge')).toHaveTextContent(
+        '3',
+    );
+    await fireEvent.press(bell);
+    expect(mockPush).toHaveBeenCalledWith('/notifications');
+});
+
+test('without Ora the notifications keep their tab and there is no bell', async () => {
+    features = [];
+    unreadNotifications = 3;
+    await render(wrap(<InboxScreen />));
+    await screen.findByTestId('conversation-row');
+    expect(screen.queryByTestId('inbox-notifications')).toBeNull();
 });
 
 test('the waiting strip counts what waits and opens the overview', async () => {
@@ -487,6 +507,24 @@ test('the waiting strip stays hidden when nothing waits', async () => {
         ),
     );
     expect(screen.queryByTestId('waiting-strip')).toBeNull();
+});
+
+test('who waits for a person: a chip with the number, asked from the server', async () => {
+    mockWidth = 390;
+    await render(wrap(<InboxScreen />));
+    const chip = await screen.findByTestId('inbox-chip-waitingHuman');
+    expect(await screen.findByText(/\(3\)$/)).toBeTruthy();
+    await fireEvent.press(chip);
+    await waitFor(() =>
+        expect(
+            requests.some(
+                (r) =>
+                    new URL(r.url).pathname.endsWith('/conversations') &&
+                    new URL(r.url).searchParams.get('ai') === 'waiting_human' &&
+                    new URL(r.url).searchParams.get('status') === 'open',
+            ),
+        ).toBe(true),
+    );
 });
 
 test('the waiting strip stays out when the overview is closed to the member', async () => {

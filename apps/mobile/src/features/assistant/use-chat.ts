@@ -14,6 +14,7 @@ import {
     messageText,
     type LiveState,
 } from './logic';
+import { DONE_MS, endedWell } from './ora-state';
 import { streamAssistant } from './stream';
 import { contentLocale } from '@/i18n/config';
 
@@ -33,6 +34,13 @@ export function useAssistantChat(
     const create = useCreateThread();
     const [live, setLive] = useState<LiveState>(emptyLive);
     const [running, setRunning] = useState(false);
+    // A run just ended well: Ora's icon says so for a moment.
+    const [done, setDone] = useState(false);
+    useEffect(() => {
+        if (!done) return;
+        const timer = setTimeout(() => setDone(false), DONE_MS);
+        return () => clearTimeout(timer);
+    }, [done]);
     const abort = useRef<AbortController | null>(null);
     const current = useRef(threadId);
 
@@ -69,7 +77,8 @@ export function useAssistantChat(
                     body,
                     locale: intl,
                     signal: ctrl.signal,
-                    onEvents: (events) =>
+                    onEvents: (events) => {
+                        if (events.some(endedWell)) setDone(true);
                         setLive((s) => {
                             const next = events.reduce(applyEvent, s);
                             const done = events.find((e) => e.event === 'done');
@@ -81,7 +90,8 @@ export function useAssistantChat(
                                     );
                             }
                             return next;
-                        }),
+                        });
+                    },
                 });
             } catch (err) {
                 if (!ctrl.signal.aborted)
@@ -188,6 +198,7 @@ export function useAssistantChat(
     return {
         live,
         running,
+        done,
         loading: Boolean(threadId) && thread.isPending,
         loadError: thread.error,
         send,

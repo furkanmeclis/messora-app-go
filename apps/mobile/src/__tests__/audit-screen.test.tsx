@@ -185,7 +185,7 @@ afterEach(() => jest.restoreAllMocks());
 test('lists entries, opens one and filters by its action', async () => {
     await render(wrap(<AuditScreen />));
     expect(await screen.findByText('user.updated')).toBeTruthy();
-    expect(screen.getByText(/Mehmet · AI assistant/)).toBeTruthy();
+    expect(screen.getByText(/Mehmet · Ora/)).toBeTruthy();
     expect(screen.getByText(/^System ·/)).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('audit-l1'));

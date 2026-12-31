@@ -1,3 +1,4 @@
+import { Stack } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useTheme } from '@/design/theme';
@@ -7,19 +8,26 @@ import { useT } from '@/i18n/i18n';
 import { tabBadge } from '@/navigation/app-routes';
 import { IPAD_SIDEBAR, useSidebarPaint } from '@/navigation/ipad-sidebar';
 import { useTabBarHidden } from '@/navigation/tab-bar';
+import { useOraTab } from '@/navigation/use-modules';
+
+/** The owner's one-colour drawing (scripts/brand-assets.mjs). */
+const ORA = require('../../../../assets/images/tabs/ora.png') as number;
 
 export const unstable_settings = { anchor: 'inbox' };
 
 /**
  * The app's native tab bar: UITabBarController on iOS (Liquid Glass on
  * iOS 26, a sidebar on iPad), Material 3 bottom navigation on Android.
- * Every other module lives in the More tab's stack ("(more)").
+ * Every other module lives in the More tab's stack ("(more)"). Ora has the
+ * third place; a member without Ora has the notifications there, which
+ * others open with the bell of the inbox.
  */
 export default function TabsLayout() {
     const t = useT();
     const { colors } = useTheme();
     const inbox = useUnreadConversationCount();
     const notifications = useUnreadNotificationCount();
+    const ora = useOraTab();
     const hidden = useTabBarHidden();
     useSidebarPaint();
     return (
@@ -57,18 +65,33 @@ export default function TabsLayout() {
                     md="contacts"
                 />
             </NativeTabs.Trigger>
-            <NativeTabs.Trigger name="notifications">
-                <NativeTabs.Trigger.Label>
-                    {t('nav.notifications')}
-                </NativeTabs.Trigger.Label>
-                <NativeTabs.Trigger.Icon
-                    sf={{ default: 'bell', selected: 'bell.fill' }}
-                    md="notifications"
-                />
-                <NativeTabs.Trigger.Badge hidden={!tabBadge(notifications)}>
-                    {tabBadge(notifications)}
-                </NativeTabs.Trigger.Badge>
-            </NativeTabs.Trigger>
+            {/* One of the two: the bar has room for five. */}
+            <Stack.Protected guard={ora} redirectTo="/ora">
+                <NativeTabs.Trigger name="assistant">
+                    <NativeTabs.Trigger.Label>
+                        {t('nav.assistant')}
+                    </NativeTabs.Trigger.Label>
+                    {/* A one-colour picture: the system paints it. */}
+                    <NativeTabs.Trigger.Icon
+                        src={ORA}
+                        renderingMode="template"
+                    />
+                </NativeTabs.Trigger>
+            </Stack.Protected>
+            <Stack.Protected guard={!ora} redirectTo="/notifications">
+                <NativeTabs.Trigger name="alerts">
+                    <NativeTabs.Trigger.Label>
+                        {t('nav.notifications')}
+                    </NativeTabs.Trigger.Label>
+                    <NativeTabs.Trigger.Icon
+                        sf={{ default: 'bell', selected: 'bell.fill' }}
+                        md="notifications"
+                    />
+                    <NativeTabs.Trigger.Badge hidden={!tabBadge(notifications)}>
+                        {tabBadge(notifications)}
+                    </NativeTabs.Trigger.Badge>
+                </NativeTabs.Trigger>
+            </Stack.Protected>
             <NativeTabs.Trigger name="search">
                 <NativeTabs.Trigger.Label>
                     {t('nav.search')}

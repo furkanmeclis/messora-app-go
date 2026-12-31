@@ -7,8 +7,9 @@ import { ThemeProvider } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import More from '@/app/(app)/(tabs)/(more)/more';
 import {
+    hasOraTab,
     moduleAccess,
-    moreModules,
+    moduleHref,
     modules,
     phoneTabs,
 } from '@/navigation/modules';
@@ -88,10 +89,12 @@ afterEach(() => jest.restoreAllMocks());
 test('More lists every module outside the tab bar and the workspace switcher', async () => {
     await renderMore('tr');
     expect(screen.getByTestId('workspace-switcher')).toBeTruthy();
-    for (const m of moreModules)
+    // Before /me is known the notifications have the tab, not Ora.
+    const tabs = phoneTabs(false);
+    for (const m of modules.filter((x) => !tabs.includes(x)))
         expect(screen.getByTestId(`more-${m.key}`)).toBeTruthy();
     // The tabs are not repeated under More.
-    for (const m of phoneTabs)
+    for (const m of tabs)
         expect(screen.queryByTestId(`more-${m.key}`)).toBeNull();
     await fireEvent(screen.getByTestId('more-campaigns'), 'buttonPress');
     expect(mockNavigate).toHaveBeenCalledWith('/campaigns');
@@ -132,6 +135,17 @@ describe('module access', () => {
         // Without plan information nothing is locked.
         expect(access('assistant', me([])).locked).toBeNull();
         expect(access('agents', me(['ai.read'], [])).locked).toBe('ai_agents');
+    });
+
+    test('Ora has a tab only for who may use it', () => {
+        expect(hasOraTab(undefined)).toBe(false);
+        expect(hasOraTab(me([], ['ai_assistant']))).toBe(true);
+        // Not in the plan, or its extension is not active.
+        expect(hasOraTab(me([], ['public_api']))).toBe(false);
+        expect(hasOraTab(me([]))).toBe(true);
+        expect(moduleHref('assistant', false)).toBe('/assistant');
+        expect(moduleHref('assistant', true)).toBe('/ora');
+        expect(moduleHref('campaigns', true)).toBe('/campaigns');
     });
 
     test('billing is never a module', () => {

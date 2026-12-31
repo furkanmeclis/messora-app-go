@@ -26,12 +26,14 @@ Ora, Messora'nın panelin içinde çalışan AI asistanıdır; henüz deneyseldi
 
 ## Ora'yı açma
 
-Ora'yı dört yoldan açarsınız:
+Ora'yı panelde dört yoldan açarsınız:
 
 - **Üst çubuk**: Ora simgesi (**Ora ile sor**) Ora'yı yan panelde açar. Telefonda panel tam ekran açılır.
 - **⌘J** (Windows ve Linux'ta **Ctrl+J**): yan paneli açar ya da kapatır.
 - **⌘K / Ctrl+K komut paleti**: bir şey yazıp **Ora ile sor: “…”** satırını seçerseniz sorunuz hemen sorulur. Bkz. [Arama ve komut paleti](/help/search-command-palette).
 - **Tam sayfa**: kenar çubuğundaki **Ora** (ya da **G** ardından **J**) sohbetlerinizi yan yana gösteren `/assistant` sayfasını açar. Yan paneldeki **Sayfada aç** da aynı sayfaya götürür.
+
+Mobil uygulamada Ora'nın alt barda kendi yeri vardır. Bildirimler o zaman **Gelen kutusu** ekranının sağ üstündeki zilden açılır. Planınızda Ora yoksa alt barda **Bildirimler** durur.
 
 {{shot:assistant|Ora yan paneli: bir soru, Ora'nın kullandığı araçlar ve tablo halinde yanıt.}}
 

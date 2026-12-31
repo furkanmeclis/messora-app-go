@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { AssistantScreen } from '@/features/assistant/assistant-screen';
 import { ModuleGate } from '@/navigation/use-modules';
 
-/** The assistant; `?c=` selects a chat beside the list on tablets. */
+/** Ora's tab; `?c=` selects a chat beside the list on tablets. */
 export default function AssistantRoute() {
     const { c } = useLocalSearchParams<{ c?: string }>();
     return (

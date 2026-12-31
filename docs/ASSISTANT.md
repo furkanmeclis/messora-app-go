@@ -60,6 +60,9 @@ The first that applies shows, from the top of the table down. The chat (side pan
 icon what happens (`tellOra`, `components/ora/ora-live.ts`); before a chat was
 opened it knows only `off` and `idle`. With reduced motion nothing moves.
 
+The mobile app draws the same states (`features/assistant/ora-icon.tsx`, rules in
+`ora-state.ts`) on the newest answer of a chat. Its tab shows the one-colour logo.
+
 ## How a run works
 
 1. `POST /assistant/threads/{id}/messages` stores the member's message and

@@ -730,6 +730,10 @@ All notable changes to this project are documented here. The format follows
   `ai_assistant`, the API and `/assistant` stay as they were, and so does the privacy
   declaration. The MCP packs' texts name Ora too (1.0.1). The AI profiles that answer
   customers keep their names.
+- **Mobile app: Ora has a place in the tab bar** (docs/MOBILE.md), where the
+  notifications were; those open with a bell at the top of the inbox that shows how
+  many are unread. Without Ora in the plan the notifications keep their tab. Links to
+  notifications, their settings and the assistant work as before.
 - **The browser tab icon of the panel is always Messora's**, also when the
   company uploaded a logo; the logo stays in the sidebar and on the sign-in
   page.

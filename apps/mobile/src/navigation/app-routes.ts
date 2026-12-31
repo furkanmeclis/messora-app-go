@@ -5,11 +5,15 @@
  * covers the tabs. A test checks these lists against the route files.
  */
 
-/** The tab bar, in order (`(more)` is the More tab's stack). */
+/**
+ * The tab bar, in order (`(more)` is the More tab's stack). A member sees
+ * either `assistant` (Ora) or `alerts` (the notifications).
+ */
 export const TAB_ROUTES = [
     'inbox',
     'contacts',
-    'notifications',
+    'assistant',
+    'alerts',
     'search',
     '(more)',
 ] as const;
@@ -25,7 +29,7 @@ export const MORE_ROUTES = [
     'tickets',
     'library',
     'support',
-    'assistant',
+    'ora',
     'analytics',
     'agents',
     'team',
@@ -39,7 +43,8 @@ export const MORE_ROUTES = [
 /**
  * Screens above the tabs (src/app/(app)/*): a conversation, its panel and
  * a new one, and the other chats (the assistant's, a support ticket), whose
- * composers belong on the screen's bottom edge, not under the tab bar.
+ * composers belong on the screen's bottom edge, not under the tab bar;
+ * and the notifications, which the bell and links open from anywhere.
  */
 export const COVER_ROUTES = [
     'inbox/[id]',
@@ -47,6 +52,8 @@ export const COVER_ROUTES = [
     'inbox/new',
     'assistant/[id]',
     'support/[id]',
+    'notifications/index',
+    'notifications/preferences',
 ] as const;
 
 /** A tab badge's text: nothing for zero, "99+" past 99. */
