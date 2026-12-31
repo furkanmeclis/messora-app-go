@@ -8,6 +8,21 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Ora asks a colleague** (docs/ASSISTANT.md "Asking a colleague"): "ask Mehmet when
+  it arrives" sends the member's own words, after their approval, and the answer comes
+  back to the same chat. The colleague gets a badge and a card that never opens by
+  itself, or a notification when they are away; they answer, say that they do not know
+  or name somebody else. One reminder, then the asker hears that no answer came. A
+  colleague who may not see a customer gets nothing about them. Only the two see a
+  question; everybody can switch these questions off. Panel and app, six languages. API
+  `/colleagues`, `/colleague-questions`; migration `00491`; notifications
+  `assistant.colleague_question` and `assistant.colleague_answer`.
+- **Member status for every workspace** (docs/PRESENCE.md): available, busy, on a break
+  and offline no longer need the Departmanlar extension. The status follows real use:
+  whoever uses the panel or the app is not offline, and is available again when they
+  come back; a break or busy they chose stays. In Departments mode the assignment rules
+  are the same, and a returning member gets conversations again without setting their
+  status. Migration `00490`.
 - **The AI asks the team** (docs/AI.md "Ask the team"), off by default for every AI
   profile: when it does not know an answer, everybody who can answer the customer gets
   a card in the panel and the app, and a notification. One person takes it for five

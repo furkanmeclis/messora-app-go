@@ -47,16 +47,14 @@ Ora's icon in the top bar shows what Ora is doing; point at it to read it in wor
 |---|---|
 | Grey dot | Ready, nothing to do |
 | Turning arcs, green dot | Ora is working |
-| Question mark on orange | A question of Ora waits for your answer |
+| Question mark on orange | A question waits for your answer: from the AI to the team, or from a colleague to you |
 | Exclamation mark on orange | A change waits for your approval |
-| Green dot with a ring around it | Ora has news for you |
+| Green dot with a ring around it | Ora has news for you: your question to a colleague came to an end |
 | Green tick | Done; shows for a moment |
 | Red cross | Something went wrong, or the connection broke |
 | Pale arcs, empty dot | Off: not in your plan, AI is switched off or the credits are used up |
 
 With reduced motion set on your device the icon does not move.
-
-> **Note:** Ora's questions and news do not show on the icon yet; its questions wait in the chat.
 
 ## Chats
 
@@ -97,6 +95,22 @@ Ask for a chart or a table ("Show the read rates of the last campaigns as a char
 - **Questions**: when your answer decides what comes next, Ora asks with choices: one, several, or buttons, sometimes with **Write something else**. Your choice appears as your message and the question locks. You can also ignore it and write on; the question then closes.
 
 The figures come straight from your workspace's data, not from Ora's own words. When there are more records than shown, the chart or table says so. A choice never approves a change: every change still waits on its own approval card.
+
+## Having Ora ask a colleague
+
+Write "Ask Mehmet: when does this product arrive?" Ora finds the person, shows the text on the approval card and sends it once you approve. When several people have that name, Ora asks you which one you mean.
+
+- **Only the words you wrote are sent.** If your colleague may not see the customer in question, the customer's name, number and conversation stay out, and Ora tells you so.
+- A colleague who is in the panel gets a mark on Ora's icon and a small button; what they are writing is not interrupted. One who is away or on a break gets a notification.
+- They can answer, choose **I don't know** or suggest somebody else. The answer comes to the same chat.
+- After an hour without an answer your colleague is reminded once; three hours later you hear that no answer came. Quiet hours do not count. **Take the question back** cancels a question that waits.
+- Only the two of you see the question and the answer.
+
+If you do not want such questions, switch off **Colleagues may ask me** in **Account → Notifications**.
+
+## Your status
+
+Click your name in the sidebar (in the mobile app: the top left of the **Inbox**) to set your status to **Available**, **Busy** or **On a break**. After ten minutes without using the panel or the app you show as offline, and you are available again when you come back. A break or busy you chose stays until you change it.
 
 ## Asking about a file
 

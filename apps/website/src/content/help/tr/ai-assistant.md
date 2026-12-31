@@ -47,16 +47,14 @@ Mobil uygulamada Ora'nın alt barda kendi yeri vardır. Bildirimler o zaman **Ge
 |---|---|
 | Gri nokta | Hazır, işi yok |
 | Dönen yaylar, yeşil nokta | Çalışıyor |
-| Turuncu üzerinde soru işareti | Bir sorusu yanıtınızı bekliyor |
+| Turuncu üzerinde soru işareti | Bir soru yanıtınızı bekliyor: yapay zekânın ekibe ya da bir meslektaşınızın size sorusu |
 | Turuncu üzerinde ünlem | Bir değişiklik onayınızı bekliyor |
-| Çevresinde halka olan yeşil nokta | Size bir haberi var |
+| Çevresinde halka olan yeşil nokta | Size bir haberi var: meslektaşınıza sorunuz sonuçlandı |
 | Yeşil onay işareti | Halledildi; kısa süre görünür |
 | Kırmızı çarpı | Bir sorun oldu ya da bağlantı koptu |
 | Soluk yaylar, boş nokta | Kapalı: planınızda yok, yapay zekâ kapalı ya da kredi bitti |
 
 Cihazınızda hareketi azaltma ayarı açıksa simge hareket etmez.
-
-> **Not:** Ora'nın soruları ve haberleri henüz simgede görünmez; sorular sohbetin içinde bekler.
 
 ## Sohbetler
 
@@ -97,6 +95,22 @@ Grafik ya da tablo isteyebilirsiniz ("Son kampanyaların okunma oranlarını gra
 - **Seçenekli soru**: devamı yanıtınıza bağlıysa Ora seçenek sunar: tek seçim, çok seçim ya da düğmeler, bazen **Başka bir şey yaz** alanıyla. Seçiminiz sizin mesajınız olarak görünür ve soru kilitlenir. Soruyu yok sayıp yazmaya devam da edebilirsiniz; soru o zaman kapanır.
 
 Rakamlar Ora'nın kendi sözlerinden değil, doğrudan çalışma alanınızın verisinden gelir. Gösterilenden fazla kayıt varsa grafik ya da tablo bunu belirtir. Seçim yapmak bir değişikliği onaylamaz: her değişiklik yine kendi onay kartını bekler.
+
+## Meslektaşınıza sordurma
+
+"Mehmet'e sor: bu ürün ne zaman gelir?" yazın. Ora kişiyi bulur, gidecek metni onay kartında gösterir ve onayınızdan sonra iletir. Aynı adda birden çok kişi varsa hangisi olduğunu size sorar.
+
+- **Yalnızca sizin yazdığınız sözler gider.** Meslektaşınız ilgili müşteriyi göremiyorsa müşteri adı, numarası ve konuşma gönderilmez; Ora bunu size söyler.
+- Meslektaşınız paneldeyse Ora simgesinde işaret ve küçük bir düğme görür; yazdığı şey bölünmez. Panelde değilse ya da moladaysa bildirim alır.
+- Yanıtlayabilir, **Bilmiyorum** diyebilir ya da başkasını önerebilir. Yanıt aynı sohbete gelir.
+- Bir saat yanıt gelmezse meslektaşınıza bir kez hatırlatılır, üç saat sonra size yanıt gelmediği söylenir. Sessiz saatler bu süreye sayılmaz. Bekleyen soruyu **Soruyu geri çek** ile iptal edebilirsiniz.
+- Soruyu ve yanıtı yalnızca ikiniz görürsünüz.
+
+Bu soruları almak istemiyorsanız **Hesap → Bildirimler** sayfasında **Meslektaşlarım bana sorabilir** ayarını kapatın.
+
+## Durumunuz
+
+Kenar çubuğunda adınıza tıklayınca (mobil uygulamada **Gelen kutusu** ekranının sol üstünde) durumunuzu **Müsait**, **Meşgul** ya da **Molada** yapabilirsiniz. Paneli ya da uygulamayı on dakika kullanmazsanız çevrimdışı görünürsünüz, dönünce kendiliğinden müsait olursunuz. Kendi seçtiğiniz mola ve meşgul siz değiştirene kadar kalır.
 
 ## Dosya hakkında soru sorma
 

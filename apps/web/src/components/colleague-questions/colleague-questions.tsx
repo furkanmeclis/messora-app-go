@@ -66,6 +66,8 @@ export function ColleagueQuestions() {
     useEffect(() => tellOra({ colleagues: count, news }), [count, news]);
     useEffect(() => () => tellOra({ colleagues: 0, news: false }), []);
     const first = waiting[0];
+    // Closed once all are answered: the next question does not open by itself.
+    if (open && !first) setOpen(false);
     if (!first || chats > 0) return null;
     if (!open)
         return (
