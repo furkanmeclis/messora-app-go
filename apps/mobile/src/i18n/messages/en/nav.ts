@@ -14,7 +14,7 @@ const nav = {
     offers: 'Offers',
     tickets: 'Tickets',
     library: 'Library',
-    assistant: 'AI assistant',
+    assistant: 'Ora',
     agents: 'AI agents',
     channels: 'Phone numbers',
     audit: 'Audit log',

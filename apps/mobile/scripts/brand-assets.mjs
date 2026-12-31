@@ -98,6 +98,18 @@ for (const [name, body] of Object.entries(ICONS)) {
     }
 }
 
+// Ora in the tab bar: the owner's one-colour drawing (issue #285), 24 points
+// at 1x, 2x and 3x. The system paints it, so only its shape counts.
+const ORA =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round"><path d="M19.518 9.264A8 8 0 0 1 8.849 19.353" stroke="#fff"/><path d="M4.482 14.736A8 8 0 0 1 15.151 4.647" stroke="#fff"/><circle cx="12" cy="12" r="2.5" fill="#fff"/></svg>';
+for (const [suffix, scale] of [
+    ['', 1],
+    ['@2x', 2],
+    ['@3x', 3],
+])
+    files[`tabs/ora${suffix}.png`] = png(ORA, 24 * scale);
+
+await mkdir(join(out, 'tabs'), { recursive: true });
 await mkdir(join(out, 'widgets'), { recursive: true });
 
 for (const [name, data] of Object.entries(files)) {

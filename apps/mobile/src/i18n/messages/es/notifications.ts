@@ -9,6 +9,7 @@ const notifications: Messages['notifications'] = {
     markAllRead: 'Marcar todas como leídas',
     markRead: 'Marcar como leída',
     markedAllRead: 'Todas las notificaciones están leídas',
+    unreadCount: '{count} sin leer|{count} sin leer',
     unread: 'No leída',
     coalesced: '+{count} más|+{count} más',
     emptyTitle: 'Está al día',
@@ -60,6 +61,7 @@ const notifications: Messages['notifications'] = {
     saveFailed:
         'No se ha podido guardar. Se ha restaurado su configuración anterior.',
     categories: {
+        assistant: 'Ora',
         compliance: 'Cumplimiento (İYS)',
         inbox: 'Bandeja de entrada',
         campaigns: 'Campañas',

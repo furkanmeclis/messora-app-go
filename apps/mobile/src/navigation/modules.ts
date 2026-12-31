@@ -16,7 +16,6 @@ import {
     ScrollText,
     Search,
     Settings,
-    Sparkles,
     Tag,
     Ticket,
     Users,
@@ -24,6 +23,7 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 
+import { OraMono } from '@/features/assistant/ora-icon';
 import type { GatedFeature } from '@/features/gates/gates';
 import type { MessageKey } from '@/i18n/translate';
 
@@ -62,7 +62,7 @@ export type AppModule = {
     icon: LucideIcon;
     title: MessageKey;
     group: ModuleGroup;
-    /** One of the phone's bottom tabs; the rest live under More. */
+    /** A bottom tab of everyone; the rest live under More. */
     phoneTab?: boolean;
     /**
      * Shown only to members with one of these permissions (none: everyone).
@@ -162,7 +162,7 @@ export const modules: readonly AppModule[] = [
     {
         key: 'assistant',
         feature: 'ai_assistant',
-        icon: Sparkles,
+        icon: OraMono,
         title: 'nav.assistant',
         group: 'tools',
     },
@@ -241,8 +241,17 @@ export const groups: readonly { key: ModuleGroup; title: MessageKey }[] = [
     { key: 'account', title: 'nav.account' },
 ];
 
-export const phoneTabs = modules.filter((m) => m.phoneTab);
-export const moreModules = modules.filter((m) => !m.phoneTab);
+/**
+ * The bottom tabs. Ora takes the place of the notifications, which then
+ * open with the inbox's bell and from More.
+ */
+export function phoneTabs(ora: boolean): readonly AppModule[] {
+    return modules
+        .filter((m) => m.phoneTab)
+        .map((m) =>
+            ora && m.key === 'notifications' ? findModule('assistant')! : m,
+        );
+}
 
 /** A module as this member sees it: hidden without permission, or locked. */
 export type ModuleAccess = { visible: boolean; locked: GatedFeature | null };
@@ -281,11 +290,26 @@ export function moduleAccess(
     return { visible, locked };
 }
 
+/**
+ * Whether Ora has a tab: the member may use it and the plan has it (its
+ * extension is active). Not before /me is known.
+ */
+export function hasOraTab(me: Parameters<typeof moduleAccess>[1]): boolean {
+    if (!me) return false;
+    const a = moduleAccess(findModule('assistant')!, me);
+    return a.visible && !a.locked;
+}
+
+/** Where a module opens. Without its tab Ora has a page that says why. */
+export function moduleHref(key: ModuleKey, locked: boolean): string {
+    return key === 'assistant' && locked ? '/ora' : `/${key}`;
+}
+
 export function findModule(key: string): AppModule | undefined {
     return modules.find((m) => m.key === key);
 }
 
 /** The phone tab that is highlighted for a route: More for everything else. */
-export function phoneTabFor(route: string): string {
-    return phoneTabs.some((m) => m.key === route) ? route : moreTab.key;
+export function phoneTabFor(route: string, ora: boolean): string {
+    return phoneTabs(ora).some((m) => m.key === route) ? route : moreTab.key;
 }

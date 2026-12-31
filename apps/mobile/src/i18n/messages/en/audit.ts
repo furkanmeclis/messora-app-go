@@ -14,7 +14,7 @@ const audit = {
     system: 'System',
     unknown: 'Unknown',
     apiKey: 'API key',
-    assistant: 'AI assistant',
+    assistant: 'Ora',
     when: 'When',
     who: 'Who',
     action: 'Action',

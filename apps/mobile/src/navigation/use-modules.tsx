@@ -9,6 +9,7 @@ import { StateView } from '@/ui/kit';
 
 import {
     findModule,
+    hasOraTab,
     moduleAccess,
     modules,
     type AppModule,
@@ -33,6 +34,11 @@ export function useModules(): VisibleModule[] {
             }),
         [me.data],
     );
+}
+
+/** Whether Ora is in this member's tab bar (else the notifications are). */
+export function useOraTab(): boolean {
+    return hasOraTab(useMe().data);
 }
 
 /**

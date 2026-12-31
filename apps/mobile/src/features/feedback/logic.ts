@@ -77,6 +77,8 @@ const CALM = new Set([
     '/inbox',
     '/contacts',
     '/notifications',
+    // The same list as a tab, for a member without Ora.
+    '/alerts',
     '/more',
     '/overview',
     '/campaigns',
