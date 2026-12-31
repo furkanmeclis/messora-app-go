@@ -239,7 +239,9 @@ test('"no reply needed" for many at once, and taking it back', async () => {
          FROM messages m JOIN conversations c ON c.last_message_id = m.id WHERE c.id = '${auto}';
          WITH h AS (INSERT INTO conversation_handoffs (conversation_id, from_type, to_type, actor_type, reason)
                     VALUES ('${team}', 'ai', 'pool', 'ai', 'customer_request') RETURNING id)
-         UPDATE conversations SET owner_type = 'human', pending_handoff_id = (SELECT id FROM h) WHERE id = '${team}';`);
+         UPDATE conversations SET owner_type = 'human', pending_handoff_id = (SELECT id FROM h) WHERE id = '${team}';
+         -- The team was told already: no news covers the buttons meanwhile.
+         UPDATE conversations SET pool_alerted_for = waiting_since WHERE id IN ('${auto}', '${real}', '${team}');`);
     const waiting = () =>
         sql(`SELECT string_agg(split_part(p.profile_name, ' ', 2), ',' ORDER BY p.profile_name)
              FROM conversations c JOIN contacts p ON p.id = c.contact_id
@@ -281,7 +283,9 @@ test('"no reply needed" for many at once, and taking it back', async () => {
         sql(`SELECT waiting_since FROM conversations WHERE id = '${real}'`),
     ).toBe(since);
 
-    // Chosen ones without a handover need no question.
+    // Chosen ones without a handover need no question. A notification stays
+    // as long as the pointer is on it, and covers the button.
+    await page.mouse.move(900, 600);
     await page.getByTestId('bulk-button').click();
     await row(page, 'Bulk one').click();
     await page.getByTestId('bulk-no-reply').click();
