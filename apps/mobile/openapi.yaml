@@ -28,6 +28,13 @@ components:
         example: 1
         type: integer
   parameters:
+    AIProfileSuggestionId:
+      in: path
+      name: suggestionId
+      required: true
+      schema:
+        format: uuid
+        type: string
     AccountId:
       in: path
       name: accountId
@@ -52,6 +59,27 @@ components:
     AssistantFileId:
       in: path
       name: assistantFileId
+      required: true
+      schema:
+        format: uuid
+        type: string
+    AssistantMemoryId:
+      in: path
+      name: memoryId
+      required: true
+      schema:
+        format: uuid
+        type: string
+    AssistantRoutineId:
+      in: path
+      name: routineId
+      required: true
+      schema:
+        format: uuid
+        type: string
+    AssistantRoutineRunId:
+      in: path
+      name: routineRunId
       required: true
       schema:
         format: uuid
@@ -787,6 +815,20 @@ components:
         - data
         - meta
       type: object
+    AIEscalationReason:
+      properties:
+        count:
+          format: int64
+          type: integer
+        reason:
+          description: customer_request, no_answer, low_confidence, critical_intent,
+            unauthorized_action, window_closed, ai_error, ai_credits, profile_complete
+            or extension_inactive.
+          type: string
+      required:
+        - reason
+        - count
+      type: object
     AIHandoff:
       additionalProperties: false
       properties:
@@ -1038,6 +1080,104 @@ components:
       required:
         - data
         - meta
+      type: object
+    AIProfileSuggestion:
+      properties:
+        addition:
+          type: string
+        asked:
+          description: In how many conversations
+          format: int64
+          type: integer
+        can_undo:
+          description: Applied, and the instructions were not changed since
+          type: boolean
+        created_at:
+          format: date-time
+          type: string
+        current_text:
+          description: The instructions now; once applied, those from before
+          type: string
+        decided_at:
+          format: date-time
+          type: string
+        decided_by_name:
+          type: string
+        id:
+          format: uuid
+          type: string
+        new_text:
+          type: string
+        profile_id:
+          format: uuid
+          type: string
+        profile_name:
+          type: string
+        question:
+          description: What customers asked and the AI could not answer
+          type: string
+        sources:
+          description: The conversations, as far as the caller may read them
+          items:
+            $ref: '#/components/schemas/AIProfileSuggestionSource'
+          type: array
+        status:
+          enum:
+            - open
+            - applied
+            - dismissed
+            - undone
+          type: string
+      required:
+        - id
+        - profile_id
+        - profile_name
+        - question
+        - asked
+        - addition
+        - status
+        - current_text
+        - new_text
+        - sources
+        - can_undo
+        - created_at
+      type: object
+    AIProfileSuggestionListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AIProfileSuggestion'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AIProfileSuggestionResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AIProfileSuggestion'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AIProfileSuggestionSource:
+      properties:
+        asked_at:
+          format: date-time
+          type: string
+        conversation_id:
+          format: uuid
+          type: string
+        question:
+          type: string
+      required:
+        - conversation_id
+        - question
+        - asked_at
       type: object
     AIReply:
       properties:
@@ -1721,6 +1861,19 @@ components:
         - data
         - meta
       type: object
+    ApplyAIProfileSuggestionRequest:
+      properties:
+        current_text:
+          maxLength: 100000
+          type: string
+        new_text:
+          maxLength: 100000
+          minLength: 1
+          type: string
+      required:
+        - current_text
+        - new_text
+      type: object
     ApprovalActionType:
       description: What the request asks to do. `template.create` submits a template
         to Meta, `template.update` sends an edit of a submitted one.
@@ -2241,6 +2394,46 @@ components:
         - data
         - meta
       type: object
+    AssistantGreeting:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AssistantGreetingItem'
+          type: array
+      required:
+        - items
+      type: object
+    AssistantGreetingItem:
+      properties:
+        count:
+          format: int64
+          type: integer
+        kind:
+          description: question (of a colleague), approval or file. Skip one you do
+            not know.
+          type: string
+        link:
+          description: The panel's page
+          type: string
+        thread_id:
+          description: The newest one's chat
+          format: uuid
+          type: string
+      required:
+        - kind
+        - count
+        - link
+      type: object
+    AssistantGreetingResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantGreeting'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AssistantInfo:
       properties:
         available:
@@ -2304,6 +2497,40 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AssistantInfo'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AssistantMemory:
+      properties:
+        id:
+          format: uuid
+          type: string
+        text:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - text
+        - updated_at
+      type: object
+    AssistantMemoryInput:
+      properties:
+        text:
+          maxLength: 300
+          minLength: 1
+          type: string
+      required:
+        - text
+      type: object
+    AssistantMemoryResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantMemory'
         meta:
           $ref: '#/components/schemas/Meta'
       required:
@@ -2416,6 +2643,42 @@ components:
       required:
         - text
       type: object
+    AssistantNightSummary:
+      description: The figures are counted by the server; only `comment` is the AI's,
+        and it holds no figure.
+      properties:
+        comment:
+          description: Empty without one
+          type: string
+        from:
+          format: date-time
+          type: string
+        items:
+          description: Only those above 0
+          items:
+            $ref: '#/components/schemas/AssistantSummaryItem'
+          type: array
+        questions:
+          description: What it could not answer
+          items:
+            $ref: '#/components/schemas/AssistantSummaryQuestion'
+          type: array
+        reasons:
+          description: Why the AI handed over
+          items:
+            $ref: '#/components/schemas/AIEscalationReason'
+          type: array
+        to:
+          format: date-time
+          type: string
+      required:
+        - from
+        - to
+        - items
+        - reasons
+        - questions
+        - comment
+      type: object
     AssistantPart:
       description: 'A piece of a message: text (markdown, rendered sanitised), a tool
         call with its state, a chart, a table or a question, or a file the member
@@ -2432,6 +2695,8 @@ components:
           $ref: '#/components/schemas/AssistantChart'
         cost:
           $ref: '#/components/schemas/AssistantCost'
+        credits:
+          $ref: '#/components/schemas/AssistantRoutineCredits'
         extension:
           $ref: '#/components/schemas/AssistantExtensionNotice'
         file:
@@ -2501,6 +2766,38 @@ components:
       required:
         - count
       type: object
+    AssistantPersonal:
+      properties:
+        greeting:
+          type: boolean
+        memories:
+          items:
+            $ref: '#/components/schemas/AssistantMemory'
+          type: array
+        memory:
+          type: boolean
+      required:
+        - memory
+        - greeting
+        - memories
+      type: object
+    AssistantPersonalInput:
+      properties:
+        greeting:
+          type: boolean
+        memory:
+          type: boolean
+      type: object
+    AssistantPersonalResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantPersonal'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AssistantQuestion:
       description: A question with choices. single and buttons take one choice, multiple
         any number; allow_other lets the member write something else (instead, or
@@ -2563,6 +2860,285 @@ components:
         - id
         - name
       type: object
+    AssistantRoutine:
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        days:
+          items:
+            $ref: '#/components/schemas/AssistantWeekday'
+          type: array
+        id:
+          format: uuid
+          type: string
+        instructions:
+          type: string
+        kind:
+          $ref: '#/components/schemas/AssistantRoutineKind'
+        last_run:
+          $ref: '#/components/schemas/AssistantRoutineRun'
+        next_run_at:
+          description: Null unless active
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          description: 'stopped: by Messora, for stop_reason'
+          enum:
+            - active
+            - paused
+            - stopped
+          type: string
+        stop_reason:
+          description: 'no_access: the member''s role no longer allows it; failing:
+            three runs in a row failed'
+          enum:
+            - no_access
+            - failing
+          type: string
+        thread_id:
+          description: The chat a task writes into
+          format: uuid
+          type: string
+        time:
+          type: string
+        timezone:
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - kind
+        - title
+        - instructions
+        - days
+        - time
+        - timezone
+        - status
+        - next_run_at
+        - created_at
+      type: object
+    AssistantRoutineCredits:
+      description: Only while state is pending, for a call that adds a routine.
+      properties:
+        per_month:
+          format: double
+          type:
+            - number
+            - "null"
+        per_run:
+          description: About; null when it is not known
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - per_run
+        - per_month
+      type: object
+    AssistantRoutineEstimate:
+      properties:
+        credits_per_run:
+          description: About; null when it is not known
+          format: double
+          type:
+            - number
+            - "null"
+        kind:
+          $ref: '#/components/schemas/AssistantRoutineKind'
+        measured:
+          description: From this workspace's own runs
+          type: boolean
+      required:
+        - kind
+        - credits_per_run
+        - measured
+      type: object
+    AssistantRoutineInput:
+      properties:
+        days:
+          items:
+            $ref: '#/components/schemas/AssistantWeekday'
+          maxItems: 7
+          minItems: 1
+          type: array
+        instructions:
+          description: 'Of a task: what to do, in the member''s own words.'
+          maxLength: 2000
+          type: string
+        kind:
+          $ref: '#/components/schemas/AssistantRoutineKind'
+        time:
+          description: HH:MM in timezone
+          example: "10:00"
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          type: string
+        timezone:
+          description: IANA name; the member's own time zone when left out
+          example: Europe/Istanbul
+          maxLength: 64
+          type: string
+        title:
+          description: Name of a task.
+          maxLength: 120
+          type: string
+      required:
+        - kind
+        - days
+        - time
+      type: object
+    AssistantRoutineKind:
+      enum:
+        - summary
+        - suggestions
+        - task
+      type: string
+    AssistantRoutineListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AssistantRoutine'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AssistantRoutineOptions:
+      properties:
+        kinds:
+          items:
+            $ref: '#/components/schemas/AssistantRoutineEstimate'
+          type: array
+        timezone:
+          description: The caller's time zone, for a new one
+          type: string
+      required:
+        - timezone
+        - kinds
+      type: object
+    AssistantRoutineOptionsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantRoutineOptions'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AssistantRoutinePatch:
+      properties:
+        active:
+          type: boolean
+        days:
+          items:
+            $ref: '#/components/schemas/AssistantWeekday'
+          maxItems: 7
+          minItems: 1
+          type: array
+        instructions:
+          maxLength: 2000
+          type: string
+        time:
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          type: string
+        timezone:
+          maxLength: 64
+          type: string
+        title:
+          maxLength: 120
+          type: string
+      type: object
+    AssistantRoutineResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantRoutine'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AssistantRoutineRun:
+      properties:
+        credits:
+          format: double
+          type: number
+        due_at:
+          format: date-time
+          type: string
+        error_code:
+          type: string
+        finished_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        kind:
+          $ref: '#/components/schemas/AssistantRoutineKind'
+        routine_id:
+          format: uuid
+          type: string
+        status:
+          description: 'nothing: there was nothing to say; missed: Messora was not
+            there in time, it is not made up for; skipped: it could not run then (`error_code`,
+            such as AI_CREDITS_LOW: the last credits are kept for the customers)'
+          enum:
+            - queued
+            - running
+            - done
+            - nothing
+            - missed
+            - skipped
+            - failed
+          type: string
+        summary:
+          $ref: '#/components/schemas/AssistantNightSummary'
+        thread_id:
+          format: uuid
+          type: string
+        title:
+          type: string
+        waits_for_approval:
+          description: A change the task prepared waited in the chat when it ended
+          type: boolean
+      required:
+        - id
+        - routine_id
+        - kind
+        - title
+        - status
+        - due_at
+        - credits
+        - waits_for_approval
+      type: object
+    AssistantRoutineRunListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AssistantRoutineRun'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AssistantRoutineRunResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantRoutineRun'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     AssistantStepSummary:
       description: How a finished tool call went.
       properties:
@@ -2573,6 +3149,44 @@ components:
           description: Items it found.
           format: int64
           type: integer
+      type: object
+    AssistantSummaryItem:
+      properties:
+        conversations:
+          description: 'Of ai_replies: in how many conversations'
+          format: int64
+          type: integer
+        count:
+          format: int64
+          type: integer
+        key:
+          description: ai_replies, handovers, waiting (customers who waited then),
+            unanswered (questions the AI could not answer), team_silent (its questions
+            to the team nobody answered in time). Skip one you do not know.
+          type: string
+        link:
+          description: The panel's list
+          type: string
+        since:
+          description: 'Of waiting: since when the longest waited'
+          format: date-time
+          type: string
+      required:
+        - key
+        - count
+        - link
+      type: object
+    AssistantSummaryQuestion:
+      properties:
+        asked:
+          description: In how many conversations
+          format: int64
+          type: integer
+        question:
+          type: string
+      required:
+        - question
+        - asked
       type: object
     AssistantTable:
       description: A table to sort, search and page, filled like a chart.
@@ -2746,6 +3360,16 @@ components:
       required:
         - approve
       type: object
+    AssistantWeekday:
+      enum:
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+        - sat
+        - sun
+      type: string
     AudienceCampaign:
       properties:
         delivered:
@@ -28630,6 +29254,156 @@ info:
   version: 0.2.0
 openapi: 3.1.0
 paths:
+  /ai/profile-suggestions:
+    get:
+      description: Open ones first. `current_text` is what the profile says now, `new_text`
+        the same with the suggestion; `sources` are the conversations it rests on.
+      operationId: listAIProfileSuggestions
+      parameters:
+        - in: query
+          name: profile_id
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProfileSuggestionListResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - ai.manage
+      summary: Texts Ora suggests for the AI profiles
+      tags:
+        - ai
+      x-mobile: true
+  /ai/profile-suggestions/{suggestionId}/apply:
+    post:
+      description: 'Stores `new_text`, as the person saw or edited it, as the profile''s
+        instructions. 409 `AI_PROFILE_CHANGED`: the instructions are no longer `current_text`;
+        read the suggestion again.'
+      operationId: applyAIProfileSuggestion
+      parameters:
+        - $ref: '#/components/parameters/AIProfileSuggestionId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyAIProfileSuggestionRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProfileSuggestionResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - ai.manage
+      summary: Apply a suggestion to its AI profile
+      tags:
+        - ai
+      x-mobile: true
+  /ai/profile-suggestions/{suggestionId}/dismiss:
+    post:
+      description: The same questions are not suggested again for this profile.
+      operationId: dismissAIProfileSuggestion
+      parameters:
+        - $ref: '#/components/parameters/AIProfileSuggestionId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProfileSuggestionResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - ai.manage
+      summary: Decline a suggestion
+      tags:
+        - ai
+      x-mobile: true
+  /ai/profile-suggestions/{suggestionId}/undo:
+    post:
+      description: 'Puts the instructions from before back. 409 `AI_PROFILE_CHANGED`:
+        they were changed since.'
+      operationId: undoAIProfileSuggestion
+      parameters:
+        - $ref: '#/components/parameters/AIProfileSuggestionId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIProfileSuggestionResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - ai.manage
+      summary: Take an applied suggestion back
+      tags:
+        - ai
+      x-mobile: true
   /ai/profiles:
     get:
       operationId: listAIProfiles
@@ -28887,6 +29661,7 @@ paths:
               - assistant
               - route
               - auto_reply
+              - routine
             type: string
         - description: IANA time zone of the day groups (default UTC).
           in: query
@@ -29187,6 +29962,41 @@ paths:
       x-mobile: true
     parameters:
       - $ref: '#/components/parameters/AssistantFileId'
+  /assistant/greeting:
+    post:
+      description: 'The client asks when the member comes back after 30 minutes. Questions
+        of colleagues, changes that wait for approval and files that are ready, each
+        named once a day. Empty when nothing is open or the greeting is off: show
+        nothing then. It costs no credits.'
+      operationId: greetAssistantMember
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantGreetingResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: What is open for me after a break
+      tags:
+        - assistant
+      x-messora-read-only: allow
+      x-mobile: true
   /assistant/info:
     get:
       description: available is false with a reason when the plan lacks ai_assistant,
@@ -29207,6 +30017,486 @@ paths:
       security:
         - session: []
       summary: Whether the assistant can answer, with which model and tools
+      tags:
+        - assistant
+      x-mobile: true
+  /assistant/memories:
+    delete:
+      description: Deletes all the caller's memories.
+      operationId: deleteAssistantMemories
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Forget everything
+      tags:
+        - assistant
+      x-messora-read-only: allow
+      x-mobile: true
+    post:
+      description: 'A preference of the member themselves, at most 50. 409 `MEMORY_OFF`:
+        the memory is off. 422 `MEMORY_SENSITIVE`: customers, passwords, numbers and
+        addresses that name a person, health and other sensitive data are not kept.'
+      operationId: createAssistantMemory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantMemoryInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantMemoryResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Have Ora remember a preference
+      tags:
+        - assistant
+      x-mobile: true
+  /assistant/memories/{memoryId}:
+    delete:
+      description: Deleted at once.
+      operationId: deleteAssistantMemory
+      parameters:
+        - $ref: '#/components/parameters/AssistantMemoryId'
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Forget one thing
+      tags:
+        - assistant
+      x-messora-read-only: allow
+      x-mobile: true
+    patch:
+      description: The same rules as for a new one.
+      operationId: updateAssistantMemory
+      parameters:
+        - $ref: '#/components/parameters/AssistantMemoryId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantMemoryInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantMemoryResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Correct a memory
+      tags:
+        - assistant
+      x-mobile: true
+  /assistant/personal:
+    get:
+      description: The caller's own. Nobody else reads it, not even the workspace's
+        admins.
+      operationId: getAssistantPersonal
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantPersonalResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: What Ora remembers of me, and my greeting
+      tags:
+        - assistant
+      x-mobile: true
+    put:
+      description: Both are off until the member switches them on. Off keeps what
+        is stored, unused, until it is deleted. Fields left out stay.
+      operationId: setAssistantPersonal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantPersonalInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantPersonalResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Switch the memory or the greeting on or off
+      tags:
+        - assistant
+      x-messora-read-only: allow
+      x-mobile: true
+  /assistant/routine-runs/{routineRunId}:
+    get:
+      description: With the figures of a summary.
+      operationId: getAssistantRoutineRun
+      parameters:
+        - $ref: '#/components/parameters/AssistantRoutineRunId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantRoutineRunResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: One run of my routines
+      tags:
+        - assistant
+      x-mobile: true
+  /assistant/routines:
+    get:
+      description: The caller's own routines with their last run. A member has none
+        until they add one, so nothing runs by itself.
+      operationId: listAssistantRoutines
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantRoutineListResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: 'My routines: what Ora does by itself for me'
+      tags:
+        - assistant
+      x-mobile: true
+    post:
+      description: '`summary`: the figures of the time since the last one (owners,
+        admins and managers), with a short comment. `suggestions`: looks for texts
+        to add to the AI profiles; a person applies them. `task`: what `instructions`
+        say, done with the caller''s tools and their rights at that moment; a change
+        it prepares waits for approval in the chat. A member has one summary, one
+        search for suggestions and at most ten routines (409 `ROUTINE_EXISTS`, `ROUTINES_FULL`).'
+      operationId: createAssistantRoutine
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantRoutineInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantRoutineResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Add a routine
+      tags:
+        - assistant
+      x-mobile: true
+  /assistant/routines/{routineId}:
+    delete:
+      description: Its runs go with it; the chat it wrote into stays.
+      operationId: deleteAssistantRoutine
+      parameters:
+        - $ref: '#/components/parameters/AssistantRoutineId'
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Delete a routine
+      tags:
+        - assistant
+      x-messora-read-only: allow
+      x-mobile: true
+    patch:
+      description: 'Fields left out stay. `active: false` pauses it, `true` starts
+        it again, also after Messora stopped it. Moments that passed while it was
+        paused are not made up for.'
+      operationId: updateAssistantRoutine
+      parameters:
+        - $ref: '#/components/parameters/AssistantRoutineId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantRoutinePatch'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantRoutineResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Change, pause or start a routine
+      tags:
+        - assistant
+      x-mobile: true
+  /assistant/routines/{routineId}/runs:
+    get:
+      description: Newest first, at most 30; kept for 90 days.
+      operationId: listAssistantRoutineRuns
+      parameters:
+        - $ref: '#/components/parameters/AssistantRoutineId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantRoutineRunListResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: The last runs of a routine
+      tags:
+        - assistant
+      x-mobile: true
+    post:
+      description: One more run, beside its times. 409 `ROUTINE_RUNNING` while one
+        is going on.
+      operationId: runAssistantRoutine
+      parameters:
+        - $ref: '#/components/parameters/AssistantRoutineId'
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantRoutineRunResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Run a routine now
+      tags:
+        - assistant
+      x-mobile: true
+  /assistant/routines/options:
+    get:
+      description: 'The kinds the caller''s role allows, each with about how many
+        AI credits a run uses: the average of this workspace''s runs of the kind in
+        the last 60 days, else what a usual run costs at the model''s price. Null
+        when it is not known: say so.'
+      operationId: getAssistantRoutineOptions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantRoutineOptionsResponse'
+          description: Done
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: The routines I may add, and about what they cost
       tags:
         - assistant
       x-mobile: true

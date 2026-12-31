@@ -38,7 +38,7 @@ func toAPI(n db.Notification) api.Notification {
 // and campaigns. "" is for the categories no connected app reads.
 var categoryPack = map[string]string{
 	"inbox": "inbox", "campaigns": "campaigns", "contacts": "contacts", "automations": "automations", "channels": "messaging",
-	"support": "support", "billing": "", "security": "", "compliance": "", "approvals": "templates", "templates": "templates", "ai": "", "departments": "", "assistant": "",
+	"support": "support", "billing": "", "security": "", "compliance": "", "approvals": "templates", "templates": "templates", "ai": "", "departments": "", "assistant": "", "routines": "",
 }
 
 // assistantCategories are the categories the in-panel assistant reads:

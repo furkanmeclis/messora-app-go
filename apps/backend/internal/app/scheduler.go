@@ -25,6 +25,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/offers"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/routines"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
@@ -76,6 +77,9 @@ func PeriodicJobs() []scheduler.Job {
 		// Settled questions of the AI to the team are kept for 180 days.
 		// Questions between members that are due (a lost task), and old ones.
 		{Name: "colleague_questions", Every: time.Hour, TaskType: colleagues.TypeSweep},
+		// What Ora does by itself: due routines, lost runs; and old ones.
+		{Name: "assistant_routines", Every: time.Minute, TaskType: routines.TypeTick},
+		{Name: "assistant_routine_retention", Every: 24 * time.Hour, TaskType: routines.TypeRetention},
 		{Name: "team_question_retention", Every: 24 * time.Hour, TaskType: conversations.TypeTeamQuestionRetention},
 		{Name: "conversations_waiting", Every: time.Minute, TaskType: conversations.TypeWaitingTick},
 		// Customer messages whose decision (automatic or real) got lost.

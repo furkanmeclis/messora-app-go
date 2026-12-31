@@ -56,14 +56,18 @@ func (s *Service) assistRoute(ctx context.Context) (route, error) {
 	if pid == nil {
 		pid, model = def.DefaultProviderID, def.DefaultModel
 	}
-	return s.platformRoute(ctx, pid, model)
+	rt, err := s.platformRoute(ctx, pid, model)
+	if err != nil {
+		return rt, err
+	}
+	return rt, s.checkSpare(ctx)
 }
 
 // Assist runs one model call of the assistant, handing the answer's text
 // to onText while it is generated (in one piece for providers without
 // streaming), and records its usage and credits like Generate.
 func (s *Service) Assist(ctx context.Context, req Request, onText func(string)) (Result, error) {
-	c := Call{Purpose: PurposeAssistant, Request: req}
+	c := Call{Purpose: assistPurpose(ctx), Request: req}
 	start := s.opts.Now()
 	res := Result{}
 	rt, err := s.assistRoute(ctx)
@@ -81,7 +85,7 @@ func (s *Service) Assist(ctx context.Context, req Request, onText func(string)) 
 				r.MaxTokens = capOutput(r.MaxTokens, s.modelMaxOutput(ctx, rt))
 				cctx, cancel := context.WithTimeout(ctx, assistStepTimeout)
 				res.Response, err = s.callWithImages(ctx, rt, r, func(r Request) (Response, error) {
-					if st, ok := client.(Streamer); ok {
+					if st, ok := client.(Streamer); ok && r.Output == nil {
 						return st.Stream(cctx, r, onText)
 					}
 					out, err := client.Generate(cctx, r)

@@ -34,10 +34,17 @@ const (
 	AssistantColleagueQuestion Kind = "assistant.colleague_question"
 	AssistantColleagueAnswer   Kind = "assistant.colleague_answer"
 	HandoffToMe                Kind = "conversation.handoff"
-	CampaignFinished           Kind = "campaign.finished"
-	CampaignFailed             Kind = "campaign.failed"
-	CampaignResumed            Kind = "campaign.resumed"
-	CampaignNotResumed         Kind = "campaign.not_resumed"
+	// What Ora does by itself (docs/ASSISTANT.md "Ora's own work"), each to the
+	// member whose routine it is: the summary of the night, the result of a
+	// job, suggestions for the AI profiles, and a routine that could not run.
+	RoutineSummary     Kind = "routine.summary"
+	RoutineResult      Kind = "routine.result"
+	RoutineSuggestions Kind = "routine.suggestions"
+	RoutineProblem     Kind = "routine.problem"
+	CampaignFinished   Kind = "campaign.finished"
+	CampaignFailed     Kind = "campaign.failed"
+	CampaignResumed    Kind = "campaign.resumed"
+	CampaignNotResumed Kind = "campaign.not_resumed"
 	// CampaignCategory: a campaign stopped because Meta moved its template
 	// to another category (or could not be asked for it); somebody decides.
 	CampaignCategory Kind = "campaign.category_changed"
@@ -199,7 +206,7 @@ type Def struct {
 // Categories in display order. "assistant" is Ora (docs/ASSISTANT.md): what
 // it asks or reports itself; the choice of its channels appears with its
 // first kind.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments", "templates", "assistant"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security", "compliance", "approvals", "ai", "departments", "templates", "assistant", "routines"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -519,6 +526,36 @@ var defs = []Def{
 		ES: Words{Title: "Su pregunta a {name}", Body: "{headline}. Los detalles están en su chat con Ora."},
 		FR: Words{Title: "Votre question à {name}", Body: "{headline}. Les détails sont dans votre conversation avec Ora."},
 		IT: Words{Title: "La sua domanda a {name}", Body: "{headline}. I dettagli sono nella sua chat con Ora."}},
+	// Ora's own work: figures of the server and names of the member's own jobs,
+	// never what the model wrote.
+	{Kind: RoutineSummary, Category: "routines", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora’nın özeti hazır", Body: "{detail}"},
+		EN: Words{Title: "Ora’s summary is ready", Body: "{detail}"},
+		DE: Words{Title: "Die Zusammenfassung von Ora ist da", Body: "{detail}"},
+		ES: Words{Title: "El resumen de Ora está listo", Body: "{detail}"},
+		FR: Words{Title: "Le résumé d’Ora est prêt", Body: "{detail}"},
+		IT: Words{Title: "Il riepilogo di Ora è pronto", Body: "{detail}"}},
+	{Kind: RoutineResult, Category: "routines", Defaults: Channels{true, true, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora tamamladı: {title}", Body: "{detail}."},
+		EN: Words{Title: "Ora finished: {title}", Body: "{detail}."},
+		DE: Words{Title: "Ora ist fertig: {title}", Body: "{detail}."},
+		ES: Words{Title: "Ora ha terminado: {title}", Body: "{detail}."},
+		FR: Words{Title: "Ora a terminé : {title}", Body: "{detail}."},
+		IT: Words{Title: "Ora ha finito: {title}", Body: "{detail}."}},
+	{Kind: RoutineSuggestions, Category: "routines", Defaults: Channels{true, false, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora’nın AI profilleri için önerisi var", Body: "Yeni öneri: {count}. Siz onaylamadan hiçbir şey değişmez."},
+		EN: Words{Title: "Ora has suggestions for the AI profiles", Body: "New suggestions: {count}. Nothing changes until you approve it."},
+		DE: Words{Title: "Ora hat Vorschläge für die KI-Profile", Body: "Neue Vorschläge: {count}. Ohne Ihre Freigabe ändert sich nichts."},
+		ES: Words{Title: "Ora tiene sugerencias para los perfiles de IA", Body: "Sugerencias nuevas: {count}. Nada cambia hasta que usted lo apruebe."},
+		FR: Words{Title: "Ora a des suggestions pour les profils IA", Body: "Nouvelles suggestions : {count}. Rien ne change sans votre approbation."},
+		IT: Words{Title: "L’assistente Ora ha suggerimenti per i profili IA", Body: "Nuovi suggerimenti: {count}. Nulla cambia senza la sua approvazione."}},
+	{Kind: RoutineProblem, Category: "routines", Defaults: Channels{true, false, true, false}, Urgency: "normal",
+		TR: Words{Title: "Ora bunu yapamadı: {title}", Body: "{detail}."},
+		EN: Words{Title: "Ora could not do this: {title}", Body: "{detail}."},
+		DE: Words{Title: "Ora konnte das nicht tun: {title}", Body: "{detail}."},
+		ES: Words{Title: "Ora no pudo hacerlo: {title}", Body: "{detail}."},
+		FR: Words{Title: "Ora n’a pas pu le faire : {title}", Body: "{detail}."},
+		IT: Words{Title: "Ora non è riuscita a farlo: {title}", Body: "{detail}."}},
 	// AI routing and department AI profiles stop until AI works again.
 	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},

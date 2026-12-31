@@ -48,6 +48,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/memory"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mobileapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
@@ -63,6 +64,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/routines"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
@@ -135,6 +137,8 @@ type (
 	departmentsHandler  = departments.Handler
 	presenceHandler     = presence.Handler
 	colleaguesHandler   = colleagues.Handler
+	routinesHandler     = routines.Handler
+	memoryHandler       = memory.Handler
 	ticketsHandler      = tickets.Handler
 	commerceHandler     = commerce.Handler
 	slaHandler          = sla.Handler
@@ -189,6 +193,8 @@ type apiServer struct {
 	*departmentsHandler
 	*presenceHandler
 	*colleaguesHandler
+	*routinesHandler
+	*memoryHandler
 	*ticketsHandler
 	*commerceHandler
 	*slaHandler
@@ -301,9 +307,13 @@ type services struct {
 	// Ora ask each other.
 	presence   *presence.Service
 	colleagues *colleagues.Service
-	tickets    *tickets.Service
-	commerce   *commerce.Service
-	sla        *sla.Service
+	// routines is what Ora does by itself for members, memory what it
+	// remembers of them.
+	routines *routines.Service
+	memory   *memory.Service
+	tickets  *tickets.Service
+	commerce *commerce.Service
+	sla      *sla.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
 	router     *departments.Router
@@ -598,6 +608,16 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			a, err := inbox.AccessOf(ctx, q, p, c)
 			return a != conversations.AccessNone, err
 		}})
+	// A member's own time zone, else the workspace's.
+	memberZone := func(ctx context.Context, id uuid.UUID) string {
+		if u, err := out.queries.GetUserByID(ctx, id); err == nil && u.Timezone != "" {
+			return u.Timezone
+		}
+		return zone(ctx)
+	}
+	out.routines = routines.New(routines.Options{Pool: pool, Model: aiSvc, Member: idsvc.MemberPrincipal, Zone: memberZone, Plans: out.planOf(), Logger: log,
+		ReadOnly: func(ctx context.Context) bool { return out.billing.ReadOnlyTenant(ctx, tenant.ID(ctx)) }})
+	out.memory = memory.New(memory.Options{Pool: pool, Zone: memberZone, Logger: log})
 	offs.SetTemplates(offerTemplates{ch: ch, lib: lib, depts: out.departments})
 	out.tickets = tickets.New(pool, log)
 	out.commerce = storeModel
@@ -1026,6 +1046,8 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		departmentsHandler: departments.NewHandler(svc.departments, log),
 		presenceHandler:    presence.NewHandler(svc.presence, log),
 		colleaguesHandler:  colleagues.NewHandler(svc.colleagues, log),
+		routinesHandler:    routines.NewHandler(svc.routines, log),
+		memoryHandler:      memory.NewHandler(svc.memory),
 		ticketsHandler: tickets.NewHandler(svc.tickets, func(ctx context.Context, key string) error {
 			return svc.departments.RequireExtension(ctx, key)
 		}, log),
@@ -1073,7 +1095,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// The in-panel AI assistant (docs/ASSISTANT.md): the MCP
 	// catalogue's tools, run in-process as the member; Messora's AI keys.
 	svc.assistant = assistant.New(assistant.Options{Pool: pool, Model: svc.ai, Tools: mcpSvc, Files: svc.assistantFiles, Plans: svc.planOf(),
-		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Colleagues: svc.colleagues, Logger: log})
+		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Colleagues: svc.colleagues,
+		Routines: svc.routines, Memory: svc.memory, Logger: log})
+	svc.routines.SetRunner(svc.assistant)
 	srv.assistantHandler = assistant.NewHandler(svc.assistant, log)
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.

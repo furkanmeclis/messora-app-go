@@ -469,6 +469,7 @@ operation to the API means adding its row**, under its tag.
 | `createAIProfile` | has a tool | `create_ai_profile` |
 | `getAIUsageSummary` | has a tool | `get_ai_usage` |
 | `testAIProfile` | has a tool | `test_ai_profile` |
+| `listAIProfileSuggestions`, `applyAIProfileSuggestion`, `dismissAIProfileSuggestion`, `undoAIProfileSuggestion` | outside | a person compares the instructions before and after and decides |
 | `updateAISettingsEditors` | outside | who may do what is changed by a person; a tool only reads it |
 | `deleteAIProfile` | outside | deleting stays with a person in the panel |
 
@@ -494,6 +495,13 @@ operation to the API means adding its row**, under its tag.
 | Operation | State | Tool, or why not |
 |---|---|---|
 | `getAssistantInfo`, `listAssistantThreads`, `createAssistantThread`, `getAssistantThread`, `renameAssistantThread`, `deleteAssistantThread`, `sendAssistantMessage`, `answerAssistantQuestion`, `uploadAssistantFile`, `getAssistantFile`, `deleteAssistantFile`, `downloadAssistantFile`, `decideAssistantToolCall` | outside | the assistant's own chats, its questions to the member and its approval cards |
+| `listAssistantRoutines` | has a tool | `list_routines` |
+| `createAssistantRoutine` | has a tool | `create_routine` |
+| `updateAssistantRoutine` | has a tool | `update_routine` |
+| `createAssistantMemory` | has a tool | `remember_preference` |
+| `deleteAssistantRoutine`, `deleteAssistantMemory`, `deleteAssistantMemories` | outside | deleting stays with a person in the panel |
+| `getAssistantRoutineOptions`, `listAssistantRoutineRuns`, `getAssistantRoutineRun`, `runAssistantRoutine` | outside | the page of Ora's own work; `list_routines` has the last run |
+| `getAssistantPersonal`, `setAssistantPersonal`, `updateAssistantMemory`, `greetAssistantMember` | outside | the member's own memory and greeting: they switch, read and correct them themselves |
 | `listColleagues` | has a tool | `find_colleagues` |
 | `askColleague` | has a tool | `ask_colleague` |
 | `listColleagueQuestions` | has a tool | `list_colleague_questions` |

@@ -13,6 +13,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/extract"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/routines"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/paper"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
@@ -79,6 +80,9 @@ func partToAPI(p Part) (out api.AssistantPart, ok bool) {
 			out.Records = &records
 			if p.People != nil {
 				out.People = &api.AssistantPeople{Count: p.People.Count}
+			}
+			if p.Credits != nil {
+				out.Credits = &api.AssistantRoutineCredits{PerRun: routines.Credits(p.Credits.PerRun), PerMonth: routines.Credits(p.Credits.PerMonth)}
 			}
 			if p.Cost != nil {
 				out.Cost = &api.AssistantCost{Amount: p.Cost.Amount, Currency: p.Cost.Currency, Unpriced: p.Cost.Unpriced}

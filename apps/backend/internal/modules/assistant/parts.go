@@ -60,6 +60,8 @@ type Part struct {
 	People *mcp.People `json:"people,omitempty"`
 	// Cost is what Meta is estimated to charge for it.
 	Cost *mcp.Cost `json:"cost,omitempty"`
+	// Credits is about what a new routine uses.
+	Credits *Credits `json:"credits,omitempty"`
 	// View is what a display tool shows the member (display.go).
 	View *View `json:"view,omitempty"`
 	// File is the file of a PartFile.

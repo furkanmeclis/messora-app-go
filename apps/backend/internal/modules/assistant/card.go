@@ -71,6 +71,7 @@ var recordReaders = map[string]recordReader{
 	"aidraft":           {"list_conversation_ai_drafts", "", []string{"body"}, "", true},
 	"colleague":         {"find_colleagues", "", []string{"name"}, "role_name", false},
 	"colleaguequestion": {"list_colleague_questions", "", []string{"question"}, "", false},
+	"routine":           {"list_routines", "", []string{"title", "kind"}, "", false},
 	"supportticket":     {"get_support_ticket", "ticketId", []string{"subject"}, "", false},
 }
 

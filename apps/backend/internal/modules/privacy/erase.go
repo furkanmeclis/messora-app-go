@@ -75,6 +75,9 @@ var personalTables = []string{
 	"ai_held_replies",
 	// What the AI asked the team about a customer, with its proposals.
 	"team_questions",
+	// What Ora does by itself for a member, remembers of them and was open for
+	// them, and its texts for the AI profiles (from customers' conversations).
+	"assistant_routine_runs", "assistant_routines", "assistant_greeted", "assistant_memories", "assistant_member_settings", "ai_profile_suggestions",
 	// What members asked each other through Ora.
 	"colleague_questions", "colleague_question_refusals",
 	// What customers asked and the AI could not answer, with the team's

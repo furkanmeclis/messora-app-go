@@ -156,6 +156,10 @@ func RunWorker(ctx context.Context) error {
 	})
 	registerKnowledge(mux, svc.knowledge)
 	registerAssistantFiles(mux, svc.assistantFiles)
+	if err := mountForWorker(svc, pool, rdb, insp, cf, log); err != nil {
+		return reportFatal(log, err)
+	}
+	registerRoutines(mux, svc.routines)
 	mux.HandleFunc(clickfix.TypeTick, func(ctx context.Context, _ *asynq.Task) error { return svc.clickfix.Tick(ctx) })
 	mux.HandleFunc(offers.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := svc.offers.Tick(ctx)
