@@ -440,7 +440,11 @@ func optionsToAPI(o *HandoffOptions) *api.AIHandoffOptions {
 	if o == nil {
 		o = &HandoffOptions{}
 	}
-	return &api.AIHandoffOptions{Message: o.Message, AssignTo: o.AssignTo, AskFirst: o.AskFirst}
+	team := api.AIAskTeam{}
+	if t := o.AskTeam; t != nil {
+		team = api.AIAskTeam{Enabled: t.Enabled, Notice: t.Notice}
+	}
+	return &api.AIHandoffOptions{Message: o.Message, AssignTo: o.AssignTo, AskFirst: o.AskFirst, AskTeam: &team}
 }
 
 func paceToAPI(p *ReplyPace) *api.AIReplyPace {
@@ -500,6 +504,9 @@ func profileFromAPI(in api.AIProfileInput) (Profile, error) {
 	}
 	if o := in.HandoffOptions; o != nil {
 		p.HandoffOptions = &HandoffOptions{Message: o.Message, AssignTo: o.AssignTo, AskFirst: o.AskFirst}
+		if t := o.AskTeam; t != nil {
+			p.HandoffOptions.AskTeam = &AskTeam{Enabled: t.Enabled, Notice: t.Notice}
+		}
 	}
 	if r := in.ReplyPace; r != nil {
 		p.ReplyPace = &ReplyPace{Enabled: r.Enabled, MinSeconds: r.MinSeconds, MaxSeconds: r.MaxSeconds, ByLength: r.ByLength, Typing: r.Typing}

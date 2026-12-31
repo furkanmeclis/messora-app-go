@@ -59,6 +59,9 @@ const (
 	// ReplyNeeded: that was taken back.
 	NoReplyNeeded = "no_reply_needed"
 	ReplyNeeded   = "reply_needed"
+	// TeamQuestion: the AI asked the team; event says what became of it
+	// (asked, claimed, released, answered, expired, taken_over, cancelled).
+	TeamQuestion = "team_question"
 )
 
 // Actor types.

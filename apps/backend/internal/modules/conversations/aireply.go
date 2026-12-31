@@ -166,6 +166,15 @@ func (s *Service) persist(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Co
 			updated.AiStatus = "idle"
 		}
 	}
+	if next.Owner != OwnerAI {
+		end := teamQuestionEnd{status: TeamQuestionHandedOver}
+		if reason == "manual" {
+			end.status = TeamQuestionTakenOver
+		}
+		if err := s.endTeamQuestion(ctx, tx, q, updated, end); err != nil {
+			return updated, err
+		}
+	}
 	if err := realtime.PublishConversationChange(ctx, tx, c, updated); err != nil {
 		return updated, err
 	}
@@ -462,6 +471,9 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 			return err
 		} else if quiet {
 			return s.leave(ctx, t)
+		}
+		if asked, err := s.askTeam(ctx, t, reply, d); asked || err != nil {
+			return err
 		}
 		sum := s.summarize(ctx, t, d.Reason)
 		return s.escalate(ctx, t, d.Reason, d.Detail, sum, reply.ExtractedFields)

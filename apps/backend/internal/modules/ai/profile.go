@@ -298,6 +298,8 @@ type Reply struct {
 	Sources []string `json:"sources"`
 	// Unanswered is the question it could not answer ("" when none).
 	Unanswered string `json:"unanswered"`
+	// TeamSuggestion is what it proposes to a colleague (AskTeam).
+	TeamSuggestion string `json:"team_suggestion"`
 }
 
 // DecodeReply parses a structured reply and clamps the confidence to 0..1.
@@ -342,6 +344,9 @@ func Instructions(p Profile, s Settings, lang Language) string {
 	}
 	if p.AsksFirst() {
 		b.WriteString(askFirstRule)
+	}
+	if p.AsksTeam() {
+		b.WriteString(askTeamRule)
 	}
 	if len(p.Handoff.OnCriticalIntents) > 0 {
 		fmt.Fprintf(&b, "- These intents always need a person (set escalate to true): %s.\n", strings.Join(p.Handoff.OnCriticalIntents, ", "))

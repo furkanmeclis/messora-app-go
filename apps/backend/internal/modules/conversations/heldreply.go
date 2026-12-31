@@ -201,6 +201,9 @@ func (s *Service) HandleHeldReply(ctx context.Context, msgID uuid.UUID) error {
 	// The profile may have changed meanwhile.
 	d := Decide(reply, *prof, customerBurst(t.msgs), c.AiAskedBack)
 	if d.Escalate {
+		if asked, err := s.askTeam(ctx, t, reply, d); asked || err != nil {
+			return err
+		}
 		return s.escalate(ctx, t, d.Reason, d.Detail, FallbackSummary(t.msgs, d.Reason, t.intent, t.lang), reply.ExtractedFields)
 	}
 	return s.send(ctx, t, reply, h.AiUsageID, d)

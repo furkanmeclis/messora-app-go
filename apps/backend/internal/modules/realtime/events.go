@@ -68,7 +68,19 @@ const (
 	// TypePresenceUpdated: a department member's status changed
 	// (DepartmentChannel).
 	TypePresenceUpdated = "presence.updated"
+	// TypeTeamQuestion: a question the AI asked the team was asked, claimed
+	// or closed (the channels of its conversation).
+	TypeTeamQuestion = "team_question.updated"
 )
+
+// TeamQuestionEvent names a question of the AI and its state, never its
+// words: a client reads them with its own permissions.
+type TeamQuestionEvent struct {
+	Envelope
+	QuestionID     uuid.UUID `json:"question_id"`
+	ConversationID uuid.UUID `json:"conversation_id"`
+	Status         string    `json:"status"`
+}
 
 // Operations center sections named by ops.updated.
 const (

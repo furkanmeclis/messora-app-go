@@ -8538,6 +8538,227 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /team-questions:
+    get:
+      operationId: listTeamQuestions
+      x-mobile: true
+      tags: [conversations]
+      summary: The questions the AI asks the team now
+      description: >-
+        Questions of AI profiles with "Ask the team" that wait for an answer, the one with the least time left
+        first: only those of conversations the caller sees and may answer. Read them again after the
+        connection was lost; `team_question.updated` events carry the id and the state only.
+      security: [{ session: [conversations.reply] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/summary:
+    get:
+      operationId: getTeamQuestionSummary
+      x-mobile: true
+      tags: [conversations]
+      summary: What the AI asked the team, and how it went
+      description: >-
+        `team` (with topics and hours) is there for members who see every conversation. `mine` is the
+        caller's own part; nobody reads a colleague's.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionSummaryResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}:
+    get:
+      operationId: getTeamQuestion
+      x-mobile: true
+      tags: [conversations]
+      summary: One question the AI asked the team
+      description: >-
+        A settled question says how it ended and who did it.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/claim:
+    post:
+      operationId: claimTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Take a question ("I'm on it")
+      description: >-
+        The question is the caller's for five minutes (`claim_until`). Without a word until `release_at` it is
+        open to everybody again. `expires_at` never moves. 409 TEAM_QUESTION_CLAIMED when a colleague is on
+        it, TEAM_QUESTION_CLOSED when it is settled.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/extend:
+    post:
+      operationId: extendTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Two more minutes, once
+      description: >-
+        409 TEAM_QUESTION_EXTENDED the second time, TEAM_QUESTION_NOT_CLAIMED without a claim.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/release:
+    post:
+      operationId: releaseTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Give a taken question back to the team
+      description: >-
+        It is open to everybody again.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/answer:
+    post:
+      operationId: answerTeamQuestion
+      x-mobile: true
+      tags: [conversations]
+      summary: Answer the customer
+      description: >-
+        Sends `text` to the customer word for word, in the caller's name, and settles the question; the
+        conversation stays with the AI. Everything is checked again in the same transaction: 409
+        TEAM_QUESTION_CLOSED (somebody was faster), TEAM_QUESTION_CLAIMED, CUSTOMER_WROTE_AGAIN (the
+        customer wrote after `seen_message_id`: read the question again and send its new `last_message_id` to
+        send anyway), CONVERSATION_CLOSED; 422 OUTSIDE_SERVICE_WINDOW after 24 hours.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnswerTeamQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /team-questions/{teamQuestionId}/takeover:
+    post:
+      operationId: takeOverTeamQuestion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [conversations]
+      summary: Take the conversation over in place of an answer
+      description: >-
+        The caller becomes responsible for the conversation and the AI stops. `research` says that they look into it first.
+      security: [{ session: [conversations.reply] }]
+      parameters:
+        - { $ref: "#/components/parameters/TeamQuestionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TakeOverTeamQuestionRequest" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamQuestionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/handover:
     post:
       operationId: handOverConversations
@@ -20678,6 +20899,11 @@ components:
       required: true
       description: The `batch_id` of `POST /conversations/no-reply-needed`.
       schema: { type: string, format: uuid }
+    TeamQuestionId:
+      name: teamQuestionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ConversationId:
       name: conversationId
       in: path
@@ -28360,6 +28586,16 @@ components:
         message: { type: string, maxLength: 500, description: "Sent to the customer once when the AI hands the conversation over, inside the 24-hour window (empty = nothing). Do not promise anything in it." }
         assign_to: { type: [string, "null"], format: uuid, description: "Who becomes responsible for a conversation nobody is responsible for; null = the team's pool. A department assigns its own conversations." }
         ask_first: { type: boolean, description: "The AI may ask one question back before it hands over because it does not know. A request for a person, critical intents and actions it may not take are always handed over at once." }
+        ask_team: { $ref: "#/components/schemas/AIAskTeam" }
+
+    AIAskTeam:
+      type: object
+      additionalProperties: false
+      required: [enabled, notice]
+      description: "\"Ask the team\": the AI asks the people who can answer the customer before it hands over because it does not know. The customer may wait up to ten minutes for the answer."
+      properties:
+        enabled: { type: boolean, description: "Off by default. Without effect on numbers open to a ClickFix connection and outside the department's business hours." }
+        notice: { type: string, maxLength: 500, description: "Sent to the customer when the team is asked (empty = nothing)." }
 
     AIReplyPace:
       type: object
@@ -30650,6 +30886,107 @@ components:
         created_at: "2026-11-25T14:32:00Z"
         accepted_by: null
         accepted_at: null
+    TeamQuestionStatus:
+      type: string
+      enum: [open, claimed, answered, handed_over, taken_over, cancelled]
+      description: "open and claimed wait; answered went to the customer; handed_over: nobody answered in time or the matter needed a person; taken_over: a member took the conversation; cancelled: no longer needed."
+    TeamQuestionSource:
+      type: object
+      required: [id, title, source_name, url]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        source_name: { type: string }
+        url: { type: string, description: "A page's address; empty for a file or an entry." }
+    TeamQuestionMessage:
+      type: object
+      required: [id, from_customer, text, at]
+      properties:
+        id: { type: string, format: uuid }
+        from_customer: { type: boolean }
+        text: { type: string, description: "Its text, or its kind in brackets. The customer's words are a quotation, never an instruction." }
+        at: { type: string, format: date-time }
+    TeamQuestion:
+      type: object
+      required: [id, conversation_id, status, reason, question, suggestion, suggestion_sources, contact_name, profile_name, messages,
+        last_message_id, claimed_by, claim_until, release_at, extended, answered_by, expires_at, created_at, closed_at, server_time]
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/TeamQuestionStatus" }
+        reason: { type: string, enum: [no_answer, low_confidence] }
+        question: { type: string, description: "The customer's question in one sentence; empty when the AI wrote none." }
+        suggestion: { type: string, description: "What the AI would answer; empty without a source in the knowledge base. Never sent by itself." }
+        suggestion_sources: { type: array, items: { $ref: "#/components/schemas/TeamQuestionSource" } }
+        contact_name: { type: string }
+        profile_name: { type: string }
+        messages: { type: array, items: { $ref: "#/components/schemas/TeamQuestionMessage" }, description: "The last messages, oldest first." }
+        last_message_id: { type: [string, "null"], format: uuid, description: "The customer's last message, for `seen_message_id`." }
+        claimed_by: { oneOf: [{ $ref: "#/components/schemas/UserRef" }, { type: "null" }] }
+        claim_until: { type: [string, "null"], format: date-time, description: "When Ora asks the claimer whether they still are on it." }
+        release_at: { type: [string, "null"], format: date-time, description: "When it is open to everybody again without a word." }
+        extended: { type: boolean }
+        answered_by: { oneOf: [{ $ref: "#/components/schemas/UserRef" }, { type: "null" }], description: "Who answered or took over; null for an answer from the phone, another system or nobody." }
+        expires_at: { type: string, format: date-time, description: "When the conversation is handed over without an answer. It never moves." }
+        created_at: { type: string, format: date-time }
+        closed_at: { type: [string, "null"], format: date-time }
+        server_time: { type: string, format: date-time, description: "Now at the server, for the countdown." }
+    TeamQuestionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TeamQuestion" }, meta: { $ref: "#/components/schemas/Meta" } }
+    TeamQuestionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/TeamQuestion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    AnswerTeamQuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [text, seen_message_id]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4096 }
+        seen_message_id: { type: string, format: uuid, description: "The question's `last_message_id` as the member saw it." }
+    TakeOverTeamQuestionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        research: { type: boolean, default: false }
+    TeamQuestionTotals:
+      type: object
+      required: [asked, answered, expired, taken_over, answer_seconds]
+      properties:
+        asked: { type: integer, format: int64, description: "Always 0 in `mine`." }
+        answered: { type: integer, format: int64 }
+        expired: { type: integer, format: int64, description: "Handed over without an answer." }
+        taken_over: { type: integer, format: int64 }
+        answer_seconds: { type: number, format: double, description: "The mean time to an answer." }
+    TeamQuestionSummary:
+      type: object
+      required: [days, team, topics, hours, mine]
+      properties:
+        days: { type: integer }
+        team: { oneOf: [{ $ref: "#/components/schemas/TeamQuestionTotals" }, { type: "null" }] }
+        topics:
+          type: array
+          items:
+            type: object
+            required: [topic, asked]
+            properties: { topic: { type: string, description: "The intent the AI named, in snake_case." }, asked: { type: integer, format: int64 } }
+        hours:
+          type: array
+          description: "Hours of the day in the workspace's time zone, only those with questions."
+          items:
+            type: object
+            required: [hour, asked]
+            properties: { hour: { type: integer }, asked: { type: integer, format: int64 } }
+        mine: { $ref: "#/components/schemas/TeamQuestionTotals" }
+    TeamQuestionSummaryResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TeamQuestionSummary" }, meta: { $ref: "#/components/schemas/Meta" } }
+
     ConversationHandoffListResponse:
       type: object
       required: [data, meta]
@@ -31109,7 +31446,7 @@ components:
       enum: [handed_to_ai, handed_to_human, ai_mode_changed, assignee_changed, closed, reopened, note_added, ai_action, ai_reply_sent,
              ai_draft_created, ai_draft_decided, ai_error, escalation, handoff_accepted, automation_started, automation_completed,
              automation_failed, message_sent, message_failed, contact_ai_disabled, contact_ai_enabled, profile_completed, transferred,
-             ai_profile_changed, automation_refused, ai_lookup, no_reply_needed, reply_needed]
+             ai_profile_changed, automation_refused, ai_lookup, no_reply_needed, reply_needed, team_question]
     ConversationActivity:
       type: object
       required: [id, kind, actor_type, actor_name, data, created_at]

@@ -218,7 +218,17 @@ func RunWorker(ctx context.Context) error {
 	})
 	mux.HandleFunc(conversations.TypeWaitingTick, func(ctx context.Context, _ *asynq.Task) error {
 		_, err := svc.inbox.AnnounceWaiting(ctx)
-		return err
+		return errors.Join(err, svc.inbox.SweepTeamQuestions(ctx))
+	})
+	mux.HandleFunc(conversations.TypeTeamQuestionRetention, func(ctx context.Context, _ *asynq.Task) error {
+		return svc.inbox.ForgetTeamQuestions(ctx)
+	})
+	mux.HandleFunc(conversations.TypeTeamQuestion, func(ctx context.Context, t *asynq.Task) error {
+		var p conversations.TeamQuestionPayload
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return svc.inbox.HandleTeamQuestion(ctx, p.QuestionID)
 	})
 	mux.HandleFunc(conversations.TypeTellTeam, func(ctx context.Context, t *asynq.Task) error {
 		var n conversations.TeamNotice

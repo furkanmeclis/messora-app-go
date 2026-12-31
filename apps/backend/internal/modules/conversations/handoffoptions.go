@@ -45,12 +45,19 @@ func (s *Service) assignOnHandoff(ctx context.Context, tx pgx.Tx, q *db.Queries,
 }
 
 // sendHandoffMessage tells the customer, in the transaction of the handoff,
-// what the profile says then. It is no answer: the customer waits on, since
-// waiting. A send that is refused (the window, consent) changes nothing about
-// the handoff.
+// what the profile says then.
 func (s *Service) sendHandoffMessage(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, prof *ai.Profile, reason Reason, waiting *time.Time) error {
-	if prof == nil || prof.HandoffOptions == nil || prof.HandoffOptions.Message == "" || reason == ReasonWindowClosed ||
-		c.Status == "closed" || !messaging.WindowOpen(c.LastInboundAt, time.Now()) {
+	if prof == nil || prof.HandoffOptions == nil || reason == ReasonWindowClosed {
+		return nil
+	}
+	return s.sendAside(ctx, tx, q, c, prof.HandoffOptions.Message, waiting)
+}
+
+// sendAside sends the customer a message of the profile ("" = none) that is
+// no answer: they wait on, since waiting. A send that is refused (the window,
+// consent) changes nothing about what the transaction does.
+func (s *Service) sendAside(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, text string, waiting *time.Time) error {
+	if text == "" || c.Status == "closed" || !messaging.WindowOpen(c.LastInboundAt, time.Now()) {
 		return nil
 	}
 	sp, err := tx.Begin(ctx)
@@ -58,9 +65,9 @@ func (s *Service) sendHandoffMessage(ctx context.Context, tx pgx.Tx, q *db.Queri
 		return err
 	}
 	_, err = s.msg.QueueTx(ctx, sp, messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, ContactID: &c.ContactID, Type: "text",
-		Text: &whatsapp.Text{Body: prof.HandoffOptions.Message}, Source: "automation", Automatic: webhooks.KindAI, SentBy: activity.ActorSystem})
+		Text: &whatsapp.Text{Body: text}, Source: "automation", Automatic: webhooks.KindAI, SentBy: activity.ActorSystem})
 	if _, refused := apperr.As(err); refused {
-		s.log.WarnContext(ctx, "handoff message not sent", "conversation_id", c.ID, "err", err)
+		s.log.WarnContext(ctx, "message of the AI profile not sent", "conversation_id", c.ID, "err", err)
 		return sp.Rollback(ctx)
 	}
 	if err != nil {

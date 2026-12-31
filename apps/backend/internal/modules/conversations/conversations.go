@@ -64,6 +64,7 @@ type Service struct {
 	debounce time.Duration
 	clock    func() time.Time // of held replies; nil = time.Now
 	log      *slog.Logger
+	timezone func(ctx context.Context) string // SetTimezone
 	// readOnly reports a read-only subscription: the AI
 	// does not answer while it is.
 	readOnly func(ctx context.Context) bool
@@ -612,6 +613,17 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 	in.ContactID, in.PhoneNumberID, in.CreatedBy = &ct.ID, &c.PhoneNumberID, &p.ID
 	in.Source, in.SentBy = "api", string(p.Kind)
 	in.IncludeUnknownConsent = in.IncludeUnknownConsent || p.InPerson()
+	// While the AI asks the team, a colleague may answer from the question's
+	// card this very moment: then this message is not sent as a second one.
+	if in.Seen == nil && in.Type != "reaction" {
+		last, err := s.q.LastMessageIfTeamAsked(ctx, c.ID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return db.Message{}, err
+		}
+		if err == nil {
+			in.Seen = &last
+		}
+	}
 	if p.Kind == principal.KindUser {
 		in.Source = "panel"
 	}
@@ -719,6 +731,9 @@ func (s *Service) change(ctx context.Context, p *principal.Principal, id uuid.UU
 		}
 	}
 	if ev.Kind == "closed" {
+		if err := s.endTeamQuestion(ctx, tx, q, updated, teamQuestionEnd{status: TeamQuestionCancelled}); err != nil {
+			return err
+		}
 		// Closed by a person or an integration (automations close through
 		// their own path and never trigger automations).
 		if err := trigger.Emit(ctx, tx, q, trigger.Event{Type: trigger.ConversationClosed, Key: "closed:" + id.String() + ":" + uuid.Must(uuid.NewV7()).String(),

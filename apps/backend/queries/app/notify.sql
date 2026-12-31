@@ -241,3 +241,9 @@ SELECT EXISTS (
     SELECT 1 FROM plan_limit_notices
     WHERE tenant_id = app_tenant_id() AND resource = @resource AND period_start = @period_start AND level = @level
 );
+
+-- name: EndGroupNotifications :many
+-- Everybody's unread notifications of a kind about one object: it is settled.
+UPDATE notifications SET read_at = now()
+WHERE kind = @kind AND group_key = @group_key AND group_key <> '' AND read_at IS NULL
+RETURNING id, user_id, in_app;

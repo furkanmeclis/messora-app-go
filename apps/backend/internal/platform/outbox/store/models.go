@@ -3784,6 +3784,30 @@ type TaxRate struct {
 	ExemptionNote string
 }
 
+type TeamQuestion struct {
+	ID                pgtype.UUID
+	TenantID          pgtype.UUID
+	ConversationID    pgtype.UUID
+	MessageID         pgtype.UUID
+	PhoneNumberID     pgtype.UUID
+	ProfileID         pgtype.UUID
+	Status            string
+	Reason            string
+	Question          string
+	Intent            string
+	Suggestion        string
+	SuggestionSources []pgtype.UUID
+	ClaimedBy         pgtype.UUID
+	ClaimUntil        pgtype.Timestamptz
+	ReleaseAt         pgtype.Timestamptz
+	Extended          bool
+	ExpiresAt         pgtype.Timestamptz
+	AnsweredBy        pgtype.UUID
+	AnswerMessageID   pgtype.UUID
+	ClosedAt          pgtype.Timestamptz
+	CreatedAt         pgtype.Timestamptz
+}
+
 type TemplateButtonAutomation struct {
 	TenantID         pgtype.UUID
 	AccountID        pgtype.UUID

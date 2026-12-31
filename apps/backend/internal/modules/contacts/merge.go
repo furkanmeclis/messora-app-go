@@ -129,7 +129,7 @@ var conversationRepoints = []struct{ table, id string }{
 	{"conversation_activity", "id"}, {"conversation_ai_drafts", "id"}, {"conversation_events", "id"},
 	{"conversation_handoffs", "id"}, {"conversation_notes", "id"},
 	{"conversation_transfers", "id"}, {"conversation_access_grants", "id"}, {"tickets", "id"},
-	{"no_reply_items", "id"},
+	{"no_reply_items", "id"}, {"team_questions", "id"},
 	{"deferred_inbound_messages", ""}, // no id: keyed by message
 	{"ai_held_replies", ""},           // no id: keyed by message
 }
@@ -657,6 +657,9 @@ func mergeConversations(ctx context.Context, tx pgx.Tx, q *db.Queries, mergeID, 
 			return nil, nil, err
 		}
 		if f.Conversation, err = q.ConversationSnapshot(ctx, dc.ID); err != nil {
+			return nil, nil, err
+		}
+		if err := q.CancelFoldedTeamQuestion(ctx, db.CancelFoldedTeamQuestionParams{Dropped: dc.ID, Kept: kc.ID}); err != nil {
 			return nil, nil, err
 		}
 		for _, r := range conversationRepoints {

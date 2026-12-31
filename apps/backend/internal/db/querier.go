@@ -286,6 +286,8 @@ type Querier interface {
 	CancelAccountDeletionRequests(ctx context.Context, accountDeletionID *uuid.UUID) ([]DataRequest, error)
 	CancelApprovalRequest(ctx context.Context, arg CancelApprovalRequestParams) (ApprovalRequest, error)
 	CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
+	// Two conversations become one: the question of the kept one goes on.
+	CancelFoldedTeamQuestion(ctx context.Context, arg CancelFoldedTeamQuestionParams) error
 	CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	CancelPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CancelRepeatedCampaignMessage(ctx context.Context, id uuid.UUID) error
@@ -353,6 +355,7 @@ type Querier interface {
 	// worker has one, or before its time. A run under way goes first, then
 	// orders.
 	ClaimStoreSync(ctx context.Context, storeID uuid.UUID) (StoreSync, error)
+	ClaimTeamQuestion(ctx context.Context, arg ClaimTeamQuestionParams) (TeamQuestion, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
 	ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeliveryParams) (WebhookDelivery, error)
 	// The workspace's signed-in devices with widgets and a push token that got
@@ -419,6 +422,7 @@ type Querier interface {
 	// A rate is valid until the next effective date of the same currency,
 	// market and category.
 	CloseSupersededMetaRates(ctx context.Context) error
+	CloseTeamQuestion(ctx context.Context, arg CloseTeamQuestionParams) (TeamQuestion, error)
 	CoexistenceEventIDs(ctx context.Context) ([]uuid.UUID, error)
 	// When the number came to the Cloud API as far as Messora knows (the signup
 	// of its latest coexistence onboarding), and when its history was last
@@ -821,6 +825,7 @@ type Querier interface {
 	DeleteOldStoreLookups(ctx context.Context) (int64, error)
 	// Orders are kept for two years.
 	DeleteOldStoreOrders(ctx context.Context) (int64, error)
+	DeleteOldTeamQuestions(ctx context.Context) error
 	DeleteOldTemplateSampleFiles(ctx context.Context) error
 	// One batch of the raw webhooks that are old enough to go, those that were
 	// never processed later. One that a worker has at this moment stays.
@@ -953,6 +958,8 @@ type Querier interface {
 	// 38 days: 8 in which a part of the import can still come, 30 in which one
 	// that failed is tried again.
 	EndForgotten(ctx context.Context, importing []string) (int64, error)
+	// Everybody's unread notifications of a kind about one object: it is settled.
+	EndGroupNotifications(ctx context.Context, arg EndGroupNotificationsParams) ([]EndGroupNotificationsRow, error)
 	// A replaced onboarding ends by itself 8 days after its signup: Meta takes
 	// its syncs for a day and delivers a webhook again for up to 7 days, so
 	// nothing it asked for comes later.
@@ -1124,6 +1131,10 @@ type Querier interface {
 	// either is, the assignee, owner and pending handoff of the one active
 	// last, the later last message.
 	FoldConversation(ctx context.Context, arg FoldConversationParams) error
+	// The customer wrote on and the AI still does not know: the same question
+	// goes on, with the time it has left. A proposal that was shown stays unless
+	// there is a new one.
+	FollowUpTeamQuestion(ctx context.Context, arg FollowUpTeamQuestionParams) (TeamQuestion, error)
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
@@ -1399,6 +1410,8 @@ type Querier interface {
 	GetSupportTicketByNumber(ctx context.Context, number int64) (SupportTicket, error)
 	GetSupportTicketForUpdate(ctx context.Context, id uuid.UUID) (SupportTicket, error)
 	GetTag(ctx context.Context, id uuid.UUID) (Tag, error)
+	GetTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuestion, error)
+	GetTeamQuestionRow(ctx context.Context, id uuid.UUID) (GetTeamQuestionRowRow, error)
 	GetTemplate(ctx context.Context, id uuid.UUID) (MessageTemplate, error)
 	GetTemplateDraft(ctx context.Context, id uuid.UUID) (TemplateDraft, error)
 	GetTemplateWithAccount(ctx context.Context, id uuid.UUID) (GetTemplateWithAccountRow, error)
@@ -1779,6 +1792,9 @@ type Querier interface {
 	InsertTCMBRate(ctx context.Context, arg InsertTCMBRateParams) (int64, error)
 	InsertTagRule(ctx context.Context, arg InsertTagRuleParams) error
 	InsertTaxRate(ctx context.Context, arg InsertTaxRateParams) (TaxRate, error)
+	// ── Questions the AI asks the team (docs/AI.md "Ask the team") ─────────────
+	// Whoever changes one locks its conversation first, then the question.
+	InsertTeamQuestion(ctx context.Context, arg InsertTeamQuestionParams) (TeamQuestion, error)
 	// ── Tech Provider / Embedded Signup ────────────────────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
@@ -1874,6 +1890,8 @@ type Querier interface {
 	LastCampaignParams(ctx context.Context, arg LastCampaignParamsParams) ([]byte, error)
 	// The number a sender's last test went to.
 	LastCampaignTestNumber(ctx context.Context, sentBy uuid.UUID) (string, error)
+	// The last message of a conversation in which the AI's question waits.
+	LastMessageIfTeamAsked(ctx context.Context, conversationID uuid.UUID) (uuid.UUID, error)
 	// The last finished onboarding of a number: its PIN is the number's
 	// two-step verification PIN, unless the company changed it at Meta. A
 	// coexistence onboarding never registered one.
@@ -2101,6 +2119,8 @@ type Querier interface {
 	// Connections with something to read whose task is missing or due (the
 	// extensions service's tick).
 	ListDueStoreSyncs(ctx context.Context) ([]uuid.UUID, error)
+	// Whose time is up: the claim's, or the question's.
+	ListDueTeamQuestions(ctx context.Context, now time.Time) ([]uuid.UUID, error)
 	// Not activated in time, or revoked and past the time its last event had.
 	ListEndedClickfixConnections(ctx context.Context) ([]uuid.UUID, error)
 	// A workspace's connections of one extension (not those being removed).
@@ -2420,6 +2440,8 @@ type Querier interface {
 	ListTags(ctx context.Context) ([]ListTagsRow, error)
 	// ── Taxes ───────────────────────────────────────────────────────────────────
 	ListTaxRates(ctx context.Context) ([]TaxRate, error)
+	// The documents a proposal rests on that still exist.
+	ListTeamQuestionSources(ctx context.Context, ids []uuid.UUID) ([]ListTeamQuestionSourcesRow, error)
 	ListTechProviderWABAIDs(ctx context.Context) ([]string, error)
 	ListTemplateDepartments(ctx context.Context, templateIds []uuid.UUID) ([]ListTemplateDepartmentsRow, error)
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
@@ -2500,6 +2522,9 @@ type Querier interface {
 	// ListConversations, only those waiting for an answer (waiting_since),
 	// longest wait first. Same columns, same filters.
 	ListWaitingConversations(ctx context.Context, arg ListWaitingConversationsParams) ([]ListWaitingConversationsRow, error)
+	// Those that wait, the one with the least time left first; the caller checks
+	// who may see each (conversations.Viewer).
+	ListWaitingTeamQuestions(ctx context.Context, now time.Time) ([]ListWaitingTeamQuestionsRow, error)
 	// The next settled webhooks received until @until, oldest first.
 	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
 	ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error)
@@ -2617,6 +2642,8 @@ type Querier interface {
 	LockUnreadConversation(ctx context.Context, arg LockUnreadConversationParams) ([]Conversation, error)
 	// One run at a time tells a workspace who waits (Service.tellWaiting).
 	LockWaitNotices(ctx context.Context) error
+	// The question that waits in a conversation, if any.
+	LockWaitingTeamQuestion(ctx context.Context, conversationID uuid.UUID) (TeamQuestion, error)
 	// Taken first by every change between connected and disconnected.
 	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	// A customer's stored order, for reading it again.
@@ -3159,6 +3186,7 @@ type Querier interface {
 	// is connected and their campaign, if any, is not paused. A number that
 	// moved to another account just as they were held leaves them behind.
 	ReleaseStrandedMessages(ctx context.Context, maxRows int32) ([]ReleaseStrandedMessagesRow, error)
+	ReleaseTeamQuestion(ctx context.Context, id uuid.UUID) (TeamQuestion, error)
 	// The recipients a resume would still send to (pending, waiting for a
 	// resend, and held messages) grouped by their contacts' consent, for the
 	// pre-resume summary.
@@ -3667,6 +3695,10 @@ type Querier interface {
 	TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
+	TeamQuestionHours(ctx context.Context, arg TeamQuestionHoursParams) ([]TeamQuestionHoursRow, error)
+	TeamQuestionTopics(ctx context.Context, since time.Time) ([]TeamQuestionTopicsRow, error)
+	// member NULL: everybody's; else what the member answered.
+	TeamQuestionTotals(ctx context.Context, arg TeamQuestionTotalsParams) (TeamQuestionTotalsRow, error)
 	// Campaigns that would send the template after an edit: it is refused.
 	TemplateActiveCampaigns(ctx context.Context, arg TemplateActiveCampaignsParams) ([]TemplateActiveCampaignsRow, error)
 	// Automations of template quick reply buttons (docs/AUTOMATIONS.md

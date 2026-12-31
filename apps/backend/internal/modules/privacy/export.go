@@ -127,6 +127,7 @@ var entities = []entity{
 	childEntity("conversation_notes", "conversation_id", "conversations"),
 	childEntity("conversation_events", "conversation_id", "conversations"),
 	childEntity("conversation_handoffs", "conversation_id", "conversations"),
+	childEntity("team_questions", "conversation_id", "conversations"),
 	contactEntity("messages", "messages"),
 	contactEntity("auto_reply_checks", "auto_reply_checks"),
 	contactEntity("auto_reply_corrections", "auto_reply_corrections"),

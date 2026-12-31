@@ -233,6 +233,10 @@ func (s *Service) UpdateProfile(ctx context.Context, id uuid.UUID, p Profile) (P
 	if p.HandoffOptions == nil {
 		p.HandoffOptions = cur.HandoffOptions
 	}
+	if p.HandoffOptions != nil && p.HandoffOptions.AskTeam == nil && cur.HandoffOptions != nil {
+		// A client that does not know it keeps it.
+		p.HandoffOptions.AskTeam = cur.HandoffOptions.AskTeam
+	}
 	if err := p.normalize(); err != nil {
 		return Profile{}, err
 	}

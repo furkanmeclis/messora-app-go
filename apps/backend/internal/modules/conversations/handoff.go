@@ -308,8 +308,14 @@ func (s *Service) OnPhoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, c 
 func (s *Service) answeredByAPI(ctx context.Context, id uuid.UUID) error {
 	return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		c, err := q.LockConversation(ctx, id)
-		if err != nil || c.PendingHandoffID == nil {
+		if err != nil {
 			return err
+		}
+		if err := s.endTeamQuestion(ctx, tx, q, c, teamQuestionEnd{status: TeamQuestionAnswered, how: "api"}); err != nil {
+			return err
+		}
+		if c.PendingHandoffID == nil {
+			return nil
 		}
 		return s.answeredElsewhere(ctx, tx, q, c, "api")
 	})
@@ -323,6 +329,9 @@ func (s *Service) answeredElsewhere(ctx context.Context, tx pgx.Tx, q *db.Querie
 		return err
 	}
 	if err := q.SupersedeAIDrafts(ctx, c.ID); err != nil {
+		return err
+	}
+	if err := s.endTeamQuestion(ctx, tx, q, c, teamQuestionEnd{status: TeamQuestionAnswered, how: by}); err != nil {
 		return err
 	}
 	cur := stateOf(c)

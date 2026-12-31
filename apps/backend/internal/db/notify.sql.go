@@ -99,6 +99,44 @@ func (q *Queries) DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) 
 	return err
 }
 
+const endGroupNotifications = `-- name: EndGroupNotifications :many
+UPDATE notifications SET read_at = now()
+WHERE kind = $1 AND group_key = $2 AND group_key <> '' AND read_at IS NULL
+RETURNING id, user_id, in_app
+`
+
+type EndGroupNotificationsParams struct {
+	Kind     string
+	GroupKey string
+}
+
+type EndGroupNotificationsRow struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+	InApp  bool
+}
+
+// Everybody's unread notifications of a kind about one object: it is settled.
+func (q *Queries) EndGroupNotifications(ctx context.Context, arg EndGroupNotificationsParams) ([]EndGroupNotificationsRow, error) {
+	rows, err := q.db.Query(ctx, endGroupNotifications, arg.Kind, arg.GroupKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []EndGroupNotificationsRow{}
+	for rows.Next() {
+		var i EndGroupNotificationsRow
+		if err := rows.Scan(&i.ID, &i.UserID, &i.InApp); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const endWaitNotification = `-- name: EndWaitNotification :many
 UPDATE notifications SET read_at = now()
 WHERE id = (SELECT n.id FROM notifications n WHERE n.id = $1 AND n.read_at IS NULL FOR UPDATE SKIP LOCKED)

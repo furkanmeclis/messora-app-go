@@ -26,11 +26,14 @@ const (
 	// to the person (or their department) at once.
 	ConversationsHandedOver Kind = "conversation.bulk_handover"
 	NoteMention             Kind = "note.mention"
-	HandoffToMe             Kind = "conversation.handoff"
-	CampaignFinished        Kind = "campaign.finished"
-	CampaignFailed          Kind = "campaign.failed"
-	CampaignResumed         Kind = "campaign.resumed"
-	CampaignNotResumed      Kind = "campaign.not_resumed"
+	// AssistantTeamQuestion: the AI asks the team what it does not know (to
+	// those who can answer the customer). It ends with the question.
+	AssistantTeamQuestion Kind = "assistant.team_question"
+	HandoffToMe           Kind = "conversation.handoff"
+	CampaignFinished      Kind = "campaign.finished"
+	CampaignFailed        Kind = "campaign.failed"
+	CampaignResumed       Kind = "campaign.resumed"
+	CampaignNotResumed    Kind = "campaign.not_resumed"
 	// CampaignCategory: a campaign stopped because Meta moved its template
 	// to another category (or could not be asked for it); somebody decides.
 	CampaignCategory Kind = "campaign.category_changed"
@@ -470,6 +473,14 @@ var defs = []Def{
 		ES: Words{Title: "Categoría de la plantilla: {template}", Body: "{headline}. {detail}"},
 		FR: Words{Title: "Catégorie du modèle : {template}", Body: "{headline}. {detail}"},
 		IT: Words{Title: "Categoria del modello: {template}", Body: "{headline}. {detail}"}},
+	// The AI asks the team (docs/AI.md "Ask the team").
+	{Kind: AssistantTeamQuestion, Category: "assistant", Defaults: Channels{true, true, true, false}, Coalesce: 15 * time.Minute, Urgency: "high",
+		TR: Words{Title: "Yapay zekâ ekibe soruyor", Body: "{contact} yanıt bekliyor. En çok 10 dakika içinde yanıtlayın."},
+		EN: Words{Title: "The AI asks the team", Body: "{contact} is waiting for an answer. Answer within 10 minutes."},
+		DE: Words{Title: "Die KI fragt das Team", Body: "{contact} wartet auf eine Antwort. Antworten Sie innerhalb von 10 Minuten."},
+		ES: Words{Title: "La IA pregunta al equipo", Body: "{contact} espera una respuesta. Responda en 10 minutos."},
+		FR: Words{Title: "L’IA demande à l’équipe", Body: "{contact} attend une réponse. Répondez dans les 10 minutes."},
+		IT: Words{Title: "L’IA chiede al team", Body: "{contact} attende una risposta. Rispondete entro 10 minuti."}},
 	// AI routing and department AI profiles stop until AI works again.
 	{Kind: AIAccessLost, Category: "ai", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour, Urgency: "high",
 		TR: Words{Title: "Yapay zekâ erişimi kesildi", Body: "AI ile yönlendirme ve departman AI profilleri, yapay zekâ yeniden çalışana kadar duruyor."},

@@ -543,6 +543,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		}
 		return v.DefaultTimezone
 	}
+	inbox.SetTimezone(zone)
 	quiet := quiethours.New(pool, zone, log)
 	camp.SetQuietHours(quiet.Until)
 	msg.SetQuietHours(quiet.Until)

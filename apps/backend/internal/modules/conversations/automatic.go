@@ -55,6 +55,9 @@ func (s *Service) release(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Co
 	if err := s.dropHeld(ctx, tx, q, after); err != nil {
 		return after, err
 	}
+	if err := s.endTeamQuestion(ctx, tx, q, after, teamQuestionEnd{status: TeamQuestionCancelled}); err != nil {
+		return after, err
+	}
 	return after, realtime.PublishConversationChange(ctx, tx, c, after)
 }
 
@@ -107,6 +110,10 @@ func (s *Service) OnAgentMessage(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 			return err
 		}
 		return s.pause(ctx, tx, q, c, string(principal.KindAPIKey), m.CreatedBy)
+	}
+	// A person's answer, from the question's card or the chat, settles it.
+	if err := s.endTeamQuestion(ctx, tx, q, c, teamQuestionEnd{status: TeamQuestionAnswered, by: m.CreatedBy, message: &m.ID}); err != nil {
+		return err
 	}
 	return s.pause(ctx, tx, q, c, string(principal.KindUser), m.CreatedBy)
 }
