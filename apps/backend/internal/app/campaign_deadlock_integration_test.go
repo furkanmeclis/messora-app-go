@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -81,7 +82,10 @@ func dispatchSendAndWebhooks(t *testing.T, autoReplies bool) {
 	if v, err := strconv.Atoi(os.Getenv("MESSORA_DEADLOCK_PEOPLE")); err == nil && v > 0 {
 		people = v
 	}
-	h := newHarness(t)
+	// More connections than what runs at once below (up to 17), as the worker
+	// has (workerConns): a task may read something on a second connection while
+	// its transaction holds locks, and with none left all wait for each other.
+	h := newHarnessWith(t, func(cfg *config.Config) { cfg.Database.MaxConns = 24 })
 	token, _ := h.connectWithLimit("TIER_UNLIMITED")
 	h.svc.campaigns.TickInterval = 0
 	// Withheld messages are part of the test, a pause for them is not.
@@ -231,7 +235,7 @@ func dispatchSendAndWebhooks(t *testing.T, autoReplies bool) {
 			time.Sleep(2 * time.Millisecond)
 		}
 	})
-	for range 4 { // fewer than the pool's connections, with the others
+	for range 4 {
 		sending.Go(func() {
 			var batch, answered []sentMsg
 			// Everybody writes again, many in one webhook, while their first
