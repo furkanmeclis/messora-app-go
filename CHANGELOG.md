@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Ora's own work** (docs/ASSISTANT.md "Ora's own work"), nothing on by default: a member
+  adds a summary of the night, suggestions for the AI profiles or a job in their own words,
+  on the page or in the chat, with days, time, time zone and about how many AI credits it
+  uses. The summary's figures are counted and open their lists; on a quiet day there is
+  none. A job works with the member's role, and a change still waits for approval. It stops
+  first when credits run low, has a line of its own in the usage, and stops after three
+  failures or a lost role. API `/assistant/routines`, notifications `routine.*`,
+  migrations `00480`–`00482`.
+- **Suggestions for the AI profiles** (docs/ASSISTANT.md): from questions the AI could not
+  answer and the team's own replies, with the conversations behind them. A person applies,
+  edits, declines or takes back. API `/ai/profile-suggestions`, migration `00484`.
+- **Ora's memory and greeting** (docs/ASSISTANT.md), both off by default: Ora keeps a
+  member's preferences across chats after asking, never customers' data, passwords or
+  health; only the member reads, corrects and deletes them. After a break of 30 minutes
+  it names what is open, each once a day. API `/assistant/personal`,
+  `/assistant/memories`, `/assistant/greeting`, migration `00483`.
 - **The AI asks the team** (docs/AI.md "Ask the team"), off by default for every AI
   profile: when it does not know an answer, everybody who can answer the customer gets
   a card in the panel and the app, and a notification. One person takes it for five

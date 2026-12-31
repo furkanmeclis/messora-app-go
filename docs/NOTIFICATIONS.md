@@ -70,6 +70,10 @@ is and the setting says so (docs/AUTO_REPLIES.md).
 | `import.finished` | contacts | on / off / off | — | finished or failed contact import, to who started it |
 | `assistant.file_ready` | ai | on / on / off | — | an Excel or PDF file of the assistant that was finished in the background ([ASSISTANT.md](ASSISTANT.md#excel-and-pdf)), to who asked for it; opens the chat. Six languages |
 | `assistant.file_failed` | ai | on / on / off | — | it could not be prepared. Six languages |
+| `routine.summary` | routines | on / on / off | — | Ora's summary for the member who added it ([ASSISTANT.md](ASSISTANT.md#oras-own-work)); only when there is something in it. Opens the summary. Six languages |
+| `routine.result` | routines | on / on / off | — | a job of the member's own ran, or a change of it waits for approval; opens its chat. Six languages |
+| `routine.suggestions` | routines | on / off·on / off | — | new suggestions for the AI profiles, with their number. Six languages |
+| `routine.problem` | routines | on / off·on / off | — | a job could not run or was stopped, with the reason; once until it works again. Six languages |
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
 | `channel.disconnected` | channels | **always** / on / on | — | a WhatsApp account was disconnected ([WHATSAPP.md](WHATSAPP.md#disconnected-accounts)), to `channels.manage`, once per disconnect |
 | `plan.limit_approaching`, `plan.limit_reached` | billing | on / off·on / on | 24 h | plan limits, below (to `settings.update`) |

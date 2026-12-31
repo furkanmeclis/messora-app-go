@@ -20,6 +20,8 @@ faq:
     a: "Ora Büyüme, Pro ve Kurumsal planlarla gelir; Başlangıç planında yoktur. Büyüme planında kampanya, otomasyon ve webhook araçları bulunmaz."
   - q: "Sohbetlerimi yöneticiler görebilir mi?"
     a: "Hayır. Ora ile sohbetler kişiye özeldir; çalışma alanının yöneticileri de dahil kimse başkasının sohbetini göremez."
+  - q: "Ora ben istemeden bir şey yapar mı?"
+    a: "Yalnızca sizin açtıklarınızı: belirli saatlerde özet, AI profilleri için öneriler ya da kendi yazdığınız bir iş. Hepsi başta kapalıdır ve değişiklikler yine onayınızı bekler."
 ---
 
 Ora, Messora'nın panelin içinde çalışan AI asistanıdır; henüz deneyseldir. Kullanımı kolaydır: ona doğal dille sorarsınız, o çalışma alanınızda bilgileri bulur ve sizin onayınıza sunulacak değişiklikler hazırlar. Sizin rolünüzün yetkileriyle çalışır; hiçbir değişiklik onayınız olmadan yapılmaz.
@@ -131,6 +133,29 @@ Ora bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da gö
 Onaylanan her değişiklik denetim kaydına sizin adınıza ve "Ora üzerinden" notuyla yazılır. Onay beklerken yeni bir mesaj yazarsanız bekleyen işlem hiç çalıştırılmaz. Bir şeyi değiştirmek istiyorsanız reddedip Ora'dan düzeltmesini isteyin.
 
 > **Önemli:** Ora bir hata yapabilir; önemli yanıtları kontrol edin ve onay kartını okumadan onaylamayın.
+
+## Ora'nın kendiliğinden yaptıkları
+
+Ora belirli saatlerde kendiliğinden de çalışabilir. **Siz eklemeden hiçbiri açık değildir** ve eklediklerinizi başka kimse görmez. Ora sayfasındaki **Ora’nın kendi işleri** bağlantısını açın ya da sohbette yazın: "Hafta içi her gün 10'da özet geç."
+
+- **Gece özeti**: yapay zekâ kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Her rakam verinizden sayılır ve arkasındaki listeyi açar. Sakin günlerde özet gelmez. Sahip, yönetici ve müdür rolleri içindir.
+- **AI profilleri için öneriler**: aşağıda anlatılıyor. AI profillerini yönetenler içindir.
+- **Kendi işiniz**: Ora'nın her seferinde ne yapacağını yazın, örneğin "Açık talepleri listele, acil olanları söyle." Sonuç kendi sohbetinde durur.
+
+Günleri, saati ve saat dilimini siz seçersiniz; kaydetmeden önce yaklaşık kaç AI kredisi kullanacağını görürsünüz. Her birini değiştirebilir, duraklatabilir, hemen çalıştırabilir ya da silebilir, son çalışmalarını görebilirsiniz. Sonucu bir bildirim haber verir.
+
+Ora burada da sizin rolünüzle çalışır. **Bir iş kendi başına hiçbir şeyi değiştirmez**: değiştirmek isterse sohbette onay kartı sizi bekler. Ayın kredisinin onda biri ya da daha azı kaldığında önce bu işler durur; kalan kredi müşterilere cevap veren AI profillerine ayrılır. Rolünüz artık izin vermiyorsa ya da iş üst üste üç kez başarısız olduysa da durur ve nedeni size bildirilir.
+
+## AI profilleri için öneriler
+
+Ora, yapay zekânın cevaplayamadığı sorulara ve ekibinizin verdiği yanıtlara bakar, AI profili için bir metin önerir. **AI profilleri → Ora’nın önerileri** sayfasında talimatların şimdiki hâlini, öneriyle birlikte nasıl olacağını ve önerinin dayandığı konuşmaları görürsünüz. **Uygula**, önce **Düzenle** ya da **Reddet**. **Geri al** önceki talimatları geri getirir. Siz karar vermeden hiçbir şey değişmez.
+
+## Hafıza ve karşılama
+
+İkisi de **Ora ayarları** sayfasında siz açana kadar kapalıdır:
+
+- **Tercihlerimi hatırla**: Ora "kısa cevap ver" gibi tercihlerinizi sohbetler arasında hatırlar. Hatırlamadan önce onayınızı ister. Müşteri bilgisi, parola, sağlık gibi hassas veriler tutulmaz. Her kaydı düzeltebilir ya da silebilirsiniz; yöneticileriniz dahil başka kimse göremez.
+- **Aradan sonra beni karşıla**: 30 dakika ara verip döndüğünüzde Ora açık işlerinizi sayar: meslektaş soruları, onayınızı bekleyen değişiklikler, hazır olan dosyalar. Her biri günde bir kez söylenir; açık iş yoksa hiçbir şey çıkmaz.
 
 ## Ora'nın yapamadıkları
 

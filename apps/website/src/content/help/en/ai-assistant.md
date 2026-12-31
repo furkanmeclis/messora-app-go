@@ -20,6 +20,8 @@ faq:
     a: "Ora comes with the Growth, Pro and Enterprise plans; the Starter plan does not include it. On Growth the campaign, automation and webhook tools are not available."
   - q: "Can admins read my chats?"
     a: "No. Chats with Ora are personal; nobody, not even the workspace's admins, can see another member's chats."
+  - q: "Does Ora do anything without being asked?"
+    a: "Only what you switch on yourself: a summary, suggestions for the AI profiles or a job of your own at set times. Everything is off at first, and a change still waits for your approval."
 ---
 
 Ora is Messora’s AI assistant inside the panel, still experimental: you ask in plain language, it finds information in your workspace and prepares changes for you to approve. It works with your role's permissions, and nothing changes without your approval.
@@ -131,6 +133,29 @@ When Ora offers to install an extension, the card also shows the extension's pri
 Every approved change is written to the audit log in your name, marked "via Ora". If you write a new message while a card is waiting, the waiting action never runs. To change something, decline and ask Ora to correct it.
 
 > **Important:** Ora can make mistakes; check important answers and never approve a card without reading it.
+
+## What Ora does by itself
+
+Ora can also work at set times. **Nothing is on until you add it**, and nobody else sees what you add. Open **Ora’s own work** on the Ora page, or write in the chat: "Every weekday at 10 give me a summary."
+
+- **Summary of the night**: what the AI answered, where it struggled, who still waits and which questions stayed open. Each figure is counted from your data and opens the list behind it. On a quiet day there is no summary. For owners, admins and managers.
+- **Suggestions for the AI profiles**: see below. For those who manage AI profiles.
+- **Job of your own**: describe what Ora should do each time, for example "List the open tickets and say which are urgent." The result is in a chat of its own.
+
+You choose days, time and time zone, and see about how many AI credits it uses before you save. You can change, pause, run at once or delete each one, and see its last runs. A notification tells you about the result.
+
+Ora works with your role here too. **A job never changes anything by itself**: if it wants to, an approval card waits for you in the chat. When a tenth of the month's credits or less is left, this work stops first, so the rest is there for the AI profiles that answer customers. A job also stops when your role no longer allows it or when it failed three times in a row; you are told why.
+
+## Suggestions for the AI profiles
+
+Ora looks at questions the AI could not answer and at what your team replied, and proposes a text for the AI profile. Open **AI profiles → Ora’s suggestions** to see the instructions now and with the suggestion, and the conversations it is based on. **Apply** it, **Edit** it first or **Decline** it. **Take back** brings the previous instructions back. Nothing changes until you decide.
+
+## Memory and greeting
+
+Both are off until you switch them on in **Ora’s settings**:
+
+- **Remember my preferences**: Ora remembers how you like to work across chats, such as "keep answers short". It asks before it remembers something. Customers' data, passwords, health and other sensitive data are not kept. You can correct or delete each entry; nobody else sees them, not even your admins.
+- **Greet me after a break**: when you come back after 30 minutes, Ora names what is open for you: colleagues' questions, changes waiting for your approval and files that are ready. Each once a day, and nothing when nothing is open.
 
 ## What Ora cannot do
 

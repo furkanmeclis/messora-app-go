@@ -1070,6 +1070,107 @@ operation to the API means adding its row**, under its tag.
 | `deleteWebhookEndpoint` | outside | deleting stays with a person in the panel |
 | `rotateWebhookSecret` | outside | credentials: Meta tokens, webhook keys, connection and mail passwords, signing secrets |
 
+## Ora's own work
+
+> Code: `modules/routines`, `modules/assistant/routines.go`, `app/routines.go`; panel
+> `/assistant/routines`; app `assistant/routines`. Migrations `00480`–`00482`.
+
+What Ora does without being asked at that moment. **Nothing runs until a member adds
+it**; a row in `assistant_routines` is the only switch. Everything is the member's own:
+nobody else sees it.
+
+| Kind | What it does | Who |
+|---|---|---|
+| `summary` | what happened since the last one, "Summary of the night" | `conversations.read_all` and `ai.read` (owners, admins, managers) |
+| `suggestions` | texts for the AI profiles (next section) | `conversations.read_all` and `ai.manage` |
+| `task` | what the member wrote, in their own words (2,000 characters) | everybody who may use Ora |
+
+One summary, one `suggestions` and ten tasks per member. They are added on the page or in
+the chat ("every weekday at 10 give me a summary"): `create_routine` waits on an approval
+card with days, time, time zone and about how many credits it uses.
+
+**When.** Days of the week and a time in the routine's time zone, at first the member's.
+A time that the clocks skip becomes the moment of the jump; one that comes twice is
+the first. `routines:tick` (every minute per company) locks what is due, moves the next
+time on and creates the run in one transaction; `(routine_id, due_at)` is unique, so a
+moment never runs twice. A run due more than an hour ago (Messora was down) is `missed`
+and not made up for. One without an end after 15 minutes failed (`LOST`).
+
+**A run** (`routines:run`, queue `bulk`) loads the member again with today's role:
+
+- Membership, role or permission gone: the routine stops (`no_access`).
+- Three failures in a row stop it (`failing`); the member is told once and starts it again.
+- **Credits:** at a tenth of the month's credits or less it is skipped (`AI_CREDITS_LOW`).
+  The rest is for the AI profiles that answer customers. The member is told once until it
+  works again. Calls are `ai_usage` rows with purpose `routine`, apart from `assistant`,
+  so Settings → Usage names them. Before saving, the page shows about how many credits a
+  run and a month use: the average of the company's own runs (from three on), else the
+  model's price.
+
+**A task** runs the usual loop with the member's tools in one chat of its own. The worker
+mounts the API's router in-process for it (`mountForWorker`); nothing listens on it. Reading
+the spec there leaves garbage that is given back at once (about 110 MB in use afterwards). A
+tool that changes something **stops at the approval card**, as in any chat: the run ends
+with "waits for your approval". The next run cancels a proposal nobody approved. A run
+does not see earlier runs, and it cannot add routines or memories. A message the member
+writes into that chat while it runs is refused (`409 ASSISTANT_BUSY`).
+
+**The summary** covers the time since the last one, at most seven days: answers of the AI,
+conversations handed over and why, customers who wait, questions without an answer,
+questions the team did not answer in time. Each figure comes from SQL and opens the list
+behind it. The model only comments; a sentence of it that contains a digit is dropped, so
+every number on the page was counted. Without a model the figures still come. On a day
+without anything there is no summary and no notification.
+
+Notifications: `routine.summary`, `routine.result`, `routine.suggestions`,
+`routine.problem` (docs/NOTIFICATIONS.md, category `routines`).
+
+## Suggestions for the AI profiles
+
+> Code: `modules/routines/suggestions.go`; panel `/ai-profiles/suggestions`; app
+> `agents/suggestions`. Migration `00484`.
+
+For each active AI profile (ten at most) Ora takes the unanswered questions of the last 30
+days that came in **at least two conversations** and that the **team** answered there. The
+model writes one to three sentences for the instructions. A text is dropped when it has a
+number, address or link the team did not write, or a contact's name. E-mail addresses,
+links and phone numbers are taken out before the model reads anything.
+
+`/ai-profiles/suggestions` shows the instructions now and with the suggestion, what
+changes, and the conversations it rests on (links for those who may read them). **Nothing
+changes until a person with `ai.manage` applies it**, as it is or edited. If the
+instructions were changed meanwhile, applying is refused (`409 AI_PROFILE_CHANGED`) and the page
+shows the new state. *Take back* puts the previous instructions back as long as nobody
+changed them since. A declined topic is not suggested again for that profile.
+
+A suggestion hangs on its topic of the knowledge base and goes with it. The conversations
+are looked up when the page is read, so no row points to a contact.
+
+## Memory
+
+> Code: `modules/memory`; panel and app `/assistant/settings`. Migration `00483`.
+
+Off by default. A member who switches it on lets Ora keep **their own** preferences ("keep
+answers short") across chats: up to 50 of 300 characters. In a chat Ora proposes one with
+`remember_preference`, and each waits on an approval card. They stand in the system
+prompt as quoted data and change no permission.
+
+- **Never kept** (`422 MEMORY_SENSITIVE`): words about passwords, payment cards, identity numbers, health,
+  belief, origin, politics or sexuality in six languages; long numbers, IBANs, e-mail addresses
+  and links; the full name of a contact. The list is a net, not a proof: the prompt says the
+  same, and the member approves the exact words.
+- **Only the member** reads, corrects and deletes them, one or all. Admins have no way to see them;
+  the company's data export has their ids and dates only.
+- Off: nothing is added and nothing is used; what was there stays until it is deleted.
+
+## The greeting
+
+Off by default (`/assistant/settings`). When the member comes back after 30 minutes
+(the panel and the app note the time on the device), `POST /assistant/greeting` names what is open:
+questions from colleagues, changes that wait for approval, files that are ready. Each is named once a
+day (`assistant_greeted`, in the member's time zone), on whichever device asks first. When
+nothing is open, nothing shows. It uses no AI and no credits.
+
 ## Model, credits and plans
 
 - The assistant answers with **Messora's AI keys**: the platform admin
@@ -1145,6 +1246,11 @@ operation to the API means adding its row**, under its tag.
   (15 minutes) removes the objects and rows of deleted chats, uploads never sent
   (a day) and the objects of expired files. They go with the chat, the person and
   the company (docs/PURGE.md).
+- `assistant_routines` and `assistant_routine_runs` (runs for 90 days),
+  `assistant_member_settings`, `assistant_memories`, `assistant_greeted` and
+  `ai_profile_suggestions`, all with tenant row-level security; the queries name the
+  member. They go with the person and the company (docs/PURGE.md, `privacy/erase.go`).
+  None refers to a contact or a conversation.
 - `ai_usage.purpose` gains `assistant`, `audit_logs.via` gains `assistant`.
 
 ## Platform admin
@@ -1172,6 +1278,13 @@ operation to the API means adding its row**, under its tag.
 | `GET /assistant/files/{id}` | how it stands |
 | `DELETE /assistant/files/{id}` | take back one that was not sent |
 | `GET /assistant/files/{id}/content` | download |
+| `GET/POST /assistant/routines`, `PATCH/DELETE …/{id}` | what Ora does by itself |
+| `GET /assistant/routines/options` | the kinds the role allows, about how many credits |
+| `GET/POST /assistant/routines/{id}/runs`, `GET /assistant/routine-runs/{id}` | the runs, run now, a summary |
+| `GET/PUT /assistant/personal` | memory and greeting on or off, what is remembered |
+| `POST/DELETE /assistant/memories`, `PATCH/DELETE …/{id}` | add, correct, delete |
+| `POST /assistant/greeting` | what is open, each once a day |
+| `GET /ai/profile-suggestions`, `POST …/{id}/apply`, `/dismiss`, `/undo` | suggestions for the AI profiles (`ai.manage`) |
 | `GET /platform/assistant/usage` | the admin summary |
 
 Panel only (session), not in the public API reference.
@@ -1211,6 +1324,13 @@ Panel only (session), not in the public API reference.
   kept after a reload, ignored), a narrow dark screen, mobile layout, the admin usage page (`E2E_SHOTS` for screenshots). The
   fake provider calls a tool for `fake:tool:<name> <json>` and quotes the
   results afterwards.
+
+- Ora's own work: `routines/schedule_test.go` (days, time zones, clock changes),
+  `routines/*_test.go` (comments with numbers, suggestions with foreign numbers and
+  names), `memory/sensitive_test.go`; integration `routines_integration_test.go` (a moment
+  runs once, a missed one is not made up for, lost role, failures, low credits, no change
+  without approval), `memory_integration_test.go`; E2E `routines.spec.ts` with the real
+  worker.
 
 ## Not (yet)
 
