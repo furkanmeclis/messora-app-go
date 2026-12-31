@@ -140,8 +140,10 @@ func (e *crmEnv) connection(id string) map[string]any {
 func (e *crmEnv) work() {
 	e.t.Helper()
 	for range 20 {
-		rows, err := e.owner.Query(context.Background(), `UPDATE outbox_events SET published_at = now()
-			WHERE published_at IS NULL AND topic LIKE 'task:extensions:%' AND topic <> 'task:extensions:runtime' RETURNING topic, payload`)
+		// RETURNING has no order; the queue gets the tasks oldest first.
+		rows, err := e.owner.Query(context.Background(), `WITH due AS (UPDATE outbox_events SET published_at = now()
+			WHERE published_at IS NULL AND topic LIKE 'task:extensions:%' AND topic <> 'task:extensions:runtime' RETURNING id, topic, payload)
+			SELECT topic, payload FROM due ORDER BY id`)
 		if err != nil {
 			e.t.Fatal(err)
 		}
