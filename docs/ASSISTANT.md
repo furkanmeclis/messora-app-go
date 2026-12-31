@@ -319,7 +319,8 @@ choose worse, so a call carries the tools that fit the conversation
 - the packs the member's words name (`packTopics`: word beginnings in the
   panel's six languages, without accents), with the few tools of other packs
   their work needs (a campaign takes a template and an audience). A short
-  follow-up that names nothing keeps the topic of the two messages before it;
+  follow-up that names nothing keeps the topic of the two messages before it.
+  What stands in a file the member gave does not count;
 - the pack of the page the member is on, and of every tool already used;
 - `search` and `get_overview`, always. When nothing names a pack: contacts,
   inbox and campaigns.
@@ -395,6 +396,7 @@ every argument of the call and the names behind its ids (`card.go`,
 | `run_contact_card_action` | writes to a connected system | the customer, the action and its values |
 | `test_webhook_endpoint`, `redeliver_webhook`, `retry_extension_log_entry`, `retry_failed_job` | another system gets an event, or a job runs again | the endpoint's address, or the entry's id |
 | `cancel_approval_request`, `reject_ai_draft` | the request or the draft is gone | the request's summary, the draft's text |
+| `answer_unanswered_question` | from then on the AI tells it to every customer who asks | the customers' question, the whole question and answer to be added, the warnings accepted (a price, a date, personal data) |
 | `create_support_ticket`, `reply_to_support_ticket` | Messora's support reads it | the whole text |
 
 **The estimated cost** (`mcp.Cost`, `AssistantPart.cost`) is the panel's own
