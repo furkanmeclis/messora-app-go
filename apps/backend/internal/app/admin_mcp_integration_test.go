@@ -98,7 +98,7 @@ func TestAdminMCPOAuthLifecycle(t *testing.T) {
 		body: map[string]any{"response_type": "code", "client_id": client, "redirect_uri": adminRedirect,
 			"code_challenge": challenge, "code_challenge_method": "S256"}})
 	h.expect(r, 200, "")
-	if d := r.data(); d["resource"] != "https://"+adminHost+"/mcp" || len(d["tools"].([]any)) != 37 ||
+	if d := r.data(); d["resource"] != "https://"+adminHost+"/mcp" || len(d["tools"].([]any)) != 40 ||
 		d["admin"].(map[string]any)["email"] != "platform-admin@messora.test" {
 		t.Fatalf("preview: %v", d)
 	}
@@ -193,7 +193,7 @@ func (h *harness) adminAccess() string {
 func TestAdminMCPToolsList(t *testing.T) {
 	h := newHarness(t)
 	names := toolNames(t, h.adminSession(h.adminAccess()))
-	if len(names) != 37 || !slicesContains(names, "reply_to_ticket") || slicesContains(names, "search_contacts") {
+	if len(names) != 40 || !slicesContains(names, "reply_to_ticket") || slicesContains(names, "search_contacts") {
 		t.Fatalf("tools: %v", names)
 	}
 }
@@ -285,7 +285,7 @@ func TestAdminMCPLiveness(t *testing.T) {
 	h := newHarness(t)
 	token := h.adminAccess()
 	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
-	if len(toolNames(t, h.adminSession(token))) != 37 {
+	if len(toolNames(t, h.adminSession(token))) != 40 {
 		t.Fatal("tools")
 	}
 	if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET is_platform_admin = false WHERE email = 'platform-admin@messora.test'`); err != nil {
@@ -318,7 +318,7 @@ func TestAdminMCPEndsForGood(t *testing.T) {
 		{"authenticator", `UPDATE users SET totp_confirmed_at = NULL`, `UPDATE users SET totp_confirmed_at = now()`},
 	} {
 		tok := h.adminConnect(session, client)
-		if n := len(toolNames(t, h.adminSession(tok["access_token"].(string)))); n != 37 {
+		if n := len(toolNames(t, h.adminSession(tok["access_token"].(string)))); n != 40 {
 			t.Fatalf("%s: %d tools before", c.name, n)
 		}
 		exec(c.lose)
@@ -340,7 +340,7 @@ func TestAdminMCPEndsForGood(t *testing.T) {
 	if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET password_reset_required = true WHERE email <> 'platform-admin@messora.test'`); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(toolNames(t, h.adminSession(tok["access_token"].(string)))); n != 37 {
+	if n := len(toolNames(t, h.adminSession(tok["access_token"].(string)))); n != 40 {
 		t.Fatalf("after another account's change: %d tools", n)
 	}
 }
@@ -378,7 +378,7 @@ func TestAdminMCPReconsentEndsOldTokens(t *testing.T) {
 	if st, _ := h.adminToken(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {first["refresh_token"].(string)}, "client_id": {client}}); st != 400 {
 		t.Fatalf("first refresh token after re-consent: %d", st)
 	}
-	if n := len(toolNames(t, h.adminSession(second["access_token"].(string)))); n != 37 {
+	if n := len(toolNames(t, h.adminSession(second["access_token"].(string)))); n != 40 {
 		t.Fatalf("second token: %d tools", n)
 	}
 	var created int

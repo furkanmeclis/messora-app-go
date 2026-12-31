@@ -12291,6 +12291,354 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/feedback': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether and how often the person is asked for feedback
+         * @description The person's own setting, the forms and modules they may give feedback on, and whether an invitation is due. While the feature is off, enabled is false and nothing is asked or counted.
+         */
+        get: operations['getFeedbackState'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/frequency': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose how often to be asked for feedback
+         * @description One setting per account, for the panel and the app. With never, no invitation comes again; reason is the optional answer to "Why?".
+         */
+        put: operations['setFeedbackFrequency'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/invitation': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the invitation that is due
+         * @description Called right before the invitation is shown: the first device that calls gets the form, every other one null until the next is due (at most one a day, the panel and the app together).
+         */
+        post: operations['claimFeedbackInvitation'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/invitation/later': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask again later (not for three days) */
+        post: operations['postponeFeedbackInvitation'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/form': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A form the person opens by themselves */
+        get: operations['getFeedbackForm'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/responses': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a filled-in form
+         * @description Answers go to Messora only: neither the workspace's admins nor its API read them back.
+         */
+        post: operations['submitFeedbackResponse'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/listing': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Allow Messora to name the company among its customers
+         * @description For members who may change the workspace's settings, while the platform offers it (409 FEEDBACK_LISTING_EXISTS once given).
+         */
+        post: operations['allowFeedbackListing'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/permissions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The person's permissions to publish a text
+         * @description Those the person gave in this workspace and, for members who may change its settings, the company's place among the customers.
+         */
+        get: operations['listFeedbackPermissions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/permissions/{permissionId}/withdraw': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                permissionId: components['parameters']['FeedbackPermissionId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a permission to publish back */
+        post: operations['withdrawFeedbackPermission'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/feedback/usage': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How often modules were opened since the last report
+         * @description A number per module and day, kept 90 days; nothing about what was seen, searched or written. Ignored while the feature is off and in support access sessions.
+         */
+        post: operations['reportModuleUsage'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/feedback/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What of the feedback engine is on */
+        get: operations['getPlatformFeedbackSettings'];
+        /** Turn parts of the feedback engine on or off */
+        put: operations['updatePlatformFeedbackSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/feedback/question-sets': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The question texts in six languages */
+        get: operations['listPlatformFeedbackQuestionSets'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/feedback/question-sets/{questionSetKey}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionSetKey: components['parameters']['FeedbackQuestionSetKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the texts of a question set
+         * @description Opens a new version; earlier answers and permissions keep the texts they were given to. 409 FEEDBACK_SET_CHANGED when somebody else saved since base_version.
+         */
+        put: operations['updatePlatformFeedbackQuestionSet'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/feedback/responses': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Answers of the feedback forms (scores 1–10)
+         * @description One entry per part of a form (a module, or Messora as a whole). Quick feedback with its 1–5 faces is listPlatformFeedback.
+         */
+        get: operations['listPlatformFeedbackResponses'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/feedback/responses/{responseId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                responseId: components['parameters']['FeedbackResponseId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Tag an answer or mark it reviewed */
+        patch: operations['updatePlatformFeedbackResponse'];
+        trace?: never;
+    };
+    '/platform/feedback/stats': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Average score and answers per module, and over time */
+        get: operations['getPlatformFeedbackStats'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/feedback/publications': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Texts people allowed Messora to publish
+         * @description ready: may be published; published: on the website; to_remove: on the website although the permission ended; removed: taken down; withdrawn: never published. Texts of deleted people and companies stay in to_remove, without a company, until they are marked removed.
+         */
+        get: operations['listPlatformFeedbackPublications'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/feedback/publications/{publicationId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicationId: components['parameters']['FeedbackPublicationId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mark a text published or removed from the website
+         * @description 409 FEEDBACK_PERMISSION_ENDED when a withdrawn text is marked published.
+         */
+        patch: operations['updatePlatformFeedbackPublication'];
+        trace?: never;
+    };
     '/oauth/consent/preview': {
         parameters: {
             query?: never;
@@ -30117,7 +30465,9 @@ export interface components {
                 | 'trials_ending'
                 | 'feedback'
                 | 'my_tickets'
-                | 'mobile_errors';
+                | 'mobile_errors'
+                | 'feedback_answers'
+                | 'feedback_to_remove';
             /** @enum {string} */
             level: 'critical' | 'warning' | 'info';
             /** Format: int64 */
@@ -36328,6 +36678,334 @@ export interface components {
             rating: number;
             comment?: string;
         };
+        /** @enum {string} */
+        FeedbackFrequency: 'daily' | 'weekly' | 'monthly' | 'never';
+        /** @enum {string} */
+        FeedbackFormKind: 'module' | 'periodic' | 'general' | 'listing';
+        /**
+         * @description opt_out: why a person does not want to be asked.
+         * @enum {string}
+         */
+        FeedbackResponseKind: 'module' | 'periodic' | 'general' | 'opt_out';
+        /** @enum {string} */
+        FeedbackDisplay: 'name_company' | 'company' | 'anonymous';
+        FeedbackState: {
+            enabled: boolean;
+            frequency: components['schemas']['FeedbackFrequency'];
+            /** @description Whether claiming the invitation would give a form now. */
+            invitation_due: boolean;
+            /** @description The forms the person may open by themselves. */
+            forms: ('module' | 'general' | 'listing')[];
+            /** @description Keys of the modules the person may open in this workspace; the client names them as its menu does. */
+            modules: string[];
+            attachments: components['schemas']['SupportAttachmentLimits'];
+        };
+        FeedbackFrequencyRequest: {
+            frequency: components['schemas']['FeedbackFrequency'];
+            /** @description With never: the answer to the one optional question. */
+            reason?: string;
+        };
+        FeedbackQuestion: {
+            key: string;
+            /** @enum {string} */
+            type: 'score' | 'text';
+            /** @description `{module}` stands for the module's name in the client's language. */
+            text: string;
+            /** @description Asked only when the part's score is below this number. */
+            below: number | null;
+        };
+        FeedbackFormPart: {
+            /** @description The module's key; null for Messora as a whole. */
+            module: string | null;
+            /** @description The person did not use the module; only why is asked. */
+            unused: boolean;
+            questions: components['schemas']['FeedbackQuestion'][];
+        };
+        FeedbackPublishQuestion: {
+            /** Format: int64 */
+            version: number;
+            text: string;
+            /** @description The answer that would be published, word for word. */
+            answer_key: string;
+            /** @description The ways it may be signed; a member who may not speak for the company gets anonymous only. */
+            displays: {
+                key: components['schemas']['FeedbackDisplay'];
+                /** @description The name shown with the text; empty when anonymous. */
+                shown_as: string;
+            }[];
+        };
+        FeedbackListingQuestion: {
+            /** Format: int64 */
+            version: number;
+            consent: string;
+            question: string;
+            company: string;
+            has_logo: boolean;
+        };
+        FeedbackForm: {
+            kind: components['schemas']['FeedbackFormKind'];
+            /** Format: int64 */
+            version: number;
+            parts: components['schemas']['FeedbackFormPart'][];
+            /** @description The optional permission to publish; null while it is off. */
+            publish: components['schemas']['FeedbackPublishQuestion'] | null;
+            /** @description Kind listing only. */
+            listing: components['schemas']['FeedbackListingQuestion'] | null;
+        };
+        FeedbackInvitation: {
+            /** @description Null when no invitation is due. */
+            form: components['schemas']['FeedbackForm'] | null;
+        };
+        FeedbackResponsePart: {
+            module?: string;
+            unused?: boolean;
+            /** @description Required unless unused. */
+            score?: number;
+            /** @description The text answers by question key; all optional. */
+            answers?: {
+                [key: string]: string;
+            };
+            /** @description Only when the person ticked the box. text is what they were shown: the liked answer, word for word. */
+            publish?: {
+                /** Format: int64 */
+                version: number;
+                display: components['schemas']['FeedbackDisplay'];
+                text: string;
+            };
+        };
+        FeedbackResponseRequest: {
+            /** @enum {string} */
+            kind: 'module' | 'periodic' | 'general';
+            /**
+             * Format: int64
+             * @description The form's version.
+             */
+            version: number;
+            /** @default false */
+            invited: boolean;
+            parts: components['schemas']['FeedbackResponsePart'][];
+            attachment_ids?: string[];
+        };
+        FeedbackListingRequest: {
+            /** Format: int64 */
+            version: number;
+            /** @description Whether the logo may be shown too. */
+            logo: boolean;
+            /** @description What Messora made easier; published with the name. */
+            text?: string;
+        };
+        FeedbackPermission: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'quote' | 'listing';
+            /** @description The module's key. */
+            module: string | null;
+            text: string;
+            display: components['schemas']['FeedbackDisplay'];
+            shown_name: string;
+            shown_company: string;
+            logo: boolean;
+            /** @description On the website now. */
+            published: boolean;
+            /** Format: date-time */
+            consented_at: string;
+            /** Format: date-time */
+            withdrawn_at: string | null;
+        };
+        ModuleUsageRequest: {
+            modules: {
+                [key: string]: number;
+            };
+        };
+        /** @enum {string} */
+        FeedbackQuestionSetKey:
+            | 'module'
+            | 'periodic'
+            | 'general'
+            | 'opt_out'
+            | 'publish'
+            | 'listing';
+        PlatformFeedbackSetSwitch: {
+            enabled: boolean;
+            /** @description Whether the form asks for the permission to publish. */
+            publish: boolean;
+        };
+        /** @description Everything is off until an admin turns it on. */
+        PlatformFeedbackSettings: {
+            enabled: boolean;
+            module: components['schemas']['PlatformFeedbackSetSwitch'];
+            periodic: components['schemas']['PlatformFeedbackSetSwitch'];
+            general: components['schemas']['PlatformFeedbackSetSwitch'];
+            listing: boolean;
+        };
+        /** @description Language, then question key, to its text. */
+        FeedbackTexts: {
+            [key: string]: {
+                [key: string]: string;
+            };
+        };
+        PlatformFeedbackQuestionSet: {
+            key: components['schemas']['FeedbackQuestionSetKey'];
+            /** Format: int64 */
+            version: number;
+            texts: components['schemas']['FeedbackTexts'];
+            /**
+             * Format: date-time
+             * @description Null for the built-in texts.
+             */
+            updated_at: string | null;
+        };
+        PlatformFeedbackQuestionSetInput: {
+            /** Format: int64 */
+            base_version: number;
+            texts: components['schemas']['FeedbackTexts'];
+        };
+        PlatformFeedbackResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            submission_id: string;
+            kind: components['schemas']['FeedbackResponseKind'];
+            module: string | null;
+            unused: boolean;
+            /** @description 1–10; null where none was asked. */
+            score: number | null;
+            answers: {
+                key: string;
+                /** @description As it was asked; `{module}` stands for the module's name. */
+                question: string;
+                answer: string;
+            }[];
+            locale: string;
+            /** @enum {string} */
+            source: 'web' | 'mobile';
+            invited: boolean;
+            /** @enum {string} */
+            status: 'new' | 'reviewed';
+            tags: string[];
+            tenant: components['schemas']['TenantRef'];
+            created_by: components['schemas']['SupportPerson'];
+            attachments: components['schemas']['SupportAttachment'][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformFeedbackStats: {
+            /** Format: int64 */
+            responses: number;
+            /** Format: int64 */
+            scored: number;
+            /**
+             * Format: double
+             * @description Of the 1–10 scores.
+             */
+            average: number | null;
+            modules: {
+                /** @description Null: Messora as a whole. */
+                module: string | null;
+                /** Format: int64 */
+                responses: number;
+                /** Format: int64 */
+                scored: number;
+                /** Format: double */
+                average: number | null;
+            }[];
+            /** @description Oldest first; weeks without an answer are left out. */
+            weeks: {
+                /**
+                 * Format: date
+                 * @description Its Monday.
+                 */
+                week: string;
+                /** Format: int64 */
+                responses: number;
+                /** Format: int64 */
+                scored: number;
+                /** Format: double */
+                average: number | null;
+            }[];
+        };
+        /** @enum {string} */
+        FeedbackPublicationState:
+            'ready' | 'published' | 'to_remove' | 'removed' | 'withdrawn';
+        PlatformFeedbackPublication: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: 'quote' | 'listing';
+            state: components['schemas']['FeedbackPublicationState'];
+            module: string | null;
+            text: string;
+            display: components['schemas']['FeedbackDisplay'];
+            shown_as: string;
+            logo: boolean;
+            /** Format: int64 */
+            consent_version: number | null;
+            consent_text: string;
+            locale: string;
+            /** @description Null when the person or the company was deleted. */
+            tenant: components['schemas']['TenantRef'] | null;
+            /** Format: date-time */
+            consented_at: string | null;
+            /** Format: date-time */
+            withdrawn_at: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            removed_at: string | null;
+        };
+        PlatformFeedbackPublicationPatch: {
+            /** @enum {string} */
+            state: 'published' | 'removed';
+        };
+        FeedbackStateResponse: {
+            data: components['schemas']['FeedbackState'];
+            meta: components['schemas']['Meta'];
+        };
+        FeedbackFormResponse: {
+            data: components['schemas']['FeedbackForm'];
+            meta: components['schemas']['Meta'];
+        };
+        FeedbackInvitationResponse: {
+            data: components['schemas']['FeedbackInvitation'];
+            meta: components['schemas']['Meta'];
+        };
+        FeedbackPermissionResponse: {
+            data: components['schemas']['FeedbackPermission'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackSettingsResponse: {
+            data: components['schemas']['PlatformFeedbackSettings'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackQuestionSetResponse: {
+            data: components['schemas']['PlatformFeedbackQuestionSet'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackResponseResponse: {
+            data: components['schemas']['PlatformFeedbackResponse'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackStatsResponse: {
+            data: components['schemas']['PlatformFeedbackStats'];
+            meta: components['schemas']['Meta'];
+        };
+        FeedbackPermissionListResponse: {
+            data: components['schemas']['FeedbackPermission'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackQuestionSetListResponse: {
+            data: components['schemas']['PlatformFeedbackQuestionSet'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackResponseListResponse: {
+            data: components['schemas']['PlatformFeedbackResponse'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformFeedbackPublicationListResponse: {
+            data: components['schemas']['PlatformFeedbackPublication'][];
+            meta: components['schemas']['Meta'];
+        };
         CreateFeedbackRequest: {
             /** @description 1 very unhappy … 5 very happy. */
             rating: number;
@@ -36779,6 +37457,10 @@ export interface components {
         TicketId: string;
         AttachmentId: string;
         FeedbackId: string;
+        FeedbackPermissionId: string;
+        FeedbackResponseId: string;
+        FeedbackPublicationId: string;
+        FeedbackQuestionSetKey: components['schemas']['FeedbackQuestionSetKey'];
         CannedResponseId: string;
         ProformaId: string;
         InvoiceId: string;
@@ -58136,6 +58818,491 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['PlatformSupportTicketDetailResponse'];
                 };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getFeedbackState: {
+        parameters: {
+            query?: {
+                /** @description The language of the texts; default the person's. */
+                locale?: components['schemas']['Locale'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackStateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setFeedbackFrequency: {
+        parameters: {
+            query?: {
+                /** @description The language of the texts; default the person's. */
+                locale?: components['schemas']['Locale'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['FeedbackFrequencyRequest'];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackStateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    claimFeedbackInvitation: {
+        parameters: {
+            query?: {
+                /** @description The language of the texts; default the person's. */
+                locale?: components['schemas']['Locale'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackInvitationResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    postponeFeedbackInvitation: {
+        parameters: {
+            query?: {
+                /** @description The language of the texts; default the person's. */
+                locale?: components['schemas']['Locale'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackStateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getFeedbackForm: {
+        parameters: {
+            query: {
+                kind: 'module' | 'general' | 'listing';
+                /** @description Needed for kind module. */
+                module?: string;
+                /** @description The language of the texts; default the person's. */
+                locale?: components['schemas']['Locale'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackFormResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    submitFeedbackResponse: {
+        parameters: {
+            query?: {
+                /** @description The language of the texts; default the person's. */
+                locale?: components['schemas']['Locale'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['FeedbackResponseRequest'];
+            };
+        };
+        responses: {
+            /** @description Received */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackStateResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    allowFeedbackListing: {
+        parameters: {
+            query?: {
+                /** @description The language of the texts; default the person's. */
+                locale?: components['schemas']['Locale'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['FeedbackListingRequest'];
+            };
+        };
+        responses: {
+            /** @description Allowed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackPermissionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listFeedbackPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackPermissionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    withdrawFeedbackPermission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                permissionId: components['parameters']['FeedbackPermissionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['FeedbackPermissionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    reportModuleUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ModuleUsageRequest'];
+            };
+        };
+        responses: {
+            /** @description Counted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformFeedbackSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformFeedbackSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformFeedbackSettings'];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackSettingsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformFeedbackQuestionSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackQuestionSetListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformFeedbackQuestionSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questionSetKey: components['parameters']['FeedbackQuestionSetKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformFeedbackQuestionSetInput'];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackQuestionSetResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformFeedbackResponses: {
+        parameters: {
+            query?: {
+                kind?: components['schemas']['FeedbackResponseKind'];
+                module?: string;
+                score_min?: number;
+                score_max?: number;
+                locale?: components['schemas']['Locale'];
+                tenant_id?: string;
+                /** @description First day (Europe/Istanbul). */
+                from?: string;
+                /** @description Last day (Europe/Istanbul). */
+                to?: string;
+                status?: 'new' | 'reviewed';
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Answers, newest first (at most 500) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackResponseListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformFeedbackResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                responseId: components['parameters']['FeedbackResponseId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformFeedbackPatch'];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackResponseResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformFeedbackStats: {
+        parameters: {
+            query?: {
+                kind?: components['schemas']['FeedbackResponseKind'];
+                module?: string;
+                score_min?: number;
+                score_max?: number;
+                locale?: components['schemas']['Locale'];
+                tenant_id?: string;
+                /** @description First day (Europe/Istanbul). */
+                from?: string;
+                /** @description Last day (Europe/Istanbul). */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackStatsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformFeedbackPublications: {
+        parameters: {
+            query?: {
+                state?: components['schemas']['FeedbackPublicationState'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformFeedbackPublicationListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformFeedbackPublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicationId: components['parameters']['FeedbackPublicationId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformFeedbackPublicationPatch'];
+            };
+        };
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components['responses']['Error'];
         };

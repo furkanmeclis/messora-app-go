@@ -269,7 +269,7 @@ func (q *Queries) GetPlatformAdmin(ctx context.Context, id uuid.UUID) (GetPlatfo
 }
 
 const getSupportAttachment = `-- name: GetSupportAttachment :one
-SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at FROM support_attachments WHERE id = $1
+SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id FROM support_attachments WHERE id = $1
 `
 
 func (q *Queries) GetSupportAttachment(ctx context.Context, id uuid.UUID) (SupportAttachment, error) {
@@ -289,6 +289,7 @@ func (q *Queries) GetSupportAttachment(ctx context.Context, id uuid.UUID) (Suppo
 		&i.UploadedBy,
 		&i.Internal,
 		&i.CreatedAt,
+		&i.FeedbackResponseID,
 	)
 	return i, err
 }
@@ -635,7 +636,7 @@ const insertSupportAttachment = `-- name: InsertSupportAttachment :one
 
 INSERT INTO support_attachments (storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at
+RETURNING id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id
 `
 
 type InsertSupportAttachmentParams struct {
@@ -672,6 +673,7 @@ func (q *Queries) InsertSupportAttachment(ctx context.Context, arg InsertSupport
 		&i.UploadedBy,
 		&i.Internal,
 		&i.CreatedAt,
+		&i.FeedbackResponseID,
 	)
 	return i, err
 }
@@ -681,7 +683,7 @@ INSERT INTO support_attachments (tenant_id, ticket_id, message_id, storage_key, 
     uploader_kind, uploaded_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
     $8, $9)
-RETURNING id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at
+RETURNING id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id
 `
 
 type InsertSupportAttachmentForParams struct {
@@ -724,6 +726,7 @@ func (q *Queries) InsertSupportAttachmentFor(ctx context.Context, arg InsertSupp
 		&i.UploadedBy,
 		&i.Internal,
 		&i.CreatedAt,
+		&i.FeedbackResponseID,
 	)
 	return i, err
 }
@@ -932,8 +935,8 @@ UPDATE support_attachments SET
     message_id = $2,
     feedback_id = $3,
     internal = $4
-WHERE id = ANY($5::uuid[]) AND uploaded_by = $6 AND ticket_id IS NULL AND feedback_id IS NULL
-RETURNING id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at
+WHERE id = ANY($5::uuid[]) AND uploaded_by = $6 AND ticket_id IS NULL AND feedback_id IS NULL AND feedback_response_id IS NULL
+RETURNING id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id
 `
 
 type LinkSupportAttachmentsParams struct {
@@ -977,6 +980,7 @@ func (q *Queries) LinkSupportAttachments(ctx context.Context, arg LinkSupportAtt
 			&i.UploadedBy,
 			&i.Internal,
 			&i.CreatedAt,
+			&i.FeedbackResponseID,
 		); err != nil {
 			return nil, err
 		}
@@ -989,7 +993,7 @@ func (q *Queries) LinkSupportAttachments(ctx context.Context, arg LinkSupportAtt
 }
 
 const listFeedbackAttachments = `-- name: ListFeedbackAttachments :many
-SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at FROM support_attachments WHERE feedback_id = ANY($1::uuid[]) ORDER BY created_at, id
+SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id FROM support_attachments WHERE feedback_id = ANY($1::uuid[]) ORDER BY created_at, id
 `
 
 func (q *Queries) ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error) {
@@ -1015,6 +1019,7 @@ func (q *Queries) ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) 
 			&i.UploadedBy,
 			&i.Internal,
 			&i.CreatedAt,
+			&i.FeedbackResponseID,
 		); err != nil {
 			return nil, err
 		}
@@ -1027,7 +1032,7 @@ func (q *Queries) ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) 
 }
 
 const listStaleSupportAttachments = `-- name: ListStaleSupportAttachments :many
-SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at FROM support_attachments WHERE ticket_id IS NULL AND feedback_id IS NULL AND created_at < $1
+SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id FROM support_attachments WHERE ticket_id IS NULL AND feedback_id IS NULL AND feedback_response_id IS NULL AND created_at < $1
 ORDER BY created_at LIMIT $2
 `
 
@@ -1059,6 +1064,7 @@ func (q *Queries) ListStaleSupportAttachments(ctx context.Context, arg ListStale
 			&i.UploadedBy,
 			&i.Internal,
 			&i.CreatedAt,
+			&i.FeedbackResponseID,
 		); err != nil {
 			return nil, err
 		}
@@ -1071,7 +1077,7 @@ func (q *Queries) ListStaleSupportAttachments(ctx context.Context, arg ListStale
 }
 
 const listSupportAttachments = `-- name: ListSupportAttachments :many
-SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at FROM support_attachments WHERE ticket_id = $1 ORDER BY created_at, id
+SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id FROM support_attachments WHERE ticket_id = $1 ORDER BY created_at, id
 `
 
 // A ticket's files (internal ones only for the platform role).
@@ -1098,6 +1104,7 @@ func (q *Queries) ListSupportAttachments(ctx context.Context, ticketID *uuid.UUI
 			&i.UploadedBy,
 			&i.Internal,
 			&i.CreatedAt,
+			&i.FeedbackResponseID,
 		); err != nil {
 			return nil, err
 		}
@@ -1632,8 +1639,8 @@ func (q *Queries) PlatformListFeedback(ctx context.Context, arg PlatformListFeed
 }
 
 const platformListStaleEmailAttachments = `-- name: PlatformListStaleEmailAttachments :many
-SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at FROM support_attachments
-WHERE tenant_id IS NULL AND ticket_id IS NULL AND feedback_id IS NULL AND created_at < $1
+SELECT id, tenant_id, ticket_id, message_id, feedback_id, storage_key, filename, content_type, size_bytes, uploader_kind, uploaded_by, internal, created_at, feedback_response_id FROM support_attachments
+WHERE tenant_id IS NULL AND ticket_id IS NULL AND feedback_id IS NULL AND feedback_response_id IS NULL AND created_at < $1
 ORDER BY created_at LIMIT $2
 `
 
@@ -1666,6 +1673,7 @@ func (q *Queries) PlatformListStaleEmailAttachments(ctx context.Context, arg Pla
 			&i.UploadedBy,
 			&i.Internal,
 			&i.CreatedAt,
+			&i.FeedbackResponseID,
 		); err != nil {
 			return nil, err
 		}

@@ -38,8 +38,11 @@ function Sheet({
     );
 }
 
+/** The pin: one choice per browser for every drawer. */
+export const useSheetPin = () => useStoredFlag('messora:sheet-pinned', true);
+
 /** Things outside the drawer that belong to it: messages, menus, dialogs. */
-const ATTACHED =
+export const ATTACHED =
     '[data-sonner-toaster],[data-radix-popper-content-wrapper],[role="dialog"],[role="alertdialog"],[role="menu"]';
 
 function SheetTrigger({
@@ -94,7 +97,7 @@ function SheetContent({
 }) {
     const t = useT();
     const beside = React.useContext(BesideContext);
-    const [pinned, setPinned] = useStoredFlag('messora:sheet-pinned', true);
+    const [pinned, setPinned] = useSheetPin();
     const [el, setEl] = React.useState<HTMLDivElement | null>(null);
     useDock('sheet', el, beside && pinned, minPage);
     return (

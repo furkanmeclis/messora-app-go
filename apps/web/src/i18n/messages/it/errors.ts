@@ -396,6 +396,13 @@ const errors: Messages['errors'] = {
     EXPORT_NOT_READY: 'L’esportazione non è pronta o il suo link è scaduto.',
     EXPORT_TOO_LARGE:
         'L’esportazione è troppo grande per il download diretto; la crei come report.',
+    FEEDBACK_LISTING_EXISTS: "La tua azienda è già nell'elenco dei clienti.",
+    FEEDBACK_NOT_PUBLISHED: 'Questo testo non è mai stato pubblicato.',
+    FEEDBACK_OFF: 'Questo modulo al momento non è disponibile.',
+    FEEDBACK_PERMISSION_ENDED:
+        'Il consenso è stato revocato; questo testo non può essere pubblicato.',
+    FEEDBACK_SET_CHANGED:
+        'Nel frattempo qualcun altro ha modificato questi testi. Ricarica la pagina.',
     FEEDBACK_CONVERTED: 'Questo feedback è già una richiesta di assistenza.',
     HANDOFF_INVALID:
         'Questo link di accesso non è valido o è scaduto. Acceda di nuovo.',

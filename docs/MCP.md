@@ -459,7 +459,7 @@ panel's page). Design: docs/superpowers/specs/2026-12-13-admin-mcp-gate-design.m
   gate and admin tokens at workspaces and on the API. Tables
   `platform_oauth_grants|codes|tokens` (migration 00108); clients are shared
   with the workspace gate (`oauth_clients`).
-- **Tools (37),** each an existing `/platform/...` operation called
+- **Tools (40),** each an existing `/platform/...` operation called
   in-process as the admin (`apiguard.WithDelegate`: a platform delegate only
   reaches platform operations):
 
@@ -467,7 +467,7 @@ panel's page). Design: docs/superpowers/specs/2026-12-13-admin-mcp-gate-design.m
   | --- | --- | --- |
   | Errors | list_errors, get_error | update_error |
   | Mobile app | list_mobile_errors, get_mobile_error, get_mobile_versions, get_mobile_version_impact, list_mobile_source_maps | update_mobile_error |
-  | Support | list_tickets, get_ticket, list_canned_responses, list_support_admins, list_feedback | update_ticket, reply_to_ticket, update_feedback, convert_feedback_to_ticket |
+  | Support | list_tickets, get_ticket, list_canned_responses, list_support_admins, list_feedback, list_feedback_answers, get_feedback_stats, list_feedback_publications | update_ticket, reply_to_ticket, update_feedback, convert_feedback_to_ticket |
   | Companies | list_companies, get_company, get_company_insight, list_users, get_user | — |
   | System | get_system_health, list_failed_jobs, list_status_incidents | — |
   | Google | get_analytics, get_analytics_realtime, get_search_console, get_search_query, get_search_page, get_conversions, get_index_status, list_sitemaps, get_tags, get_google_sync_status, get_acquisition | — |

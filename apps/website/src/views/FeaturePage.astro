@@ -5,12 +5,14 @@ import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
 import Mock from '../components/Mock.astro';
 import CtaBand from '../components/CtaBand.astro';
+import Quotes from '../components/Quotes.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, FeatureKey } from '../data/types';
 import { featurePaths, appUrls } from '../data/routes';
 import { featureDates } from '../data/dates';
 import { t } from '../i18n/ui';
 import { feature, fPath, r } from '../lib/site';
+import { quotesOf } from '../data/voices';
 import { faqLd } from '../lib/schema';
 import { plans, P } from '../lib/plans';
 interface Props { lang: Lang; k: FeatureKey }
@@ -20,6 +22,7 @@ const T = translator(lang);
 const u = t(lang);
 const f = feature(lang, k);
 const path = fPath(lang, k);
+const said = quotesOf(k);
 const crumbs = [{ name: u.nav.features, path: r(lang, 'features') }, { name: f.nav, path }];
 // The Market extensions a feature page is about, with the plans that include them.
 const extKeys = ({ ai: ['ai-agents'], api: ['public-api', 'webhooks'] } as Partial<Record<FeatureKey, string[]>>)[k] ?? [];
@@ -57,6 +60,15 @@ const extLines = extKeys.length ? P.extensionLines(plans, extKeys, lang) : '';
       <div class="tl-note rv" style="margin-top:40px"><Icon name="info" /><div><strong>{T('Paketler', 'Plans')}{colon(lang)}</strong> {f.plans} <a href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}</a>{extLines && <Fragment set:html={P.slot(`inc.${extKeys.join('.')}:${lang}`, extLines)} />}</div></div>
     </div>
   </section>
+
+  {said.length > 0 && (
+    <section class="sec">
+      <div class="wrap">
+        <div class="sec-head"><h2>{T('Kullananlar ne diyor?', 'What customers say')}</h2><p><a href={r(lang, 'reviews')}>{T('Tüm yorumlar', 'All reviews')}</a></p></div>
+        <Quotes lang={lang} items={said} />
+      </div>
+    </section>
+  )}
 
   <section class="sec">
     <div class="wrap faq-wrap">

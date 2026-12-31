@@ -98,6 +98,10 @@ on purpose: a bank transfer marked as ignored loses only its link to the
 company, and security log entries the person made in another company keep the
 former ID.
 
+A text of a purged person or company that is still on the website leaves only
+itself and its signature in `feedback_takedowns` until an admin marks it removed
+(docs/SUPPORT.md "On the website").
+
 If the company had been invited, the inviting company's referral row for it
 goes too; rewards already granted stay in its balance.
 

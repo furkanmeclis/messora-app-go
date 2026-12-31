@@ -1,4 +1,5 @@
 ---
+import { hasReviews } from '../data/voices';
 import type { Lang } from '../data/types';
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
@@ -64,6 +65,7 @@ const year = new Date().getFullYear();
             <li><a href={r(lang, 'about')}>{u.footer.aboutUs}</a></li>
             <li><a href={r(lang, 'contact')}>{u.footer.contact}</a></li>
             <li><a href={r(lang, 'demo')}>{u.demo}</a></li>
+            {hasReviews() && <li><a href={r(lang, 'reviews')}>{T('Müşteri yorumları', 'Customer reviews')}</a></li>}
             <li><a href={r(lang, 'partners')}>{u.footer.partners}</a></li>
             <li><a href={r(lang, 'providers')}>{u.footer.providers}</a></li>
             <li><a href={r(lang, 'resources')}>{u.nav.blog}</a></li>

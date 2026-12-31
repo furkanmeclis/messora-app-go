@@ -1735,6 +1735,76 @@ type FeedbackItem struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type FeedbackPreference struct {
+	UserID         pgtype.UUID
+	Frequency      string
+	LastInvitedAt  pgtype.Timestamptz
+	LastAnsweredAt pgtype.Timestamptz
+	SnoozedUntil   pgtype.Timestamptz
+	ListingAskedAt pgtype.Timestamptz
+	LastForm       *string
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type FeedbackPublication struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	Kind           string
+	ResponseID     pgtype.UUID
+	UserID         pgtype.UUID
+	Module         *string
+	Text           string
+	Display        string
+	ShownName      string
+	ShownCompany   string
+	ShowLogo       bool
+	ConsentVersion int64
+	ConsentText    string
+	Locale         string
+	ConsentedAt    pgtype.Timestamptz
+	WithdrawnAt    pgtype.Timestamptz
+	PublishedAt    pgtype.Timestamptz
+	RemovedAt      pgtype.Timestamptz
+}
+
+type FeedbackQuestionSet struct {
+	Key       string
+	Version   int64
+	Texts     []byte
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type FeedbackResponse struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	SubmissionID pgtype.UUID
+	CreatedBy    pgtype.UUID
+	Kind         string
+	Module       *string
+	Unused       bool
+	Score        *int16
+	Answers      []byte
+	SetVersion   int64
+	Locale       string
+	Source       string
+	Invited      bool
+	Status       string
+	Tags         []string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type FeedbackTakedown struct {
+	ID          pgtype.UUID
+	Kind        string
+	Module      *string
+	Text        string
+	ShownAs     string
+	PublishedAt pgtype.Timestamptz
+	CreatedAt   pgtype.Timestamptz
+}
+
 type FxRate struct {
 	ID              pgtype.UUID
 	Day             pgtype.Date
@@ -2097,6 +2167,14 @@ type MediaFolder struct {
 	Path      string
 	CreatedBy pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+}
+
+type MemberModuleUsage struct {
+	TenantID pgtype.UUID
+	UserID   pgtype.UUID
+	Module   string
+	Day      pgtype.Date
+	Uses     int64
 }
 
 type MemberStatus struct {
@@ -3581,19 +3659,20 @@ type SupportAccessGrant struct {
 }
 
 type SupportAttachment struct {
-	ID           pgtype.UUID
-	TenantID     pgtype.UUID
-	TicketID     pgtype.UUID
-	MessageID    pgtype.UUID
-	FeedbackID   pgtype.UUID
-	StorageKey   string
-	Filename     string
-	ContentType  string
-	SizeBytes    int64
-	UploaderKind string
-	UploadedBy   pgtype.UUID
-	Internal     bool
-	CreatedAt    pgtype.Timestamptz
+	ID                 pgtype.UUID
+	TenantID           pgtype.UUID
+	TicketID           pgtype.UUID
+	MessageID          pgtype.UUID
+	FeedbackID         pgtype.UUID
+	StorageKey         string
+	Filename           string
+	ContentType        string
+	SizeBytes          int64
+	UploaderKind       string
+	UploadedBy         pgtype.UUID
+	Internal           bool
+	CreatedAt          pgtype.Timestamptz
+	FeedbackResponseID pgtype.UUID
 }
 
 type SupportCannedResponse struct {

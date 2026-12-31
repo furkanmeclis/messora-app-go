@@ -1417,6 +1417,16 @@ const apiTexts: ApiTexts = {
         'status.incident.post_update': 'Mise à jour d’un incident publiée',
         'status.incident.update': 'Incident modifié',
         'support.end': 'Accès de l’assistance terminé',
+        'platform.feedback_questions_update':
+            "Questions des formulaires d'avis modifiées",
+        'platform.feedback_settings_update':
+            "Réglages des formulaires d'avis modifiés",
+        'platform.feedback_takedown':
+            "Texte d'une personne ou entreprise supprimée retiré du site",
+        'tenant.feedback_publish': "Texte d'avis marqué comme publié",
+        'tenant.feedback_response_update':
+            "Réponse à un formulaire d'avis modifiée",
+        'tenant.feedback_unpublish': "Texte d'avis marqué comme retiré",
         'support.feedback': 'Avis envoyé',
         'support.grant': 'Accès de l’assistance ouvert',
         'support.session_open': 'Espace de travail ouvert par l’assistance',

@@ -132,7 +132,7 @@ UPDATE support_attachments SET
     message_id = sqlc.narg(message_id),
     feedback_id = sqlc.narg(feedback_id),
     internal = @internal
-WHERE id = ANY(@ids::uuid[]) AND uploaded_by = @uploaded_by AND ticket_id IS NULL AND feedback_id IS NULL
+WHERE id = ANY(@ids::uuid[]) AND uploaded_by = @uploaded_by AND ticket_id IS NULL AND feedback_id IS NULL AND feedback_response_id IS NULL
 RETURNING *;
 
 -- name: ListSupportAttachments :many
@@ -147,7 +147,7 @@ SELECT * FROM support_attachments WHERE feedback_id = ANY(@ids::uuid[]) ORDER BY
 UPDATE support_attachments SET ticket_id = @ticket_id WHERE feedback_id = @feedback_id;
 
 -- name: ListStaleSupportAttachments :many
-SELECT * FROM support_attachments WHERE ticket_id IS NULL AND feedback_id IS NULL AND created_at < @before
+SELECT * FROM support_attachments WHERE ticket_id IS NULL AND feedback_id IS NULL AND feedback_response_id IS NULL AND created_at < @before
 ORDER BY created_at LIMIT @lim;
 
 -- name: DeleteSupportAttachment :exec
@@ -346,7 +346,7 @@ SELECT * FROM support_inbound_emails ORDER BY received_at DESC LIMIT @lim;
 -- name: PlatformListStaleEmailAttachments :many
 -- Unsent uploads of the support team for e-mail tickets (no company).
 SELECT * FROM support_attachments
-WHERE tenant_id IS NULL AND ticket_id IS NULL AND feedback_id IS NULL AND created_at < @before
+WHERE tenant_id IS NULL AND ticket_id IS NULL AND feedback_id IS NULL AND feedback_response_id IS NULL AND created_at < @before
 ORDER BY created_at LIMIT @lim;
 
 -- name: GetSupportMessage :one

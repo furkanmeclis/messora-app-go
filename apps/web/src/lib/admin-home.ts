@@ -26,6 +26,8 @@ export const ADMIN_LISTS: Record<AdminKind, string> = {
     pending_invoices: '/invoices?status=pending',
     trials_ending: '/subscriptions?status=trial',
     feedback: '/feedback?status=new',
+    feedback_answers: '/feedback/answers?status=new',
+    feedback_to_remove: '/feedback/publications?state=to_remove',
     my_tickets: '/tickets?assignee=me&status=open',
     mobile_errors: '/mobile/errors?status=open',
 };
@@ -52,6 +54,8 @@ export const ADMIN_ACTIONS: Record<AdminKind, AdminAction> = {
     pending_invoices: 'review',
     trials_ending: 'subscriptions',
     feedback: 'review',
+    feedback_answers: 'review',
+    feedback_to_remove: 'review',
     my_tickets: 'tickets',
     mobile_errors: 'errors',
 };

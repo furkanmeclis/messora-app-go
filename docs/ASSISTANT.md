@@ -728,6 +728,9 @@ operation to the API means adding its row**, under its tag.
 | `getSupportSummary` | outside | the count on the panel's menu; `list_support_tickets` has the tickets |
 | `rateSupportTicket`, `createFeedback` | outside | the person's own opinion of Messora |
 | `uploadSupportAttachment`, `downloadSupportAttachment` | outside | works on a file: a person uploads or downloads it in the panel |
+| `getFeedbackState`, `getFeedbackForm`, `claimFeedbackInvitation`, `postponeFeedbackInvitation`, `setFeedbackFrequency`, `reportModuleUsage` | outside | the panel's own feedback invitation and how often it asks; nothing to do for the workspace |
+| `submitFeedbackResponse` | outside | a person's own opinion, in their own words |
+| `allowFeedbackListing`, `listFeedbackPermissions`, `withdrawFeedbackPermission` | outside | a permission to publish is given and taken back by the person |
 
 #### system
 

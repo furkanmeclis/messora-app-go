@@ -63,6 +63,9 @@ SELECT
           AND s.read_only_since = d.read_only_since AND d.delete_after <= now()) AS workspace_deletions,
     (SELECT count(*) FROM partner_applications WHERE status = 'pending') AS provider_applications,
     (SELECT count(*) FROM feedback_items WHERE status = 'new') AS new_feedback,
+    (SELECT count(*) FROM feedback_responses WHERE status = 'new') AS new_feedback_answers,
+    ((SELECT count(*) FROM feedback_publications WHERE withdrawn_at IS NOT NULL AND published_at IS NOT NULL AND removed_at IS NULL)
+        + (SELECT count(*) FROM feedback_takedowns))::bigint AS feedback_to_remove,
     (SELECT count(*) FROM error_events WHERE status = 'open') AS open_errors,
     (SELECT coalesce(max(last_seen), 'epoch') FROM error_events WHERE status = 'open')::timestamptz AS last_error_at,
     (SELECT count(*) FROM meta_onboardings WHERE status = 'failed') AS failed_onboardings,
