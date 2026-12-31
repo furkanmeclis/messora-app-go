@@ -5,11 +5,11 @@ const mcp: Messages['mcp'] = {
     categories: {
         contacts: {
             name: 'Contactos',
-            desc: 'Buscar, crear y actualizar contactos; etiquetas, grupos, segmentos, notas.',
+            desc: 'Buscar, añadir, cambiar y restaurar contactos; cambiar su consentimiento; etiquetas, grupos, segmentos, notas.',
         },
         inbox: {
             name: 'Bandeja de entrada',
-            desc: 'Leer conversaciones, responder, asignar, cerrar, notas internas, respuestas rápidas.',
+            desc: 'Leer, responder, asignar, traspasar y cerrar conversaciones; enviar los borradores de la IA; notas internas, respuestas rápidas.',
         },
         messaging: {
             name: 'Mensajes',
@@ -21,7 +21,7 @@ const mcp: Messages['mcp'] = {
         },
         campaigns: {
             name: 'Campañas',
-            desc: 'Borradores de campañas, comprobación previa, programación, resultados.',
+            desc: 'Borradores de campaña, comprobación, mensajes de prueba, iniciar y programar, pausar, cancelar; resultados.',
         },
         automations: {
             name: 'Automatizaciones',
@@ -33,7 +33,7 @@ const mcp: Messages['mcp'] = {
         },
         library: {
             name: 'Biblioteca multimedia',
-            desc: 'Listar los archivos del espacio de trabajo.',
+            desc: 'Ver los archivos del espacio de trabajo, cambiarles el nombre, moverlos y compartirlos; carpetas.',
         },
         insights: {
             name: 'Búsqueda y análisis',
@@ -61,7 +61,7 @@ const mcp: Messages['mcp'] = {
         },
         knowledge: {
             name: 'Base de conocimiento',
-            desc: 'Las fuentes, páginas y respuestas en las que se basa tu IA.',
+            desc: 'Las fuentes, páginas y respuestas que usa tu IA: leer, añadir y cambiar.',
         },
         iys: {
             name: 'İYS',

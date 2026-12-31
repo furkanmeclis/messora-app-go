@@ -3,6 +3,8 @@ package assistant
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -414,6 +416,158 @@ func TestApprovalCardNamesTheRecords(t *testing.T) {
 	}
 	if got := asJSON(m.Parts[0].Records); got != `[{"id":"`+unknown+`","name":"vip"}]` {
 		t.Errorf("records: %s", got)
+	}
+}
+
+// Sending an AI draft shows the whole text the customer will get, and moving
+// a member's conversations names both members.
+func TestApprovalCardShowsWhatIsSent(t *testing.T) {
+	const conv, draft, from, to = "019a8c2e-4f1b-7a02-9c3d-5e7a10000001", "019a8c2e-4f1b-7a02-9c3d-5e7a10000002",
+		"019a8c2e-4f1b-7a02-9c3d-5e7a10000003", "019a8c2e-4f1b-7a02-9c3d-5e7a10000004"
+	text := "Merhaba,\nsiparişiniz yarın kargoda. " + strings.Repeat("Ayrıntı. ", 60) + "SON"
+	h, sess := newHarness(t, call("accept_ai_draft", `{"conversationId":"`+conv+`","draftId":"`+draft+`"}`))
+	h.tools.answers = map[string]string{"list_conversation_ai_drafts": `{"data":[{"id":"` + draft + `","body":` + asJSON(text) + `}]}`}
+	m := newMsg()
+	if err := h.svc.loop(context.Background(), sess, m, h.emit); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Parts[0].Records; !slices.Contains(got, Record{draft, text}) {
+		t.Errorf("the draft's text: %s", asJSON(got))
+	}
+	h, sess = newHarness(t, call("hand_over_conversations", `{"from_user_id":"`+from+`","to":"member","assignee_id":"`+to+`"}`))
+	h.members = map[string]string{from: "Mehmet", to: "Zeynep"}
+	m = newMsg()
+	if err := h.svc.loop(context.Background(), sess, m, h.emit); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Parts[0].Records; !slices.Contains(got, Record{from, "Mehmet"}) {
+		t.Errorf("the members: %s", asJSON(got))
+	}
+}
+
+// The fixed words of the changing tools' arguments, which the approval card
+// says in the member's language: apps/web/src/lib/assistant-facts.test.ts
+// reads the list and wants each of them in the panel and in the app.
+// UPDATE_CARD_VALUES=1 writes it again.
+func TestCardValuesArePinned(t *testing.T) {
+	// Shown as they are: languages, date and time formats, the names of
+	// webhook events, the sector, a job's queue; triggers have words of their own.
+	asIs := []string{"content_language", "default_locale", "lang", "language", "date_format", "time_format", "event_types", "industry", "trigger_type", "queue"}
+	h, _ := newHarness(t)
+	seen := map[string]bool{}
+	var walk func(name string, v any)
+	walk = func(name string, v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			if list, ok := x["enum"].([]any); ok && !slices.Contains(asIs, name) {
+				for _, e := range list {
+					if w, ok := e.(string); ok {
+						seen[name+" "+w] = true
+					}
+				}
+			}
+			for k, e := range x {
+				if props, ok := e.(map[string]any); ok && k == "properties" {
+					for p, s := range props {
+						walk(p, s)
+					}
+					continue
+				}
+				walk(name, e)
+			}
+		case []any:
+			for _, e := range x {
+				walk(name, e)
+			}
+		}
+	}
+	for _, tool := range h.tools.cat.Tools() {
+		if tool.ChangesNothing() {
+			continue
+		}
+		var schema any
+		if err := json.Unmarshal(tool.Schema(), &schema); err != nil {
+			t.Fatal(err)
+		}
+		walk("", schema)
+	}
+	got := strings.Join(slices.Sorted(maps.Keys(seen)), "\n") + "\n"
+	const file = "testdata/card_values.txt"
+	if os.Getenv("UPDATE_CARD_VALUES") != "" {
+		if err := os.WriteFile(file, []byte(got), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != string(want) {
+		t.Error("the changing tools take other words now: run this test with UPDATE_CARD_VALUES=1 and give the new ones a name in the panel and the app")
+	}
+}
+
+// Every id a changing tool takes can be named on its card, or stands here
+// with why not. A new one needs a reader.
+func TestCardNamesEveryID(t *testing.T) {
+	unnamed := map[string]string{
+		"message":       "a message has no name; the conversation is named",
+		"recipient":     "the campaign is named, and the reaction can be changed again",
+		"delivery":      "a webhook delivery has no name",
+		"entry":         "a log entry has no name; its extension is named",
+		"connection":    "a connection of a connected system; its action is named",
+		"provider":      "the platform's AI key; it has no name members see",
+		"job":           "a failed job has no name; its queue is named",
+		"attachment":    "a file uploaded to the ticket just before",
+		"iflastmessage": "guards against a newer message; it changes nothing",
+	}
+	h, _ := newHarness(t)
+	var walk func(name string, v any, found func(string))
+	walk = func(name string, v any, found func(string)) {
+		switch x := v.(type) {
+		case map[string]any:
+			if x["format"] == "uuid" {
+				found(name)
+			}
+			for k, e := range x {
+				if props, ok := e.(map[string]any); ok && k == "properties" {
+					for p, s := range props {
+						walk(p, s, found)
+					}
+					continue
+				}
+				walk(name, e, found)
+			}
+		case []any:
+			for _, e := range x {
+				walk(name, e, found)
+			}
+		}
+	}
+	seen := 0
+	for _, tool := range h.tools.cat.Tools() {
+		if tool.ChangesNothing() {
+			continue
+		}
+		var schema any
+		if err := json.Unmarshal(tool.Schema(), &schema); err != nil {
+			t.Fatal(err)
+		}
+		walk("", schema, func(arg string) {
+			seen++
+			args := map[string]any{arg: "019a8c2e-4f1b-7a02-9c3d-5e7a10000001"}
+			refs := recordRefs(tool, args)
+			if len(refs) != 1 {
+				t.Fatalf("%s %s: %v", tool.Name, arg, refs)
+			}
+			_, reader := recordReaders[refs[0].key]
+			if !reader && !slices.Contains(memberKeys, refs[0].key) && unnamed[refs[0].key] == "" && tool.Name != "assign_campaign_labels" {
+				t.Errorf("%s: %s (%s) stays an id on the card", tool.Name, arg, refs[0].key)
+			}
+		})
+	}
+	if seen < 80 {
+		t.Errorf("only %d ids found", seen)
 	}
 }
 

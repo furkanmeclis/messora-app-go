@@ -22,6 +22,8 @@ func TestPeopleACallReaches(t *testing.T) {
 			_, _ = w.Write([]byte(`{"error":{"code":"FORBIDDEN","message":"no"}}`))
 		case p == "/campaigns/c1" && r.Method == http.MethodGet:
 			answer(`{"id":"c1","name":"Örnek","template_name":"ornek","template_language":"tr","audience":{"group_id":"g1"},"progress":{"total":500,"done":120}}`)
+		case p == "/campaigns/c2" && r.Method == http.MethodGet:
+			answer(`{"id":"c2","status":"scheduled","template_name":"ornek","template_language":"tr","audience":{"group_id":"g1"},"progress":{"total":0,"done":0}}`)
 		case p == "/campaigns/preflight":
 			body, _ := io.ReadAll(r.Body)
 			if !strings.Contains(string(body), `"group_id":"g1"`) || strings.Contains(string(body), "progress") {
@@ -44,6 +46,8 @@ func TestPeopleACallReaches(t *testing.T) {
 		{"schedule_campaign", map[string]any{"campaignId": "c1"}, 480},
 		{"resume_campaign", map[string]any{"campaignId": "c1"}, 370},
 		{"cancel_campaign", map[string]any{"campaignId": "c1"}, 380},
+		// Not started yet: it has no recipients, but it has an audience.
+		{"cancel_campaign", map[string]any{"campaignId": "c2"}, 480},
 		{"tag_contacts", map[string]any{"action": "add_tag", "ids": []any{"a", "b", "a"}}, 2},
 		{"group_contacts", map[string]any{"ids": []any{"a"}}, 1},
 		{"restore_contacts", map[string]any{"ids": []any{"a", "b"}}, 2},

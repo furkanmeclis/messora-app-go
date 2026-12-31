@@ -43,12 +43,21 @@ func (s *Service) peopleOf(ctx context.Context, t *Tool, args map[string]any) *P
 		return &People{Count: p.Eligible}
 	case "cancelCampaign":
 		var c struct {
+			Status   string `json:"status"`
 			Progress *struct {
 				Total int64 `json:"total"`
 				Done  int64 `json:"done"`
 			} `json:"progress"`
 		}
-		if !s.ask(ctx, campaignTool, args, &c) || c.Progress == nil {
+		if !s.ask(ctx, campaignTool, args, &c) {
+			return &People{}
+		}
+		// Its recipients are only known once it starts: until then, those it
+		// would be sent to.
+		if c.Status == "draft" || c.Status == "scheduled" {
+			return &People{Count: s.campaignStarts(ctx, args)}
+		}
+		if c.Progress == nil {
 			return &People{}
 		}
 		left := max(c.Progress.Total-c.Progress.Done, 0)

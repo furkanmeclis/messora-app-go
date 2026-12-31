@@ -84,6 +84,7 @@ const ARGS: Record<string, string> = {
     reply_to: 'replyTo',
     interactive: 'buttons',
     template_params: 'params',
+    parameters: 'params',
     max_mps: 'speed',
     include_unknown_consent: 'unknownConsent',
     run_button_automations: 'buttonAutomations',
@@ -250,13 +251,38 @@ function scalar(w: Words, v: unknown): string {
 /** Free text is shown as written; only a kind or state is translated. */
 const KINDS = new Set([
     'action',
+    'assignment_mode',
+    'audience',
     'category',
+    'classes',
     'confirmed_category',
+    'days',
+    'disclosure_mode',
+    'email_digest',
     'format',
+    'header',
+    'kind',
+    'marketing_consent',
+    'match',
     'mode',
+    'no_reply_from',
+    'on_human_takeover',
     'priority',
+    'quality_stop',
+    'reaction',
+    'reaction_map',
+    'reasons',
+    'refresh_every',
+    'reopen_rule',
+    'role',
+    'scope',
     'status',
+    'subscription',
+    'ticket_priority',
+    'to',
     'type',
+    'unknown_marketing',
+    'visibility',
 ]);
 
 /**
@@ -408,7 +434,14 @@ function describe(w: Words, key: string, v: unknown): string {
             : list;
     }
     if (isObj(v)) {
+        // What a campaign's buttons mean, by the button's own text.
+        if (key === 'reaction_map')
+            return Object.entries(v)
+                .map(([k, x]) => `${k}: ${valueWord(w.t, String(x))}`)
+                .join(', ');
         if (OWN_KEYS.has(key)) return restOf(w, v, [], true);
+        // A template's language: {code: 'tr'}.
+        if (key === 'language' && typeof v.code === 'string') return v.code;
         // What is written first, then everything else.
         const main = ['body', 'text', 'name'].find(
             (k) => typeof v[k] === 'string' && v[k],
@@ -453,7 +486,9 @@ export function approvalFacts(
                 ? w.t('assistant.args.visibleTo')
                 : key === 'ticketId' || key === 'ticket_id'
                   ? w.t('assistant.args.ticket')
-                  : labelOf(w.t, key);
+                  : key === 'draftId' && tool.endsWith('_ai_draft')
+                    ? w.t('assistant.args.draft')
+                    : labelOf(w.t, key);
         out.push({
             label,
             value: isEmpty(v)

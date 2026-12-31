@@ -4,11 +4,11 @@ const aiApps: Messages['aiApps'] = {
     packs: {
         contacts: {
             name: 'Contacts',
-            desc: 'Rechercher, créer et mettre à jour des contacts ; étiquettes, groupes, segments, notes.',
+            desc: 'Rechercher, ajouter, modifier et restaurer des contacts ; changer leur consentement ; étiquettes, groupes, segments, notes.',
         },
         inbox: {
             name: 'Boîte de réception',
-            desc: 'Lire les conversations, répondre, attribuer, clôturer, notes internes, réponses rapides.',
+            desc: 'Lire, répondre, attribuer, transférer et fermer des conversations ; envoyer les brouillons de l’IA ; notes internes, réponses rapides.',
         },
         messaging: {
             name: 'Messages',
@@ -20,7 +20,7 @@ const aiApps: Messages['aiApps'] = {
         },
         campaigns: {
             name: 'Campagnes',
-            desc: 'Brouillons de campagne, vérification préalable, programmation, résultats.',
+            desc: 'Brouillons de campagne, contrôle, messages de test, lancement et programmation, pause, annulation ; résultats.',
         },
         automations: {
             name: 'Automatisations',
@@ -32,7 +32,7 @@ const aiApps: Messages['aiApps'] = {
         },
         library: {
             name: 'Médiathèque',
-            desc: 'Lister les fichiers de l’espace de travail.',
+            desc: 'Voir les fichiers de l’espace de travail, les renommer, déplacer et partager ; dossiers.',
         },
         insights: {
             name: 'Recherche et analyses',
@@ -60,7 +60,7 @@ const aiApps: Messages['aiApps'] = {
         },
         knowledge: {
             name: 'Base de connaissances',
-            desc: 'Les sources, pages et réponses sur lesquelles votre IA s’appuie.',
+            desc: 'Les sources, pages et réponses utilisées par votre IA : lire, ajouter et modifier.',
         },
         iys: {
             name: 'İYS',

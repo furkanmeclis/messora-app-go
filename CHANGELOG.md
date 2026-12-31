@@ -27,6 +27,12 @@ All notable changes to this project are documented here. The format follows
   /campaigns/breakdown`), and what customers asked for most (`GET
   /conversations/requests`: buttons they tapped, why a person took over, the
   needs noted then), only from conversations the member may read.
+- **Approval cards say everything in the member's words** (docs/ASSISTANT.md
+  "What cannot be undone"): sending an AI draft shows its whole text, records are
+  named instead of shown by id, fixed words ("opted_out") are said in six
+  languages, and cancelling a campaign that has not started says how many people
+  it would have reached. The consent screen for connected apps names what the
+  packs can change.
 - **MCP's privacy declarations name everything a connected app can read**, in six
   languages: orders, members and roles, İYS, the knowledge base, workspace
   settings and what the packs' tools return. The audit log never goes to a

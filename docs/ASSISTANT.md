@@ -263,6 +263,38 @@ server counts and not the model:
   handed over has no need noted. Code:
   `apps/backend/internal/modules/conversations/requests.go`.
 
+## What cannot be undone
+
+No tool deletes a record, pays, buys or changes a member or a role ("Every
+panel operation": outside). These changing tools reach people outside the team or
+cannot simply be changed back. Each waits on its own card; the card also shows
+every argument of the call and the names behind its ids (`card.go`,
+`TestCardNamesEveryID`).
+
+| Tool | Why | The card also shows |
+|---|---|---|
+| `reply_to_conversation`, `send_ticket_message` | a customer gets a message | the customer, the whole text or template |
+| `send_message` | a customer gets a message; Meta charges templates | the number, the template with its values |
+| `accept_ai_draft` | the AI's draft goes to the customer | the customer, the draft's whole text (`recordReader.Whole`), and the edited text when there is one |
+| `schedule_campaign` | many people get a message; Meta charges each | the campaign, the time, **how many people** |
+| `resume_campaign` | the rest of the audience gets it | the campaign, **how many people are left** |
+| `cancel_campaign` | cannot go on again | the campaign, **how many people will not get it** |
+| `send_campaign_test` | one number gets a message; Meta charges it | the number, the template with its values |
+| `set_campaign_resend_plan`, `update_campaign_settings` | later tries send again; speed and priority | the campaign, the plan or the new values |
+| `record_contact_consent` | changes whom campaigns may write to; stays in the consent history | the contact, **1 person**, category, new state |
+| `tag_contacts`, `group_contacts`, `restore_contacts` | up to 1,000 contacts at once | the tag or group, **how many people**, the first of them by name |
+| `hand_over_conversations` | every open conversation of a member moves | both members, **how many conversations** (as people) |
+| `set_automation_active`, `create_automation`, `update_automation`, `set_template_button_automations` | from then on it can write to customers by itself | the automation, on or off, its trigger and each step |
+| `hand_off_conversation`, `set_conversation_ai_mode`, `set_automatic_replies` | the AI may answer the customer by itself | the customer, who takes over and how |
+| `run_contact_card_action` | writes to a connected system | the customer, the action and its values |
+| `test_webhook_endpoint`, `redeliver_webhook`, `retry_extension_log_entry`, `retry_failed_job` | another system gets an event, or a job runs again | the endpoint's address, or the entry's id |
+| `cancel_approval_request`, `reject_ai_draft` | the request or the draft is gone | the request's summary, the draft's text |
+| `create_support_ticket`, `reply_to_support_ticket` | Messora's support reads it | the whole text |
+
+**Known gaps:** no card shows what a campaign or a template will cost, only how
+many people it reaches (`forecast_campaign` tells the cost when asked). A webhook
+delivery, a log entry and a failed job are shown by id: they have no name.
+
 ## Every panel operation
 
 Every operation a member's session can call, by the tag it has in

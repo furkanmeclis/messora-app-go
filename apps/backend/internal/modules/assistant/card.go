@@ -31,33 +31,44 @@ type recordReader struct {
 	// is told in brackets (two contacts may share a name).
 	Names []string
 	Also  string
+	// Whole keeps a text as it is: the member decides on every word of it.
+	Whole bool
 }
 
 // recordReaders are keyed by the argument that holds the id, without its
 // "id" ending and case ("contactId" and "contact_id" are both "contact").
 var recordReaders = map[string]recordReader{
-	"contact":         {"get_contact", "contactId", []string{"name", "profile_name", "phone"}, "phone"},
-	"conversation":    {"get_conversation", "conversationId", []string{"contact.name", "contact.profile_name", "contact.phone"}, "contact.phone"},
-	"campaign":        {"get_campaign", "campaignId", []string{"name"}, ""},
-	"group":           {"list_groups", "", []string{"name"}, ""},
-	"segment":         {"get_segment", "segmentId", []string{"name"}, ""},
-	"tag":             {"list_tags", "", []string{"name"}, ""},
-	"quickreply":      {"list_quick_replies", "", []string{"title", "shortcut"}, ""},
-	"template":        {"get_template", "templateId", []string{"name"}, ""},
-	"draft":           {"get_template_draft", "draftId", []string{"name"}, ""},
-	"offer":           {"get_offer", "offerId", []string{"title"}, ""},
-	"label":           {"list_campaign_labels", "", []string{"name"}, ""},
-	"automation":      {"get_automation", "automationId", []string{"name"}, ""},
-	"endpoint":        {"get_webhook_endpoint", "endpointId", []string{"url"}, ""},
-	"profile":         {"get_ai_profile", "profileId", []string{"name"}, ""},
-	"aiprofile":       {"get_ai_profile", "profileId", []string{"name"}, ""},
-	"department":      {"get_department", "departmentId", []string{"name"}, ""},
-	"replydepartment": {"get_department", "departmentId", []string{"name"}, ""},
-	"phonenumber":     {"list_phone_numbers", "", []string{"display_phone_number", "verified_name"}, ""},
-	"mediaasset":      {"get_media_asset", "assetId", []string{"name"}, ""},
-	"imageasset":      {"get_media_asset", "assetId", []string{"name"}, ""},
-	"ticket":          {"get_ticket", "ticketId", []string{"subject"}, ""},
-	"supportticket":   {"get_support_ticket", "ticketId", []string{"subject"}, ""},
+	"contact":         {"get_contact", "contactId", []string{"name", "profile_name", "phone"}, "phone", false},
+	"conversation":    {"get_conversation", "conversationId", []string{"contact.name", "contact.profile_name", "contact.phone"}, "contact.phone", false},
+	"campaign":        {"get_campaign", "campaignId", []string{"name"}, "", false},
+	"group":           {"list_groups", "", []string{"name"}, "", false},
+	"segment":         {"get_segment", "segmentId", []string{"name"}, "", false},
+	"tag":             {"list_tags", "", []string{"name"}, "", false},
+	"quickreply":      {"list_quick_replies", "", []string{"title", "shortcut"}, "", false},
+	"template":        {"get_template", "templateId", []string{"name"}, "", false},
+	"draft":           {"get_template_draft", "draftId", []string{"name"}, "", false},
+	"offer":           {"get_offer", "offerId", []string{"title"}, "", false},
+	"label":           {"list_campaign_labels", "", []string{"name"}, "", false},
+	"automation":      {"get_automation", "automationId", []string{"name"}, "", false},
+	"endpoint":        {"get_webhook_endpoint", "endpointId", []string{"url"}, "", false},
+	"profile":         {"get_ai_profile", "profileId", []string{"name"}, "", false},
+	"aiprofile":       {"get_ai_profile", "profileId", []string{"name"}, "", false},
+	"department":      {"get_department", "departmentId", []string{"name"}, "", false},
+	"replydepartment": {"get_department", "departmentId", []string{"name"}, "", false},
+	"phonenumber":     {"list_phone_numbers", "", []string{"display_phone_number", "verified_name"}, "", false},
+	"mediaasset":      {"get_media_asset", "assetId", []string{"name"}, "", false},
+	"imageasset":      {"get_media_asset", "assetId", []string{"name"}, "", false},
+	"ticket":          {"get_ticket", "ticketId", []string{"subject"}, "", false},
+	"asset":           {"get_media_asset", "assetId", []string{"name"}, "", false},
+	"account":         {"list_whatsapp_accounts", "", []string{"name"}, "", false},
+	"approval":        {"get_approval_request", "approvalId", []string{"summary"}, "", false},
+	"campaignlabel":   {"list_campaign_labels", "", []string{"name"}, "", false},
+	"templatetag":     {"list_template_tags", "", []string{"name"}, "", false},
+	"source":          {"get_knowledge_source", "sourceId", []string{"name"}, "", false},
+	"document":        {"get_knowledge_document", "documentId", []string{"title"}, "", false},
+	"store":           {"get_store", "storeId", []string{"name"}, "", false},
+	"aidraft":         {"list_conversation_ai_drafts", "", []string{"body"}, "", true},
+	"supportticket":   {"get_support_ticket", "ticketId", []string{"subject"}, "", false},
 }
 
 func recordKey(arg string) string {
@@ -66,6 +77,9 @@ func recordKey(arg string) string {
 }
 
 type recordRef struct{ key, id string }
+
+// memberKeys are the arguments that name a member of the workspace.
+var memberKeys = []string{"assignee", "user", "fromuser", "assignto"}
 
 // recordRefs are the ids among a call's arguments, with what they name.
 func recordRefs(tool *mcp.Tool, args map[string]any) []recordRef {
@@ -83,6 +97,12 @@ func recordRefs(tool *mcp.Tool, args map[string]any) []recordRef {
 				ref.key = "contact"
 			case ref.key == "ticket" && tool.Category == "support":
 				ref.key = "supportticket"
+			case ref.key == "draft" && strings.HasSuffix(tool.Name, "_ai_draft"):
+				ref.key = "aidraft"
+			case ref.key == "tag" && tool.Category == "templates":
+				ref.key = "templatetag"
+			case ref.key == "samplecontact":
+				ref.key = "contact"
 			}
 			if !slices.Contains(out, ref) {
 				out = append(out, ref)
@@ -126,7 +146,7 @@ func (s *Service) records(ctx context.Context, sess *session, tool *mcp.Tool, pa
 	var out []Record
 	left := maxRecords
 	for _, ref := range recordRefs(tool, args) {
-		if ref.key == "assignee" || ref.key == "user" {
+		if slices.Contains(memberKeys, ref.key) {
 			if name := s.hooks.member(ctx, ref.id); name != "" {
 				out = append(out, Record{ref.id, clip(name, maxLabelRunes)})
 			}
@@ -137,18 +157,26 @@ func (s *Service) records(ctx context.Context, sess *session, tool *mcp.Tool, pa
 		if !ok || read == nil || !read.ReadOnly() {
 			continue
 		}
+		// A record inside another one is read there.
+		in := map[string]any{}
+		for _, p := range read.PathParams() {
+			if v, ok := args[p]; ok {
+				in[p] = v
+			}
+		}
 		var item any
 		if r.Arg != "" {
 			if left == 0 {
 				continue
 			}
 			left--
-			item = s.read(ctx, read, map[string]any{r.Arg: ref.id})
+			in[r.Arg] = ref.id
+			item = s.read(ctx, read, in)
 		} else {
 			items, done := lists[r.Tool]
 			if !done && left > 0 {
 				left--
-				items, _ = s.read(ctx, read, map[string]any{}).([]any)
+				items, _ = s.read(ctx, read, in).([]any)
 				lists[r.Tool] = items
 			}
 			for _, x := range items {
@@ -156,6 +184,14 @@ func (s *Service) records(ctx context.Context, sess *session, tool *mcp.Tool, pa
 					item = x
 				}
 			}
+		}
+		if r.Whole {
+			if v, _ := lookup(item, r.Names[0]); v != nil {
+				if text, ok := v.(string); ok && text != "" {
+					out = append(out, Record{ref.id, text})
+				}
+			}
+			continue
 		}
 		for _, f := range r.Names {
 			if name, _ := word(row{value: item}, f); name != "" {

@@ -4,11 +4,11 @@ const aiApps: Messages['aiApps'] = {
     packs: {
         contacts: {
             name: 'Kontakte',
-            desc: 'Kontakte suchen, erstellen und aktualisieren; Tags, Gruppen, Segmente, Notizen.',
+            desc: 'Kontakte suchen, anlegen, ändern und wiederherstellen; ihre Einwilligung ändern; Tags, Gruppen, Segmente, Notizen.',
         },
         inbox: {
             name: 'Posteingang',
-            desc: 'Unterhaltungen lesen, antworten, zuweisen, schließen, interne Notizen, Schnellantworten.',
+            desc: 'Unterhaltungen lesen, beantworten, zuweisen, übergeben und schließen; Entwürfe der KI senden; interne Notizen, Schnellantworten.',
         },
         messaging: {
             name: 'Nachrichten',
@@ -20,7 +20,7 @@ const aiApps: Messages['aiApps'] = {
         },
         campaigns: {
             name: 'Kampagnen',
-            desc: 'Kampagnenentwürfe, Vorabprüfung, Planung, Ergebnisse.',
+            desc: 'Kampagnenentwürfe, Prüfung, Testnachrichten, starten und planen, pausieren, abbrechen; Ergebnisse.',
         },
         automations: {
             name: 'Automatisierungen',
@@ -32,7 +32,7 @@ const aiApps: Messages['aiApps'] = {
         },
         library: {
             name: 'Mediathek',
-            desc: 'Die Dateien des Workspace auflisten.',
+            desc: 'Dateien des Workspace sehen, umbenennen, verschieben und teilen; Ordner.',
         },
         insights: {
             name: 'Suche und Analysen',
@@ -60,7 +60,7 @@ const aiApps: Messages['aiApps'] = {
         },
         knowledge: {
             name: 'Wissensdatenbank',
-            desc: 'Die Quellen, Seiten und Antworten, aus denen Ihre KI antwortet.',
+            desc: 'Die Quellen, Seiten und Antworten, aus denen Ihre KI antwortet: lesen, hinzufügen und ändern.',
         },
         iys: {
             name: 'İYS',
