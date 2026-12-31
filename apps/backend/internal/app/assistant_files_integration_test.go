@@ -196,6 +196,40 @@ func TestAssistantReadsFiles(t *testing.T) {
 	}
 }
 
+// A picture whose bytes are gone does not end the chat: the model is told
+// that it was not read.
+func TestAssistantPictureGone(t *testing.T) {
+	h := newHarness(t)
+	owner := h.ownerSession("owner@example.com", "Ayşe Owner")
+	script := h.useAssistant(owner, "fake-large")
+	thread := h.chat(owner)
+	pic := h.readFile(owner, "etiket.jpg", photo(t))
+	h.assistantRun(owner, "/assistant/threads/"+thread+"/messages", map[string]any{"text": "Bu ne?", "file_ids": []any{pic["id"]}})
+	if turn := userTurn(script.last()); len(turn.Images) != 1 {
+		t.Fatalf("the picture was not given: %+v", turn)
+	}
+	for _, key := range []string{"storage_key || '.gone'", "NULL"} {
+		if _, err := h.pool.Exec(h.ctx(), "UPDATE assistant_files SET storage_key = "+key+" WHERE id = $1", pic["id"]); err != nil {
+			t.Fatal(err)
+		}
+		status, events, r := h.assistantRun(owner, "/assistant/threads/"+thread+"/messages", map[string]any{"text": "Devam"})
+		if status != 200 {
+			t.Fatalf("%s: %d %s", key, status, r.raw)
+		}
+		lastDone(t, events)
+		var all strings.Builder
+		for _, m := range script.last().Messages {
+			if len(m.Images) != 0 {
+				t.Errorf("%s: a picture that is gone was given", key)
+			}
+			all.WriteString(m.Text)
+		}
+		if !strings.Contains(all.String(), "not read, because it could not be read") {
+			t.Errorf("%s: the model was not told: %s", key, all.String())
+		}
+	}
+}
+
 // A model that sees no pictures says so instead of guessing.
 func TestAssistantModelWithoutPictures(t *testing.T) {
 	h := newHarness(t)

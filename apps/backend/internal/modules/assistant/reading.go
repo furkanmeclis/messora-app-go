@@ -13,6 +13,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/knowledge/extract"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 )
 
 // What the model gets of a file the member gave: its beginning with the
@@ -95,6 +96,11 @@ func (s *Service) attach(ctx context.Context, thread uuid.UUID, msgs []ai.Messag
 					continue
 				}
 				pic, err := s.picture(ctx, f)
+				if errors.Is(err, errGone) { // the chat goes on without it
+					lost := problemLost
+					b.WriteString(head + "not read, because " + notRead(&lost) + ". Tell the member; do not guess what is in it.]")
+					continue
+				}
 				if err != nil {
 					return err
 				}
@@ -115,11 +121,15 @@ func (s *Service) attach(ctx context.Context, thread uuid.UUID, msgs []ai.Messag
 	return nil
 }
 
+// picture reads a picture's bytes; errGone when they are not there any more.
 func (s *Service) picture(ctx context.Context, f db.AssistantFileContentRow) (ai.Image, error) {
 	if f.StorageKey == nil {
 		return ai.Image{}, errGone
 	}
 	rc, _, err := s.o.Files.o.Stores.Private.Get(ctx, *f.StorageKey)
+	if errors.Is(err, storage.ErrNotFound) {
+		return ai.Image{}, errGone
+	}
 	if err != nil {
 		return ai.Image{}, err
 	}

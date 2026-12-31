@@ -275,6 +275,9 @@ func (s *Service) page(ctx context.Context, sess *session, e *export) error {
 			return refuse("UNKNOWN_FIELD", "The answer of %s has no list at %s; it has: %s", e.a.Tool, quote(e.a.Path), fieldsOf(res))
 		}
 		for _, x := range items {
+			if len(e.rows) > 0 { // the first stays whole: it names the fields there are
+				x = e.slim(x)
+			}
 			e.rows = append(e.rows, row{value: x})
 		}
 		next, _ := res["next_cursor"].(string)
@@ -290,6 +293,45 @@ func (s *Service) page(ctx context.Context, sess *session, e *export) error {
 		}
 		return nil
 	}
+}
+
+// slim keeps of a record what the columns ask for: a large file would hold
+// every field of every record in memory otherwise.
+func (e *export) slim(v any) any {
+	whole, ok := v.(map[string]any)
+	if !ok {
+		return v
+	}
+	out := map[string]any{}
+	for _, c := range e.a.Columns {
+		for _, path := range []string{c.Field, c.DivideBy, c.Currency} {
+			if path != "" {
+				keepField(out, whole, strings.Split(path, "."))
+			}
+		}
+	}
+	return out
+}
+
+// keepField copies the field at steps from one record to another, with only
+// the records around it; a list on the way is kept as it is.
+func keepField(to, from map[string]any, steps []string) {
+	name, _, _ := strings.Cut(steps[0], "[")
+	v, ok := from[name]
+	if !ok {
+		return
+	}
+	inner, isRecord := v.(map[string]any)
+	if len(steps) == 1 || !isRecord {
+		to[name] = v
+		return
+	}
+	next, ok := to[name].(map[string]any)
+	if !ok {
+		next = map[string]any{}
+		to[name] = next
+	}
+	keepField(next, inner, steps[1:])
 }
 
 // fill makes the table of what was read.
@@ -691,6 +733,7 @@ func (s *Service) writeFile(ctx context.Context, sess *session, e *export) (*str
 	if err := e.fill(); err != nil {
 		return nil, 0, err
 	}
+	e.rows = nil // the table holds what the file needs
 	stores := s.o.Files.o.Stores
 	key, err := storage.Key(storage.TenantKey(ctx), "exports", e.a.Format)
 	if err != nil {
