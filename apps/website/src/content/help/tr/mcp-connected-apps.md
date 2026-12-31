@@ -4,7 +4,7 @@ seoTitle: "MCP: Claude, ChatGPT, Cursor bağlama | Messora"
 description: "Messora MCP adresiyle Claude, ChatGPT, Cursor ve VS Code'u çalışma alanınıza bağlayın: izin ekranı, araç paketleri, yetkiler ve bağlı uygulamaları yönetme."
 category: "developers"
 order: 2
-updated: 2026-12-27
+updated: 2026-12-31
 howto:
   name: "Bir yapay zekâ uygulamasını Messora MCP sunucusuna bağlama"
   steps:
@@ -111,7 +111,7 @@ Uygulamayı bu kuraldan önce bağladıysanız eskisinden daha az sonuç bulabil
 
 Bildirimleriniz için de aynı kural geçerlidir: uygulama bir konuşmayla ilgili bildirimi yalnızca Gelen kutusu, bir kampanyayla ilgili bildirimi yalnızca Kampanyalar, bir destek talebiyle ilgili bildirimi yalnızca Destek paketiyle okur. Ödeme, plan ve oturum açma bildirimleri uygulamalara hiç gösterilmez.
 
-Messora bir pakete yeni araç eklediğinde, o pakete daha önce izin verdiğiniz uygulamalar da bu aracı kullanabilir; yine yalnızca rolünüzün izin verdiği kadar.
+Messora bir pakete yeni araç eklediğinde, daha önce bağladığınız uygulamalar bu aracı kendiliğinden almaz. Yeni araçları vermek için uygulamayı yeniden bağlayıp pakete izin verin; uygulama yine yalnızca rolünüzün izin verdiği kadarını yapar.
 
 ### Hiçbir zaman açılmayan işlemler
 

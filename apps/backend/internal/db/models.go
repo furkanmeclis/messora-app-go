@@ -2554,6 +2554,7 @@ type OauthGrant struct {
 	ToolCalls  int64
 	RevokedAt  *time.Time
 	RevokedBy  *string
+	ToolsLevel int64
 }
 
 type OauthToken struct {

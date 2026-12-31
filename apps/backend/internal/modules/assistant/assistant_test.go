@@ -55,12 +55,17 @@ type recordingTools struct {
 	cat   *mcp.Catalogue
 	calls []string
 	seen  []*principal.Principal
+	// text replaces the fixed answer.
+	text string
 }
 
 func (t *recordingTools) Catalogue() *mcp.Catalogue { return t.cat }
 func (t *recordingTools) Invoke(ctx context.Context, tool *mcp.Tool, args map[string]any) mcp.Outcome {
 	t.calls = append(t.calls, tool.Name)
 	t.seen = append(t.seen, principal.From(ctx))
+	if t.text != "" {
+		return mcp.Outcome{Status: 200, Text: t.text}
+	}
 	if tool.Name == "get_contact" {
 		return mcp.Outcome{Status: 404, Text: `{"error":{"code":"NOT_FOUND","message":"Contact not found"}}`, IsError: true, Code: "NOT_FOUND"}
 	}
@@ -253,7 +258,7 @@ func TestEveryWriteToolWaitsForApproval(t *testing.T) {
 func TestChecksDoNotClaimToChangeData(t *testing.T) {
 	h, sess := newHarness(t)
 	desc := map[string]string{}
-	for _, tool := range h.svc.aiTools(sess) {
+	for _, tool := range aiTools(sess.tools) {
 		desc[tool.Name] = tool.Description
 	}
 	for name, write := range map[string]bool{"preview_segment": false, "preflight_campaign": false, "create_segment": true, "close_conversation": true} {

@@ -185,8 +185,16 @@ read at every request, so a change applies immediately.
 | `departments` | extension `mcp-departments` (needs `mcp` and `departments`) | list_departments, get_department, create_department, update_department (name, description, assignment_mode, member_cap, business_hours, reopen_rule, reopen_days), set_department_members, get_department_routing, transfer_conversation, take_conversation, list_conversation_transfers (these three also need `inbox`), get_my_status, set_my_status, list_department_presence |
 | `tickets` | extension `mcp-tickets` (needs `mcp` and `departments-tickets`) | list_tickets, get_ticket, create_ticket, update_ticket, send_ticket_message (also needs `inbox`), add_ticket_note (needs `departments-notes`) |
 
-114 tools in all, 113 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
-gets them without asking again, within the member's role. Each addition is in
+123 tools in all, 122 for connected apps (install_extension is the assistant's only).
+
+**New tools and earlier connections.** A pack may gain tools later. A connected
+app does not get them by itself, even when it was granted the pack: a
+connection keeps the tools of the level its member approved
+(`oauth_grants.tools_level`, migration 00460), and gets the newer ones when the
+member approves the app again (connecting it once more). A tool added to the
+catalogue carries the level that brought it (`toolDef.Level`,
+`ToolsLevel`; `TestNewToolsNeedANewApproval`). The in-panel assistant has no
+level: it asks the member before every change. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
 
@@ -389,7 +397,7 @@ text and structured content; errors are tool errors with the API's code and
 message, so the model can correct itself. Results are cut at 200 KB, with a
 note to ask for fewer items; answers over 800 KB are refused
 (`RESULT_TOO_LARGE`). The in-panel assistant cuts a result at 24,000
-characters.
+characters and reads on in it (docs/ASSISTANT.md, "Long results").
 
 ## Limits and idempotency
 

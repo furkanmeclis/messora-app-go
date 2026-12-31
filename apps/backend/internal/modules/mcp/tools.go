@@ -117,11 +117,21 @@ type toolDef struct {
 	// declaration, which the assistant's approval card shows and a
 	// connected app's client cannot be made to show.
 	AssistantOnly bool
+	// Level is the ToolsLevel that brought the tool (0: 1, the first). A
+	// connection approved at a lower level does not get it.
+	Level int64
 	// NotForAssistant keeps the tool from the in-panel assistant: only
 	// connected apps get it (none today: the ready-made automations it
 	// kept from the assistant are Market content packs now, Task 3.4).
 	NotForAssistant bool
 }
+
+// ToolsLevel counts the additions to the packs. A connected app gets the
+// tools of the level its member approved: a pack it was granted may gain
+// tools, and they are the app's only after the member approves it again. A
+// release that adds tools raises it by one and gives them that Level
+// (TestNewToolsNeedANewApproval).
+const ToolsLevel int64 = 1
 
 // audiencePacks are the packs of an audience's insights besides its own:
 // the answer names the most active contacts, with phone numbers, and the

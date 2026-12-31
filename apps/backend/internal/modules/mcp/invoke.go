@@ -167,7 +167,9 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 		out["total"] = total
 	}
 	text, _ := json.Marshal(out)
-	if len(text) > maxToolResultBytes {
+	// The assistant cuts long answers itself and reads on in them
+	// (internal/modules/assistant/more.go).
+	if p := principal.From(ctx); len(text) > maxToolResultBytes && (p == nil || p.Assistant == nil) {
 		text = append(text[:maxToolResultBytes:maxToolResultBytes], []byte("… (truncated: ask for fewer items with limit or filters)")...)
 		return Outcome{Status: rec.status, Text: string(text)}
 	}

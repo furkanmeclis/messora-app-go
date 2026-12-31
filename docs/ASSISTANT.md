@@ -134,6 +134,45 @@ security, exports) are not in the catalogue, so they are not tools either.
 A tool the model names that the member does not have is refused
 (`UNKNOWN_TOOL`) without running.
 
+## Which tools a question gets
+
+The whole catalogue in every model call costs credits and makes the model
+choose worse, so a call carries the tools that fit the conversation
+(`apps/backend/internal/modules/assistant/select.go`):
+
+- the packs the member's words name (`packTopics`: word beginnings in the
+  panel's six languages, without accents), with the few tools of other packs
+  their work needs (a campaign takes a template and an audience). A short
+  follow-up that names nothing keeps the topic of the two messages before it;
+- the pack of the page the member is on, and of every tool already used;
+- `search` and `get_overview`, always. When nothing names a pack: contacts,
+  inbox and campaigns.
+
+**`open_tools`** is the assistant's own tool for the rest: its description
+names every tool that was left out, by pack, and calling it loads the packs
+for the next step. So a wrong guess costs one step, never an answer that
+something cannot be done. A member with 40 tools or fewer always gets all of
+them. The choice is no permission: what the member may do is decided as
+before, for every call.
+
+Measured in `select_test.go` with the catalogue of 123 tools: the tool
+definitions of a call shrink from 142,190 characters to 22,856 on average (84%
+less) over 73 example questions, all of which get their tool at once. Of 30
+questions written without looking at the words, 19 get it at once and 11 after
+`open_tools`. A new pack needs a topic and example questions
+(`TestEveryPackHasATopic`).
+
+## Long results
+
+A result is stored and given to the model up to 24,000 characters (2,000 in
+later turns). What is cut ends with a note: how long the whole is, a list's
+total and next page, and the arguments of **`read_more`**, the assistant's own
+tool that reads on from there. It runs the same read again as the member, with
+their rights at that moment, and answers the next piece, so one long record (a
+template, an automation) can be read to its end. A call that changed something
+is never repeated (`NOT_READABLE`). Code:
+`apps/backend/internal/modules/assistant/more.go`.
+
 ## Every panel operation
 
 Every operation a member's session can call, by the tag it has in
@@ -806,7 +845,7 @@ operation to the API means adding its row**, under its tag.
 
 - `assistant_threads` (member, title, timestamps) and `assistant_messages`
   (role, `parts` JSON: text and tool calls with state and result — results
-  cut to 24,000 characters —, status, error code, model, steps, tool
+  cut to 24,000 characters, "Long results" —, status, error code, model, steps, tool
   calls, tokens, millicredits, cost), both with tenant row-level security;
   every query also names the member. Deleting a chat deletes its messages.
 - `ai_usage.purpose` gains `assistant`, `audit_logs.via` gains `assistant`.

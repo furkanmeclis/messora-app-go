@@ -370,9 +370,10 @@ func (s *Service) historyDB(ctx context.Context, threadID, before uuid.UUID) ([]
 	return out, nil
 }
 
-func (s *Service) aiTools(sess *session) []ai.Tool {
-	out := make([]ai.Tool, 0, len(sess.tools))
-	for _, t := range sess.tools {
+// aiTools describes tools to the model.
+func aiTools(tools []*mcp.Tool) []ai.Tool {
+	out := make([]ai.Tool, 0, len(tools)+2)
+	for _, t := range tools {
 		var params map[string]any
 		_ = json.Unmarshal(t.Schema(), &params)
 		desc := t.Description()
@@ -383,6 +384,20 @@ func (s *Service) aiTools(sess *session) []ai.Tool {
 			desc = strings.TrimSpace(desc + " (Changes nothing, but runs after the member approves it in the panel.)")
 		}
 		out = append(out, ai.Tool{Name: t.Name, Description: desc, Parameters: params})
+	}
+	return out
+}
+
+// offer is what a model call may use: the member's tools that fit the
+// conversation (chooseTools) and the assistant's own two.
+func offer(sess *session, hist []ai.Message, m *Msg) []ai.Tool {
+	if len(sess.tools) == 0 {
+		return nil
+	}
+	chosen, closed := chooseTools(sess.tools, topicOf(hist, m.Parts, sess.page))
+	out := append(aiTools(chosen), readMoreTool)
+	if len(closed) > 0 {
+		out = append(out, openTool(sess.tools, closed))
 	}
 	return out
 }
@@ -409,7 +424,6 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 	}
 	system := systemPrompt(promptContext{Workspace: s.workspaceName(ctx), Member: sess.p.Name, Role: roleName(sess.p),
 		Locale: sess.locale, Page: sess.page, Now: s.o.Now(), Tools: len(sess.tools)})
-	tools := s.aiTools(sess)
 	for {
 		if m.Steps >= MaxSteps {
 			return s.finish(ctx, m, StatusComplete, "MAX_STEPS", limitNote(sess.locale, "steps"), emit)
@@ -428,7 +442,7 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			m.Parts[textIdx].Text += d
 			emit(Event{"text", map[string]any{"delta": d}})
 		}
-		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: tools, MaxTokens: maxStepOutput}, onText)
+		res, err := s.o.Model.Assist(ctx, ai.Request{System: system, Messages: msgs, Tools: offer(sess, hist, m), MaxTokens: maxStepOutput}, onText)
 		m.Steps++
 		m.InputTokens += res.Usage.TotalInput()
 		m.OutputTokens += res.Usage.OutputTokens
@@ -470,7 +484,10 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 				part.ID = "call_" + strconv.Itoa(step) + "_" + strconv.Itoa(len(m.Parts))
 			}
 			tool := sess.byName[call.Name]
-			if tool == nil {
+			own := ownTools[call.Name]
+			if own != "" {
+				part.Title, part.State = own, StateRunning
+			} else if tool == nil {
 				part.State, part.Result = StateError, errorJSON("UNKNOWN_TOOL", "There is no tool "+quote(call.Name)+" for this member")
 			} else {
 				part.Title, part.Write = tool.Title, !tool.ChangesNothing()
@@ -488,7 +505,11 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			p := &m.Parts[len(m.Parts)-1]
 			emit(Event{"tool", p})
 			if p.State == StateRunning {
-				s.execute(ctx, sess, tool, p)
+				if own != "" {
+					s.executeOwn(ctx, sess, m.Parts, hist, p)
+				} else {
+					s.execute(ctx, sess, tool, p)
+				}
 				emit(Event{"tool", p})
 			}
 			m.ToolCalls++
@@ -517,25 +538,73 @@ func normArgs(a json.RawMessage) json.RawMessage {
 // execute runs a tool for the member, in-process through the API guard,
 // and stores its outcome on the part. A write tool is audited.
 func (s *Service) execute(ctx context.Context, sess *session, tool *mcp.Tool, part *Part) {
-	var args map[string]any
-	_ = json.Unmarshal(part.Args, &args)
-	if args == nil {
-		args = map[string]any{}
-	}
-	// Every tool call is the member's own, marked as the assistant's
-	// (audit via=assistant), with the member's session budget.
-	d := *sess.p
-	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
-	cctx := apiguard.WithDelegate(principal.With(ctx, &d), &d)
-	out := s.o.Tools.Invoke(cctx, tool, args)
-	part.Result = cut(out.Text, maxResultChars)
+	cctx, out := s.invoke(ctx, sess, tool, part.Args)
 	part.State = StateDone
-	if out.IsError {
+	switch {
+	case out.IsError:
 		part.State = StateError
+		part.Result = cut(out.Text, maxResultChars)
+	case tool.ReadOnly():
+		part.Result = piece(out.Text, part.ID, 0, maxResultChars, listNote(out.Structured))
+	default:
+		part.Result = cut(out.Text, maxResultChars)
 	}
 	if !tool.ReadOnly() && out.Status != 0 {
 		s.hooks.audit(cctx, sess, actionToolCall, part, tool, out.Status)
 	}
+}
+
+// invoke runs a tool as the member. Every tool call is the member's own,
+// marked as the assistant's (audit via=assistant), with the member's session
+// budget.
+func (s *Service) invoke(ctx context.Context, sess *session, tool *mcp.Tool, raw json.RawMessage) (context.Context, mcp.Outcome) {
+	var args map[string]any
+	_ = json.Unmarshal(raw, &args)
+	if args == nil {
+		args = map[string]any{}
+	}
+	d := *sess.p
+	d.Assistant = &principal.Assistant{ThreadID: sess.thread.ID}
+	cctx := apiguard.WithDelegate(principal.With(ctx, &d), &d)
+	return cctx, s.o.Tools.Invoke(cctx, tool, args)
+}
+
+// ownTools are the assistant's own tools with their titles. They change
+// nothing and reach nothing the member's tools do not.
+var ownTools = map[string]string{toolOpenTools: "Load more tools", toolReadMore: "Read on in a long result"}
+
+// executeOwn runs one of the assistant's own tools.
+func (s *Service) executeOwn(ctx context.Context, sess *session, parts []Part, hist []ai.Message, part *Part) {
+	ok := true
+	switch part.Name {
+	case toolOpenTools:
+		part.Result, ok = openedResult(sess.tools, openArgs(part.Args))
+	case toolReadMore:
+		part.Result, ok = s.readMore(ctx, sess, parts, hist, part.Args)
+	}
+	part.State = StateDone
+	if !ok {
+		part.State = StateError
+	}
+}
+
+// readMore answers the next piece of an earlier read, run again as the
+// member. A call that changed something is never repeated.
+func (s *Service) readMore(ctx context.Context, sess *session, parts []Part, hist []ai.Message, raw json.RawMessage) (string, bool) {
+	var a readMoreArgs
+	if json.Unmarshal(raw, &a) != nil || a.Result == "" || a.From < 1 {
+		return errorJSON("VALIDATION_ERROR", "Give result and from as the cut note names them"), false
+	}
+	name, args, ok := findCall(a.Result, parts, hist)
+	tool := sess.byName[name]
+	if !ok || tool == nil || !tool.ReadOnly() {
+		return errorJSON("NOT_READABLE", "There is no such result to read on in: call the tool again"), false
+	}
+	_, out := s.invoke(ctx, sess, tool, args)
+	if out.IsError {
+		return cut(out.Text, maxResultChars), false
+	}
+	return piece(out.Text, a.Result, a.From, maxResultChars, listNote(out.Structured)), true
 }
 
 // prepareCall checks a call that changes data as the member before it waits

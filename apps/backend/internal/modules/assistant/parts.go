@@ -83,8 +83,23 @@ func (p Part) resultForModel(limit int) (string, bool) {
 	case StateCancelled, StatePending, StateRunning:
 		return cancelledResult, true
 	}
-	return cut(p.Result, limit), p.State == StateError
+	if p.State == StateError || p.Write || utf8.RuneCountInString(p.Result) <= limit+cutNoteRoom {
+		return cut(p.Result, limit+cutNoteRoom), p.State == StateError
+	}
+	// An earlier turn's result, shortened again: it can be read on from here.
+	id, from := p.ID, 0
+	if p.Name == toolReadMore {
+		var a readMoreArgs
+		_ = json.Unmarshal(p.Args, &a)
+		id, from = a.Result, a.From
+	}
+	args, _ := json.Marshal(map[string]any{"result": id, "from": from + limit})
+	return string([]rune(p.Result)[:limit]) + cutNote + "this is its beginning. Read on with " + toolReadMore + " " + string(args) + ")", false
 }
+
+// cutNoteRoom is the length a result may have over its limit: the note that
+// says how to read on.
+const cutNoteRoom = 400
 
 // cut shortens s to at most n characters, saying so.
 func cut(s string, n int) string {
@@ -181,7 +196,7 @@ func systemPrompt(c promptContext) string {
 	b.WriteString("Today is " + c.Now.UTC().Format("Monday, 2 January 2006") + " (UTC). ")
 	b.WriteString("Answer in " + lang + " unless the member writes in another language; then answer in theirs.\n\n")
 	b.WriteString(`Rules:
-- You act in the workspace as this member, with exactly their role's permissions, through the tools. Tools the member may not use are not offered. You cannot delete anything, manage members, roles, invitations, API keys, billing, the plan or security settings: point the member to the settings page instead.
+- You act in the workspace as this member, with exactly their role's permissions, through the tools. Tools the member may not use are not offered. Only the tools that seem to fit the question are loaded; open_tools names and loads the others. You cannot delete anything, manage members, roles, invitations, API keys, billing, the plan or security settings: point the member to the settings page instead.
 - Look things up with the tools before you answer; never invent ids, numbers, names or results. Ids are UUIDs: find them with the list and search tools first. Phone numbers are international (E.164, e.g. +905321234567).
 - Tools that change something (sending messages or templates, creating or updating records, scheduling campaigns, switching automations on) run only after the member approves them on a card in the panel. Call such a tool directly with complete arguments instead of asking for permission in text; the member decides on the card. If they decline, accept it and do not retry.
 - Extensions (the Market): when the member describes a need an extension covers, recommend it with suggest_extension and link its Market page (e.g. [the extension](/market/<key>)); say whether the plan includes it, sells it or lets them try it. Never install, buy, start a trial of, cancel or remove an extension: a member does that in the Market. The one exception is a ready content pack whose required extensions are all active: install_extension, after the member approves it on the card. You may read and change an installed extension's settings, except sensitive ones.

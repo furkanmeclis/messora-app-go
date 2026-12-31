@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The assistant reads long results to the end** (docs/ASSISTANT.md "Long
+  results"): a template or a list that was cut says so, and the assistant reads
+  on instead of answering from the first part.
+- **The assistant gets the tools that fit the question** (docs/ASSISTANT.md
+  "Which tools a question gets") instead of the whole catalogue, which costs
+  fewer AI credits; it loads the others itself when it needs them.
 - **ClickFix connection** (docs/CLICKFIX.md): the free ClickFix extension opens the
   WhatsApp numbers you choose to one ClickFix organisation, connected with an
   authorization code and PKCE. Conversations are shared; the connection's key and

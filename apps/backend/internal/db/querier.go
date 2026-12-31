@@ -3784,7 +3784,8 @@ type Querier interface {
 	UpsertNotificationDefaults(ctx context.Context, arg UpsertNotificationDefaultsParams) (NotificationWorkspaceDefault, error)
 	UpsertNotificationPreferences(ctx context.Context, arg UpsertNotificationPreferencesParams) (NotificationPreference, error)
 	// A member's consent: the live connection of the member and client is
-	// updated (new categories, resource), else a new one is opened.
+	// updated (new categories, resource, today's tools), else a new one is
+	// opened.
 	UpsertOAuthGrant(ctx context.Context, arg UpsertOAuthGrantParams) (OauthGrant, error)
 	// A client by its Client ID Metadata Document (client_id is the document's
 	// https URL): created on first use, refreshed from every fetch. Only such

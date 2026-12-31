@@ -4,7 +4,7 @@ seoTitle: "MCP: connect Claude, ChatGPT, Cursor | Messora"
 description: "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
 category: "developers"
 order: 2
-updated: 2026-12-27
+updated: 2026-12-31
 howto:
   name: "How to connect an AI app to the Messora MCP server"
   steps:
@@ -111,7 +111,7 @@ If you connected an app before this rule, it may find less than it used to. Conn
 
 Your notifications follow the same rule: an app reads a notification about a conversation only with the Inbox pack, one about a campaign only with the Campaigns pack, one about a support ticket only with the Support pack. Notifications about payments, your plan and sign-ins never reach an app.
 
-When Messora adds a tool to a pack, apps you already allowed that pack can use it too, still only within your role.
+When Messora adds a tool to a pack, apps you connected earlier do not get it by themselves. Connect the app again and allow the pack to give it the new tools, still only within your role.
 
 ### Actions that are never open
 

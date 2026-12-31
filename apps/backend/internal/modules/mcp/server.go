@@ -41,6 +41,7 @@ type callSession struct {
 	p       *principal.Principal
 	plan    *entitlements.Plan
 	scopes  []string
+	level   int64 // the ToolsLevel the member approved
 	grantID uuid.UUID
 }
 
@@ -190,7 +191,7 @@ func (s *Service) authenticate(w http.ResponseWriter, r *http.Request) (*callSes
 		ipp = nil
 	}
 	_ = s.q.TouchOAuthGrant(ctx, db.TouchOAuthGrantParams{ID: row.GrantID, Ip: ipp})
-	return &callSession{values: apiguard.WithDelegate(principal.With(ctx, p), p), p: p, plan: plan, scopes: row.Scopes, grantID: row.GrantID}, nil
+	return &callSession{values: apiguard.WithDelegate(principal.With(ctx, p), p), p: p, plan: plan, scopes: row.Scopes, level: row.ToolsLevel, grantID: row.GrantID}, nil
 }
 
 func or(a, b string) string {
@@ -228,11 +229,17 @@ func grantedPacks(scopes []string, plan *entitlements.Plan) []string {
 	return out
 }
 
+// allows reports whether the connection may use t now: its member approved
+// the pack with the tool in it, and Allowed.
+func (c *callSession) allows(t *Tool) bool {
+	return t.Level <= max(c.level, 1) && t.Allowed(c.p, c.plan, c.scopes)
+}
+
 // allowedTools is the member's tool set now.
 func (s *Service) allowedTools(sess *callSession) []*Tool {
 	var out []*Tool
 	for _, t := range s.o.Catalogue.Tools() {
-		if t.Allowed(sess.p, sess.plan, sess.scopes) {
+		if sess.allows(t) {
 			out = append(out, t)
 		}
 	}
@@ -291,7 +298,7 @@ func (s *Service) toolHandler(t *Tool) sdk.ToolHandler {
 		}
 		// The tool set is the member's at listing time; the call checks
 		// again (a role may change in between).
-		if !t.Allowed(sess.p, sess.plan, sess.scopes) {
+		if !sess.allows(t) {
 			return toolError("FORBIDDEN", "This tool is not available to you in this workspace", nil), nil
 		}
 		var args map[string]any
