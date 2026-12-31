@@ -4,6 +4,7 @@ package app
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -617,5 +618,22 @@ func TestPastOptOutRequests(t *testing.T) {
 	}
 	if d := consent.Decide(consent.StateOf(c), consent.Utility, consent.Policy{}); !d.Allowed() {
 		t.Errorf("service template: %+v", d)
+	}
+}
+
+// A long request is kept in the history cut at a letter, never inside one:
+// the database takes no half letter, and the message would be lost with it.
+func TestLongOptOutRequest(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	for i, from := range []string{"905551110011", "905551110012"} {
+		// One of the two has a two-byte letter across the cut.
+		text := strings.Repeat("a", i) + strings.Repeat("ş", 120) + " bana bir daha mesaj atmayın"
+		h.inbound(from, "wamid.long-"+from, text, time.Now())
+		h.drain()
+		c := h.contactConsent(token, h.contactID("+"+from))
+		if got := c["marketing"].(map[string]any)["status"]; got != "opt_out_requested" {
+			t.Errorf("%d: marketing %v", i, got)
+		}
 	}
 }

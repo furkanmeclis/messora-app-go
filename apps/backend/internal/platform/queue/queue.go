@@ -101,6 +101,8 @@ var policies = map[string]Policy{
 	"whatsapp:media_delete":      {Default, 8},
 	"whatsapp:coexistence_sweep": {Default, periodicMaxRetry},
 	"whatsapp:webhook_cleanup":   {Bulk, periodicMaxRetry},
+	// Once per workspace, over all its contacts; a second run changes nothing.
+	"whatsapp:past_opt_out_requests": {Bulk, 3},
 	// After a disconnect: fails a queued API or partner message.
 	"whatsapp:stop_disconnected": {Critical, 10},
 	// Asks Meta whether an account really lost its connection.

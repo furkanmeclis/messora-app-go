@@ -2,6 +2,7 @@ package messaging
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -14,7 +15,7 @@ import (
 
 // TypePastOptOutRequests records the requests to stop that customers wrote
 // before Messora recognised the usual ways of asking (consent.Keywords).
-// Migration 00406 queues it once for every workspace.
+// Migration 00406 queues it once for every workspace customers wrote to.
 const TypePastOptOutRequests = "whatsapp:past_opt_out_requests"
 
 // pastContactsPage is how many contacts are read at a time.
@@ -92,6 +93,9 @@ func (s *Service) recordPastRequest(ctx context.Context, id uuid.UUID, m pastMes
 	var done bool
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		c, err := q.LockContact(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // merged or deleted since the page was read
+		}
 		if err != nil {
 			return err
 		}
