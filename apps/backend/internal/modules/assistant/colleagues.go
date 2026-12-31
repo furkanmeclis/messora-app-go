@@ -40,8 +40,8 @@ func (s *Service) checkAsk(ctx context.Context, sess *session, raw json.RawMessa
 	said, err := s.saidBy(ctx, sess.thread.ID)
 	if err == nil {
 		if w := foreignWord(a.Question, said); w != "" {
-			return errorJSON("NOT_THE_MEMBERS_WORDS", "The question goes to the colleague in the member's own words: "+quote(w)+
-				" is not among what the member wrote in this chat. Use only words of the member's messages, or ask the member to write the question")
+			return errorJSON("NOT_THE_MEMBERS_WORDS", "The question goes to the colleague as the member wrote it: "+quote(w)+
+				" is not among what the member wrote in this chat. Use only words of the messages the member typed, or ask the member to write the question")
 		}
 		err = s.o.Colleagues.Check(ctx, sess.p, colleagues.Ask{Colleague: a.Colleague, Thread: sess.thread.ID, Conversation: a.Conversation, Question: a.Question})
 	}
