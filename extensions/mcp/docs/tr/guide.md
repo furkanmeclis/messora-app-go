@@ -2,7 +2,7 @@
 
 ## Ne yapar
 
-Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve AI asistanı yanına tek tek kurulur.
+Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve AI asistanı yanına tek tek kurulur. Mağaza ve siparişler, ekip, çalışma alanı ayarları, İYS ve bilgi bankası araçlarıyla bunları da okur.
 
 ## Kurulum
 

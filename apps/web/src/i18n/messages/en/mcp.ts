@@ -71,7 +71,7 @@ const mcp = {
         },
         workspace: {
             name: 'Workspace and team',
-            desc: 'Workspace settings, members and roles, AI usage, the audit log and failed jobs. Read only, without e-mail addresses.',
+            desc: 'Workspace settings, members and roles, AI usage and failed jobs. Read only, without e-mail addresses.',
         },
     },
     consent: {

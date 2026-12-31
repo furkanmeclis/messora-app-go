@@ -72,7 +72,7 @@ const aiApps: Messages['aiApps'] = {
         },
         workspace: {
             name: 'Arbeitsbereich und Team',
-            desc: 'Einstellungen, Mitglieder und Rollen, KI-Nutzung, Protokoll und fehlgeschlagene Aufgaben. Nur lesen, ohne E-Mail-Adressen.',
+            desc: 'Einstellungen, Mitglieder und Rollen, KI-Nutzung und fehlgeschlagene Aufgaben. Nur lesen, ohne E-Mail-Adressen.',
         },
     },
     title: 'KI-Apps',

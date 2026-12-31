@@ -1,12 +1,18 @@
 # The data declaration of MCP: AI profiles. The pack's data goes to the AI app a member connects.
 # Texts are locale keys (locales/*.json).
-version: 1
+version: 2
 role: privacy.role
 flows:
   - id: to_app
     direction: messora_to_third_party
     data: [ai_profile.instructions, ai_profile.settings]
     purpose: privacy.purpose.to_app
+    trigger: on_request
+    destination: { party: customer_chosen, location: privacy.location.ai_app }
+  - id: more_to_app
+    direction: messora_to_third_party
+    data: [ai_profile.test_answers, contact.name, contact.phone, conversation.activity, conversation.messages, department.list, member.name, whatsapp.number]
+    purpose: privacy.purpose.more_to_app
     trigger: on_request
     destination: { party: customer_chosen, location: privacy.location.ai_app }
 stored_by_messora: []

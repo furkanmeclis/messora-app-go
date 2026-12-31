@@ -103,7 +103,7 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Knowledge base** | Read the sources, pages and answers your AI replies from (with the Knowledge base extension). |
 | **İYS** | Read whether İYS applies to you, the opt-outs to report and what your templates lack (with the İYS extension). Credentials are never shown. |
 | **Stores** | Read your connected stores; the orders of a conversation's customer need the Inbox pack as well. |
-| **Workspace and team** | Read the workspace's settings, members and roles, AI usage, the audit log and failed background jobs, as far as your role may. E-mail addresses are left out, and nothing here can be changed. |
+| **Workspace and team** | Read the workspace's settings, members and roles, AI usage and failed background jobs, as far as your role may. E-mail addresses are left out, and nothing here can be changed. The audit log never goes to an app; the assistant in the panel can read it for you. |
 
 Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes the AI assistant, AI profiles with every plan that includes AI agents.
 

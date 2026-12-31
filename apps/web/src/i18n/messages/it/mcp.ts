@@ -73,7 +73,7 @@ const mcp: Messages['mcp'] = {
         },
         workspace: {
             name: 'Spazio di lavoro e team',
-            desc: 'Impostazioni, membri e ruoli, uso dell’IA, registro delle attività e operazioni non riuscite. Sola lettura, senza indirizzi e-mail.',
+            desc: 'Impostazioni, membri e ruoli, uso dell’IA e operazioni non riuscite. Sola lettura, senza indirizzi e-mail.',
         },
     },
     consent: {

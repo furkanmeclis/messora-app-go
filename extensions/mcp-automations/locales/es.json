@@ -8,5 +8,6 @@
   "privacy.not.train": "Messora no utiliza sus datos para entrenar modelos de IA.",
   "privacy.not.mcp_role": "Una aplicación conectada solo puede hacer lo que permite el rol del miembro, y solo con los paquetes instalados en su espacio de trabajo.",
   "privacy.location.ai_app": "La aplicación de IA que conecta un miembro de su espacio de trabajo (por ejemplo Claude, ChatGPT o Cursor) y su proveedor",
-  "privacy.responsibility": "Conecte solo aplicaciones de IA de confianza: el proveedor de la aplicación recibe lo que leen sus herramientas, según su propio acuerdo con ese proveedor. Los miembros conectan aplicaciones con su propia cuenta y rol, y usted puede desconectar cualquier aplicación en el panel."
+  "privacy.responsibility": "Conecte solo aplicaciones de IA de confianza: el proveedor de la aplicación recibe lo que leen sus herramientas, según su propio acuerdo con ese proveedor. Los miembros conectan aplicaciones con su propia cuenta y rol, y usted puede desconectar cualquier aplicación en el panel.",
+  "privacy.purpose.more_to_app": "También recibe el contacto para el que se ejecutó una automatización, con su nombre y teléfono, las plantillas a las que pertenecen los botones y los disparadores y acciones que añaden sus extensiones."
 }

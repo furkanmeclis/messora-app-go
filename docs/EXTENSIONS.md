@@ -314,6 +314,10 @@ before installing, and the mobile app's detail screen a section per member. Each
 declaration: installing a member accepts that member's (its version is the
 one the install sends), never the main's or another member's.
 
+The MCP extensions' declarations are checked against the tools: data a
+connected app can receive and no declaration names fails the build
+(docs/MCP.md, "The declaration covers what leaves").
+
 **Packages in the panel's Market.** A package is one card: its parts named
 after it (`mcp-inbox` of `mcp`) have no card, and their address opens the
 package; a member that is a product of its own (`ai-assistant`) keeps its

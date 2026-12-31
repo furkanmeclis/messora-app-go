@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
 )
@@ -147,9 +149,17 @@ func TestMCPAddedWrites(t *testing.T) {
 	if l, _ := hist["data"].([]any); len(l) == 0 {
 		t.Errorf("the consent history is empty: %v", hist)
 	}
-	log, _ := callTool(t, s, "list_audit_log", map[string]any{"limit": 20})
-	raw, _ := json.Marshal(log)
-	if !strings.Contains(string(raw), "record_contact_consent") {
-		t.Errorf("the audit log does not name the tool: %s", raw)
+	if log := h.panelGet(owner, "/api/v1/audit-logs?limit=20"); !strings.Contains(string(log.raw), "record_contact_consent") {
+		t.Errorf("the audit log does not name the tool: %s", log.raw)
+	}
+	// The audit log itself stays with the panel and its assistant.
+	for _, name := range []string{"list_audit_log", "list_support_access"} {
+		if res, err := s.CallTool(h.ctx(), &sdk.CallToolParams{Name: name}); err == nil && !res.IsError {
+			t.Errorf("a connected app read %s", name)
+		}
+	}
+	hook, isErr := callTool(t, s, "create_webhook_endpoint", map[string]any{"url": "https://93.184.216.34/x", "event_types": []string{"message.received"}})
+	if raw, _ := json.Marshal(hook); isErr || strings.Contains(string(raw), `"secret":`) {
+		t.Errorf("create_webhook_endpoint: %s", raw)
 	}
 }

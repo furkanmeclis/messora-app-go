@@ -2,7 +2,7 @@
 
 ## Che cosa fa
 
-I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno.
+I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno. Con gli strumenti per negozi e ordini, team, impostazioni, İYS e base di conoscenza legge anche questi dati.
 
 ## Installazione
 

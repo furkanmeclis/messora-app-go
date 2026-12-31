@@ -2,7 +2,7 @@
 
 ## What it does
 
-Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and the AI assistant are installed next to it, one by one.
+Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and the AI assistant are installed next to it, one by one. With the tools for stores and orders, the team, workspace settings, İYS and the knowledge base it also reads those.
 
 ## Installing
 

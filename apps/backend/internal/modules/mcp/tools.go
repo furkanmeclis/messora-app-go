@@ -122,7 +122,8 @@ type toolDef struct {
 	// declaration, which the assistant's approval card shows and a
 	// connected app's client cannot be made to show. Changing the
 	// workspace's settings is the assistant's too: its card shows the
-	// member each value first.
+	// member each value first. So is reading the audit log (the owner's
+	// decision): it never goes to a connected app.
 	AssistantOnly bool
 	// Level is the ToolsLevel that brought the tool (0: 1, the first). A
 	// connection approved at a lower level does not get it.
@@ -258,7 +259,8 @@ var toolDefs = []toolDef{
 	{Name: "list_webhook_event_types", Category: "webhooks", Op: "listWebhookEventTypes", Title: "List webhook event types"},
 	{Name: "list_webhook_endpoints", Category: "webhooks", Op: "listWebhookEndpoints", Title: "List webhook endpoints"},
 	{Name: "get_webhook_endpoint", Category: "webhooks", Op: "getWebhookEndpoint", Title: "Get a webhook endpoint"},
-	{Name: "create_webhook_endpoint", Category: "webhooks", Op: "createWebhookEndpoint", Title: "Create a webhook endpoint"},
+	{Name: "create_webhook_endpoint", Category: "webhooks", Op: "createWebhookEndpoint", Title: "Create a webhook endpoint", Hide: []string{"secret"},
+		Description: "Creates a webhook endpoint. Its signing secret is not shown here: a member makes a new one in the panel (Settings, Webhooks) and copies it."},
 	{Name: "update_webhook_endpoint", Category: "webhooks", Op: "updateWebhookEndpoint", Title: "Update a webhook endpoint"},
 	{Name: "test_webhook_endpoint", Category: "webhooks", Op: "sendWebhookTest", Title: "Send a test event to a webhook endpoint"},
 	{Name: "list_webhook_deliveries", Category: "webhooks", Op: "listWebhookDeliveries", Title: "List a webhook endpoint's deliveries"},
@@ -311,7 +313,7 @@ var toolDefs = []toolDef{
 		Description: "An extension's guide, what it adds and its privacy declaration (the data it reads, sends and keeps). Show the declaration to the member before they install it (in the Market, or through the in-app assistant)."},
 	{Name: "list_installed_extensions", Category: "market", Op: "listExtensionInstallations", Title: "List the installed extensions",
 		Description: "The workspace's installed extensions with each item they added and its state (present, changed, submitted, missing; automations switched on)."},
-	{Name: "list_extension_connections", Category: "market", Op: "listExtensionConnections", Title: "List an extension's connections",
+	{Name: "list_extension_connections", Category: "market", Op: "listExtensionConnections", Title: "List an extension's connections", Hide: []string{"credentials"},
 		Description: "The accounts (stores) an installed extension is connected to, with their status and health: whether they work and what failed last."},
 	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a ready content pack", FreeOnly: true, AssistantOnly: true,
 		Description: "Installs a free content pack (kind: content) once the member confirms it, and only when every extension it requires " +
@@ -506,9 +508,9 @@ var toolDefs = []toolDef{
 	{Name: "list_invitations", Category: "workspace", Op: "listInvitations", Title: "List pending invitations", Level: 2, Hide: []string{"email"},
 		Description: "Pending invitations with their role and end, without e-mail addresses. Read only: a person invites in the panel."},
 	{Name: "list_roles", Category: "workspace", Op: "listRoles", Title: "List the roles and what they may do", Level: 2},
-	{Name: "list_audit_log", Category: "workspace", Op: "listAuditLogs", Title: "List who changed what", Level: 2, Hide: []string{"ip", "email"},
+	{Name: "list_audit_log", Category: "workspace", Op: "listAuditLogs", Title: "List who changed what", Level: 2, AssistantOnly: true, Hide: []string{"ip", "email"},
 		Description: "The audit log, newest first: who changed what and when, also through the assistant or a connected app. Filter by action, member (actor_id) or record."},
-	{Name: "list_support_access", Category: "workspace", Op: "listSupportAccess", Title: "List when Messora support opened the workspace", Level: 2, Hide: []string{"email"}},
+	{Name: "list_support_access", Category: "workspace", Op: "listSupportAccess", Title: "List when Messora support opened the workspace", Level: 2, AssistantOnly: true, Hide: []string{"email"}},
 	{Name: "list_failed_jobs", Category: "workspace", Op: "listFailedJobs", Title: "List background jobs that failed", Level: 2},
 
 	// Level 2: changing what the panel changes. Each waits for the member's

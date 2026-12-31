@@ -81,32 +81,32 @@
    "tr": {
     "name": "MCP sunucusu",
     "summary": "Claude, ChatGPT, Cursor ve diğer yapay zekâ uygulamaları MCP ile çalışma alanında çalışır.",
-    "description": "Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve AI asistanı yanına tek tek kurulur."
+    "description": "Üyeler kullandıkları yapay zekâ uygulamalarını kendi hesaplarıyla çalışma alanına bağlar; uygulama o üye olarak, rolü içinde çalışır. MCP'nin kendisi arama, raporlar, Market ve destek taleplerinizi getirir; MCP paketinin araç paketleri (kişiler, gelen kutusu, mesajlar, şablonlar, kampanyalar, otomasyonlar, webhook'lar, medya kütüphanesi, AI profilleri) ve AI asistanı yanına tek tek kurulur. Mağaza ve siparişler, ekip, çalışma alanı ayarları, İYS ve bilgi bankası araçlarıyla bunları da okur."
    },
    "en": {
     "name": "MCP server",
     "summary": "Claude, ChatGPT, Cursor and other AI apps work in the workspace through MCP.",
-    "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and the AI assistant are installed next to it, one by one."
+    "description": "Members connect the AI apps they use to the workspace with their own account, and the app works as that member, within their role. MCP itself brings search, reports, the Market and your support tickets; the tool packs of the MCP package (contacts, inbox, messages, templates, campaigns, automations, webhooks, media library, AI profiles) and the AI assistant are installed next to it, one by one. With the tools for stores and orders, the team, workspace settings, İYS and the knowledge base it also reads those."
    },
    "de": {
     "name": "MCP-Server",
     "summary": "Claude, ChatGPT, Cursor und andere KI-Apps arbeiten über MCP im Workspace.",
-    "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und der KI-Assistent werden einzeln daneben installiert."
+    "description": "Mitglieder verbinden die KI-Apps, die sie nutzen, mit ihrem eigenen Konto mit dem Workspace, und die App arbeitet als dieses Mitglied im Rahmen seiner Rolle. MCP selbst bringt Suche, Berichte, den Market und Ihre Support-Tickets; die Werkzeugpakete des MCP-Pakets (Kontakte, Posteingang, Nachrichten, Vorlagen, Kampagnen, Automatisierungen, Webhooks, Medienbibliothek, KI-Profile) und der KI-Assistent werden einzeln daneben installiert. Mit den Werkzeugen für Shops und Bestellungen, Team, Einstellungen, İYS und Wissensdatenbank liest es auch diese."
    },
    "fr": {
     "name": "Serveur MCP",
     "summary": "Claude, ChatGPT, Cursor et d’autres applications IA travaillent dans l’espace de travail via MCP.",
-    "description": "Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et l’assistant IA s’installent à côté, un par un."
+    "description": "Les membres connectent les applications IA qu’ils utilisent à l’espace de travail avec leur propre compte, et l’application travaille en tant que ce membre, dans les limites de son rôle. MCP apporte la recherche, les rapports, le Market et vos tickets de support ; les packs d’outils du pack MCP (contacts, boîte de réception, messages, modèles, campagnes, automatisations, webhooks, médiathèque, profils IA) et l’assistant IA s’installent à côté, un par un. Avec les outils pour boutiques et commandes, équipe, réglages, İYS et base de connaissances, il lit aussi ces données."
    },
    "it": {
     "name": "Server MCP",
     "summary": "Claude, ChatGPT, Cursor e altre app IA lavorano nello spazio di lavoro tramite MCP.",
-    "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno."
+    "description": "I membri collegano allo spazio di lavoro le app IA che usano con il proprio account, e l’app lavora come quel membro, entro il suo ruolo. MCP porta ricerca, report, il Market e i Suoi ticket di supporto; i pacchetti di strumenti del pacchetto MCP (contatti, posta in arrivo, messaggi, modelli, campagne, automazioni, webhook, libreria multimediale, profili IA) e l’assistente IA si installano accanto, uno per uno. Con gli strumenti per negozi e ordini, team, impostazioni, İYS e base di conoscenza legge anche questi dati."
    },
    "es": {
     "name": "Servidor MCP",
     "summary": "Claude, ChatGPT, Cursor y otras aplicaciones de IA trabajan en el espacio de trabajo mediante MCP.",
-    "description": "Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y el asistente de IA se instalan a su lado, uno a uno."
+    "description": "Los miembros conectan al espacio de trabajo las aplicaciones de IA que usan con su propia cuenta, y la aplicación trabaja como ese miembro, dentro de su rol. MCP aporta búsqueda, informes, el Market y sus solicitudes de soporte; los paquetes de herramientas del paquete MCP (contactos, bandeja de entrada, mensajes, plantillas, campañas, automatizaciones, webhooks, biblioteca multimedia, perfiles de IA) y el asistente de IA se instalan a su lado, uno a uno. Con las herramientas de tiendas y pedidos, equipo, ajustes, İYS y base de conocimiento también lee esos datos."
    }
   }
  },

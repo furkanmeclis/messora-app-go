@@ -72,7 +72,7 @@ const mcp: Messages['mcp'] = {
         },
         workspace: {
             name: 'Çalışma alanı ve ekip',
-            desc: 'Çalışma alanı ayarları, üyeler ve roller, yapay zekâ kullanımı, denetim kaydı ve başarısız işler. Yalnızca okunur, e-posta adresleri gösterilmez.',
+            desc: 'Çalışma alanı ayarları, üyeler ve roller, yapay zekâ kullanımı ve başarısız işler. Yalnızca okunur, e-posta adresleri gösterilmez.',
         },
     },
     consent: {

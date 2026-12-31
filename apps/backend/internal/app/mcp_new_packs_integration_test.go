@@ -102,7 +102,7 @@ func TestMCPNewPacks(t *testing.T) {
 			"market": {"get_extension", "get_extension_settings", "list_extension_connections", "list_extension_log", "list_extension_people",
 				"list_extension_states", "list_extensions",
 				"list_installed_extensions", "retry_extension_log_entry", "suggest_extension", "update_extension_settings"},
-			"support":     {"close_support_ticket", "create_support_ticket", "get_support_options", "get_support_ticket", "list_support_tickets",
+			"support": {"close_support_ticket", "create_support_ticket", "get_support_options", "get_support_ticket", "list_support_tickets",
 				"reopen_support_ticket", "reply_to_support_ticket"},
 			"ai_profiles": {"create_ai_profile", "get_ai_profile", "list_ai_profiles", "test_ai_profile", "update_ai_profile"},
 		} {

@@ -103,7 +103,7 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 | **Bilgi bankası** | Yapay zekânızın cevap verirken kullandığı kaynakları, sayfaları ve cevapları görme (Bilgi bankası eklentisiyle). |
 | **İYS** | İYS'nin sizin için geçerli olup olmadığını, bildirilecek retleri ve şablonlarınızdaki eksikleri görme (İYS eklentisiyle). Kimlik bilgileri hiç gösterilmez. |
 | **Mağazalar** | Bağlı mağazalarınızı görme; bir konuşmadaki müşterinin siparişleri için Gelen kutusu paketi de gerekir. |
-| **Çalışma alanı ve ekip** | Rolünüzün izin verdiği kadarıyla çalışma alanı ayarlarını, üyeleri ve rolleri, yapay zekâ kullanımını, denetim kaydını ve başarısız arka plan işlerini görme. E-posta adresleri gösterilmez, buradan hiçbir şey değiştirilemez. |
+| **Çalışma alanı ve ekip** | Rolünüzün izin verdiği kadarıyla çalışma alanı ayarlarını, üyeleri ve rolleri, yapay zekâ kullanımını ve başarısız arka plan işlerini görme. E-posta adresleri gösterilmez, buradan hiçbir şey değiştirilemez. Denetim kaydı uygulamalara hiç gitmez; onu sizin için paneldeki asistan okuyabilir. |
 
 Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir. Market ve Destek paketleri AI asistanını içeren her planda, AI profilleri paketi AI ajanlarını içeren her planda vardır.
 

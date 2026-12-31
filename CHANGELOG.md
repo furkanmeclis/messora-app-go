@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
   workspace's settings. Deleting, members and roles, security, payment and
   credentials stay with a person. Only the in-panel assistant changes settings,
   never a connected app.
+- **MCP's privacy declarations name everything a connected app can read**, in six
+  languages: orders, members and roles, İYS, the knowledge base, workspace
+  settings and what the packs' tools return. The audit log never goes to a
+  connected app, only the in-panel assistant reads it. The signing secret of a
+  webhook an AI client creates is no longer in its answer: make a new one in the
+  panel and copy it.
 - **The assistant reads long results to the end** (docs/ASSISTANT.md "Long
   results"): a template or a list that was cut says so, and the assistant reads
   on instead of answering from the first part.

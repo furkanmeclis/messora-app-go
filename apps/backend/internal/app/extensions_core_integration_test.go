@@ -243,7 +243,7 @@ func TestDBProviderExtensions(t *testing.T) {
 		t.Fatalf("paused: %v", pl.Extensions)
 	}
 	// A pack whose main (mcp) is not installed.
-	exec(`INSERT INTO extension_installations (tenant_id, extension_key, version, language) VALUES ($1, 'mcp-contacts', '1.0.0', 'en')`, id)
+	exec(`INSERT INTO extension_installations (tenant_id, extension_key, version, language) VALUES ($1, 'mcp-contacts', '1.1.0', 'en')`, id)
 	exec(`UPDATE extension_plan_rules SET state = 'included' WHERE plan_key = 'growth' AND extension_key = 'mcp-contacts'`)
 	if pl := state("requires"); pl.Extension("mcp-contacts") != entitlements.ExtRequiresInactive || pl.Has(entitlements.MCPContacts) {
 		t.Fatalf("requires: %v", pl.Extensions)

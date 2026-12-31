@@ -72,7 +72,7 @@ const aiApps: Messages['aiApps'] = {
         },
         workspace: {
             name: 'Espacio de trabajo y equipo',
-            desc: 'Ajustes, miembros y roles, uso de la IA, registro de auditoría y tareas fallidas. Solo lectura, sin direcciones de correo.',
+            desc: 'Ajustes, miembros y roles, uso de la IA y tareas fallidas. Solo lectura, sin direcciones de correo.',
         },
     },
     title: 'Aplicaciones de IA',

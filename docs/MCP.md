@@ -187,9 +187,9 @@ read at every request, so a change applies immediately.
 | `knowledge` | extension `ai-knowledge` (needs `mcp`) | since level 2: get_knowledge_usage, list_knowledge_profiles, list_knowledge_sources, get_knowledge_source, list_knowledge_documents, get_knowledge_document, update_knowledge_profile, ask_knowledge, create_knowledge_source, preview_knowledge_website, update_knowledge_source, refresh_knowledge_source, create_knowledge_entry, update_knowledge_entry |
 | `iys` | extension `iys` (needs `mcp`) | since level 2: get_iys_status, list_iys_template_checks, list_iys_reports, get_iys_settings |
 | `stores` | `mcp_market` (comes with `mcp`) | since level 2: list_stores, get_store, list_conversation_orders, sync_store |
-| `workspace` | `mcp_market` (comes with `mcp`) | since level 2: get_workspace_settings, get_workspace_region, get_consent_settings, get_waiting_alerts, get_email_settings, get_notification_defaults, get_notification_preferences, get_ai_settings, list_ai_settings_editors, get_ai_usage, list_members, list_invitations, list_roles, list_audit_log, list_support_access, list_failed_jobs, update_workspace_settings (assistant only), update_consent_settings (assistant only), update_quiet_hours (assistant only), update_auto_reply_settings (assistant only), preview_auto_reply_settings (assistant only), update_waiting_alerts (assistant only), update_email_settings (assistant only), update_notification_defaults (assistant only), update_notification_preferences (assistant only), update_ai_settings (assistant only), retry_failed_job (assistant only) |
+| `workspace` | `mcp_market` (comes with `mcp`) | since level 2: get_workspace_settings, get_workspace_region, get_consent_settings, get_waiting_alerts, get_email_settings, get_notification_defaults, get_notification_preferences, get_ai_settings, list_ai_settings_editors, get_ai_usage, list_members, list_invitations, list_roles, list_audit_log (assistant only), list_support_access (assistant only), list_failed_jobs, update_workspace_settings (assistant only), update_consent_settings (assistant only), update_quiet_hours (assistant only), update_auto_reply_settings (assistant only), preview_auto_reply_settings (assistant only), update_waiting_alerts (assistant only), update_email_settings (assistant only), update_notification_defaults (assistant only), update_notification_preferences (assistant only), update_ai_settings (assistant only), retry_failed_job (assistant only) |
 
-273 tools in all, 257 for connected apps (install_extension and the 15 tools that change the workspace's settings are the assistant's only).
+273 tools in all, 255 for connected apps (install_extension, the two that read the audit log and Messora support's access, and the 15 that change the workspace's settings are the assistant's only).
 
 **New tools and earlier connections.** A pack may gain tools later. A connected
 app does not get them by itself, even when it was granted the pack: a
@@ -307,9 +307,20 @@ each value before it is saved; two-factor and session rules are no tool's
 answer leaves out what an AI client must not hold (`toolDef.Hide`): members'
 e-mail addresses (list_members, list_invitations, list_ai_settings_editors,
 list_support_access, list_extension_people), network addresses in the audit
-log, and İYS credentials with their hint and the webhook address.
+log, a new webhook's signing secret, and İYS credentials with their hint and the webhook address.
 `TestAnswersHoldNoSecrets` walks every added answer's schema for such fields.
 Roles, members and invitations are changed by a person in the panel.
+
+**The declaration covers what leaves.** What a connected app can receive is in
+the privacy declaration of the pack's extension, and in MCP's own for the packs
+that come with it (`extensions/mcp*/privacy.yaml`, in six languages; an existing
+connection gets the new tools only after a new approval).
+`TestConnectedAppsGetOnlyDeclaredData` reads the response schema of every tool a
+connected app may call: `testdata/schema_data.txt` says what data each schema
+holds, and data the declaration does not name fails the test, as does a schema
+nobody classified. Then declare it (a new version of the extension), hide the
+field, or make the tool `AssistantOnly`. The audit log is never declared and
+never leaves (`TestAuditLogNeverLeavesForConnectedApps`).
 
 **Tools that need more than their pack.** The insights of a tag, a segment
 and a group (get_tag_insights, get_segment_insights, get_group_insights) name

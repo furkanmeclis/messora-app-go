@@ -8,5 +8,6 @@
   "privacy.not.train": "Messora non utilizza i Suoi dati per addestrare modelli di IA.",
   "privacy.not.mcp_role": "Un’app collegata può fare solo ciò che il ruolo del membro consente, e solo con i pacchetti installati nel Suo spazio di lavoro.",
   "privacy.location.ai_app": "L’app IA che un membro del Suo spazio di lavoro collega (ad esempio Claude, ChatGPT o Cursor) e il suo fornitore",
-  "privacy.responsibility": "Colleghi solo app IA di cui si fida: il fornitore dell’app riceve ciò che i suoi strumenti leggono, nell’ambito del Suo accordo con quel fornitore. I membri collegano le app con il proprio account e ruolo, e Lei può scollegare qualsiasi app dal pannello."
+  "privacy.responsibility": "Colleghi solo app IA di cui si fida: il fornitore dell’app riceve ciò che i suoi strumenti leggono, nell’ambito del Suo accordo con quel fornitore. I membri collegano le app con il proprio account e ruolo, e Lei può scollegare qualsiasi app dal pannello.",
+  "privacy.purpose.more_to_app": "Riceve inoltre le risposte rapide, la cronologia, il reparto e il numero WhatsApp della conversazione, le bozze dell’IA e le fonti delle sue risposte, i nomi dei membri con il numero delle loro conversazioni e le schede del cliente nei sistemi che ha collegato."
 }
