@@ -660,6 +660,19 @@ const errors: Messages['errors'] = {
     ANSWER_REVIEW_OBJECTED: 'Sie haben dieser Bewertung bereits widersprochen.',
     ANSWER_REVIEW_DECIDED: 'Über diesen Einwand wurde bereits entschieden.',
     ANSWER_REVIEW_OWN: 'Über Ihre eigene Bewertung entscheidet jemand anderes.',
+    ROUTINE_NOT_ALLOWED: 'Ihre Rolle erlaubt das nicht.',
+    ROUTINE_EXISTS:
+        'Das gibt es bereits. Ändern Sie es, statt noch eines hinzuzufügen.',
+    ROUTINES_FULL: 'Sie haben zehn Aufgaben. Löschen Sie zuerst eine.',
+    ROUTINE_RUNNING: 'Das läuft bereits.',
+    MEMORY_OFF:
+        'Das Gedächtnis ist aus. Sie können es in den Ora-Einstellungen einschalten.',
+    MEMORY_FULL: 'Fünfzig Dinge sind gemerkt. Löschen Sie zuerst eines.',
+    MEMORY_SENSITIVE:
+        'Das wird nicht gemerkt: Kundendaten, Passwörter, Nummern und Adressen einer Person, Gesundheits- und andere sensible Daten werden nicht gespeichert.',
+    SUGGESTION_DECIDED: 'Über diesen Vorschlag wurde bereits entschieden.',
+    AI_PROFILE_CHANGED:
+        'Die Anweisungen des KI-Profils wurden inzwischen geändert. Sehen Sie sich den Vorschlag noch einmal an.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Diese Person nimmt keine Fragen über Ora an.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

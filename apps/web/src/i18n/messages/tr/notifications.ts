@@ -47,6 +47,7 @@ const notifications: Messages['notifications'] = {
         earlier: 'Daha önce',
     },
     categories: {
+        routines: 'Ora’nın kendi işleri',
         assistant: 'Ora',
         compliance: 'Uyum (İYS)',
         inbox: 'Gelen kutusu',
@@ -63,6 +64,10 @@ const notifications: Messages['notifications'] = {
         departments: 'Departmanlar',
     },
     kinds: {
+        'routine.summary': 'Ora’nın özeti hazır olduğunda',
+        'routine.result': 'Ora’nın bir işi bittiğinde',
+        'routine.suggestions': 'Ora’nın AI profilleri için önerisi olduğunda',
+        'routine.problem': 'Ora bir işi yapamadığında',
         'iys.opt_out': 'İYS’ye bildirilecek bir ret var',
         'iys.report_due': 'İYS bildirimlerinin süresi dolmak üzere',
         'iys.report_failed': 'Bir İYS bildirimi gönderilemedi',

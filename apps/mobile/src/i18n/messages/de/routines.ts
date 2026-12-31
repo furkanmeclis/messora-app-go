@@ -1,0 +1,161 @@
+import type { Messages } from '../en';
+
+/** What Ora does by itself, its memory and its suggestions (docs/ASSISTANT.md). */
+const routines: Messages['routines'] = {
+    title: 'Was Ora selbst erledigt',
+    hint: 'Ora erledigt das zu den von Ihnen gewählten Zeiten. Sie liest nur und bereitet vor: Nachrichten und Änderungen warten immer auf Ihre Freigabe.',
+    none: 'Noch nichts eingerichtet.',
+    menu: 'Aufgaben und Einstellungen von Ora',
+    kinds: {
+        summary: 'Zusammenfassung der Nacht',
+        suggestions: 'Vorschläge für die KI-Profile',
+        task: 'Geplante Aufgabe',
+    },
+    about: {
+        summary:
+            'Wie viel die KI beantwortet hat, wo sie nicht weiterkam und wer noch wartet.',
+        suggestions:
+            'Macht aus unbeantworteten Fragen Vorschläge auf Grundlage der Antworten Ihres Teams. Ohne Sie ändert sich nichts.',
+        task: 'Beschreiben Sie in eigenen Worten, was zu tun ist.',
+    },
+    mine: 'Meine Aufgaben',
+    add: 'Hinzufügen',
+    edit: 'Bearbeiten',
+    name: 'Name',
+    instructions: 'Was soll getan werden?',
+    days: 'Tage',
+    everyDay: 'Jeden Tag',
+    weekdays: 'Montag bis Freitag',
+    time: 'Uhrzeit',
+    timeHint: 'Zum Beispiel 10:00',
+    timezone: 'Zeitzone',
+    credits: 'Braucht jeweils etwa {run} KI-Credits, im Monat etwa {month}.',
+    creditsUnknown: 'Wie viele KI-Credits das braucht, ist nicht bekannt.',
+    saved: 'Gespeichert.',
+    next: 'Nächstes Mal: {when}',
+    status: {
+        active: 'An',
+        paused: 'Pausiert',
+        stopped: 'Gestoppt',
+    },
+    stopReasons: {
+        no_access: 'Gestoppt, weil Ihre Rolle es nicht mehr erlaubt.',
+        failing: 'Gestoppt, weil es dreimal hintereinander fehlschlug.',
+    },
+    pause: 'Pausieren',
+    start: 'Wieder starten',
+    runNow: 'Jetzt ausführen',
+    started: 'Gestartet.',
+    removeTitle: 'Diese Aufgabe löschen?',
+    removeBody: 'Die letzten Läufe werden mitgelöscht. Der Chat bleibt.',
+    removed: 'Gelöscht.',
+    runs: 'Letzte Läufe',
+    noRuns: 'Noch nicht gelaufen.',
+    runStatus: {
+        queued: 'In der Warteschlange',
+        running: 'Läuft',
+        done: 'Fertig',
+        nothing: 'Es gab nichts zu berichten',
+        missed: 'Verpasst',
+        skipped: 'Übersprungen',
+        failed: 'Fehlgeschlagen',
+    },
+    waits: 'Eine Änderung wartet auf Ihre Freigabe',
+    used: '{credits} KI-Credits',
+    openChat: 'Chat öffnen',
+    gone: 'Diesen Lauf gibt es nicht mehr.',
+    problems: {
+        AI_CREDITS_LOW:
+            'Die KI-Credits sind knapp; der Rest bleibt für die Profile, die Kunden antworten.',
+        NO_ACCESS: 'Ihre Rolle erlaubt es nicht.',
+        LOST: 'Es wurde unterbrochen.',
+        READ_ONLY: 'Der Workspace ist schreibgeschützt.',
+        NOT_IN_PLAN: 'Ora ist in diesem Workspace derzeit nicht aktiv.',
+        NO_COMMENT:
+            'Die Zahlen sind da, der Kommentar konnte nicht geschrieben werden.',
+        generic: 'Diesmal hat es nicht geklappt.',
+    },
+    summary: {
+        period: '{from} – {to}',
+        ai_replies: 'Antworten der KI',
+        handovers: 'Übergebene Konversationen',
+        waiting: 'Kunden, die auf Antwort warten',
+        unanswered: 'Unbeantwortete Fragen',
+        team_silent: 'Vom Team nicht rechtzeitig beantwortete Fragen',
+        conversations: 'in {count} Konversation|in {count} Konversationen',
+        since: 'Am längsten seit {when}',
+        reasons: 'Warum übergeben wurde',
+        questions: 'Was sie nicht beantworten konnte',
+        comment: 'Kommentar von Ora',
+    },
+    reasons: {
+        manual: 'Von Hand',
+        ai_budget: 'Das Monatsbudget war aufgebraucht',
+        ai_credits: 'Die KI-Credits waren aufgebraucht',
+        profile_complete: 'Die Angaben waren vollständig',
+        extension_inactive: 'Die Erweiterung war nicht aktiv',
+        other: 'Sonstiges',
+    },
+    personal: {
+        title: 'Einstellungen von Ora',
+        private:
+            'Das sehen nur Sie, auch Ihre Admins nicht. Es wird mit Ihrem Konto gelöscht.',
+        memory: 'Gedächtnis',
+        memoryOn: 'Meine Vorlieben merken',
+        memoryHint:
+            'Ora beachtet von Ihnen freigegebene Vorlieben auch in späteren Chats. Kundendaten, Passwörter und sensible Daten wie Gesundheit werden nicht gespeichert.',
+        list: 'Was gemerkt ist',
+        none: 'Noch nichts.',
+        edit: 'Korrigieren',
+        text: 'Vorliebe, die gemerkt wird',
+        add: 'Vorliebe hinzufügen',
+        clear: 'Alles löschen',
+        clearTitle: 'Alles Gemerkte löschen?',
+        clearBody: 'Das lässt sich nicht rückgängig machen.',
+        greeting: 'Begrüßung',
+        greetingOn: 'Offenes nennen, wenn ich zurückkomme',
+        greetingHint:
+            'Nach einer halben Stunde Pause nennt es kurz offene Fragen, Freigaben und fertige Dateien. Das braucht keine KI-Credits.',
+    },
+    greeting: {
+        title: 'Willkommen zurück',
+        question:
+            '{count} Frage aus dem Team wartet auf Sie|{count} Fragen aus dem Team warten auf Sie',
+        approval:
+            '{count} Änderung wartet auf Ihre Freigabe|{count} Änderungen warten auf Ihre Freigabe',
+        file: '{count} Datei ist fertig|{count} Dateien sind fertig',
+        off: 'Nicht mehr begrüßen',
+        offDone:
+            'Die Begrüßung ist aus. In den Einstellungen von Ora schalten Sie sie wieder ein.',
+    },
+    suggestions: {
+        title: 'Vorschläge für die KI-Profile',
+        none: 'Keine Vorschläge.',
+        noneBody:
+            'Sie entstehen aus unbeantworteten Fragen und den Antworten Ihres Teams.',
+        asked: 'In {count} Konversation gefragt|In {count} Konversationen gefragt',
+        current: 'Text jetzt',
+        before: 'Text vorher',
+        new: 'Neuer Text',
+        added: 'Hinzugefügt: {text}',
+        empty: 'Leer',
+        sources: 'Zugrunde liegende Konversationen',
+        edit: 'Text bearbeiten',
+        apply: 'Übernehmen',
+        dismiss: 'Nicht nötig',
+        undo: 'Rückgängig machen',
+        applied: 'In das Profil übernommen.',
+        dismissed: 'Vorschlag geschlossen.',
+        undone: 'Rückgängig gemacht.',
+        changed:
+            'Der Text des Profils wurde inzwischen geändert. Der Vorschlag ist neu geladen, bitte noch einmal prüfen.',
+        status: {
+            open: 'Offen',
+            applied: 'Übernommen',
+            dismissed: 'Geschlossen',
+            undone: 'Rückgängig gemacht',
+        },
+    },
+};
+
+export default routines;

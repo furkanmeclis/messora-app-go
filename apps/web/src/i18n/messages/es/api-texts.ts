@@ -1273,6 +1273,12 @@ const apiTexts: ApiTexts = {
             'Evaluación de respuestas cambiada para la plataforma',
         'answer_review.permit_update':
             'Permiso para evaluar respuestas cambiado',
+        'assistant_routine.create': 'Tarea periódica de Ora añadida',
+        'assistant_routine.update': 'Tarea periódica de Ora cambiada',
+        'assistant_routine.delete': 'Tarea periódica de Ora eliminada',
+        'assistant_routine.stop': 'Tarea periódica de Ora detenida',
+        'ai.profile.suggestion':
+            'Decisión sobre una sugerencia para un perfil de IA',
         'colleague_question.ask': 'Pregunta a un colega enviada',
         'team_question.answer': 'Pregunta de la IA al equipo respondida',
         'conversation.takeover': 'Conversación asumida',

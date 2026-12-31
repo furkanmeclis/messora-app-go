@@ -1,0 +1,161 @@
+import type { Messages } from '../en';
+
+/** What Ora does by itself, its memory and its suggestions (docs/ASSISTANT.md). */
+const routines: Messages['routines'] = {
+    title: 'Le attività dell’assistente Ora',
+    hint: 'L’assistente Ora se ne occupa agli orari che sceglie. Legge e prepara soltanto: un messaggio o una modifica attende sempre la Sua approvazione.',
+    none: 'Ancora nulla.',
+    menu: 'Attività e impostazioni dell’assistente Ora',
+    kinds: {
+        summary: 'Riepilogo della notte',
+        suggestions: 'Suggerimenti per i profili IA',
+        task: 'Attività programmata',
+    },
+    about: {
+        summary:
+            'Quanto ha risposto l’IA, dove ha avuto difficoltà e chi attende ancora.',
+        suggestions:
+            'Trasforma le domande senza risposta in suggerimenti basati sulle risposte del team. Nulla cambia senza di Lei.',
+        task: 'Descriva con parole Sue che cosa fare.',
+    },
+    mine: 'Le mie attività',
+    add: 'Aggiungi',
+    edit: 'Modifica',
+    name: 'Nome',
+    instructions: 'Che cosa bisogna fare?',
+    days: 'Giorni',
+    everyDay: 'Ogni giorno',
+    weekdays: 'Dal lunedì al venerdì',
+    time: 'Ora del giorno',
+    timeHint: 'Ad esempio 10:00',
+    timezone: 'Fuso orario',
+    credits: 'Usa circa {run} crediti IA ogni volta, circa {month} al mese.',
+    creditsUnknown: 'Non è noto quanti crediti IA usa.',
+    saved: 'Salvato.',
+    next: 'Prossima volta: {when}',
+    status: {
+        active: 'Attivo',
+        paused: 'In pausa',
+        stopped: 'Fermo',
+    },
+    stopReasons: {
+        no_access: 'Si è fermata perché il Suo ruolo non lo consente più.',
+        failing: 'Si è fermata dopo tre errori di fila.',
+    },
+    pause: 'Metti in pausa',
+    start: 'Riavvia',
+    runNow: 'Esegui ora',
+    started: 'Avviata.',
+    removeTitle: 'Eliminare questa attività?',
+    removeBody: 'Spariscono anche le ultime esecuzioni. La chat resta.',
+    removed: 'Eliminato.',
+    runs: 'Ultime esecuzioni',
+    noRuns: 'Non ancora eseguita.',
+    runStatus: {
+        queued: 'In coda',
+        running: 'In corso',
+        done: 'Completato',
+        nothing: 'Non c’era nulla da segnalare',
+        missed: 'Saltata',
+        skipped: 'Ignorata',
+        failed: 'Non riuscita',
+    },
+    waits: 'Una modifica attende la Sua approvazione',
+    used: '{credits} crediti IA',
+    openChat: 'Apri la chat',
+    gone: 'Questa esecuzione non c’è più.',
+    problems: {
+        AI_CREDITS_LOW:
+            'I crediti IA sono pochi; il resto è riservato ai profili che rispondono ai clienti.',
+        NO_ACCESS: 'Il Suo ruolo non lo consente.',
+        LOST: 'Si è interrotta.',
+        READ_ONLY: 'Lo spazio di lavoro è in sola lettura.',
+        NOT_IN_PLAN:
+            'Al momento l’assistente Ora non è attiva in questo spazio.',
+        NO_COMMENT: 'I dati ci sono, il commento non è stato scritto.',
+        generic: 'Questa volta non è riuscita.',
+    },
+    summary: {
+        period: '{from} – {to}',
+        ai_replies: 'Risposte dell’IA',
+        handovers: 'Conversazioni passate al team',
+        waiting: 'Clienti in attesa di risposta',
+        unanswered: 'Domande senza risposta',
+        team_silent: 'Domande a cui il team non ha risposto in tempo',
+        conversations: 'in {count} conversazione|in {count} conversazioni',
+        since: 'La più lunga da {when}',
+        reasons: 'Perché ha passato le conversazioni',
+        questions: 'A che cosa non ha saputo rispondere',
+        comment: 'Il commento dell’assistente Ora',
+    },
+    reasons: {
+        manual: 'A mano',
+        ai_budget: 'Budget mensile esaurito',
+        ai_credits: 'Crediti IA esauriti',
+        profile_complete: 'I dati erano completi',
+        extension_inactive: 'L’estensione non era attiva',
+        other: 'Altro',
+    },
+    personal: {
+        title: 'Impostazioni dell’assistente Ora',
+        private:
+            'Lo vede solo Lei, nemmeno i Suoi amministratori. Si cancella con il Suo account.',
+        memory: 'Memoria',
+        memoryOn: 'Ricorda le mie preferenze',
+        memoryHint:
+            'L’assistente Ora segue anche nelle chat successive le preferenze che ha approvato. Dati dei clienti, password e dati sensibili come la salute non vengono conservati.',
+        list: 'Che cosa ricorda',
+        none: 'Ancora nulla.',
+        edit: 'Correggi',
+        text: 'Preferenza da ricordare',
+        add: 'Aggiungi una preferenza',
+        clear: 'Elimina tutto',
+        clearTitle: 'Eliminare tutto ciò che è ricordato?',
+        clearBody: 'L’operazione non si può annullare.',
+        greeting: 'Benvenuto',
+        greetingOn: 'Dimmi che cosa è aperto quando torno',
+        greetingHint:
+            'Dopo mezz’ora di pausa elenca in breve domande, approvazioni e file pronti. Non usa crediti IA.',
+    },
+    greeting: {
+        title: 'Ha qualcosa in sospeso',
+        question:
+            '{count} domanda di un collega La attende|{count} domande di colleghi La attendono',
+        approval:
+            '{count} modifica attende la Sua approvazione|{count} modifiche attendono la Sua approvazione',
+        file: '{count} file è pronto|{count} file sono pronti',
+        off: 'Non salutarmi più',
+        offDone:
+            'Il benvenuto è disattivato. Può riattivarlo nelle impostazioni dell’assistente Ora.',
+    },
+    suggestions: {
+        title: 'Suggerimenti per i profili IA',
+        none: 'Nessun suggerimento.',
+        noneBody:
+            'Nascono dalle domande senza risposta e dalle risposte del team.',
+        asked: 'Chiesto in {count} conversazione|Chiesto in {count} conversazioni',
+        current: 'Testo attuale',
+        before: 'Testo precedente',
+        new: 'Nuovo testo',
+        added: 'Aggiunto: {text}',
+        empty: 'Vuoto',
+        sources: 'Conversazioni su cui si basa',
+        edit: 'Modifica il testo',
+        apply: 'Applica',
+        dismiss: 'Non serve',
+        undo: 'Annulla',
+        applied: 'Applicato al profilo.',
+        dismissed: 'Suggerimento chiuso.',
+        undone: 'Annullato.',
+        changed:
+            'Nel frattempo il testo del profilo è cambiato. Il suggerimento è stato ricaricato: lo ricontrolli.',
+        status: {
+            open: 'In attesa',
+            applied: 'Applicato',
+            dismissed: 'Chiuso',
+            undone: 'Annullato',
+        },
+    },
+};
+
+export default routines;

@@ -6,6 +6,7 @@ import { FeedbackEngine } from '@/features/feedback/engine';
 import { InAppMessageBanner } from '@/features/inbox/in-app-banner';
 import { InboxLive } from '@/features/inbox/live';
 import { ColleagueQuestions } from '@/features/colleague-questions/colleague-questions';
+import { Greeting } from '@/features/routines/greeting';
 import { TeamQuestions } from '@/features/team-questions/team-questions';
 import { useT } from '@/i18n/i18n';
 import { usePushRouting } from '@/notifications/routing';
@@ -42,6 +43,14 @@ function Shell() {
                 />
                 {/* The assistant's and support's chats cover it too. */}
                 <Stack.Screen name="assistant/[id]" options={{ title: '' }} />
+                <Stack.Screen
+                    name="assistant/routines"
+                    options={{ title: t('routines.title') }}
+                />
+                <Stack.Screen
+                    name="assistant/settings"
+                    options={{ title: t('routines.personal.title') }}
+                />
                 <Stack.Screen name="support/[id]" options={{ title: '' }} />
                 {/* So do the notifications: the bell's place for everyone. */}
                 <Stack.Screen
@@ -56,6 +65,7 @@ function Shell() {
             <FeedbackEngine />
             <TeamQuestions />
             <ColleagueQuestions />
+            <Greeting />
             <InAppMessageBanner />
         </RealtimeProvider>
     );

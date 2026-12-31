@@ -237,5 +237,18 @@ const errors: Messages['errors'] = {
     COLLEAGUE_NOBODY_NAMED: 'Votre collègue n’a proposé personne d’autre.',
     NOT_THE_MEMBERS_WORDS:
         'Une question à un collègue part uniquement avec vos propres mots.',
+    ROUTINE_NOT_ALLOWED: 'Votre rôle ne le permet pas.',
+    ROUTINE_EXISTS:
+        'Vous l’avez déjà. Modifiez-la au lieu d’en ajouter une autre.',
+    ROUTINES_FULL: 'Dix tâches au maximum. Supprimez-en d’abord une.',
+    ROUTINE_RUNNING: 'C’est déjà en cours.',
+    MEMORY_OFF:
+        'La mémoire est désactivée. Vous pouvez l’activer dans les réglages d’Ora.',
+    MEMORY_FULL: 'Cinquante préférences au maximum. Supprimez-en d’abord une.',
+    MEMORY_SENSITIVE:
+        'Ceci n’est pas retenu : données clients, mots de passe, numéros personnels et données sensibles comme la santé ne vont pas en mémoire.',
+    SUGGESTION_DECIDED: 'Cette suggestion a déjà été traitée.',
+    AI_PROFILE_CHANGED:
+        'Le texte du profil IA a changé entre-temps. Regardez de nouveau la suggestion.',
 };
 export default errors;

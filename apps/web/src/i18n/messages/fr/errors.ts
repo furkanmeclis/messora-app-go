@@ -644,6 +644,19 @@ const errors: Messages['errors'] = {
     ANSWER_REVIEW_OBJECTED: 'Vous avez déjà contesté cette évaluation.',
     ANSWER_REVIEW_DECIDED: 'Quelqu’un a déjà tranché cette objection.',
     ANSWER_REVIEW_OWN: 'Quelqu’un d’autre décide pour votre propre évaluation.',
+    ROUTINE_NOT_ALLOWED: 'Votre rôle ne le permet pas.',
+    ROUTINE_EXISTS:
+        'Vous l’avez déjà. Modifiez-le au lieu d’en ajouter un autre.',
+    ROUTINES_FULL: 'Vous avez dix tâches. Supprimez-en d’abord une.',
+    ROUTINE_RUNNING: 'C’est déjà en cours.',
+    MEMORY_OFF:
+        'La mémoire est désactivée. Vous pouvez l’activer dans les réglages d’Ora.',
+    MEMORY_FULL: 'Cinquante choses sont retenues. Supprimez-en d’abord une.',
+    MEMORY_SENSITIVE:
+        'Ceci n’est pas retenu : les données des clients, mots de passe, numéros et adresses d’une personne, la santé et autres données sensibles ne sont pas conservés.',
+    SUGGESTION_DECIDED: 'Cette suggestion a déjà été traitée.',
+    AI_PROFILE_CHANGED:
+        'Les instructions du profil IA ont changé entre-temps. Regardez de nouveau la suggestion.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Ce collègue n’accepte pas de questions via Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

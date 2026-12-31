@@ -120,8 +120,12 @@ type Options struct {
 	Files *Files
 	// Colleagues carries questions to other members (nil: none).
 	Colleagues Colleagues
-	Logger     *slog.Logger
-	Now        func() time.Time
+	// Routines is what Ora does by itself, Memory what it remembers of a
+	// member (nil: none).
+	Routines Routines
+	Memory   Memory
+	Logger   *slog.Logger
+	Now      func() time.Time
 }
 
 // Service is the assistant.

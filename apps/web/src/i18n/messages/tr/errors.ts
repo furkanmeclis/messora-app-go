@@ -564,6 +564,17 @@ const errors: Messages['errors'] = {
     ANSWER_REVIEW_OBJECTED: 'Bu değerlendirmeye zaten itiraz ettiniz.',
     ANSWER_REVIEW_DECIDED: 'Bu itirazı bir başkası zaten sonuçlandırdı.',
     ANSWER_REVIEW_OWN: 'Kendi değerlendirmenizin kararını bir başkası verir.',
+    ROUTINE_NOT_ALLOWED: 'Rolünüz buna izin vermiyor.',
+    ROUTINE_EXISTS: 'Bu zaten var. Yenisini eklemek yerine onu değiştirin.',
+    ROUTINES_FULL: 'On işiniz var. Önce birini silin.',
+    ROUTINE_RUNNING: 'Bu zaten çalışıyor.',
+    MEMORY_OFF: 'Hafıza kapalı. Ora ayarlarından açabilirsiniz.',
+    MEMORY_FULL: 'Elli şey hatırlanıyor. Önce birini silin.',
+    MEMORY_SENSITIVE:
+        'Bu hafızaya yazılmaz: müşteri bilgisi, parola, kişiyi belli eden numara ve adres, sağlık gibi hassas veriler tutulmaz.',
+    SUGGESTION_DECIDED: 'Bu öneriye zaten karar verildi.',
+    AI_PROFILE_CHANGED:
+        'AI profilinin talimatları bu arada değişti. Öneriye yeniden bakın.',
     COLLEAGUE_TAKES_NO_QUESTIONS: 'Bu kişi Ora üzerinden soru almıyor.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:
         'Bu kişi müşteriyi göremez. Ona yalnızca sorunuz gidebilir.',

@@ -44,6 +44,9 @@ kind automation
 kind faq
 kind opt_in
 kind opt_out
+kind suggestions
+kind summary
+kind task
 kind website
 marketing_consent opted_in
 marketing_consent opted_out

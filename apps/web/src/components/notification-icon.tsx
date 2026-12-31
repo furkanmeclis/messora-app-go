@@ -30,6 +30,7 @@ const ICONS: Record<string, LucideIcon> = {
     templates: FileText,
     ai: Sparkles,
     assistant: OraMono,
+    routines: OraMono,
     departments: Building2,
     compliance: Scale,
 };

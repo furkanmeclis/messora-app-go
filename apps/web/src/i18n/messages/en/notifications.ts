@@ -45,6 +45,7 @@ const notifications = {
         earlier: 'Earlier',
     },
     categories: {
+        routines: 'Ora’s own work',
         assistant: 'Ora',
         compliance: 'Compliance (İYS)',
         inbox: 'Inbox',
@@ -61,6 +62,10 @@ const notifications = {
         departments: 'Departments',
     },
     kinds: {
+        'routine.summary': 'When Ora’s summary is ready',
+        'routine.result': 'When Ora finished a job',
+        'routine.suggestions': 'When Ora has suggestions for the AI profiles',
+        'routine.problem': 'When Ora could not do a job',
         'iys.opt_out': 'An opt-out is to be reported to İYS',
         'iys.report_due': 'İYS reports are close to their deadline',
         'iys.report_failed': 'An İYS report could not be sent',

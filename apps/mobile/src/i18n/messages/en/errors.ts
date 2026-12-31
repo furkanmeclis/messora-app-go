@@ -223,5 +223,17 @@ const errors = {
     COLLEAGUE_NOBODY_NAMED: 'Your colleague named nobody else.',
     NOT_THE_MEMBERS_WORDS:
         'A question to a colleague goes in your own words only.',
+    ROUTINE_NOT_ALLOWED: 'Your role does not allow this.',
+    ROUTINE_EXISTS:
+        'You have this already. Change it instead of adding another.',
+    ROUTINES_FULL: 'You can have ten tasks at most. Delete one first.',
+    ROUTINE_RUNNING: 'This is running already.',
+    MEMORY_OFF: 'The memory is off. You can switch it on in Ora settings.',
+    MEMORY_FULL: 'Fifty preferences are kept at most. Delete one first.',
+    MEMORY_SENSITIVE:
+        'This is not kept: customers’ data, passwords, personal numbers and sensitive data such as health do not go into the memory.',
+    SUGGESTION_DECIDED: 'Somebody decided about this suggestion already.',
+    AI_PROFILE_CHANGED:
+        'The AI profile’s text changed meanwhile. Look at the suggestion again.',
 };
 export default errors;

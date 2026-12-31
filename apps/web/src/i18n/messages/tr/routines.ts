@@ -1,0 +1,188 @@
+import type { Messages } from '../en';
+
+/** What Ora does by itself, remembers and suggests (docs/ASSISTANT.md). */
+const routines: Messages['routines'] = {
+    title: 'Ora’nın kendi işleri',
+    subtitle:
+        'Ora’nın sizin için kendiliğinden yaptığı işler. Yalnızca okur ve hazırlar; siz onaylamadan hiçbir şey gönderilmez ya da değişmez.',
+    back: 'Ora sohbetine dön',
+    link: 'Ora’nın kendi işleri',
+    settingsLink: 'Ora ayarları',
+    empty: 'Ora henüz kendiliğinden bir şey yapmıyor.',
+    emptyHint:
+        'Aşağıdan ekleyin ya da sohbette yazın: “Hafta içi her gün 10’da özet geç”.',
+    everyDay: 'Her gün',
+    weekdays: 'Hafta içi',
+    at: '{days}, saat {time}',
+    zone: 'Saat dilimi: {zone}',
+    next: 'Sıradaki: {when}',
+    kinds: {
+        summary: 'Gece özeti',
+        suggestions: 'AI profilleri için öneriler',
+        task: 'Kendi işiniz',
+    },
+    kindHints: {
+        summary:
+            'Yapay zekâ kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Sakin günlerde özet gelmez.',
+        suggestions:
+            'Yapay zekânın cevaplayamadığı sorulara ve ekibinizin yanıtlarına bakar, AI profilleri için metin önerir. Her birine siz karar verirsiniz.',
+        task: 'Ora’nın her seferinde ne yapacağını kendi sözlerinizle anlatın.',
+    },
+    add: 'Ekle',
+    addTitle: 'Ekle: {kind}',
+    edit: 'Değiştir',
+    editTitle: 'Değiştir: {kind}',
+    save: 'Kaydet',
+    name: 'Ad',
+    instructions: 'Ora ne yapsın?',
+    instructionsHint: 'Örneğin: Açık talepleri listele, acil olanları söyle.',
+    days: 'Günler',
+    time: 'Saat',
+    timezone: 'Saat dilimi',
+    chooseDay: 'En az bir gün seçin.',
+    cost: 'Her seferinde yaklaşık {run}, ayda yaklaşık {month} AI kredisi.',
+    costUnknown: 'Kaç AI kredisi kullanacağı bilinmiyor.',
+    costMeasured: 'Çalışma alanınızın son çalışmalarından ölçüldü.',
+    costNote:
+        'Kredi azalınca önce bunlar durur: kalanı müşterilere cevap veren AI profillerine ayrılır.',
+    added: 'Eklendi.',
+    saved: 'Kaydedildi.',
+    deleted: 'Silindi.',
+    pause: 'Duraklat',
+    start: 'Yeniden başlat',
+    runNow: 'Şimdi çalıştır',
+    started: 'Başladı. Sonuç burada görünecek.',
+    delete: 'Sil',
+    deleteTitle: 'Silinsin mi?',
+    deleteBody:
+        'Ora bunu yapmayı bırakır, geçmiş çalışmaları silinir. Yazdığı sohbet kalır.',
+    status: {
+        active: 'Açık',
+        paused: 'Duraklatıldı',
+        stopped: 'Durdu',
+    },
+    stop: {
+        no_access: 'Durdu: rolünüz artık buna izin vermiyor.',
+        failing:
+            'Durdu: üst üste üç kez çalışamadı. Bir daha denemek için yeniden başlatın.',
+    },
+    runs: 'Son çalışmalar',
+    noRuns: 'Henüz çalışmadı.',
+    runStatus: {
+        queued: 'Başlıyor',
+        running: 'Çalışıyor',
+        done: 'Tamamlandı',
+        nothing: 'Bildirilecek bir şey yok',
+        missed: 'Kaçırıldı',
+        skipped: 'Atlandı',
+        failed: 'Başarısız',
+    },
+    credits: '{credits} kredi',
+    openChat: 'Sohbette aç',
+    waits: 'Bir değişiklik onayınızı bekliyor',
+    openSummary: 'Özeti aç',
+    why: {
+        missed: 'O saatte Messora çalışmıyordu. Sonradan yapılmaz.',
+        AI_CREDITS_LOW:
+            'AI kredisi azaldı: kalanı müşterilere cevap veren profillere ayrıldı.',
+        AI_CREDITS_EXHAUSTED: 'AI kredisi bitti.',
+        AI_DISABLED: 'Çalışma alanında yapay zekâ kapalı.',
+        ASSISTANT_NOT_CONFIGURED: 'Ora’nın şu anda bir AI modeli yok.',
+        NOT_IN_PLAN: 'Ora şu anda planınızda yok.',
+        READ_ONLY: 'Çalışma alanı salt okunur.',
+        NO_ACCESS: 'Rolünüz artık buna izin vermiyor.',
+        LOST: 'Yarıda kaldı.',
+        other: 'Bir sorun oluştu.',
+    },
+    summary: {
+        title: 'Özet',
+        period: '{from} – {to}',
+        comment: 'Ora’nın yorumu',
+        counted: 'Rakamları Messora sayar, yorumu yapay zekâ yazar.',
+        reasons: 'Yapay zekâ neden devretti',
+        questions: 'Cevaplayamadıkları',
+        asked: '{count} konuşma|{count} konuşma',
+        conversations: '{count} konuşmada|{count} konuşmada',
+        since: 'en uzunu {when} tarihinden beri',
+        close: 'Kapat',
+    },
+    items: {
+        waiting: 'Yanıt bekleyen müşteri',
+        unanswered: 'Cevapsız kalan soru',
+        handovers: 'Devredilen konuşma',
+        team_silent: 'Ekibinizin zamanında yanıtlamadığı soru',
+        ai_replies: 'Yapay zekânın verdiği cevap',
+    },
+    personal: {
+        title: 'Ora ayarları',
+        subtitle:
+            'Bu sayfayı yalnızca siz görürsünüz. Çalışma alanınızın yöneticileri dahil başka kimse okuyamaz.',
+        memoryTitle: 'Hafıza',
+        memoryHint:
+            'Ora, “kısa cevap ver” gibi tercihlerinizi sohbetler arasında hatırlar. Hatırlamadan önce onayınızı ister. Müşteri bilgisi, parola, sağlık gibi hassas veriler tutulmaz.',
+        memoryLabel: 'Tercihlerimi hatırla',
+        memoryOff:
+            'Kapalıyken yeni bir şey eklenmez, aşağıdakiler de kullanılmaz.',
+        empty: 'Hatırlanan bir şey yok.',
+        add: 'Tercih ekle',
+        placeholder: 'Örneğin: Listeleri tablo olarak ver',
+        edit: 'Düzelt',
+        remove: 'Unut',
+        removeAll: 'Hepsini unut',
+        removeAllTitle: 'Hepsi unutulsun mu?',
+        removeAllBody: 'Ora’nın sizinle ilgili hatırladığı her şey silinir.',
+        removed: 'Unutuldu.',
+        greetingTitle: 'Karşılama',
+        greetingHint:
+            '30 dakika ara verip döndüğünüzde Ora açık işlerinizi sayar: meslektaş soruları, onayınızı bekleyen değişiklikler, biten dosyalar. Her biri günde bir kez söylenir, açık iş yoksa hiçbir şey çıkmaz.',
+        greetingLabel: 'Aradan sonra beni karşıla',
+    },
+    greeting: {
+        title: 'Tekrar hoş geldiniz',
+        question:
+            'Bir meslektaşınız yanıtınızı bekliyor|{count} meslektaş sorusu yanıtınızı bekliyor',
+        approval:
+            'Bir değişiklik onayınızı bekliyor|{count} değişiklik onayınızı bekliyor',
+        file: 'Bir dosya hazır|{count} dosya hazır',
+        close: 'Kapat',
+        off: 'Beni karşılama',
+        offDone:
+            'Ora artık sizi karşılamayacak. Ora ayarlarından yeniden açabilirsiniz.',
+    },
+    suggestions: {
+        title: 'AI profilleri için öneriler',
+        subtitle:
+            'Ora, ekibinizin kendi yanıtlarından metin önerir. Siz uygulamadan hiçbir şey değişmez.',
+        link: 'Ora’nın önerileri',
+        empty: 'Öneri yok.',
+        emptyHint:
+            'Ora’nın kendi işlerinde “AI profilleri için öneriler”i açın. Ora, yapay zekânın cevaplayamadığı sorulara bakar.',
+        question: 'Müşteriler sordu',
+        asked: '{count} konuşma|{count} konuşma',
+        current: 'Şimdiki metin',
+        new: 'Öneriyle birlikte',
+        edit: 'Düzenle',
+        removedText: 'Çıkarılan: {text}',
+        sources: 'Dayandığı konuşmalar',
+        noSources: 'Dayandığı konuşmaları okuma yetkiniz yok.',
+        openConversation: 'Konuşmayı aç',
+        apply: 'Uygula',
+        applied: '“{name}” profiline uygulandı.',
+        dismiss: 'Reddet',
+        dismissed: 'Reddedildi. Aynı sorular bir daha önerilmez.',
+        undo: 'Geri al',
+        undone: 'Önceki talimatlar geri geldi.',
+        cannotUndo: 'Talimatlar sonradan değiştiği için geri alınamaz.',
+        decided: '{name}, {when}',
+        status: {
+            open: 'Yeni',
+            applied: 'Uygulandı',
+            dismissed: 'Reddedildi',
+            undone: 'Geri alındı',
+        },
+        open: '{count} yeni|{count} yeni',
+        earlier: 'Öncekiler',
+    },
+};
+
+export default routines;

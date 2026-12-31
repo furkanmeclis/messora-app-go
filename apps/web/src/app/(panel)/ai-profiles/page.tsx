@@ -46,11 +46,18 @@ export default async function AIProfilesPage() {
                 description={t('ai.profiles.description')}
                 actions={
                     canManage && (
-                        <Button asChild>
-                            <Link href="/ai-profiles/new">
-                                <Plus /> {t('ai.profiles.new')}
-                            </Link>
-                        </Button>
+                        <>
+                            <Button asChild variant="outline">
+                                <Link href="/ai-profiles/suggestions">
+                                    {t('routines.suggestions.link')}
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href="/ai-profiles/new">
+                                    <Plus /> {t('ai.profiles.new')}
+                                </Link>
+                            </Button>
+                        </>
                     )
                 }
             />

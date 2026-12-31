@@ -1,0 +1,161 @@
+import type { Messages } from '../en';
+
+/** What Ora does by itself, its memory and its suggestions (docs/ASSISTANT.md). */
+const routines: Messages['routines'] = {
+    title: 'Lo que Ora hace por su cuenta',
+    hint: 'Ora lo hace por su cuenta a las horas que usted elija. Solo lee y prepara: enviar un mensaje o cambiar algo siempre espera su aprobación.',
+    none: 'Todavía no hay nada.',
+    menu: 'Tareas y ajustes de Ora',
+    kinds: {
+        summary: 'Resumen de la noche',
+        suggestions: 'Sugerencias para los perfiles de IA',
+        task: 'Tarea programada',
+    },
+    about: {
+        summary:
+            'Cuánto respondió la IA, dónde tuvo dificultades y quién sigue esperando.',
+        suggestions:
+            'Convierte preguntas sin respuesta en sugerencias basadas en las respuestas del equipo. Nada cambia sin usted.',
+        task: 'Diga con sus palabras qué hay que hacer.',
+    },
+    mine: 'Mis tareas',
+    add: 'Añadir',
+    edit: 'Editar',
+    name: 'Nombre',
+    instructions: '¿Qué hay que hacer?',
+    days: 'Días',
+    everyDay: 'Todos los días',
+    weekdays: 'De lunes a viernes',
+    time: 'Hora',
+    timeHint: 'Por ejemplo 10:00',
+    timezone: 'Zona horaria',
+    credits: 'Usa unos {run} créditos de IA cada vez, unos {month} al mes.',
+    creditsUnknown: 'No se sabe cuántos créditos de IA usa.',
+    saved: 'Guardado.',
+    next: 'Próxima vez: {when}',
+    status: {
+        active: 'Activo',
+        paused: 'En pausa',
+        stopped: 'Detenido',
+    },
+    stopReasons: {
+        no_access: 'Se detuvo porque su rol ya no lo permite.',
+        failing: 'Se detuvo tras fallar tres veces seguidas.',
+    },
+    pause: 'Pausar',
+    start: 'Reanudar',
+    runNow: 'Ejecutar ahora',
+    started: 'En marcha.',
+    removeTitle: '¿Eliminar esta tarea?',
+    removeBody:
+        'También se borran sus últimas ejecuciones. El chat se conserva.',
+    removed: 'Eliminado.',
+    runs: 'Últimas ejecuciones',
+    noRuns: 'Todavía no se ha ejecutado.',
+    runStatus: {
+        queued: 'En cola',
+        running: 'En curso',
+        done: 'Terminado',
+        nothing: 'No había nada que contar',
+        missed: 'Perdida',
+        skipped: 'Omitida',
+        failed: 'Falló',
+    },
+    waits: 'Un cambio espera su aprobación',
+    used: '{credits} créditos de IA',
+    openChat: 'Abrir el chat',
+    gone: 'Esta ejecución ya no existe.',
+    problems: {
+        AI_CREDITS_LOW:
+            'Quedan pocos créditos de IA; el resto se reserva para los perfiles que responden a clientes.',
+        NO_ACCESS: 'Su rol no lo permite.',
+        LOST: 'Se interrumpió.',
+        READ_ONLY: 'El espacio de trabajo es de solo lectura.',
+        NOT_IN_PLAN: 'Ora no está activa en este espacio ahora.',
+        NO_COMMENT: 'Las cifras están, el comentario no se pudo escribir.',
+        generic: 'Esta vez no funcionó.',
+    },
+    summary: {
+        period: '{from} – {to}',
+        ai_replies: 'Respuestas de la IA',
+        handovers: 'Conversaciones transferidas',
+        waiting: 'Clientes que esperan respuesta',
+        unanswered: 'Preguntas sin respuesta',
+        team_silent: 'Preguntas que el equipo no respondió a tiempo',
+        conversations: 'en {count} conversación|en {count} conversaciones',
+        since: 'La más larga desde {when}',
+        reasons: 'Por qué transfirió',
+        questions: 'Lo que no pudo responder',
+        comment: 'El comentario de Ora',
+    },
+    reasons: {
+        manual: 'A mano',
+        ai_budget: 'Se agotó el presupuesto mensual',
+        ai_credits: 'Se agotaron los créditos de IA',
+        profile_complete: 'Los datos estaban completos',
+        extension_inactive: 'La extensión no estaba activa',
+        other: 'Otro',
+    },
+    personal: {
+        title: 'Ajustes de Ora',
+        private:
+            'Solo usted ve esto, ni siquiera sus administradores. Se borra con su cuenta.',
+        memory: 'Memoria',
+        memoryOn: 'Recordar mis preferencias',
+        memoryHint:
+            'Ora también sigue en los chats siguientes las preferencias que usted aprobó. No se guardan datos de clientes, contraseñas ni datos sensibles como los de salud.',
+        list: 'Lo que recuerda',
+        none: 'Todavía nada.',
+        edit: 'Corregir',
+        text: 'Preferencia que recordar',
+        add: 'Añadir una preferencia',
+        clear: 'Borrar todo',
+        clearTitle: '¿Borrar todo lo que recuerda?',
+        clearBody: 'Esto no se puede deshacer.',
+        greeting: 'Saludo',
+        greetingOn: 'Decirme lo pendiente cuando vuelva',
+        greetingHint:
+            'Tras media hora de pausa menciona brevemente preguntas, aprobaciones y archivos listos. No usa créditos de IA.',
+    },
+    greeting: {
+        title: 'Qué bueno verle de nuevo',
+        question:
+            '{count} pregunta de un colega le espera|{count} preguntas de colegas le esperan',
+        approval:
+            '{count} cambio espera su aprobación|{count} cambios esperan su aprobación',
+        file: '{count} archivo está listo|{count} archivos están listos',
+        off: 'No saludarme más',
+        offDone:
+            'El saludo está desactivado. Puede activarlo de nuevo en los ajustes de Ora.',
+    },
+    suggestions: {
+        title: 'Sugerencias para los perfiles de IA',
+        none: 'No hay sugerencias.',
+        noneBody:
+            'Surgen de las preguntas sin respuesta y de las respuestas del equipo.',
+        asked: 'Preguntado en {count} conversación|Preguntado en {count} conversaciones',
+        current: 'Texto actual',
+        before: 'Texto anterior',
+        new: 'Texto nuevo',
+        added: 'Añadido: {text}',
+        empty: 'Vacío',
+        sources: 'Conversaciones en que se basa',
+        edit: 'Editar el texto',
+        apply: 'Aplicar',
+        dismiss: 'No hace falta',
+        undo: 'Deshacer',
+        applied: 'Aplicada al perfil.',
+        dismissed: 'Sugerencia cerrada.',
+        undone: 'Deshecha.',
+        changed:
+            'El texto del perfil cambió mientras tanto. La sugerencia se ha recargado: revísela de nuevo.',
+        status: {
+            open: 'Pendiente',
+            applied: 'Aplicada',
+            dismissed: 'Cerrada',
+            undone: 'Deshecha',
+        },
+    },
+};
+
+export default routines;

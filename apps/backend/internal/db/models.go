@@ -121,6 +121,20 @@ type AiProfile struct {
 	ReadFiles          bool
 }
 
+type AiProfileSuggestion struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ProfileID    uuid.UUID
+	TopicID      uuid.UUID
+	Addition     string
+	Status       string
+	PreviousText *string
+	AppliedText  *string
+	DecidedBy    *uuid.UUID
+	DecidedAt    *time.Time
+	CreatedAt    time.Time
+}
+
 type AiProvider struct {
 	ID             uuid.UUID
 	Kind           string
@@ -296,6 +310,30 @@ type AssistantFile struct {
 	UpdatedAt  time.Time
 }
 
+type AssistantGreeted struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+	ItemID   uuid.UUID
+	ToldOn   pgtype.Date
+}
+
+type AssistantMemberSetting struct {
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	Memory    bool
+	Greeting  bool
+	UpdatedAt time.Time
+}
+
+type AssistantMemory struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	UserID    uuid.UUID
+	Text      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type AssistantMessage struct {
 	ID           uuid.UUID
 	TenantID     uuid.UUID
@@ -313,6 +351,41 @@ type AssistantMessage struct {
 	Cost         pgtype.Numeric
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type AssistantRoutine struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	UserID       uuid.UUID
+	Kind         string
+	Title        string
+	Instructions string
+	Days         int64
+	AtMinute     int64
+	Timezone     string
+	NextRunAt    time.Time
+	Status       string
+	StopReason   *string
+	Failures     int64
+	ThreadID     *uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+type AssistantRoutineRun struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	RoutineID  uuid.UUID
+	DueAt      time.Time
+	Status     string
+	ErrorCode  *string
+	Waits      bool
+	ThreadID   *uuid.UUID
+	Result     []byte
+	Credits    int64
+	StartedAt  *time.Time
+	FinishedAt *time.Time
+	CreatedAt  time.Time
 }
 
 type AssistantThread struct {

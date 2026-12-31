@@ -89,6 +89,7 @@ const assistant: Messages['assistant'] = {
         },
     },
     tool: {
+        routineCredits: '{run} à chaque fois, {month} par mois',
         running: 'En cours',
         done: 'Terminé',
         error: 'Échec',
@@ -150,6 +151,10 @@ const assistant: Messages['assistant'] = {
         privacyFull: 'Lire la déclaration complète',
     },
     tools: {
+        list_routines: 'Consulter ce qu’Ora fait d’elle-même',
+        create_routine: 'Confier une tâche régulière à Ora',
+        update_routine: 'Modifier ce qu’Ora fait d’elle-même',
+        remember_preference: 'Retenir une préférence',
         find_colleagues: 'Rechercher un collègue',
         ask_colleague: 'Demander à un collègue',
         list_colleague_questions:
@@ -468,6 +473,9 @@ const assistant: Messages['assistant'] = {
     },
     args: {
         colleague: 'Collègue',
+        time: 'Heure',
+        routine: 'Tâche d’Ora',
+        routineCredits: 'Crédits, environ',
         colleagueQuestion: 'Question',
         q: 'Recherche',
         name: 'Nom',
@@ -670,6 +678,9 @@ const assistant: Messages['assistant'] = {
         warnings: 'Avertissements acceptés',
     },
     values: {
+        summary: 'Résumé de la nuit',
+        suggestions: 'Suggestions pour les profils IA',
+        task: 'Votre propre tâche',
         marketing: 'Marketing',
         utility: 'Utilitaire',
         authentication: 'Authentification',

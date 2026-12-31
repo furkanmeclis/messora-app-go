@@ -93,6 +93,7 @@ const ai: Messages['ai'] = {
         byDepartment: 'Departmana göre yönlendirme',
         noDepartment: 'Departman yok',
         purposes: {
+            routine: 'Ora’nın kendi işleri',
             reply: 'Cevap',
             suggest: 'Öneri',
             classify: 'Sınıflandırma',

@@ -13370,6 +13370,290 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/assistant/routines': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My routines: what Ora does by itself for me
+         * @description The caller's own routines with their last run. A member has none until they add one, so nothing runs by itself.
+         */
+        get: operations['listAssistantRoutines'];
+        put?: never;
+        /**
+         * Add a routine
+         * @description `summary`: the figures of the time since the last one (owners, admins and managers), with a short comment. `suggestions`: looks for texts to add to the AI profiles; a person applies them. `task`: what `instructions` say, done with the caller's tools and their rights at that moment; a change it prepares waits for approval in the chat. A member has one summary, one search for suggestions and at most ten routines (409 `ROUTINE_EXISTS`, `ROUTINES_FULL`).
+         */
+        post: operations['createAssistantRoutine'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/routines/options': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The routines I may add, and about what they cost
+         * @description The kinds the caller's role allows, each with about how many AI credits a run uses: the average of this workspace's runs of the kind in the last 60 days, else what a usual run costs at the model's price. Null when it is not known: say so.
+         */
+        get: operations['getAssistantRoutineOptions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/routines/{routineId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a routine
+         * @description Its runs go with it; the chat it wrote into stays.
+         */
+        delete: operations['deleteAssistantRoutine'];
+        options?: never;
+        head?: never;
+        /**
+         * Change, pause or start a routine
+         * @description Fields left out stay. `active: false` pauses it, `true` starts it again, also after Messora stopped it. Moments that passed while it was paused are not made up for.
+         */
+        patch: operations['updateAssistantRoutine'];
+        trace?: never;
+    };
+    '/assistant/routines/{routineId}/runs': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The last runs of a routine
+         * @description Newest first, at most 30; kept for 90 days.
+         */
+        get: operations['listAssistantRoutineRuns'];
+        put?: never;
+        /**
+         * Run a routine now
+         * @description One more run, beside its times. 409 `ROUTINE_RUNNING` while one is going on.
+         */
+        post: operations['runAssistantRoutine'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/routine-runs/{routineRunId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One run of my routines
+         * @description With the figures of a summary.
+         */
+        get: operations['getAssistantRoutineRun'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/personal': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Ora remembers of me, and my greeting
+         * @description The caller's own. Nobody else reads it, not even the workspace's admins.
+         */
+        get: operations['getAssistantPersonal'];
+        /**
+         * Switch the memory or the greeting on or off
+         * @description Both are off until the member switches them on. Off keeps what is stored, unused, until it is deleted. Fields left out stay.
+         */
+        put: operations['setAssistantPersonal'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/memories': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Have Ora remember a preference
+         * @description A preference of the member themselves, at most 50. 409 `MEMORY_OFF`: the memory is off. 422 `MEMORY_SENSITIVE`: customers, passwords, numbers and addresses that name a person, health and other sensitive data are not kept.
+         */
+        post: operations['createAssistantMemory'];
+        /**
+         * Forget everything
+         * @description Deletes all the caller's memories.
+         */
+        delete: operations['deleteAssistantMemories'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/assistant/memories/{memoryId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget one thing
+         * @description Deleted at once.
+         */
+        delete: operations['deleteAssistantMemory'];
+        options?: never;
+        head?: never;
+        /**
+         * Correct a memory
+         * @description The same rules as for a new one.
+         */
+        patch: operations['updateAssistantMemory'];
+        trace?: never;
+    };
+    '/assistant/greeting': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What is open for me after a break
+         * @description The client asks when the member comes back after 30 minutes. Questions of colleagues, changes that wait for approval and files that are ready, each named once a day. Empty when nothing is open or the greeting is off: show nothing then. It costs no credits.
+         */
+        post: operations['greetAssistantMember'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Texts Ora suggests for the AI profiles
+         * @description Open ones first. `current_text` is what the profile says now, `new_text` the same with the suggestion; `sources` are the conversations it rests on.
+         */
+        get: operations['listAIProfileSuggestions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions/{suggestionId}/apply': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a suggestion to its AI profile
+         * @description Stores `new_text`, as the person saw or edited it, as the profile's instructions. 409 `AI_PROFILE_CHANGED`: the instructions are no longer `current_text`; read the suggestion again.
+         */
+        post: operations['applyAIProfileSuggestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions/{suggestionId}/dismiss': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a suggestion
+         * @description The same questions are not suggested again for this profile.
+         */
+        post: operations['dismissAIProfileSuggestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/ai/profile-suggestions/{suggestionId}/undo': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an applied suggestion back
+         * @description Puts the instructions from before back. 409 `AI_PROFILE_CHANGED`: they were changed since.
+         */
+        post: operations['undoAIProfileSuggestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/assistant/info': {
         parameters: {
             query?: never;
@@ -18862,6 +19146,282 @@ export interface components {
             data: components['schemas']['AssistantThread'][];
             meta: components['schemas']['Meta'];
         };
+        /** @enum {string} */
+        AssistantRoutineKind: 'summary' | 'suggestions' | 'task';
+        /** @enum {string} */
+        AssistantWeekday: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+        AssistantRoutineInput: {
+            kind: components['schemas']['AssistantRoutineKind'];
+            /** @description Name of a task. */
+            title?: string;
+            /** @description Of a task: what to do, in the member's own words. */
+            instructions?: string;
+            days: components['schemas']['AssistantWeekday'][];
+            /**
+             * @description HH:MM in timezone
+             * @example 10:00
+             */
+            time: string;
+            /**
+             * @description IANA name; the member's own time zone when left out
+             * @example Europe/Istanbul
+             */
+            timezone?: string;
+        };
+        AssistantRoutinePatch: {
+            title?: string;
+            instructions?: string;
+            days?: components['schemas']['AssistantWeekday'][];
+            time?: string;
+            timezone?: string;
+            active?: boolean;
+        };
+        AssistantRoutine: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['AssistantRoutineKind'];
+            title: string;
+            instructions: string;
+            days: components['schemas']['AssistantWeekday'][];
+            time: string;
+            timezone: string;
+            /**
+             * @description stopped: by Messora, for stop_reason
+             * @enum {string}
+             */
+            status: 'active' | 'paused' | 'stopped';
+            /**
+             * @description no_access: the member's role no longer allows it; failing: three runs in a row failed
+             * @enum {string}
+             */
+            stop_reason?: 'no_access' | 'failing';
+            /**
+             * Format: date-time
+             * @description Null unless active
+             */
+            next_run_at: string | null;
+            /**
+             * Format: uuid
+             * @description The chat a task writes into
+             */
+            thread_id?: string;
+            last_run?: components['schemas']['AssistantRoutineRun'];
+            /** Format: date-time */
+            created_at: string;
+        };
+        AssistantRoutineOptions: {
+            /** @description The caller's time zone, for a new one */
+            timezone: string;
+            kinds: components['schemas']['AssistantRoutineEstimate'][];
+        };
+        AssistantRoutineRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            routine_id: string;
+            kind: components['schemas']['AssistantRoutineKind'];
+            title: string;
+            /**
+             * @description nothing: there was nothing to say; missed: Messora was not there in time, it is not made up for; skipped: it could not run then (`error_code`, such as AI_CREDITS_LOW: the last credits are kept for the customers)
+             * @enum {string}
+             */
+            status:
+                | 'queued'
+                | 'running'
+                | 'done'
+                | 'nothing'
+                | 'missed'
+                | 'skipped'
+                | 'failed';
+            error_code?: string;
+            /** Format: date-time */
+            due_at: string;
+            /** Format: date-time */
+            finished_at?: string;
+            /** Format: double */
+            credits: number;
+            /** Format: uuid */
+            thread_id?: string;
+            /** @description A change the task prepared waited in the chat when it ended */
+            waits_for_approval: boolean;
+            summary?: components['schemas']['AssistantNightSummary'];
+        };
+        /** @description The figures are counted by the server; only `comment` is the AI's, and it holds no figure. */
+        AssistantNightSummary: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @description Only those above 0 */
+            items: components['schemas']['AssistantSummaryItem'][];
+            /** @description Why the AI handed over */
+            reasons: components['schemas']['AIEscalationReason'][];
+            /** @description What it could not answer */
+            questions: components['schemas']['AssistantSummaryQuestion'][];
+            /** @description Empty without one */
+            comment: string;
+        };
+        AssistantSummaryItem: {
+            /** @description ai_replies, handovers, waiting (customers who waited then), unanswered (questions the AI could not answer), team_silent (its questions to the team nobody answered in time). Skip one you do not know. */
+            key: string;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int64
+             * @description Of ai_replies: in how many conversations
+             */
+            conversations?: number;
+            /**
+             * Format: date-time
+             * @description Of waiting: since when the longest waited
+             */
+            since?: string;
+            /** @description The panel's list */
+            link: string;
+        };
+        AssistantSummaryQuestion: {
+            question: string;
+            /**
+             * Format: int64
+             * @description In how many conversations
+             */
+            asked: number;
+        };
+        AssistantRoutineEstimate: {
+            kind: components['schemas']['AssistantRoutineKind'];
+            /**
+             * Format: double
+             * @description About; null when it is not known
+             */
+            credits_per_run: number | null;
+            /** @description From this workspace's own runs */
+            measured: boolean;
+        };
+        /** @description Only while state is pending, for a call that adds a routine. */
+        AssistantRoutineCredits: {
+            /**
+             * Format: double
+             * @description About; null when it is not known
+             */
+            per_run: number | null;
+            /** Format: double */
+            per_month: number | null;
+        };
+        AssistantPersonal: {
+            memory: boolean;
+            greeting: boolean;
+            memories: components['schemas']['AssistantMemory'][];
+        };
+        AssistantPersonalInput: {
+            memory?: boolean;
+            greeting?: boolean;
+        };
+        AssistantMemory: {
+            /** Format: uuid */
+            id: string;
+            text: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AssistantMemoryInput: {
+            text: string;
+        };
+        AssistantGreeting: {
+            items: components['schemas']['AssistantGreetingItem'][];
+        };
+        AssistantGreetingItem: {
+            /** @description question (of a colleague), approval or file. Skip one you do not know. */
+            kind: string;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: uuid
+             * @description The newest one's chat
+             */
+            thread_id?: string;
+            /** @description The panel's page */
+            link: string;
+        };
+        AIProfileSuggestion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            profile_id: string;
+            profile_name: string;
+            /** @description What customers asked and the AI could not answer */
+            question: string;
+            /**
+             * Format: int64
+             * @description In how many conversations
+             */
+            asked: number;
+            addition: string;
+            /** @enum {string} */
+            status: 'open' | 'applied' | 'dismissed' | 'undone';
+            /** @description The instructions now; once applied, those from before */
+            current_text: string;
+            new_text: string;
+            /** @description The conversations, as far as the caller may read them */
+            sources: components['schemas']['AIProfileSuggestionSource'][];
+            /** @description Applied, and the instructions were not changed since */
+            can_undo: boolean;
+            decided_by_name?: string;
+            /** Format: date-time */
+            decided_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AIProfileSuggestionSource: {
+            /** Format: uuid */
+            conversation_id: string;
+            question: string;
+            /** Format: date-time */
+            asked_at: string;
+        };
+        ApplyAIProfileSuggestionRequest: {
+            current_text: string;
+            new_text: string;
+        };
+        AssistantRoutineResponse: {
+            data: components['schemas']['AssistantRoutine'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineListResponse: {
+            data: components['schemas']['AssistantRoutine'][];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineOptionsResponse: {
+            data: components['schemas']['AssistantRoutineOptions'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineRunResponse: {
+            data: components['schemas']['AssistantRoutineRun'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantRoutineRunListResponse: {
+            data: components['schemas']['AssistantRoutineRun'][];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantPersonalResponse: {
+            data: components['schemas']['AssistantPersonal'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantMemoryResponse: {
+            data: components['schemas']['AssistantMemory'];
+            meta: components['schemas']['Meta'];
+        };
+        AssistantGreetingResponse: {
+            data: components['schemas']['AssistantGreeting'];
+            meta: components['schemas']['Meta'];
+        };
+        AIProfileSuggestionResponse: {
+            data: components['schemas']['AIProfileSuggestion'];
+            meta: components['schemas']['Meta'];
+        };
+        AIProfileSuggestionListResponse: {
+            data: components['schemas']['AIProfileSuggestion'][];
+            meta: components['schemas']['Meta'];
+        };
         /** @description A piece of a message: text (markdown, rendered sanitised), a tool call with its state, a chart, a table or a question, or a file the member gave or the assistant prepared. What a tool was given and what it answered are not sent, but for the arguments of a call that waits for approval. Skip a type you do not know, or show its text. */
         AssistantPart: {
             /** @enum {string} */
@@ -18882,6 +19442,7 @@ export interface components {
             records?: components['schemas']['AssistantRecord'][];
             people?: components['schemas']['AssistantPeople'];
             cost?: components['schemas']['AssistantCost'];
+            credits?: components['schemas']['AssistantRoutineCredits'];
             /** @enum {string} */
             state?:
                 | 'running'
@@ -39470,6 +40031,10 @@ export interface components {
         /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
         NoReplyBatchId: string;
         AnswerReviewId: string;
+        AssistantRoutineId: string;
+        AssistantRoutineRunId: string;
+        AssistantMemoryId: string;
+        AIProfileSuggestionId: string;
         ColleagueQuestionId: string;
         TeamQuestionId: string;
         ConversationId: string;
@@ -41020,7 +41585,8 @@ export interface operations {
                     | 'assistant'
                     | 'route'
                     | 'auto_reply'
-                    | 'answer_review';
+                    | 'answer_review'
+                    | 'routine';
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };
@@ -62440,6 +63006,559 @@ export interface operations {
                 content?: never;
             };
             404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAssistantRoutines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantRoutineInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantRoutineOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineOptionsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantRoutinePatch'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAssistantRoutineRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineRunListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    runAssistantRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineId: components['parameters']['AssistantRoutineId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineRunResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantRoutineRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routineRunId: components['parameters']['AssistantRoutineRunId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantRoutineRunResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantPersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantPersonalResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setAssistantPersonal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantPersonalInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantPersonalResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createAssistantMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantMemoryInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantMemoryResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantMemories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteAssistantMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: components['parameters']['AssistantMemoryId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateAssistantMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memoryId: components['parameters']['AssistantMemoryId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AssistantMemoryInput'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantMemoryResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    greetAssistantMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantGreetingResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAIProfileSuggestions: {
+        parameters: {
+            query?: {
+                profile_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    applyAIProfileSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestionId: components['parameters']['AIProfileSuggestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ApplyAIProfileSuggestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    dismissAIProfileSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestionId: components['parameters']['AIProfileSuggestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    undoAIProfileSuggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestionId: components['parameters']['AIProfileSuggestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AIProfileSuggestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

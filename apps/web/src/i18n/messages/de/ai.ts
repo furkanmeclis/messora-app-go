@@ -97,6 +97,7 @@ const ai: Messages['ai'] = {
         byDepartment: 'Weiterleitung nach Abteilung',
         noDepartment: 'Keine Abteilung',
         purposes: {
+            routine: 'Ora: von sich aus',
             reply: 'Antwort',
             suggest: 'Vorschlag',
             classify: 'Klassifizierung',

@@ -62,6 +62,7 @@ const notifications: Messages['notifications'] = {
         'Salvataggio non riuscito. Sono state ripristinate le impostazioni precedenti.',
     categories: {
         assistant: 'Ora',
+        routines: 'Attività dell’assistente Ora',
         compliance: 'Conformità (İYS)',
         inbox: 'Posta in arrivo',
         campaigns: 'Campagne',
@@ -104,6 +105,12 @@ const notifications: Messages['notifications'] = {
         assistant_colleague_question: 'Un collega mi fa una domanda',
         assistant_colleague_answer:
             'La mia domanda a un collega ha avuto risposta o è scaduta',
+        routine_summary: 'Il riepilogo dell’assistente Ora è pronto',
+        routine_result: 'L’assistente Ora ha finito un’attività programmata',
+        routine_suggestions:
+            'L’assistente Ora ha suggerimenti per i profili IA',
+        routine_problem:
+            'L’assistente Ora non è riuscita in un’attività o si è fermata',
         assistant_team_question: 'L’IA fa una domanda al team',
         answer_review_on: 'Da ora le risposte del team vengono valutate',
         answer_review_objection: 'Un membro contesta una valutazione',

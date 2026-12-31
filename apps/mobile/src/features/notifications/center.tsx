@@ -106,6 +106,10 @@ const KINDS: Record<string, Look> = {
     'answer_review.decided': { icon: ClipboardCheck, tone: 'primary' },
     'assistant.file_ready': { icon: FileCheck, tone: 'success' },
     'assistant.file_failed': { icon: FileX, tone: 'danger' },
+    'routine.summary': { icon: OraMono, tone: 'primary' },
+    'routine.result': { icon: OraMono, tone: 'success' },
+    'routine.suggestions': { icon: OraMono, tone: 'primary' },
+    'routine.problem': { icon: OraMono, tone: 'warning' },
     'automation.failed': { icon: Workflow, tone: 'danger' },
     'channel.disconnected': { icon: Unplug, tone: 'danger' },
     'channel.sync_failed': { icon: Unplug, tone: 'warning' },
@@ -135,6 +139,7 @@ const CATEGORIES: Record<string, Look> = {
     approvals: { icon: ClipboardCheck, tone: 'primary' },
     compliance: { icon: ShieldAlert, tone: 'warning' },
     assistant: { icon: OraMono, tone: 'primary' },
+    routines: { icon: OraMono, tone: 'primary' },
 };
 
 export function notificationLook(kind: string, category: string): Look {

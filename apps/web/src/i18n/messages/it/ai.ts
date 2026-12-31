@@ -95,6 +95,7 @@ const ai: Messages['ai'] = {
         byDepartment: 'Instradamento per reparto',
         noDepartment: 'Nessun reparto',
         purposes: {
+            routine: 'Ora: da sola',
             reply: 'Risposta',
             suggest: 'Suggerimento',
             classify: 'Classificazione',

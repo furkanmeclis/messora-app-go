@@ -578,6 +578,18 @@ const errors = {
     ANSWER_REVIEW_OBJECTED: 'You objected to this review already.',
     ANSWER_REVIEW_DECIDED: 'Somebody decided this objection already.',
     ANSWER_REVIEW_OWN: 'Somebody else decides about your own review.',
+    ROUTINE_NOT_ALLOWED: 'Your role does not allow this.',
+    ROUTINE_EXISTS:
+        'You have this already. Change it instead of adding another.',
+    ROUTINES_FULL: 'You have ten jobs. Delete one first.',
+    ROUTINE_RUNNING: 'This is running already.',
+    MEMORY_OFF: 'The memory is off. You can switch it on in Ora’s settings.',
+    MEMORY_FULL: 'Fifty things are remembered. Delete one first.',
+    MEMORY_SENSITIVE:
+        'This is not remembered: customers’ data, passwords, numbers and addresses that name a person, health and other sensitive data are not kept.',
+    SUGGESTION_DECIDED: 'This suggestion was decided already.',
+    AI_PROFILE_CHANGED:
+        'The AI profile’s instructions changed meanwhile. Look at the suggestion again.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'This colleague does not take questions through Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

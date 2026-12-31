@@ -119,6 +119,20 @@ type AiProfile struct {
 	ReadFiles          bool
 }
 
+type AiProfileSuggestion struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ProfileID    pgtype.UUID
+	TopicID      pgtype.UUID
+	Addition     string
+	Status       string
+	PreviousText *string
+	AppliedText  *string
+	DecidedBy    pgtype.UUID
+	DecidedAt    pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+}
+
 type AiProvider struct {
 	ID             pgtype.UUID
 	Kind           string
@@ -294,6 +308,30 @@ type AssistantFile struct {
 	UpdatedAt  pgtype.Timestamptz
 }
 
+type AssistantGreeted struct {
+	TenantID pgtype.UUID
+	UserID   pgtype.UUID
+	ItemID   pgtype.UUID
+	ToldOn   pgtype.Date
+}
+
+type AssistantMemberSetting struct {
+	TenantID  pgtype.UUID
+	UserID    pgtype.UUID
+	Memory    bool
+	Greeting  bool
+	UpdatedAt pgtype.Timestamptz
+}
+
+type AssistantMemory struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	UserID    pgtype.UUID
+	Text      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type AssistantMessage struct {
 	ID           pgtype.UUID
 	TenantID     pgtype.UUID
@@ -311,6 +349,41 @@ type AssistantMessage struct {
 	Cost         pgtype.Numeric
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+}
+
+type AssistantRoutine struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	UserID       pgtype.UUID
+	Kind         string
+	Title        string
+	Instructions string
+	Days         int64
+	AtMinute     int64
+	Timezone     string
+	NextRunAt    pgtype.Timestamptz
+	Status       string
+	StopReason   *string
+	Failures     int64
+	ThreadID     pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type AssistantRoutineRun struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	RoutineID  pgtype.UUID
+	DueAt      pgtype.Timestamptz
+	Status     string
+	ErrorCode  *string
+	Waits      bool
+	ThreadID   pgtype.UUID
+	Result     []byte
+	Credits    int64
+	StartedAt  pgtype.Timestamptz
+	FinishedAt pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
 }
 
 type AssistantThread struct {

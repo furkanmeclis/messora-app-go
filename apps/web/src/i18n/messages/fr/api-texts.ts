@@ -1279,6 +1279,12 @@ const apiTexts: ApiTexts = {
             'Évaluation des réponses modifiée pour la plateforme',
         'answer_review.permit_update':
             'Autorisation d’évaluer les réponses modifiée',
+        'assistant_routine.create': 'Tâche régulière d’Ora ajoutée',
+        'assistant_routine.update': 'Tâche régulière d’Ora modifiée',
+        'assistant_routine.delete': 'Tâche régulière d’Ora supprimée',
+        'assistant_routine.stop': 'Tâche régulière d’Ora arrêtée',
+        'ai.profile.suggestion':
+            'Décision sur une suggestion pour un profil IA',
         'colleague_question.ask': 'Question à un collègue envoyée',
         'team_question.answer': 'Question de l’IA à l’équipe : réponse donnée',
         'conversation.takeover': 'Conversation reprise en main',
