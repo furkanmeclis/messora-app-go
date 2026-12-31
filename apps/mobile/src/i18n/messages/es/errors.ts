@@ -227,6 +227,13 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'El cliente ha vuelto a escribir. No se ha enviado nada.',
     CONVERSATION_CLOSED: 'La conversación está cerrada.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'La evaluación de respuestas aún no está disponible.',
+    ANSWER_REVIEWS_REGION:
+        'En su región, Messora debe permitirlo primero para su empresa.',
+    ANSWER_REVIEW_OBJECTED: 'Ya se opuso a esta evaluación.',
+    ANSWER_REVIEW_DECIDED: 'Ya se decidió sobre esta objeción.',
+    ANSWER_REVIEW_OWN: 'Otra persona decide sobre su propia evaluación.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Este colega no acepta preguntas a través de Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

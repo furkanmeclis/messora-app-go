@@ -8238,6 +8238,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/answer-reviews': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The switch of the answer reviews and the companies with a permit
+         * @description Off by default (docs/ANSWER_REVIEWS.md). A company in Europe needs a permit besides.
+         */
+        get: operations['getPlatformAnswerReviews'];
+        /** Switch the answer reviews on or off for every company (with a reason; audited) */
+        put: operations['updatePlatformAnswerReviews'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/answer-reviews': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        /** A company's switches of the answer reviews and its permit */
+        get: operations['getPlatformTenantAnswerReviews'];
+        /** Give or end the permit a company in Europe needs (with a reason; audited in both logs) */
+        put: operations['permitPlatformTenantAnswerReviews'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/iys': {
         parameters: {
             query?: never;
@@ -13432,6 +13473,186 @@ export interface paths {
          */
         put: operations['setColleagueQuestionSettings'];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/state': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the team's answers are reviewed
+         * @description The switches, what the caller may do, for how long reviews are kept and how much waits. `available` is false until the platform switched the reviews on, and in Europe also without its permit (`needs_permit`).
+         */
+        get: operations['getAnswerReviewState'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch the answer reviews on or off
+         * @description Needs `settings.update`. Off by default. Switching on tells the whole team; answers written before that are never reviewed. `managers` is the second switch: managers then see topics made of the reviews their members have read, of answers written after it. 409 `ANSWER_REVIEWS_UNAVAILABLE`: the platform has them off; 409 `ANSWER_REVIEWS_REGION`: the company's region needs a permit of the platform.
+         */
+        put: operations['setAnswerReviewSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My answer reviews
+         * @description Only the caller's own, newest first. What it says is about the text of one answer, each word with its reason; `facts` is `unknown` without a source.
+         */
+        get: operations['listMyAnswerReviews'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/export': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything kept in my answer reviews
+         * @description The caller's copy of their own data.
+         */
+        get: operations['exportMyAnswerReviews'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/seen': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I read these answer reviews
+         * @description Managers see nothing of a review before its member has read it.
+         */
+        post: operations['seeAnswerReviews'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/topics': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What answers have in common, by topic
+         * @description Needs `answer_reviews.decide`. The last 30 days, in conversations the caller may read; a topic needs three of them. It never says whose answers they are. Empty while `managers` is off.
+         */
+        get: operations['listAnswerReviewTopics'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/objections': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Objections that wait for a person
+         * @description Needs `answer_reviews.decide`. Oldest first, without the caller's own.
+         */
+        get: operations['listAnswerReviewObjections'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/{answerReviewId}/objection': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I disagree with this review
+         * @description Opens this one review to those who decide. 409 `ANSWER_REVIEW_OBJECTED`: it was objected to already.
+         */
+        post: operations['objectToAnswerReview'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/answer-reviews/{answerReviewId}/decision': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide an objection
+         * @description Needs `answer_reviews.decide`. `accept: true` removes the review with everything it said; a refusal needs a `note`. 409 `ANSWER_REVIEW_OWN`: nobody decides about their own; 409 `ANSWER_REVIEW_DECIDED`: somebody was faster.
+         */
+        post: operations['decideAnswerReview'];
         delete?: never;
         options?: never;
         head?: never;
@@ -18982,6 +19203,190 @@ export interface components {
         ColleagueQuestionSettingsResponse: {
             data: components['schemas']['ColleagueQuestionSettings'];
             meta: components['schemas']['Meta'];
+        };
+        AnswerReviewState: {
+            /** @description The company may switch the reviews on */
+            available: boolean;
+            /** @description The company's region needs a permit of the platform it does not have */
+            needs_permit: boolean;
+            /** @description Answers are reviewed now */
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description Answers from before are never reviewed
+             */
+            enabled_at?: string;
+            /** @description Managers see topics */
+            managers: boolean;
+            /**
+             * Format: date-time
+             * @description Managers see nothing of answers from before
+             */
+            managers_at?: string;
+            can_change: boolean;
+            can_decide: boolean;
+            retention_days: number;
+            /** @description The caller's own reviews; they stay readable while the reviews are off */
+            reviews: number;
+            /** @description The caller's own reviews they have not read */
+            unseen: number;
+            /** @description Objections the caller can decide */
+            objections: number;
+        };
+        AnswerReviewStateResponse: {
+            data: components['schemas']['AnswerReviewState'];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerReviewSettings: {
+            enabled: boolean;
+            /** @description Managers see topics; needs `enabled` */
+            managers: boolean;
+        };
+        /** @enum {string} */
+        AnswerReviewTopicName:
+            | 'price'
+            | 'product'
+            | 'stock'
+            | 'delivery'
+            | 'order'
+            | 'return'
+            | 'payment'
+            | 'appointment'
+            | 'hours'
+            | 'support'
+            | 'other';
+        AnswerReview: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description `objected` waits for a person; `kept`: the objection was refused. An accepted one removes the review.
+             * @enum {string}
+             */
+            status: 'open' | 'objected' | 'kept';
+            /** @description The answer (its last message) */
+            answer: string;
+            /** Format: date-time */
+            answered_at: string;
+            conversation?: components['schemas']['AnswerReviewConversation'];
+            /** @description The caller may not read the conversation */
+            customer_hidden: boolean;
+            topic: components['schemas']['AnswerReviewTopicName'];
+            /**
+             * @description Did it cover what the customer asked
+             * @enum {string}
+             */
+            helped: 'yes' | 'partly' | 'no' | 'unknown';
+            helped_reason: string;
+            /** @enum {string} */
+            tone: 'fits' | 'adjust' | 'unknown';
+            tone_reason: string;
+            /**
+             * @description Against the approved knowledge base; `unknown` without a source
+             * @enum {string}
+             */
+            facts: 'agrees' | 'contradicts' | 'unknown';
+            facts_reason: string;
+            /** @description Titles of the contents it was compared with */
+            facts_sources: string[];
+            suggestion: string;
+            /** Format: date-time */
+            seen_at?: string;
+            /** @description The member's reason to disagree */
+            objection: string;
+            /** Format: date-time */
+            objected_at?: string;
+            /** Format: date-time */
+            decided_at?: string;
+            decision_note: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AnswerReviewConversation: {
+            /** Format: uuid */
+            id: string;
+            customer: string;
+        };
+        AnswerReviewResponse: {
+            data: components['schemas']['AnswerReview'];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerReviewListResponse: {
+            data: components['schemas']['AnswerReview'][];
+            meta: components['schemas']['Meta'];
+        };
+        AnswerReviewTopic: {
+            topic: components['schemas']['AnswerReviewTopicName'];
+            /** @enum {string} */
+            issue: 'incomplete' | 'contradicts' | 'wording';
+            /** @description How many conversations it was found in */
+            conversations: number;
+            /** @description Up to three conversations to look at */
+            examples: components['schemas']['AnswerReviewExample'][];
+        };
+        AnswerReviewExample: {
+            conversation: components['schemas']['AnswerReviewConversation'];
+            reason: string;
+            /** Format: date-time */
+            answered_at: string;
+        };
+        AnswerReviewTopicListResponse: {
+            data: components['schemas']['AnswerReviewTopic'][];
+            meta: components['schemas']['Meta'];
+        };
+        SeeAnswerReviewsRequest: {
+            ids: string[];
+        };
+        ObjectToAnswerReviewRequest: {
+            reason: string;
+        };
+        DecideAnswerReviewRequest: {
+            accept: boolean;
+            /** @description Why; needed to refuse */
+            note?: string;
+        };
+        PlatformAnswerReviews: {
+            enabled: boolean;
+            /** Format: date-time */
+            enabled_at?: string;
+            permits: components['schemas']['PlatformAnswerReviewPermit'][];
+        };
+        PlatformAnswerReviewPermit: {
+            /** Format: uuid */
+            tenant_id: string;
+            tenant_name: string;
+            tenant_slug: string;
+            country: string;
+            reason: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformAnswerReviewsResponse: {
+            data: components['schemas']['PlatformAnswerReviews'];
+            meta: components['schemas']['Meta'];
+        };
+        UpdatePlatformAnswerReviewsRequest: {
+            enabled: boolean;
+            reason: string;
+        };
+        PlatformTenantAnswerReviews: {
+            country: string;
+            /** @description The company's region is in Europe */
+            permit_needed: boolean;
+            permitted: boolean;
+            /** Format: date-time */
+            permitted_at?: string;
+            /** @description The company's own switch */
+            enabled: boolean;
+            /** @description The company's second switch */
+            managers: boolean;
+        };
+        PlatformTenantAnswerReviewsResponse: {
+            data: components['schemas']['PlatformTenantAnswerReviews'];
+            meta: components['schemas']['Meta'];
+        };
+        PermitAnswerReviewsRequest: {
+            permitted: boolean;
+            reason: string;
         };
         AssistantThreadDetail: {
             thread: components['schemas']['AssistantThread'];
@@ -39064,6 +39469,7 @@ export interface components {
         MessageId: string;
         /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
         NoReplyBatchId: string;
+        AnswerReviewId: string;
         ColleagueQuestionId: string;
         TeamQuestionId: string;
         ConversationId: string;
@@ -40613,7 +41019,8 @@ export interface operations {
                     | 'test'
                     | 'assistant'
                     | 'route'
-                    | 'auto_reply';
+                    | 'auto_reply'
+                    | 'answer_review';
                 /** @description IANA time zone of the day groups (default UTC). */
                 tz?: string;
             };
@@ -53973,6 +54380,102 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAnswerReviewsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformAnswerReviewsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAnswerReviewsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformTenantAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantAnswerReviewsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    permitPlatformTenantAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PermitAnswerReviewsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantAnswerReviewsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformIysSettings: {
         parameters: {
             query?: never;
@@ -62150,6 +62653,250 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['ColleagueQuestionSettingsResponse'];
                 };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAnswerReviewState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewStateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setAnswerReviewSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AnswerReviewSettings'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewStateResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listMyAnswerReviews: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `meta.next_cursor`. */
+                cursor?: components['parameters']['Cursor'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    exportMyAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    seeAnswerReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SeeAnswerReviewsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAnswerReviewTopics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewTopicListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listAnswerReviewObjections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    objectToAnswerReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                answerReviewId: components['parameters']['AnswerReviewId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ObjectToAnswerReviewRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AnswerReviewResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    decideAnswerReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                answerReviewId: components['parameters']['AnswerReviewId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DecideAnswerReviewRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components['responses']['Unauthorized'];
             403: components['responses']['Forbidden'];

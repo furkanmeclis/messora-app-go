@@ -1271,6 +1271,14 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Conversation transmise à une personne',
         'conversation.handoff': 'Conversation transférée',
         'conversation.reopen': 'Conversation rouverte',
+        'answer_review.settings_update':
+            'Évaluation des réponses activée ou désactivée',
+        'answer_review.object': 'Objection à une évaluation',
+        'answer_review.decide': 'Objection à une évaluation tranchée',
+        'answer_review.platform_update':
+            'Évaluation des réponses modifiée pour la plateforme',
+        'answer_review.permit_update':
+            'Autorisation d’évaluer les réponses modifiée',
         'colleague_question.ask': 'Question à un collègue envoyée',
         'team_question.answer': 'Question de l’IA à l’équipe : réponse donnée',
         'conversation.takeover': 'Conversation reprise en main',

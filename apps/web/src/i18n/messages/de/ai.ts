@@ -107,6 +107,7 @@ const ai: Messages['ai'] = {
             assistant: 'Ora',
             route: 'Weiterleitung',
             auto_reply: 'Prüfung automatischer Antworten',
+            answer_review: 'Bewertung einer Antwort',
         },
         empty: 'Keine KI-Anfragen in diesem Zeitraum.',
         perReply: 'In diesem Zeitraum verbraucht, etwa {credits} pro Antwort',

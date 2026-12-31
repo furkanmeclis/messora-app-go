@@ -555,6 +555,14 @@ operation to the API means adding its row**, under its tag.
 | `getColleagueQuestion`, `seeColleagueQuestions` | outside | the cards' own; `list_colleague_questions` reads the same |
 | `getColleagueQuestionSettings`, `setColleagueQuestionSettings` | outside | the member's own switch, beside the cards |
 
+#### answer-reviews
+
+| Operation | State | Tool, or why not |
+|---|---|---|
+| `getAnswerReviewState`, `setAnswerReviewSettings` | outside | switching on reviews of the team's answers has legal weight: a person does it in the panel (docs/ANSWER_REVIEWS.md) |
+| `listMyAnswerReviews`, `exportMyAnswerReviews`, `seeAnswerReviews`, `objectToAnswerReview` | outside | a member's reviews are theirs alone; no AI client or chat reads them |
+| `listAnswerReviewTopics`, `listAnswerReviewObjections`, `decideAnswerReview` | outside | a person reads the objections and decides them |
+
 #### audit
 
 | Operation | State | Tool, or why not |

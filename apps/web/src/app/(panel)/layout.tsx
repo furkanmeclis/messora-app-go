@@ -40,6 +40,8 @@ import { Feedback } from '@/components/support/feedback';
 import { FeedbackEngine } from '@/components/feedback/engine';
 import { NAV } from '@/lib/navigation';
 import { partnerEnabled } from '@/lib/server/partner';
+import { reviewsShown } from '@/lib/answer-reviews';
+import { answerReviewState } from '@/lib/server/answer-reviews';
 
 export default async function PanelLayout({
     children,
@@ -58,10 +60,11 @@ export default async function PanelLayout({
     // The help center the help menu and empty states link to (the
     // platform's branding.help_url). Without one the API answers the support
     // page, which is not a help center: then nothing links to it.
-    const [appearance, caps, partner] = await Promise.all([
+    const [appearance, caps, partner, reviews] = await Promise.all([
         getAppearance(),
         getCapabilities(),
         partnerEnabled(me),
+        answerReviewState(me),
     ]);
     const helpCenter =
         caps.links.help !== caps.links.support ? caps.links.help : '';
@@ -110,6 +113,7 @@ export default async function PanelLayout({
     // connection and every live counter below start over for the new
     // workspace instead of keeping the previous one's channels and state.
     const features = partner ? ['partner'] : [];
+    if (reviewsShown(reviews)) features.push('answer-reviews');
     const identity = `${me.tenant?.id ?? ''}:${me.user.id}`;
     return (
         <RealtimeProvider

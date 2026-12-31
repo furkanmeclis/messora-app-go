@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/answerreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/assistant"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/autoreply"
@@ -74,6 +75,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "contact_trash_purge", Every: 6 * time.Hour, TaskType: contacts.TypeTrashPurge},
 		// Questions between members that are due (a lost task), and old ones.
 		{Name: "colleague_questions", Every: time.Hour, TaskType: colleagues.TypeSweep},
+		// Reviews of the team's answers, where they are on; old ones go.
+		{Name: "answer_reviews", Every: time.Hour, TaskType: answerreview.TypeSweep},
 		// Settled questions of the AI to the team are kept for 180 days.
 		{Name: "team_question_retention", Every: 24 * time.Hour, TaskType: conversations.TypeTeamQuestionRetention},
 		// Customers who wait too long, conversations nobody has taken.

@@ -558,6 +558,12 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Müşteri bu arada yeniden yazdı. Hiçbir şey gönderilmedi.',
     CONVERSATION_CLOSED: 'Konuşma kapalı.',
+    ANSWER_REVIEWS_UNAVAILABLE:
+        'Yanıt değerlendirmeleri henüz kullanıma açılmadı.',
+    ANSWER_REVIEWS_REGION: 'Bölgenizde önce Messora’nın izin vermesi gerekir.',
+    ANSWER_REVIEW_OBJECTED: 'Bu değerlendirmeye zaten itiraz ettiniz.',
+    ANSWER_REVIEW_DECIDED: 'Bu itirazı bir başkası zaten sonuçlandırdı.',
+    ANSWER_REVIEW_OWN: 'Kendi değerlendirmenizin kararını bir başkası verir.',
     COLLEAGUE_TAKES_NO_QUESTIONS: 'Bu kişi Ora üzerinden soru almıyor.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:
         'Bu kişi müşteriyi göremez. Ona yalnızca sorunuz gidebilir.',

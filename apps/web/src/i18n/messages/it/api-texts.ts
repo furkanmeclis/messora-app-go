@@ -1252,6 +1252,14 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Conversazione inoltrata a una persona',
         'conversation.handoff': 'Conversazione passata a un altro',
         'conversation.reopen': 'Conversazione riaperta',
+        'answer_review.settings_update':
+            'Valutazione delle risposte attivata o disattivata',
+        'answer_review.object': 'Obiezione a una valutazione',
+        'answer_review.decide': 'Obiezione a una valutazione decisa',
+        'answer_review.platform_update':
+            'Valutazione delle risposte modificata per la piattaforma',
+        'answer_review.permit_update':
+            'Autorizzazione a valutare le risposte modificata',
         'colleague_question.ask': 'Domanda a un collega inviata',
         'team_question.answer': 'Domanda dell’IA al team: risposta data',
         'conversation.takeover': 'Conversazione presa in carico',

@@ -104,6 +104,10 @@ const notifications: Messages['notifications'] = {
         assistant_colleague_answer:
             'Meslektaşıma sorum yanıtlandığında ya da sona erdiğinde',
         assistant_team_question: 'Yapay zekâ ekibe soru sorduğunda',
+        answer_review_on: 'Ekibin yanıtları değerlendirilmeye başladığında',
+        answer_review_objection:
+            'Bir ekip üyesi değerlendirmeye katılmadığında',
+        answer_review_decided: 'Bir değerlendirmeye itirazım sonuçlandığında',
         assistant_file_ready: 'Ora’nın hazırladığı dosya hazır olduğunda',
         assistant_file_failed: 'Ora bir dosyayı hazırlayamadığında',
         import_finished: 'Bir kişi içe aktarımı bittiğinde',

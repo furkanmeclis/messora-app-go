@@ -103,6 +103,7 @@ const ai: Messages['ai'] = {
             assistant: 'Ora',
             route: 'Yönlendirme',
             auto_reply: 'Otomatik yanıt tanıma',
+            answer_review: 'Yanıt değerlendirmesi',
         },
         empty: 'Bu dönemde AI isteği yok.',
         perReply: 'Bu dönemde harcanan, yanıt başına yaklaşık {credits}',

@@ -105,6 +105,11 @@ const notifications: Messages['notifications'] = {
         assistant_colleague_answer:
             'Meine Frage ans Team wurde beantwortet oder ist abgelaufen',
         assistant_team_question: 'Die KI stellt dem Team eine Frage',
+        answer_review_on: 'Die Antworten des Teams werden ab jetzt bewertet',
+        answer_review_objection:
+            'Ein Teammitglied widerspricht einer Bewertung',
+        answer_review_decided:
+            'Über meinen Einwand gegen eine Bewertung wurde entschieden',
         assistant_file_ready: 'Eine von Ora erstellte Datei ist fertig',
         assistant_file_failed: 'Ora konnte eine Datei nicht erstellen',
         import_finished: 'Ein Kontaktimport ist abgeschlossen',

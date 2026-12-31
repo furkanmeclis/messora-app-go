@@ -86,6 +86,9 @@ const notifications: Messages['notifications'] = {
             'Wenn eine Kampagne auf Bestätigung wartet, weil sich die Kategorie der Vorlage geändert hat',
         'campaign.not_resumed':
             'Eine Kampagne geht nicht weiter, obwohl WhatsApp wieder verbunden ist',
+        'answer_review.on': 'Antworten des Teams werden ab jetzt bewertet',
+        'answer_review.objection': 'Jemand widerspricht einer Bewertung',
+        'answer_review.decided': 'Über meinen Einwand wurde entschieden',
         'assistant.colleague_question': 'Jemand aus dem Team fragt mich etwas',
         'assistant.colleague_answer':
             'Meine Frage ans Team wurde beantwortet oder ist abgelaufen',

@@ -33,6 +33,7 @@ export const MORE_ROUTES = [
     'analytics',
     'agents',
     'questions',
+    'answer-reviews',
     'team',
     'channels',
     'ai-apps',

@@ -21,6 +21,7 @@ import {
     LogIn,
     Megaphone,
     MessageSquareHeart,
+    MessageSquareText,
     MessagesSquare,
     Palette,
     Plug,
@@ -441,6 +442,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 href: '/settings/notifications',
                 label: 'notifications.platformPage.nav',
                 icon: BellRing,
+            },
+            {
+                href: '/settings/answer-reviews',
+                label: 'answerReviews.admin.nav',
+                icon: MessageSquareText,
             },
             {
                 href: '/settings/iys',

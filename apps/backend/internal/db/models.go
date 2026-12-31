@@ -185,6 +185,52 @@ type AlertEvent struct {
 	CreatedAt  time.Time
 }
 
+type AnswerReview struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ConversationID uuid.UUID
+	MessageID      uuid.UUID
+	UserID         uuid.UUID
+	AnsweredAt     time.Time
+	Status         string
+	Topic          string
+	Helped         string
+	HelpedReason   string
+	Tone           string
+	ToneReason     string
+	Facts          string
+	FactsReason    string
+	FactsSources   []string
+	Suggestion     string
+	SeenAt         *time.Time
+	Objection      string
+	ObjectedAt     *time.Time
+	DecidedBy      *uuid.UUID
+	DecidedAt      *time.Time
+	DecisionNote   string
+	CreatedAt      time.Time
+}
+
+type AnswerReviewNotice struct {
+	TenantID uuid.UUID
+	UserID   uuid.UUID
+	ToldAt   time.Time
+}
+
+type AnswerReviewPermit struct {
+	TenantID  uuid.UUID
+	Reason    string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+}
+
+type AnswerReviewSetting struct {
+	TenantID   uuid.UUID
+	EnabledAt  *time.Time
+	ManagersAt *time.Time
+	UpdatedAt  time.Time
+}
+
 type ApiKey struct {
 	ID           uuid.UUID
 	Name         string

@@ -573,6 +573,11 @@ const errors = {
     CUSTOMER_WROTE_AGAIN:
         'The customer wrote again in the meantime. Nothing was sent.',
     CONVERSATION_CLOSED: 'The conversation is closed.',
+    ANSWER_REVIEWS_UNAVAILABLE: 'The answer reviews are not available yet.',
+    ANSWER_REVIEWS_REGION: 'In your region Messora has to allow this first.',
+    ANSWER_REVIEW_OBJECTED: 'You objected to this review already.',
+    ANSWER_REVIEW_DECIDED: 'Somebody decided this objection already.',
+    ANSWER_REVIEW_OWN: 'Somebody else decides about your own review.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'This colleague does not take questions through Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

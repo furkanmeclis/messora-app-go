@@ -77,6 +77,8 @@ var personalTables = []string{
 	"team_questions",
 	// What members asked each other through Ora.
 	"colleague_questions", "colleague_question_refusals",
+	// The reviews of the team's answers, and who was told of them.
+	"answer_reviews", "answer_review_notices",
 	// What customers asked and the AI could not answer, with the team's
 	// answers that wait (docs/KNOWLEDGE.md §11).
 	"knowledge_questions", "knowledge_topics",
