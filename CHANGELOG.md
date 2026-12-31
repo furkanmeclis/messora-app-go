@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Feedback in Ora's chat** (docs/SUPPORT.md): once Ora finished something, the
+  feedback invitation may come as a small card under the answer, in the panel and
+  the app, by the same rules and without AI credits.
 - **The team hears at once when the AI hands a customer over** (docs/NOTIFICATIONS.md
   "Customers who wait"): a lasting notification with the reason, also as push, to
   everybody who can see and answer the conversation; a reminder after an hour, and a

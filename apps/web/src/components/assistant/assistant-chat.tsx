@@ -105,6 +105,8 @@ import {
     listAssistantThreadsAction,
     renameAssistantThreadAction,
 } from './actions';
+import { assistantWorked, FeedbackPlace } from '@/components/feedback/in-chat';
+import { finishedWork } from '@/lib/feedback';
 import { ChartPart } from './chart-part';
 import { OPEN_EVENT, type OpenDetail } from './events';
 import {
@@ -776,6 +778,7 @@ export function AssistantChat({
     const stream = useCallback(async (url: string, body: unknown) => {
         const ctrl = new AbortController();
         abort.current = ctrl;
+        let worked = false;
         setRunning(true);
         let ended = false;
         try {
@@ -823,6 +826,9 @@ export function AssistantChat({
                         ),
                 );
                 if (events.length) setLive((s) => events.reduce(applyEvent, s));
+                worked ||= events.some(
+                    (e) => e.event === 'done' && finishedWork(e.data.message),
+                );
             }
         } catch {
             if (!ctrl.signal.aborted)
@@ -836,6 +842,9 @@ export function AssistantChat({
             setRunning(false);
             setLive((s) => ({ ...s, streaming: null }));
             if (ended) oraDone();
+            // A moment later the answer stands on the screen.
+            if (worked && !ctrl.signal.aborted)
+                setTimeout(assistantWorked, 1000);
         }
     }, []);
 
@@ -1228,6 +1237,9 @@ export function AssistantChat({
                                                 ` · ${t('assistant.status.maxSteps')}`}
                                         </p>
                                     )}
+                                {lastAssistant && (
+                                    <FeedbackPlace hidden={running} />
+                                )}
                             </div>
                             <div className="min-h-4 flex-1" />
                             <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mx-auto w-full max-w-3xl bg-gradient-to-t from-card via-card to-transparent pt-2 pb-3">

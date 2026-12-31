@@ -23,6 +23,7 @@ import {
 import { DONE_MS, endedWell } from './ora-state';
 import { streamAssistant } from './stream';
 import { contentLocale } from '@/i18n/config';
+import { finishedWork } from '@/features/feedback/logic';
 
 /**
  * One chat with the assistant: the stored messages, the run streaming into
@@ -32,6 +33,8 @@ import { contentLocale } from '@/i18n/config';
 export function useAssistantChat(
     threadId: string | undefined,
     onThreadCreated?: (id: string) => void,
+    /** Ora finished a piece of work (not on every answer). */
+    onWorked?: () => void,
 ) {
     const { ws } = useApi();
     const { locale, intl } = useI18n();
@@ -59,6 +62,10 @@ export function useAssistantChat(
     }, [done]);
     const abort = useRef<AbortController | null>(null);
     const current = useRef(threadId);
+    const onWorkedRef = useRef(onWorked);
+    useEffect(() => {
+        onWorkedRef.current = onWorked;
+    });
 
     // The stored thread replaces the live state when it (re)loads, unless a
     // run is streaming into it right now.
@@ -84,6 +91,7 @@ export function useAssistantChat(
         async (id: string, path: string, body: unknown) => {
             const ctrl = new AbortController();
             abort.current = ctrl;
+            let worked = false;
             setRunning(true);
             try {
                 await streamAssistant({
@@ -95,6 +103,11 @@ export function useAssistantChat(
                     signal: ctrl.signal,
                     onEvents: (events) => {
                         if (events.some(endedWell)) setDone(true);
+                        worked ||= events.some(
+                            (e) =>
+                                e.event === 'done' &&
+                                finishedWork(e.data.message),
+                        );
                         setLive((s) => {
                             const next = events.reduce(applyEvent, s);
                             const done = events.find((e) => e.event === 'done');
@@ -126,6 +139,7 @@ export function useAssistantChat(
                 if (abort.current === ctrl) abort.current = null;
                 setRunning(false);
                 setLive((s) => ({ ...s, streaming: null }));
+                if (worked && !ctrl.signal.aborted) onWorkedRef.current?.();
                 void qc.invalidateQueries({
                     queryKey: assistantKeys.threads(ws.id),
                 });

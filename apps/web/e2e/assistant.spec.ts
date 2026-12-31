@@ -714,6 +714,51 @@ test('an Excel and a PDF file are prepared and downloaded', async () => {
     ).toBeGreaterThanOrEqual(4);
 });
 
+test('feedback is asked in the chat after a finished piece of work', async () => {
+    calm();
+    const modelCalls = () => sql('SELECT count(*) FROM ai_usage');
+    sql(`INSERT INTO platform_settings (key, value) VALUES ('feedback', '{"enabled": true, "general": {"enabled": true}}')
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+         UPDATE users SET created_at = now() - interval '30 days' WHERE email = '${MEMBER.email}';`);
+    try {
+        // The API keeps the engine's settings for 15 seconds.
+        await expect(async () => {
+            await page.goto('/assistant');
+            await page.getByTestId('help-menu').click();
+            await expect(page.getByTestId('feedback-forms-open')).toBeVisible({
+                timeout: 3_000,
+            });
+        }).toPass({ timeout: 40_000 });
+        await page.keyboard.press('Escape');
+        const chat = page.getByTestId('assistant-chat');
+        const invite = page.getByTestId('feedback-invite');
+        await expect(chat.getByTestId('assistant-input')).toBeEnabled();
+        await call('search_contacts', { q: KNOWN });
+        await expect(
+            chat.getByTestId('assistant-message').last(),
+        ).toContainText('search_contacts result');
+        const before = modelCalls();
+        // In the chat, not over the page.
+        await expect(chat.getByTestId('feedback-invite')).toBeVisible();
+        await expect(invite).toHaveCount(1);
+        expect(modelCalls(), 'the card asks no model').toBe(before);
+        await shoot(page, 'assistant-feedback');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await invite.scrollIntoViewIfNeeded();
+        await shoot(page, 'assistant-feedback-mobile');
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await invite.getByTestId('feedback-answer').click();
+        await expect(page.getByTestId('feedback-form')).toBeVisible();
+        await page.getByTestId('feedback-close').click();
+        // Asked once: the next piece of work brings no second card.
+        await call('search_contacts', { q: KNOWN });
+        await page.waitForTimeout(2_000);
+        await expect(invite).toHaveCount(0);
+    } finally {
+        sql(`DELETE FROM platform_settings WHERE key = 'feedback'`);
+    }
+});
+
 test('the platform admin sees the assistant usage', async ({ browser }) => {
     const admin = await browser.newContext();
     const ap = await admin.newPage();

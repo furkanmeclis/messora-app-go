@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { FeedbackEngine, openFeedbackForms } from '@/features/feedback/engine';
+import { assistantWorked, FeedbackInChat } from '@/features/feedback/in-chat';
 import {
     asked,
     moduleName,
@@ -150,6 +151,7 @@ async function show() {
                             <I18nProvider>
                                 <ToastProvider>
                                     <FeedbackEngine />
+                                    <FeedbackInChat />
                                 </ToastProvider>
                             </I18nProvider>
                         </ThemeProvider>
@@ -292,4 +294,31 @@ test('the invitation is a card first, and Later puts it off', async () => {
     expect(calls.some((c) => c.path === '/feedback/invitation/later')).toBe(
         true,
     );
+});
+
+test('after a piece of work the card stands in the chat, once', async () => {
+    mockPath = '/assistant/t1';
+    mockApi({ invitation_due: true });
+    await show();
+    await waitFor(() =>
+        expect(calls.some((c) => c.path === '/feedback')).toBe(true),
+    );
+    await waitFor(async () => {
+        await act(async () => assistantWorked());
+        expect(screen.getByTestId('feedback-invite')).toBeTruthy();
+    });
+    await act(async () => assistantWorked());
+    expect(calls.filter((c) => c.path === '/feedback/invitation')).toHaveLength(
+        1,
+    );
+    await fireEvent.press(screen.getByTestId('feedback-later'));
+    await waitFor(() =>
+        expect(screen.queryByTestId('feedback-invite')).toBeNull(),
+    );
+    await waitFor(() =>
+        expect(calls.some((c) => c.path === '/feedback/invitation/later')).toBe(
+            true,
+        ),
+    );
+    mockPath = '/campaigns';
 });

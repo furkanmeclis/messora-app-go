@@ -176,6 +176,10 @@ Chat Completions `tool_calls`/`tool` messages).
   the app. A catalogue tool without one fails
   `apps/web/src/lib/assistant-facts.test.ts`.
 
+- **Feedback:** after a finished piece of work a small feedback invitation may
+  stand under the answer (docs/SUPPORT.md "In Ora's chat"). It is not
+  a message, the model does not know of it and it costs no credits.
+
 ## Charts, tables and questions
 
 Three tools of the assistant's own (`display.go`), offered beside the member's
