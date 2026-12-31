@@ -863,6 +863,8 @@ const automations: Messages['automations'] = {
             missing: 'Bir şablon değişkeni boş çıktı ({name}).',
             quiet_hours:
                 'Sessiz saatler: mesaj, sessiz saatler bitince gönderilir.',
+            automatic_replies_stopped:
+                'Bu konuşmada Messora’nın otomatik cevapları durdurulmuştu.',
             replied_from_phone: 'Müşteriye telefondan zaten cevap verilmişti.',
             template_params: 'Şablonun değişkenleri ya da medyası eksik.',
             window_closed: '24 saatlik pencere kapanmıştı.',

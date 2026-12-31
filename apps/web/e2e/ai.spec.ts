@@ -170,8 +170,23 @@ test('create a profile on a number and run the test console', async () => {
     const onRequest = page.getByTestId('ai-handoff-on-request');
     await expect(onRequest).toBeDisabled();
     await expect(onRequest).toHaveAttribute('aria-checked', 'true');
+    // Natural reply speed is off until somebody switches it on.
+    const pace = page.getByTestId('ai-pace-enabled');
+    await expect(pace).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByLabel('Shortest wait (seconds)')).toHaveCount(0);
+    await pace.click();
+    await page.getByLabel('Shortest wait (seconds)').fill('8');
+    await page.getByLabel('Longest wait (seconds)').fill('30');
+    await page.getByTestId('ai-pace-typing').click();
     await page.getByTestId('ai-profile-save').click();
     await expect(page).toHaveURL(/\/ai-profiles\/[0-9a-f-]{36}$/);
+    await page.reload();
+    await expect(pace).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByLabel('Longest wait (seconds)')).toHaveValue('30');
+    await expect(page.getByTestId('ai-pace-typing')).toHaveAttribute(
+        'aria-checked',
+        'false',
+    );
     await expect(page.locator('main h1').first()).toHaveText(PROFILE);
 
     const consoleBox = page.getByTestId('ai-test-console');

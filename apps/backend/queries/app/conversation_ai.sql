@@ -29,13 +29,36 @@ UPDATE conversations SET ai_disclosed_at = now() WHERE id = @id AND ai_disclosed
 -- name: LatestInboundMessage :one
 -- The customer's latest message in a thread (debounce: only the newest one
 -- of a burst is answered). An automatic reply the AI does not answer is no
--- such message: the real one before it still gets its answer.
+-- such message, and neither is what gets no turn of its own (a reaction, a
+-- kind WhatsApp does not deliver): the real one before it still gets its
+-- answer.
 SELECT m.* FROM messages m
 WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id AND m.direction = 'inbound'
-  AND NOT message_is_notice(m.type, m.payload)
+  AND m.type NOT IN ('reaction', 'unsupported', 'system')
   AND NOT EXISTS (SELECT 1 FROM auto_reply_checks k WHERE k.message_id = m.id AND k.verdict <> 'real' AND 'automation' = ANY (k.skipped))
 ORDER BY m.id DESC
 LIMIT 1;
+
+-- name: LockAIConversationsOfNumber :many
+-- The conversations of a number the AI may still owe an answer: it answers or
+-- drafts in them and the customer wrote within the service window.
+SELECT id FROM conversations
+WHERE phone_number_id = @phone_number_id AND (owner_type = 'ai' OR ai_mode = 'suggest')
+  AND last_inbound_at > now() - interval '24 hours'
+ORDER BY id FOR UPDATE;
+
+-- name: HoldAIReply :exec
+-- Keeps a reply of the AI until its time (docs/AI.md "Natural reply speed").
+INSERT INTO ai_held_replies (message_id, conversation_id, reply, cited, ai_usage_id, send_at)
+VALUES (@message_id, @conversation_id, @reply, @cited, sqlc.narg(ai_usage_id), @send_at)
+ON CONFLICT (message_id) DO NOTHING;
+
+-- name: GetHeldAIReply :one
+SELECT * FROM ai_held_replies WHERE message_id = @message_id;
+
+-- name: DeleteHeldAIReplies :exec
+-- Forgets what waits in a conversation: it was sent, or is no longer wanted.
+DELETE FROM ai_held_replies WHERE conversation_id = @conversation_id;
 
 -- name: CountConversationAIRequests :one
 -- AI reply and suggestion requests of a conversation in the last hour (the

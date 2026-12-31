@@ -602,6 +602,13 @@ const errors: Messages['errors'] = {
     CONNECTION_NOT_ACTIVE: 'La conexión aún no está activa.',
     CONNECTION_NOT_ALLOWED: 'Esto no está disponible para una conexión.',
     NOT_A_CONNECTION: 'Esta clave de API no pertenece a una conexión.',
+    AUTOMATIC_REPLIES_NOT_OWNED:
+        'Messora no envía las respuestas automáticas de este número. Puedes cambiarlo en los ajustes de la conexión con ClickFix.',
+    AUTOMATIC_REPLIES_PAUSED:
+        'Las respuestas automáticas de esta conversación están en pausa.',
+    NUMBER_NOT_CONNECTED:
+        'El número de la conversación no está abierto a ClickFix.',
+    SENDER_REQUIRED: 'No se indica quién escribió el mensaje.',
     CONVERSATION_ADVANCED:
         'Mientras tanto otra persona ha escrito al cliente. Tu mensaje no se ha enviado.',
 };

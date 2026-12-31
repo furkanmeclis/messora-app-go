@@ -31,6 +31,7 @@ import {
     stickyIndices,
     unreadIndex,
     fromPhone,
+    connectedAuthor,
     senderKey,
     type ChatRow,
 } from '@/features/inbox/chat/thread';
@@ -296,6 +297,31 @@ describe('the chat imported from the phone', () => {
                 (r) => r.kind === 'imported',
             ),
         ).toBe(false);
+    });
+});
+
+describe('messages written in ClickFix', () => {
+    const at = '2026-12-31T09:00:00Z';
+    const by = (kind: 'agent' | 'ai' | 'automation', name = '') =>
+        connectedAuthor(
+            t,
+            out('a', at, {
+                source: 'api',
+                sent_by: 'api_key',
+                connection_author: { system: 'clickfix', kind, id: null, name },
+            }),
+        );
+
+    it('names the agent, or what wrote it', () => {
+        expect(by('agent', 'Ali')).toBe('ClickFix · Ali');
+        expect(by('agent')).toBe('ClickFix');
+        expect(by('ai', 'Bot')).toMatch(/^ClickFix · ./);
+        expect(by('automation')).toMatch(/^ClickFix · ./);
+    });
+
+    it('says nothing when the server does not', () => {
+        expect(connectedAuthor(t, out('a', at))).toBe('');
+        expect(senderKey(out('a', at, { sent_by: 'api_key' }))).toBe('api');
     });
 });
 

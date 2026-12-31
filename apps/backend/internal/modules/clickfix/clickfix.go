@@ -6,6 +6,7 @@
 package clickfix
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -100,8 +101,11 @@ type Options struct {
 	Plans   func() entitlements.Provider // nil: no plan checks
 	// Origin is the shared app address (iss, api_base).
 	Origin string
-	Logger *slog.Logger
-	Now    func() time.Time
+	// OwnerChanged follows a change of who answers automatically on a
+	// number, in the transaction that makes it.
+	OwnerChanged func(ctx context.Context, tx pgx.Tx, q *db.Queries, number uuid.UUID) error
+	Logger       *slog.Logger
+	Now          func() time.Time
 }
 
 // Service is the module.
@@ -249,6 +253,9 @@ func (s *Service) Activate(ctx context.Context) (api.ConnectionState, error) {
 			}
 			return err
 		}
+		if err := s.ownersChanged(ctx, tx, q, id); err != nil {
+			return err
+		}
 		if err := q.SetClickfixRowStatus(ctx, db.SetClickfixRowStatusParams{ID: id, Status: "active"}); err != nil {
 			return err
 		}
@@ -260,6 +267,34 @@ func (s *Service) Activate(ctx context.Context) (api.ConnectionState, error) {
 		return err
 	})
 	return out, err
+}
+
+// ownersChanged follows a change of all numbers of a connection.
+func (s *Service) ownersChanged(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID) error {
+	rows, err := q.ListClickfixNumbers(ctx, id)
+	if err != nil {
+		return err
+	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.PhoneNumberID
+	}
+	return s.follow(ctx, tx, q, ids)
+}
+
+// follow drops the automatic replies of the side that may not answer on the
+// numbers any more, one number after the other in a fixed order.
+func (s *Service) follow(ctx context.Context, tx pgx.Tx, q *db.Queries, numbers []uuid.UUID) error {
+	if s.o.OwnerChanged == nil {
+		return nil
+	}
+	slices.SortFunc(numbers, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	for _, n := range numbers {
+		if err := s.o.OwnerChanged(ctx, tx, q, n); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // lock takes the workspace's ClickFix lock until tx ends.
@@ -288,6 +323,9 @@ func (s *Service) end(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Clickf
 		return err
 	}
 	if err := q.SetClickfixNumbersActive(ctx, db.SetClickfixNumbersActiveParams{ConnectionID: id, Active: false}); err != nil {
+		return err
+	}
+	if err := s.ownersChanged(ctx, tx, q, id); err != nil {
 		return err
 	}
 	if _, err := q.RevokeConnectionApiKeys(ctx, id); err != nil {
@@ -474,6 +512,15 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in api.UpdateClickfi
 				return err
 			}
 			if c, err = q.BumpClickfixSettings(ctx, id); err != nil {
+				return err
+			}
+			// Also of the numbers that left: Messora answers there again.
+			for _, h := range have {
+				if !slices.Contains(keep, h.PhoneNumberID) {
+					keep = append(keep, h.PhoneNumberID)
+				}
+			}
+			if err := s.follow(ctx, tx, q, keep); err != nil {
 				return err
 			}
 			st, err := state(ctx, q, c)

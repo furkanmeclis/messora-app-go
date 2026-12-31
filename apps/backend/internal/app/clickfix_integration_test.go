@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/config"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
 
@@ -56,9 +57,6 @@ func (e *clickfixEnv) install() {
 	if _, err := e.owner.Exec(context.Background(), `INSERT INTO extension_settings (key, rollout, workspace_ids) VALUES ('clickfix', 'workspaces', ARRAY[$1::uuid])
 		ON CONFLICT (key) DO UPDATE SET rollout = excluded.rollout, workspace_ids = excluded.workspace_ids`, e.tenantID); err != nil {
 		e.t.Fatal(err)
-	}
-	if e.count(`SELECT count(*) FROM extension_installations WHERE extension_key = 'clickfix'`) > 0 {
-		return // by the harness
 	}
 	d := e.do(call{method: "GET", path: clickfixPath, token: e.tok})
 	e.expect(d, 200, "")
@@ -129,6 +127,14 @@ func (e *clickfixEnv) link(org uuid.UUID, numbers ...string) clickfixConn {
 	e.t.Helper()
 	c := e.token(e.approve(clickfixRequest(org), numbers...))
 	c.hooks = e.listen(c)
+	// ClickFix activates once a signed test event has arrived.
+	ep := e.as(c, "GET", "/webhook-endpoints", nil).list()[0].(map[string]any)["id"].(string)
+	if r := e.as(c, "POST", "/webhook-endpoints/"+ep+"/test", nil); r.status >= 300 {
+		e.t.Fatalf("test event: %s", r.raw)
+	}
+	if got := e.events(c, "webhook.test"); len(got) != 1 {
+		e.t.Fatalf("test event: %v", got)
+	}
 	e.expect(e.as(c, "POST", "/connection/activate", nil), 200, "")
 	return c
 }
@@ -221,7 +227,6 @@ func TestClickfixConnect(t *testing.T) {
 	dev["client_id"], dev["redirect_uri"] = "clickfix-dev", clickfixDevReturn
 	e.expect(e.preview(dev), 422, "CONNECT_CLIENT_NOT_ALLOWED")
 
-	e.expect(e.do(call{method: "DELETE", path: clickfixPath + "/installation", token: e.tok, body: map[string]any{}}), 200, "")
 	// Not installed: the request is kept, and goes on after the
 	// installation by its id.
 	p := e.preview(req)
@@ -312,7 +317,7 @@ func TestClickfixSeesOpenNumbersOnly(t *testing.T) {
 		}
 	}
 	e.expect(e.as(c, "GET", "/conversations?cursor="+closed, nil), 422, "")
-	text := map[string]any{"type": "text", "text": map[string]any{"body": "Selam"}}
+	text := map[string]any{"type": "text", "text": map[string]any{"body": "Selam"}, "sender": map[string]any{"kind": "agent"}}
 	for _, x := range []struct {
 		method, path string
 		body         any
@@ -324,7 +329,7 @@ func TestClickfixSeesOpenNumbersOnly(t *testing.T) {
 	e.expect(e.as(c, "GET", "/contacts/"+e.contactID(mine), nil), 200, "")
 	e.expect(e.as(c, "GET", "/contacts/"+e.contactID(other), nil), 404, "")
 	template := func(over map[string]any) map[string]any {
-		b := map[string]any{"type": "template", "template": map[string]any{"name": "order_update", "language": "en"}}
+		b := map[string]any{"type": "template", "template": map[string]any{"name": "order_update", "language": "en"}, "sender": map[string]any{"kind": "agent"}}
 		for k, v := range over {
 			b[k] = v
 		}
@@ -564,7 +569,11 @@ func TestClickfixConversationAdvanced(t *testing.T) {
 
 	res := make([]resp, 2)
 	var wg sync.WaitGroup
-	wg.Go(func() { res[0] = e.as(c, "POST", path, body("ClickFix'ten")) })
+	wg.Go(func() {
+		b := body("ClickFix'ten")
+		b["sender"] = map[string]any{"kind": "agent", "id": "cf-1", "name": "Ali"}
+		res[0] = e.as(c, "POST", path, b)
+	})
 	wg.Go(func() {
 		res[1] = e.do(call{method: "POST", path: "/api/v1" + path, token: e.tok, body: body("Panelden")})
 	})
@@ -582,8 +591,142 @@ func TestClickfixConversationAdvanced(t *testing.T) {
 	e.want(1, `SELECT count(*) FROM messages WHERE direction = 'outbound'`)
 	// "Yine de gönder": without the field.
 	b := body("Yine de")
+	b["sender"] = map[string]any{"kind": "agent"}
 	delete(b, "if_last_message_id")
 	e.expect(e.as(c, "POST", path, b), 202, "")
 	b["if_last_message_id"] = uuid.NewString()
 	e.expect(e.as(c, "POST", path, b), 422, "")
+}
+
+// in is ClickFix's view of another workspace of the same server, with one
+// number of its own.
+func (e *clickfixEnv) in(slug, waba, pnid string) *clickfixEnv {
+	e.t.Helper()
+	h := e.tenant(slug)
+	h.allowLocalReceivers()
+	h.meta.AddPhoneNumber(waba, whatsapp.PhoneNumber{ID: pnid, DisplayPhoneNumber: "+1 555-010-0009", VerifiedName: "Acme B", QualityRating: "GREEN"})
+	o := &clickfixEnv{harness: h, tok: h.setupOwnerAs("owner@" + slug + ".test")}
+	r := h.do(call{method: "POST", path: "/api/v1/channels/accounts", token: o.tok, body: map[string]any{
+		"name": slug, "waba_id": waba, "app_id": testAppID, "app_secret": testAppSecret, "access_token": testToken}})
+	h.expect(r, 201, "")
+	if err := h.pool.QueryRow(h.ctx(), `SELECT id::text FROM phone_numbers`).Scan(&o.number); err != nil {
+		h.t.Fatal(err)
+	}
+	return o
+}
+
+// One organisation connected to two workspaces, the same customer in both:
+// each connection sees and writes in its own workspace alone.
+func TestClickfixTwoWorkspaces(t *testing.T) {
+	a := clickfixEnvOf(t)
+	b := a.in("clickfixb", "900000000000009", "200000000000009")
+	a.install()
+	b.install()
+	if _, err := a.owner.Exec(context.Background(), `UPDATE extension_settings SET workspace_ids = ARRAY[$1, $2]::uuid[] WHERE key = 'clickfix'`, a.tenantID, b.tenantID); err != nil {
+		t.Fatal(err)
+	}
+	org := uuid.New()
+	ca, cb := a.link(org, a.number), b.link(org, b.number)
+	if ca.id == cb.id {
+		t.Fatal("one connection for two workspaces")
+	}
+	a.inboundOn(testPNID, "905551112299", "wamid.two-a", "A için")
+	// B's own app would call B's own webhook address; it is stored there.
+	if _, err := b.pool.Exec(b.ctx(), `INSERT INTO webhook_events (payload_sha256, body) VALUES (sha256('two-b'), $1)`,
+		whatsapptest.ForWABA("900000000000009", whatsapptest.InboundText("200000000000009", "905551112299", "wamid.two-b", "B için", "Müşteri", time.Now()))); err != nil {
+		t.Fatal(err)
+	}
+	b.processWebhooks()
+	for _, c := range []struct {
+		e    *clickfixEnv
+		conn clickfixConn
+		text string
+	}{{a, ca, "A için"}, {b, cb, "B için"}} {
+		got := c.e.events(c.conn, "message.received")
+		if len(got) != 1 || got[0]["text"] != c.text || got[0]["phone_number_id"] != c.e.number {
+			t.Fatalf("%s: %v", c.text, got)
+		}
+		list := c.e.as(c.conn, "GET", "/conversations", nil)
+		c.e.expect(list, 200, "")
+		if len(list.list()) != 1 {
+			t.Fatalf("%s: %s", c.text, list.raw)
+		}
+	}
+	// A's key does not open B's conversation, nor write on its number.
+	foreign := b.conversationOn(b.number, "905551112299")
+	a.expect(a.as(ca, "GET", "/conversations/"+foreign, nil), 404, "")
+	a.expect(a.as(ca, "POST", "/messages", map[string]any{"to": "+905551112299", "phone_number_id": b.number, "type": "text", "text": map[string]any{"body": "x"}, "sender": map[string]any{"kind": "agent"}}), 404, "")
+	// Ending one leaves the other.
+	a.expect(a.do(call{method: "DELETE", path: "/api/v1/clickfix/connections/" + ca.id, token: a.tok}), 204, "")
+	a.expect(a.as(ca, "GET", "/connection", nil), 401, "")
+	b.expect(b.as(cb, "GET", "/connection", nil), 200, "")
+}
+
+// What ends without anybody ending it: a connection nobody activates, and
+// one whose workspace's plan no longer has what it needs.
+func TestClickfixEndsByItself(t *testing.T) {
+	e := clickfixEnvOf(t)
+	e.install()
+	idle := e.token(e.approve(clickfixRequest(uuid.New()), e.second))
+	live := e.link(uuid.New(), e.number)
+	tick := func() {
+		t.Helper()
+		if err := e.svc.clickfix.Tick(e.ctx()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tick()
+	e.expect(e.as(idle, "GET", "/connection", nil), 200, "")
+	e.expect(e.as(live, "GET", "/connection", nil), 200, "")
+
+	e.exec(`UPDATE clickfix_connections SET activate_before = now() - interval '1 second' WHERE status = 'pending'`)
+	tick()
+	e.expect(e.as(idle, "GET", "/connection", nil), 401, "")
+	e.expect(e.as(live, "GET", "/connection", nil), 200, "")
+
+	e.setPlan(e.tenantID, "growth", `{"features":{"webhooks":false}}`)
+	tick()
+	e.expect(e.as(live, "GET", "/connection", nil), 401, "")
+	if got := e.events(live, "connection.revoked"); len(got) != 1 || got[0]["reason"] != "plan" {
+		t.Fatalf("plan: %v", got)
+	}
+	e.want(0, `SELECT count(*) FROM clickfix_numbers WHERE active`)
+}
+
+// Closing and reopening from ClickFix tell once who did it; saying again
+// what is so already tells nothing, so two sides never answer each other.
+func TestClickfixCloseDoesNotLoop(t *testing.T) {
+	e := clickfixEnvOf(t)
+	e.install()
+	c := e.link(uuid.New(), e.number)
+	e.inboundOn(testPNID, "905551112299", "wamid.loop", "Merhaba")
+	path := "/conversations/" + e.conversationOn(e.number, "905551112299")
+	for range 2 {
+		r := e.as(c, "POST", path+"/close", nil)
+		if r.status >= 500 {
+			t.Fatal(r.raw)
+		}
+	}
+	closed := e.events(c, "conversation.closed")
+	if len(closed) != 1 || closed[0]["actor"].(map[string]any)["connection_id"] != c.id {
+		t.Fatalf("closed: %v", closed)
+	}
+	for range 2 {
+		r := e.as(c, "POST", path+"/reopen", nil)
+		if r.status >= 500 {
+			t.Fatal(r.raw)
+		}
+	}
+	if got := e.events(c, "conversation.reopened"); len(got) != 1 || got[0]["actor"].(map[string]any)["connection_id"] != c.id {
+		t.Fatalf("reopened: %v", got)
+	}
+	// Closed in Messora, opened by the customer: nobody's connection.
+	e.expect(e.do(call{method: "POST", path: "/api/v1" + path + "/close", token: e.tok}), 200, "")
+	e.inboundOn(testPNID, "905551112299", "wamid.loop2", "Bir şey daha")
+	if got := e.events(c, "conversation.closed"); len(got) != 2 {
+		t.Fatalf("closed in Messora: %v", got)
+	}
+	if got := e.events(c, "conversation.reopened"); len(got) != 2 || got[1]["actor"].(map[string]any)["type"] != "system" {
+		t.Fatalf("reopened by the customer: %v", got)
+	}
 }

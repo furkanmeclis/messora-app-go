@@ -659,6 +659,23 @@ func ConversationChanged(ctx context.Context, tx outbox.DBTX, kind string, c db.
 	})
 }
 
+// AutomaticRepliesData is the payload of
+// conversation.automatic_replies_changed.
+type AutomaticRepliesData struct {
+	ConversationID uuid.UUID `json:"conversation_id"`
+	PhoneNumberID  uuid.UUID `json:"phone_number_id"`
+	Paused         bool      `json:"paused"`
+	Actor          Actor     `json:"actor"`
+}
+
+// AutomaticRepliesChanged tells the number's connection that the automatic
+// replies of a conversation were paused, or go on.
+func AutomaticRepliesChanged(ctx context.Context, tx outbox.DBTX, c db.Conversation, paused bool, actorType string, actorID *uuid.UUID) error {
+	return NumberEvent(ctx, tx, TypeAutomaticRepliesChanged, c.PhoneNumberID, func(*db.Queries) (any, error) {
+		return AutomaticRepliesData{ConversationID: c.ID, PhoneNumberID: c.PhoneNumberID, Paused: paused, Actor: ActorOf(ctx, actorType, actorID)}, nil
+	})
+}
+
 // CampaignData is the payload of campaign.* events.
 type CampaignData struct {
 	CampaignID      uuid.UUID        `json:"campaign_id"`

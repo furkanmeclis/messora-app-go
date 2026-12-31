@@ -155,6 +155,7 @@ const inbox: Messages['inbox'] = {
         cancelled: 'İptal edildi',
         deferred: 'Ertelendi (Meta)',
         skipped: 'Gönderilmedi (izin)',
+        repliesStopped: 'Gönderilmedi: otomatik cevaplar durdurulmuştu',
         repliedFromPhone: 'Gönderilmedi: telefondan yanıtlandı',
         viewInApp: 'Bu mesajı telefondaki WhatsApp’ta açın',
         revoked: 'Bu mesaj silindi',

@@ -345,6 +345,25 @@ export async function setAIModeAction(
     return res;
 }
 
+/** Pauses the automatic replies of Messora and ClickFix in a conversation, or
+ * lets them go on. */
+export async function automaticRepliesAction(
+    conversationId: string,
+    paused: boolean,
+): Promise<ActionResult> {
+    check(conversationId);
+    return runAction(
+        () =>
+            api<Conversation>(
+                `/conversations/${conversationId}/automatic-replies`,
+                { method: 'PUT', body: { paused } },
+            ).then(() => undefined),
+        (await getT())(
+            paused ? 'clickfix.thread.paused' : 'clickfix.thread.resumed',
+        ),
+    );
+}
+
 export async function handOffAction(
     conversationId: string,
     to: 'ai' | 'human',

@@ -474,6 +474,15 @@ case by case:
   and stops suggestions. **AI switched off for the company** is noticed on
   the next customer message: a conversation the AI owns is escalated with
   reason `ai_error` (`disabled`) — never dropped silently.
+- **Numbers open to ClickFix** (docs/CLICKFIX.md §6): the number's
+  `ai_replies` says whose AI answers. Unless it is `messora`, the AI neither
+  answers nor drafts there, and giving it a conversation is refused with
+  `409 AUTOMATIC_REPLIES_NOT_OWNED`. An agent who writes, in Messora, on the
+  phone or in ClickFix, pauses the automatic replies of both sides
+  (`automatic_replies` of the conversation): the AI only drafts until
+  `PUT …/automatic-replies` or giving it the conversation lifts the pause, or
+  the conversation is closed and the customer writes again. What had not been
+  sent yet is `skipped` (`automatic_replies_stopped`).
 
 Every change writes a handoff row when the owner changes
 (`conversation_handoffs`), a timeline item, and an audit entry
@@ -488,7 +497,10 @@ conversation the caller cannot see answers 404.
    conversation the AI owns or drafts in schedules `ai:reply` (queue `ai`)
    **3 seconds** later. When the task runs and a newer customer message
    exists, it does nothing: the newer message's task answers the whole
-   burst once.
+   burst once. The same holds for a message that arrives **while the model
+   answers**: the finished reply is dropped and the newer message's turn
+   answers both, unless the oldest unanswered message is a minute old (then
+   it is sent, so that a customer who keeps writing is not left waiting).
 2. Guards, each handing the conversation to a person when the AI owns it
    (a suggestion turn only shows `ai_status: error`): AI off / contact
    disabled / no active profile (`ai_error`), more AI requests in the last
@@ -500,12 +512,19 @@ conversation the caller cannot see answers 404.
    the business knows about the customer (name, e-mail, var1–5, custom
    attributes), the last `context_messages` messages (default 20; customer
    messages as user content, the business's as assistant content) and the
-   **notes for the AI** as operator notes in time order. The answer is the
+   **notes for the AI** as operator notes in time order. The customer
+   messages still to answer always stand **last**, also when a message of the
+   business was stored after them (the reply to the message before, an
+   automation, a campaign): providers refuse a request that ends with the
+   business's own message. The answer is the
    structured reply (`reply`, `confidence`, `intent`, `escalate`,
    `escalate_reason`, `extracted_fields`, `actions`). With lookups on, the
    model may call read-only tools first ("Lookups" above).
 4. Provider errors (any `ai.Error` kind) and unreadable answers hand over
-   with `ai_error` and the error kind.
+   with `ai_error` and the error kind. The log line `messora ai call failed`
+   has the kind, the HTTP status, the provider's code (`max_tokens` when the
+   answer was cut off) and its message, shortened and without conversation
+   text, contact data or keys.
 5. The handoff rules (`conversations.Decide`), in this order: the customer
    asked for a person — the model's intent `human_request` **or** a
    deterministic Turkish/English check (`WantsHuman`: *temsilci…*, *insan*,
@@ -530,13 +549,48 @@ conversation the caller cannot see answers 404.
 
 The turn claims the customer message (`ai_handled_message_id`) in the
 transaction that sends, drafts or escalates, so a retried or redelivered
-task never sends twice.
+task never sends twice. Whoever answers in the AI's place without taking the
+conversation over calls `conversations.CancelPendingReply` in their
+transaction (`CancelPendingRepliesOfNumber` for every conversation of a
+number): a turn that waits or is being composed then neither sends nor
+drafts, and the customer's next message gets a turn again. A change of owner
+stops the AI by itself.
 
 **Disclosure.** With the profile's disclosure mode *first message*,
 Messora puts the company's disclosure text (Settings → AI) in front of the
 first AI message of each conversation (`ai_disclosed_at`); the model is
 told not to repeat it and to answer honestly when asked. *When asked*
 leaves it to the model; *off* is warned about in the panel.
+
+### Natural reply speed
+
+`reply_pace` of a profile (default off) holds an auto reply back: `enabled`,
+`min_seconds` and `max_seconds` (0/1 to 120, checked by the server),
+`by_length` (about 8 characters a second plus some chance, instead of a random
+time) and `typing`. An update without it keeps the stored value. It is not in
+the mobile subset (`x-mobile: false`).
+
+- **Quiet time.** The turn starts after `min_seconds` without a new message (3
+  to 15 seconds) instead of 3, so a customer who writes several messages gets
+  one answer.
+- **The wait** counts from the customer's last message, so composing is part of
+  it. It never lasts longer than twice `max_seconds` from the first message
+  still unanswered.
+- **No worker waits.** The reply stands in `ai_held_replies` and the task
+  `ai:held_reply` comes again through the outbox: every 21 seconds to show
+  "typing…" (`messaging.Typing`, WhatsApp takes it away after 25), and at the
+  time to send. A restart loses nothing; a task that runs twice sends once,
+  because sending claims the message.
+- **Dropped** when the customer writes again (that message's turn answers both),
+  a person writes or takes over, the conversation is closed or its AI mode
+  changes, or `CancelPendingReply` is called. Before every step and in the
+  transaction that sends, owner, mode and newest message are read again. An AI
+  switched off meanwhile, a closed service window or a refused consent hand over
+  as for any reply.
+- **Typing** marks the customer's message read, so it follows the workspace's
+  read receipts: with those off nothing is shown.
+- Escalations, drafts and suggestions never wait. The disclosure and the honest
+  answer to "are you a robot?" do not change.
 
 ### Escalation
 

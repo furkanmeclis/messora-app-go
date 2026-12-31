@@ -852,6 +852,8 @@ const automations = {
             no_groups: 'None of the groups exists any more.',
             missing: 'A template variable resolved to nothing ({name}).',
             quiet_hours: 'Quiet hours: the message is sent when they end.',
+            automatic_replies_stopped:
+                'Messora’s automatic replies had been stopped in this conversation.',
             replied_from_phone:
                 'The customer had already been answered from the phone.',
             template_params: 'The template’s variables or media are missing.',

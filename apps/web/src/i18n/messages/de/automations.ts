@@ -883,6 +883,8 @@ const automations: Messages['automations'] = {
             missing: 'Eine Vorlagenvariable hat keinen Wert ergeben ({name}).',
             quiet_hours:
                 'Ruhezeiten: Die Nachricht wird nach deren Ende gesendet.',
+            automatic_replies_stopped:
+                'Die automatischen Antworten von Messora waren in dieser Unterhaltung angehalten.',
             replied_from_phone:
                 'Dem Kunden wurde bereits vom Handy aus geantwortet.',
             template_params: 'Variablen oder Medien der Vorlage fehlen.',

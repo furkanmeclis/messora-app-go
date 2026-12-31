@@ -742,6 +742,8 @@ type Querier interface {
 	DeleteExtensionConnection(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteExtensionCredential(ctx context.Context, arg DeleteExtensionCredentialParams) error
 	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
+	// Forgets what waits in a conversation: it was sent, or is no longer wanted.
+	DeleteHeldAIReplies(ctx context.Context, conversationID uuid.UUID) error
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteIysExemption(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	DeleteKnowledgeDocuments(ctx context.Context, sourceID uuid.UUID) error
@@ -1012,7 +1014,7 @@ type Querier interface {
 	FailStaleComparisonExports(ctx context.Context, error *string) error
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing. A ClickFix connection's endpoint gets only
-	// what is about its open numbers (webhook_event_reaches, migration 00403).
+	// what is about its open numbers (webhook_event_reaches, migration 00404).
 	FanOutWebhookEvent(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
 	// The media webhook of an imported message: what its placeholder stood for.
 	FillHistoryMedia(ctx context.Context, arg FillHistoryMediaParams) (Message, error)
@@ -1079,6 +1081,8 @@ type Querier interface {
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	// The number has no connection any more: a later one starts afresh.
+	ForgetAutomaticRepliesPauses(ctx context.Context, numbers []uuid.UUID) error
 	// Campaigns keep the recipient, for their totals, without the number.
 	ForgetCampaignRecipients(ctx context.Context, ids []uuid.UUID) error
 	ForgetInImport(ctx context.Context, arg ForgetInImportParams) error
@@ -1186,6 +1190,7 @@ type Querier interface {
 	GetGoogleIndexState(ctx context.Context, site string) (GoogleIndexState, error)
 	GetGooglePage(ctx context.Context, arg GetGooglePageParams) (GoogleUrlInspection, error)
 	GetGoogleSyncState(ctx context.Context, arg GetGoogleSyncStateParams) (GoogleSyncState, error)
+	GetHeldAIReply(ctx context.Context, messageID uuid.UUID) (AiHeldReply, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 	GetIysReportForUpdate(ctx context.Context, id uuid.UUID) (IysReport, error)
@@ -1408,6 +1413,8 @@ type Querier interface {
 	// Whether a part of the number's history was not tried yet: one that was
 	// and failed waits for its next try.
 	HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error)
+	// Keeps a reply of the AI until its time (docs/AI.md "Natural reply speed").
+	HoldAIReply(ctx context.Context, arg HoldAIReplyParams) error
 	// Waits for the batch that is being imported and keeps the next one back
 	// until the caller's transaction ends.
 	HoldCoexistenceImport(ctx context.Context, phoneNumberID string) error
@@ -1494,7 +1501,7 @@ type Querier interface {
 	InsertClassifierCall(ctx context.Context, arg InsertClassifierCallParams) error
 	InsertClickfixCode(ctx context.Context, arg InsertClickfixCodeParams) error
 	InsertClickfixConnection(ctx context.Context, arg InsertClickfixConnectionParams) (ClickfixConnection, error)
-	// The ClickFix connection (migration 00403, docs/CLICKFIX.md).
+	// The ClickFix connection (migration 00404, docs/CLICKFIX.md).
 	// The extension_connections row of a new connection. It names no
 	// installation: the clickfix module ends it itself, in the transaction that
 	// removes the extension, so that ClickFix still hears about it.
@@ -1835,7 +1842,9 @@ type Querier interface {
 	LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error)
 	// The customer's latest message in a thread (debounce: only the newest one
 	// of a burst is answered). An automatic reply the AI does not answer is no
-	// such message: the real one before it still gets its answer.
+	// such message, and neither is what gets no turn of its own (a reaction, a
+	// kind WhatsApp does not deliver): the real one before it still gets its
+	// answer.
 	LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error)
 	LatestMarketingConsentEvent(ctx context.Context, contactID uuid.UUID) (ConsentEvent, error)
 	// The newest recorded preference of a number for a category: webhooks may
@@ -2418,6 +2427,9 @@ type Querier interface {
 	// Every ended workspace that was warned, the next one first, with its last
 	// approved deletion that did not finish.
 	ListWorkspaceDeletions(ctx context.Context, now time.Time) ([]ListWorkspaceDeletionsRow, error)
+	// The conversations of a number the AI may still owe an answer: it answers or
+	// drafts in them and the customer wrote within the service window.
+	LockAIConversationsOfNumber(ctx context.Context, phoneNumberID uuid.UUID) ([]uuid.UUID, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
 	LockAccountTemplates(ctx context.Context, accountID uuid.UUID) ([]MessageTemplate, error)
 	// The lots usable now, in consumption order (the plan's month first, then
@@ -2826,6 +2838,8 @@ type Querier interface {
 	// unlimited credits would have cost; they have no ledger entries.
 	PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsageMessagePeriodsParams) ([]PartnerUsageMessagePeriodsRow, error)
 	PartnerUsageMessagesByCustomer(ctx context.Context, arg PartnerUsageMessagesByCustomerParams) ([]PartnerUsageMessagesByCustomerRow, error)
+	// No row: paused already.
+	PauseAutomaticReplies(ctx context.Context, id uuid.UUID) (Conversation, error)
 	PausedSLAClocks(ctx context.Context) ([]SlaClock, error)
 	// Conversations waiting for routing (Departments uninstalled: released).
 	PendingConversationIDs(ctx context.Context) ([]uuid.UUID, error)
@@ -3007,6 +3021,10 @@ type Querier interface {
 	RefundedAmounts(ctx context.Context, arg RefundedAmountsParams) ([]RefundedAmountsRow, error)
 	// The same password with newer hash parameters.
 	RehashPassword(ctx context.Context, arg RehashPasswordParams) error
+	// Somebody else answers in the AI's place, without taking the conversation
+	// over: it belongs to nobody, and the AI decides anew when it may answer
+	// again.
+	ReleaseFromAI(ctx context.Context, id uuid.UUID) (Conversation, error)
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
 	// The messages that waited for the account. A paused campaign's stay: its
 	// resume releases them.
@@ -3097,6 +3115,10 @@ type Querier interface {
 	// their last message, unless another message of ours after it went through
 	// or a member said that they need no answer.
 	RestoreWaiting(ctx context.Context, arg RestoreWaitingParams) (int64, error)
+	// The conversation starts afresh, whoever is responsible for it: the AI
+	// decides anew whether it answers. One that waits for a person goes on
+	// waiting.
+	ResumeAutomaticReplies(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// A disconnected account whose last number was connected again under
 	// another account: it is switched off and its token forgotten. With a
 	// number left it stays as it is, since that number still needs the token.
@@ -3455,6 +3477,12 @@ type Querier interface {
 	// Only one worker at a time asks Meta about the account's token, and not
 	// again before gap_seconds have passed.
 	StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsAppTokenProbeParams) (int64, error)
+	// The automatic replies of a number that wait to be sent and that their side
+	// may not send any more: the number's owner changed, the conversation is
+	// paused or the connection ended. Never stopped: what a person approved
+	// (created_by), answers to consent keywords (they belong to no run) and the
+	// automations of template buttons.
+	StopAutomaticReplies(ctx context.Context, arg StopAutomaticRepliesParams) ([]Message, error)
 	// Nobody is late for what is in the trash.
 	StopSLAClocksOf(ctx context.Context, subjectIds []uuid.UUID) error
 	// Bytes of the files the tenant keeps: received media, contact import
@@ -3558,6 +3586,10 @@ type Querier interface {
 	// The company's members with their last sign of life in it.
 	TenantPeople(ctx context.Context, tenantID uuid.UUID) ([]TenantPeopleRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
+	// Who answers automatically in a thread of a number that is open to an
+	// active connection, and whether the conversation is paused (no row: the
+	// number has no connection).
+	ThreadAutomaticReplies(ctx context.Context, arg ThreadAutomaticRepliesParams) (ThreadAutomaticRepliesRow, error)
 	// Whether a message of the thread was sent with the library file as its
 	// media (the stored payload keeps the file's id).
 	ThreadHasMediaAsset(ctx context.Context, arg ThreadHasMediaAssetParams) (bool, error)

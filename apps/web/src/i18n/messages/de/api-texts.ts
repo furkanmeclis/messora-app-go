@@ -1246,6 +1246,8 @@ const apiTexts: ApiTexts = {
         'contact.update': 'Kontakt geändert',
         'contact.verify_fields': 'Angaben eines Kontakts bestätigt',
         'conversation.ai_mode': 'KI-Modus einer Konversation geändert',
+        'conversation.automatic_replies':
+            'Automatische Antworten einer Unterhaltung angehalten oder fortgesetzt',
         'conversation.assigned': 'Konversation zugewiesen',
         'conversation.close': 'Konversation geschlossen',
         'conversation.escalate': 'Konversation an eine Person eskaliert',

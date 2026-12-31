@@ -25,6 +25,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
@@ -704,6 +705,9 @@ func (s *Service) sendOnce(ctx context.Context, tx pgx.Tx, q *db.Queries, rc run
 		return stepResult{err: err}
 	}
 	in.DryRun = rc.trial
+	if rc.ev.Type != trigger.TemplateButton {
+		in.Automatic = webhooks.KindAutomation
+	}
 	m, err := s.msg.QueueTx(ctx, sp, in)
 	var ae *apperr.Error
 	if errors.As(err, &ae) {

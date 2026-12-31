@@ -51,10 +51,11 @@ func versionStates(t *testing.T, tdb *testutil.DB) map[string]string {
 // them (preflight F-01): moved features then follow the plan matrix,
 // which 00127 seeded from the plans' features. The harness does it for
 // the tenants it creates; tests of the extension states use their own.
+// ClickFix came later and no workspace has it until its owner installs it.
 func installBuiltins(t *testing.T, owner *pgxpool.Pool, id uuid.UUID) {
 	t.Helper()
 	if _, err := owner.Exec(context.Background(), `INSERT INTO extension_installations (tenant_id, extension_key, version, language)
-		SELECT $1, key, version, 'en' FROM extension_versions WHERE runtime = 'builtin' AND state = 'live'
+		SELECT $1, key, version, 'en' FROM extension_versions WHERE runtime = 'builtin' AND state = 'live' AND key <> 'clickfix'
 		ON CONFLICT DO NOTHING`, id); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +77,7 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	for _, e := range exts {
 		byKey[e.Key] = e
 	}
-	if len(byKey) != 22 {
+	if len(byKey) != 23 {
 		t.Fatalf("%d built-ins", len(byKey))
 	}
 	// An older extensions service stored webhooks as a draft; an admin
@@ -96,9 +97,9 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 	for _, r := range results {
 		outcomes[r.Key] = r.Outcome
 	}
-	// The 16 built-ins (İYS and the knowledge base included), the 6 of the Departmanlar package
+	// The 17 built-ins (İYS, the knowledge base and ClickFix included), the 6 of the Departmanlar package
 	// and the 12 bundled ready-automation packs.
-	if len(outcomes) != 34 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
+	if len(outcomes) != 35 || outcomes["automation-welcome"] != registry.Published || outcomes["webhooks"] != registry.Promoted || outcomes["mcp-library"] != registry.Unchanged ||
 		outcomes["public-api"] != registry.Published || outcomes["mcp-ai-profiles"] != registry.Published {
 		t.Fatalf("first run: %v", outcomes)
 	}
@@ -118,7 +119,7 @@ func TestPublishBuiltinsAtStart(t *testing.T) {
 		}
 	}
 	var settings int
-	if err := tdb.Owner.QueryRow(ctx, `SELECT count(*) FROM extension_settings WHERE key = ANY($1)`, keysOf(byKey)).Scan(&settings); err != nil || settings != 22 {
+	if err := tdb.Owner.QueryRow(ctx, `SELECT count(*) FROM extension_settings WHERE key = ANY($1)`, keysOf(byKey)).Scan(&settings); err != nil || settings != 23 {
 		t.Fatalf("extension_settings rows %d %v", settings, err)
 	}
 

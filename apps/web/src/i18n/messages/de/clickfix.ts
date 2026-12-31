@@ -74,6 +74,17 @@ const clickfix: Messages['clickfix'] = {
             'ClickFix sieht und beantwortet die Unterhaltungen dieser Nummern nicht mehr. Ihre Unterhaltungen und Nachrichten bleiben in Messora, und Messora antwortet wieder automatisch.',
         disconnected: 'Getrennt.',
     },
+    thread: {
+        byClickfix: 'Automatische Antworten durch ClickFix',
+        pause: 'Automatische Antworten anhalten',
+        pauseHint:
+            'Die KI und die Automatisierungen von Messora und ClickFix schweigen in dieser Unterhaltung.',
+        resume: 'Automatische Antworten fortsetzen',
+        resumeHint:
+            'Die automatischen Antworten beider Seiten wurden angehalten, weil ein Mitarbeiter geschrieben hat. Sie laufen auch von selbst weiter, wenn die Unterhaltung geschlossen wird und der Kunde erneut schreibt.',
+        paused: 'Automatische Antworten sind angehalten.',
+        resumed: 'Automatische Antworten laufen wieder.',
+    },
     advanced: {
         title: 'Inzwischen hat jemand anderes geantwortet',
         body: '{author} hat dem Kunden geschrieben, während Sie tippten. Ihre Nachricht wurde nicht gesendet.',

@@ -50,6 +50,17 @@ type AiCreditLot struct {
 	UpdatedAt   pgtype.Timestamptz
 }
 
+type AiHeldReply struct {
+	MessageID      pgtype.UUID
+	TenantID       pgtype.UUID
+	ConversationID pgtype.UUID
+	Reply          []byte
+	Cited          []pgtype.UUID
+	AiUsageID      pgtype.UUID
+	SendAt         pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+}
+
 type AiModel struct {
 	ProviderID    pgtype.UUID
 	ModelID       string
@@ -103,6 +114,7 @@ type AiProfile struct {
 	TenantID           pgtype.UUID
 	PlatformProviderID pgtype.UUID
 	Lookups            []byte
+	ReplyPace          []byte
 }
 
 type AiProvider struct {

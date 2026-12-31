@@ -36,6 +36,7 @@ import {
     setStatusAction,
     takeOverAction,
 } from './actions';
+import { AutomaticReplies } from './automatic-replies';
 import { ContactAvatar } from './contact-avatar';
 import { useInboxDepartments } from './departments-context';
 import { aiDetail } from './inbox-ai';
@@ -203,6 +204,7 @@ export function ConversationHeader({
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-2.5 sm:px-4">
                 <OwnerPicker c={c} canReply={canReply} />
+                <AutomaticReplies c={c} canReply={canReply} />
                 {canAssign &&
                     open &&
                     !c.assignee &&

@@ -73,6 +73,17 @@ const clickfix = {
             'ClickFix no longer sees or answers the conversations of these numbers. Your conversations and messages stay in Messora, and Messora gives the automatic replies again.',
         disconnected: 'Disconnected.',
     },
+    thread: {
+        byClickfix: 'Automatic replies by ClickFix',
+        pause: 'Pause automatic replies',
+        pauseHint:
+            'The AI and the automations of Messora and ClickFix go silent in this conversation.',
+        resume: 'Resume automatic replies',
+        resumeHint:
+            'The automatic replies of both sides stopped because an agent wrote. They also resume by themselves when the conversation is closed and the customer writes again.',
+        paused: 'Automatic replies are paused.',
+        resumed: 'Automatic replies are on again.',
+    },
     advanced: {
         title: 'Somebody else has answered meanwhile',
         body: '{author} wrote to the customer while you were typing. Your message was not sent.',

@@ -71,6 +71,8 @@ var personalTables = []string{
 	"partner_opt_outs", "partner_contact_opt_outs",
 	// The team's word on texts of a customer, by a digest of the text.
 	"auto_reply_corrections",
+	// Replies of the AI that wait to be sent.
+	"ai_held_replies",
 	// What erased contacts had refused, by a digest of their number.
 	"erased_opt_outs",
 	// The stores of the extensions (docs/COMMERCE.md): the products and
@@ -126,7 +128,7 @@ var anonymizeStatements = []string{
 	`UPDATE consent_events SET note = CASE WHEN note IS NULL THEN NULL ELSE '' END WHERE tenant_id = $1`,
 	// Messages keep their type, direction, status, times and cost.
 	`UPDATE messages SET body = '', payload = '{}'::jsonb, wamid = NULL, reply_to_wamid = NULL, template_snapshot = NULL,
-		error_title = NULL WHERE tenant_id = $1`,
+		error_title = NULL, sender_id = NULL, sender_name = NULL WHERE tenant_id = $1`,
 	// Ad referrals keep which ad brought somebody; the click and what the ad
 	// showed and said go.
 	`UPDATE contact_referrals SET source_url = '', headline = '', body = '', image_url = '', video_url = '', thumbnail_url = '',

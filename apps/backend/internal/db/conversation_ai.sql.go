@@ -107,6 +107,16 @@ func (q *Queries) DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (C
 	return i, err
 }
 
+const deleteHeldAIReplies = `-- name: DeleteHeldAIReplies :exec
+DELETE FROM ai_held_replies WHERE conversation_id = $1
+`
+
+// Forgets what waits in a conversation: it was sent, or is no longer wanted.
+func (q *Queries) DeleteHeldAIReplies(ctx context.Context, conversationID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteHeldAIReplies, conversationID)
+	return err
+}
+
 const getAutomationRunSummary = `-- name: GetAutomationRunSummary :one
 SELECT r.id, r.automation_id, a.name AS automation_name, r.status, r.started_by, r.steps_executed, r.error,
        r.conversation_id, r.created_at, r.finished_at,
@@ -147,6 +157,54 @@ func (q *Queries) GetAutomationRunSummary(ctx context.Context, id uuid.UUID) (Ge
 		&i.StepsDone,
 	)
 	return i, err
+}
+
+const getHeldAIReply = `-- name: GetHeldAIReply :one
+SELECT message_id, tenant_id, conversation_id, reply, cited, ai_usage_id, send_at, created_at FROM ai_held_replies WHERE message_id = $1
+`
+
+func (q *Queries) GetHeldAIReply(ctx context.Context, messageID uuid.UUID) (AiHeldReply, error) {
+	row := q.db.QueryRow(ctx, getHeldAIReply, messageID)
+	var i AiHeldReply
+	err := row.Scan(
+		&i.MessageID,
+		&i.TenantID,
+		&i.ConversationID,
+		&i.Reply,
+		&i.Cited,
+		&i.AiUsageID,
+		&i.SendAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const holdAIReply = `-- name: HoldAIReply :exec
+INSERT INTO ai_held_replies (message_id, conversation_id, reply, cited, ai_usage_id, send_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (message_id) DO NOTHING
+`
+
+type HoldAIReplyParams struct {
+	MessageID      uuid.UUID
+	ConversationID uuid.UUID
+	Reply          []byte
+	Cited          []uuid.UUID
+	AiUsageID      *uuid.UUID
+	SendAt         time.Time
+}
+
+// Keeps a reply of the AI until its time (docs/AI.md "Natural reply speed").
+func (q *Queries) HoldAIReply(ctx context.Context, arg HoldAIReplyParams) error {
+	_, err := q.db.Exec(ctx, holdAIReply,
+		arg.MessageID,
+		arg.ConversationID,
+		arg.Reply,
+		arg.Cited,
+		arg.AiUsageID,
+		arg.SendAt,
+	)
+	return err
 }
 
 const insertAIDraft = `-- name: InsertAIDraft :one
@@ -358,7 +416,7 @@ func (q *Queries) InsertConversationNote(ctx context.Context, arg InsertConversa
 const latestInboundMessage = `-- name: LatestInboundMessage :one
 SELECT m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at, m.department_id, m.connection_id, m.sender_kind, m.sender_id, m.sender_name FROM messages m
 WHERE m.contact_id = $1 AND m.phone_number_id = $2 AND m.direction = 'inbound'
-  AND NOT message_is_notice(m.type, m.payload)
+  AND m.type NOT IN ('reaction', 'unsupported', 'system')
   AND NOT EXISTS (SELECT 1 FROM auto_reply_checks k WHERE k.message_id = m.id AND k.verdict <> 'real' AND 'automation' = ANY (k.skipped))
 ORDER BY m.id DESC
 LIMIT 1
@@ -371,7 +429,9 @@ type LatestInboundMessageParams struct {
 
 // The customer's latest message in a thread (debounce: only the newest one
 // of a burst is answered). An automatic reply the AI does not answer is no
-// such message: the real one before it still gets its answer.
+// such message, and neither is what gets no turn of its own (a reaction, a
+// kind WhatsApp does not deliver): the real one before it still gets its
+// answer.
 func (q *Queries) LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error) {
 	row := q.db.QueryRow(ctx, latestInboundMessage, arg.ContactID, arg.PhoneNumberID)
 	var i Message
@@ -825,6 +885,35 @@ func (q *Queries) ListConversationReaders(ctx context.Context) ([]ListConversati
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockAIConversationsOfNumber = `-- name: LockAIConversationsOfNumber :many
+SELECT id FROM conversations
+WHERE phone_number_id = $1 AND (owner_type = 'ai' OR ai_mode = 'suggest')
+  AND last_inbound_at > now() - interval '24 hours'
+ORDER BY id FOR UPDATE
+`
+
+// The conversations of a number the AI may still owe an answer: it answers or
+// drafts in them and the customer wrote within the service window.
+func (q *Queries) LockAIConversationsOfNumber(ctx context.Context, phoneNumberID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockAIConversationsOfNumber, phoneNumberID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -8986,6 +8986,11 @@ components:
             Always in GET /conversations/{conversationId}; absent in lists and in
             some actions' answers.
           type: boolean
+        automatic_replies:
+          $ref: '#/components/schemas/ConversationAutomaticReplies'
+          description: Only for a number that is open to a ClickFix connection, in
+            GET /conversations/{conversationId} and the answers of actions; absent
+            in lists.
         closed_at:
           format: date-time
           type:
@@ -9205,6 +9210,47 @@ components:
       required:
         - data
         - meta
+      type: object
+    ConversationAdvanced:
+      description: Only with the code CONVERSATION_ADVANCED. The message somebody
+        else wrote to the customer in the meantime.
+      properties:
+        author:
+          $ref: '#/components/schemas/MessageAuthor'
+        message_id:
+          format: uuid
+          type: string
+        occurred_at:
+          format: date-time
+          type: string
+      required:
+        - message_id
+        - author
+        - occurred_at
+      type: object
+    ConversationAutomaticReplies:
+      description: Who answers automatically on a number that is open to a ClickFix
+        connection, and whether the conversation's automatic replies are paused for
+        both sides.
+      properties:
+        ai_replies:
+          enum:
+            - messora
+            - clickfix
+            - "off"
+          type: string
+        automations:
+          enum:
+            - messora
+            - clickfix
+            - "off"
+          type: string
+        paused:
+          type: boolean
+      required:
+        - paused
+        - ai_replies
+        - automations
       type: object
     ConversationAutomationRun:
       example:
@@ -11085,6 +11131,8 @@ components:
       type: object
     ErrorBody:
       properties:
+        advanced:
+          $ref: '#/components/schemas/ConversationAdvanced'
         code:
           examples:
             - VALIDATION_ERROR
@@ -12543,6 +12591,10 @@ components:
           description: True for a message that was sent to try a campaign out (POST
             /campaigns/test-messages), in the conversation's history; absent otherwise.
           type: boolean
+        connection_author:
+          $ref: '#/components/schemas/MessageAuthor'
+          description: Who wrote a message that was sent through a ClickFix connection,
+            in ClickFix; absent for every other message.
         created_at:
           format: date-time
           type: string
@@ -14191,6 +14243,37 @@ components:
         - reactions
         - reaction
       type: object
+    MessageAuthor:
+      description: Who wrote a message to the customer.
+      properties:
+        id:
+          description: The writer's id in that system.
+          type:
+            - string
+            - "null"
+        kind:
+          enum:
+            - agent
+            - ai
+            - automation
+          type: string
+        name:
+          description: The writer's name, empty when there is none.
+          type: string
+        system:
+          description: The system it was written in; phone is the WhatsApp Business
+            app.
+          enum:
+            - messora
+            - clickfix
+            - phone
+          type: string
+      required:
+        - system
+        - kind
+        - id
+        - name
+      type: object
     MessageAutoReply:
       description: What Messora decided about a customer message that may be an automatic
         greeting or away message of the WhatsApp Business app. A guess, unless a member
@@ -14307,6 +14390,31 @@ components:
       required:
         - data
         - meta
+      type: object
+    MessageSender:
+      additionalProperties: false
+      description: Who wrote the message in the connected system. Required with the
+        key of a ClickFix connection (422 SENDER_REQUIRED), refused for everybody
+        else. The name is shown in Messora, never to the customer. An agent's message
+        pauses the automatic replies of the conversation; ai and automation are refused
+        where ClickFix does not own them (409 AUTOMATIC_REPLIES_NOT_OWNED) and in
+        a paused conversation (409 AUTOMATIC_REPLIES_PAUSED).
+      properties:
+        id:
+          description: The writer's id in that system.
+          maxLength: 100
+          type: string
+        kind:
+          enum:
+            - agent
+            - ai
+            - automation
+          type: string
+        name:
+          maxLength: 80
+          type: string
+      required:
+        - kind
       type: object
     Meta:
       properties:
@@ -18560,6 +18668,14 @@ components:
           body: Kargonuz yarın teslim edilecek.
         type: text
       properties:
+        if_last_message_id:
+          description: 'The newest message of the conversation the writer saw (its
+            id in Messora). When somebody else wrote to the customer after it, nothing
+            is sent: `409 CONVERSATION_ADVANCED`, and `error.advanced` names that
+            message. New messages of the customer do not count. Send again without
+            this field to send anyway.'
+          format: uuid
+          type: string
         include_unknown_consent:
           description: Send a marketing template although the contact's marketing
             consent is unknown (otherwise 422 CONSENT_UNKNOWN). Has no effect where
@@ -18589,6 +18705,8 @@ components:
           description: WhatsApp message ID to quote.
           maxLength: 200
           type: string
+        sender:
+          $ref: '#/components/schemas/MessageSender'
         template:
           additionalProperties: false
           properties:
@@ -19343,6 +19461,8 @@ components:
           description: WhatsApp message ID to quote.
           maxLength: 200
           type: string
+        sender:
+          $ref: '#/components/schemas/MessageSender'
         template:
           additionalProperties: false
           properties:
@@ -27101,6 +27221,7 @@ paths:
       summary: A contact with tags and groups
       tags:
         - contacts
+      x-messora-connection: allow
       x-mobile: true
     patch:
       description: Changes the given fields only. An empty string clears an optional
@@ -27607,6 +27728,7 @@ paths:
       summary: Conversations visible to the caller, most recent activity first
       tags:
         - conversations
+      x-messora-connection: allow
       x-mobile: true
   /conversations/{conversationId}:
     get:
@@ -27646,6 +27768,7 @@ paths:
       summary: A conversation with its contact and 24-hour window
       tags:
         - conversations
+      x-messora-connection: allow
       x-mobile: true
   /conversations/{conversationId}/activity:
     get:
@@ -28008,6 +28131,7 @@ paths:
       summary: Close the conversation; the next customer message reopens it
       tags:
         - conversations
+      x-messora-connection: allow
       x-messora-read-only: allow
       x-mobile: true
   /conversations/{conversationId}/events:
@@ -28200,6 +28324,7 @@ paths:
       summary: Download a stored media file of a message in the conversation
       tags:
         - conversations
+      x-messora-connection: allow
       x-mobile: true
   /conversations/{conversationId}/messages:
     get:
@@ -28244,6 +28369,7 @@ paths:
       summary: Message history, newest first
       tags:
         - conversations
+      x-messora-connection: allow
       x-mobile: true
     post:
       description: Queued like POST /messages, from the conversation's number. Free-form
@@ -28292,6 +28418,7 @@ paths:
       summary: Send a message in the conversation
       tags:
         - conversations
+      x-messora-connection: allow
       x-mobile: true
   /conversations/{conversationId}/messages/{messageId}/auto-reply:
     put:
@@ -28540,6 +28667,7 @@ paths:
       summary: Reopen a closed conversation
       tags:
         - conversations
+      x-messora-connection: allow
       x-mobile: true
   /conversations/{conversationId}/sla:
     get:
@@ -31144,6 +31272,7 @@ paths:
       summary: Upload a file to send as an image, video, audio, document or sticker
       tags:
         - messages
+      x-messora-connection: allow
       x-messora-raw-body: 104857600
       x-mobile: true
   /messages:
@@ -31239,6 +31368,7 @@ paths:
       summary: Queue a WhatsApp message
       tags:
         - messages
+      x-messora-connection: allow
       x-mobile: true
   /messages/{messageId}:
     get:
@@ -34420,6 +34550,13 @@ paths:
           schema:
             format: uuid
             type: string
+        - description: Only templates of the WhatsApp account this phone number belongs
+            to.
+          in: query
+          name: phone_number_id
+          schema:
+            format: uuid
+            type: string
         - description: 'Departments mode: the templates the conversation''s department
             may send (owners and admins see every template). Each template then lists
             its departments.'
@@ -34453,6 +34590,7 @@ paths:
       summary: Message templates mirrored from Meta
       tags:
         - templates
+      x-messora-connection: allow
       x-mobile: true
     post:
       description: |-

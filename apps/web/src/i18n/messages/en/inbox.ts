@@ -154,6 +154,7 @@ const inbox = {
         cancelled: 'Cancelled',
         deferred: 'Deferred by Meta',
         skipped: 'Not sent (consent)',
+        repliesStopped: 'Not sent: automatic replies had been stopped',
         repliedFromPhone: 'Not sent: answered from the phone',
         viewInApp: 'Open this message in WhatsApp on the phone',
         revoked: 'This message was deleted',

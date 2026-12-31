@@ -526,6 +526,11 @@ const errors: Messages['errors'] = {
     CONNECTION_NOT_ACTIVE: 'Bağlantı henüz etkin değil.',
     CONNECTION_NOT_ALLOWED: 'Bu işlem bir bağlantıya açık değil.',
     NOT_A_CONNECTION: 'Bu API anahtarı bir bağlantıya ait değil.',
+    AUTOMATIC_REPLIES_NOT_OWNED:
+        'Bu numaranın otomatik cevaplarını Messora vermiyor. ClickFix bağlantısının ayarlarından değiştirebilirsiniz.',
+    AUTOMATIC_REPLIES_PAUSED: 'Bu konuşmanın otomatik cevapları durduruldu.',
+    NUMBER_NOT_CONNECTED: 'Konuşmanın numarası ClickFix’e açık değil.',
+    SENDER_REQUIRED: 'Mesajı kimin yazdığı belirtilmemiş.',
     CONVERSATION_ADVANCED:
         'Bu arada başkası müşteriye yazdı. Mesajınız gönderilmedi.',
 };

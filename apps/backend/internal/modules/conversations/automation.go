@@ -40,6 +40,13 @@ func (s *Service) AutomationHandOff(ctx context.Context, tx pgx.Tx, q *db.Querie
 	if err != nil {
 		return automation.HandoffResult{}, err
 	}
+	if h.To == "ai" {
+		if ok, err := aiMayAct(ctx, q, c, true); err != nil {
+			return automation.HandoffResult{}, err
+		} else if !ok {
+			return automation.HandoffResult{Skipped: "automatic_replies_stopped"}, nil
+		}
+	}
 	prof, ok, why := s.availability(ctx, c, contact)
 	cur := stateOf(c)
 	var next State
@@ -170,6 +177,7 @@ func (s *Service) automationTurn(ctx context.Context, id uuid.UUID) (*turn, bool
 		return nil, false, "", err
 	}
 	slices.Reverse(rows)
+	rows = unansweredLast(rows, c.AiHandledMessageID)
 	t.msgs = rows
 	if len(rows) > 0 {
 		for i := len(rows) - 1; i >= 0; i-- {

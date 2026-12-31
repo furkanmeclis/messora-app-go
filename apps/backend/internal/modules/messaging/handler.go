@@ -89,6 +89,11 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request, _ api.Send
 		return
 	}
 	in := SendInput{PhoneNumberID: req.PhoneNumberId, To: deref(req.To), ContactID: req.ContactId, Type: string(req.Type), Source: "api"}
+	var err error
+	if in.Sender, err = SenderFrom(p, req.Sender); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	if p.Kind == principal.KindUser {
 		in.Source, in.CreatedBy = "panel", &p.ID
 	} else {

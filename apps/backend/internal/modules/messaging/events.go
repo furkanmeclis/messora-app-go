@@ -131,6 +131,9 @@ func checkSeen(ctx context.Context, q *db.Queries, in SendInput, contact, number
 		return err
 	}
 	p := db.AnswerAfterParams{ContactID: contact, PhoneNumberID: number, SeenAt: seen.CreatedAt, SeenID: seen.ID, CreatedBy: in.CreatedBy}
+	if by := in.Sender; by != nil {
+		p.ConnectionID, p.SenderKind, p.SenderID = &by.Connection, &by.Kind, by.ID
+	}
 	m, err := q.AnswerAfter(ctx, p)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil

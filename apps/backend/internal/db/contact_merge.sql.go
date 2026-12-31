@@ -318,6 +318,8 @@ UPDATE conversations k SET
     no_reply_from = CASE WHEN d.last_message_at > k.last_message_at THEN d.no_reply_from ELSE k.no_reply_from END,
     unread_count = k.unread_count + d.unread_count,
     pending_handoff_id = CASE WHEN d.last_message_at > k.last_message_at THEN d.pending_handoff_id ELSE k.pending_handoff_id END,
+    -- Who wrote in either silenced the automatic replies.
+    automatic_replies_paused_at = coalesce(k.automatic_replies_paused_at, d.automatic_replies_paused_at),
     created_at = least(k.created_at, d.created_at),
     updated_at = now()
 FROM conversations d

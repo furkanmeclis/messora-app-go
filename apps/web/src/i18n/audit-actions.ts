@@ -471,6 +471,11 @@ const ACTIONS: [string, string, string][] = [
         'AI mode of a conversation changed',
         'Konuşmanın AI modu değiştirildi',
     ],
+    [
+        'conversation.automatic_replies',
+        'Automatic replies of a conversation paused or resumed',
+        'Konuşmanın otomatik cevapları durduruldu veya sürdürüldü',
+    ],
     ['conversation.assigned', 'Conversation assigned', 'Konuşma atandı'],
     [
         'conversation.bulk_handover',

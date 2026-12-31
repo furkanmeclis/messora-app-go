@@ -78,13 +78,13 @@ func keepMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, messageID uuid.UUI
 	return err
 }
 
-// keepSentMedia keeps a copy of the file a person sent from the inbox (POST
-// /media, then its id), so the conversation shows it like the customer sees
+// keepSentMedia keeps a copy of the file sent from the inbox, or through a
+// connection (POST /media, then its id), so the conversation shows it like the customer sees
 // it. Library files need no copy (MediaAssetOf); automations and API
 // clients send one file to many customers, which must not be stored once
 // for each.
 func keepSentMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, messageID uuid.UUID, in SendInput) error {
-	if in.Media == nil || in.Media.ID == "" || in.Source != "panel" {
+	if in.Media == nil || in.Media.ID == "" || (in.Source != "panel" && in.Sender == nil) {
 		return nil
 	}
 	return keepMedia(ctx, tx, q, messageID, in.Media.ID, "", in.Media.Filename)

@@ -1455,10 +1455,12 @@ func (q *Queries) InsertMediaFile(ctx context.Context, arg InsertMediaFileParams
 const insertOutboundMessage = `-- name: InsertOutboundMessage :one
 
 INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank,
-                      reply_to_wamid, source, created_by, consent_category, sent_by, ai_usage_id, template_snapshot)
+                      reply_to_wamid, source, created_by, consent_category, sent_by, ai_usage_id, template_snapshot,
+                      connection_id, sender_kind, sender_id, sender_name)
 VALUES ($1, $2, $3, 'outbound', $4, $5, $6, 'pending', 0,
         $7, $8, $9, $10,
-        $11, $12, $13)
+        $11, $12, $13,
+        $14, $15, $16, $17)
 RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at, department_id, connection_id, sender_kind, sender_id, sender_name
 `
 
@@ -1476,6 +1478,10 @@ type InsertOutboundMessageParams struct {
 	SentBy           *string
 	AiUsageID        *uuid.UUID
 	TemplateSnapshot []byte
+	ConnectionID     *uuid.UUID
+	SenderKind       *string
+	SenderID         *string
+	SenderName       *string
 }
 
 // ── Messages ────────────────────────────────────────────────────────────────
@@ -1494,6 +1500,10 @@ func (q *Queries) InsertOutboundMessage(ctx context.Context, arg InsertOutboundM
 		arg.SentBy,
 		arg.AiUsageID,
 		arg.TemplateSnapshot,
+		arg.ConnectionID,
+		arg.SenderKind,
+		arg.SenderID,
+		arg.SenderName,
 	)
 	var i Message
 	err := row.Scan(

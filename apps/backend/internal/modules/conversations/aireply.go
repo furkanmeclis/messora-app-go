@@ -20,6 +20,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -34,6 +35,11 @@ const TypeAIReply = "ai:reply"
 // DefaultDebounce is how long an AI turn waits for more customer messages
 // of a burst before answering them at once.
 const DefaultDebounce = 3 * time.Second
+
+// maxBurstWait bounds how long a customer who keeps writing waits: a reply
+// is left to the newer message's turn only while the oldest unanswered
+// message is younger than this.
+const maxBurstWait = time.Minute
 
 // maxAINotes bounds the notes for the AI given to one turn (latest win).
 const maxAINotes = 20
@@ -151,6 +157,15 @@ func (s *Service) persist(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Co
 	if err != nil {
 		return updated, err
 	}
+	if next.Owner != OwnerAI || next.Mode != ModeAutoReply {
+		// A reply of the AI that waits for its time is no longer wanted.
+		if err := s.dropHeld(ctx, tx, q, updated); err != nil {
+			return updated, err
+		}
+		if updated.AiStatus == "thinking" {
+			updated.AiStatus = "idle"
+		}
+	}
 	if err := realtime.PublishConversationChange(ctx, tx, c, updated); err != nil {
 		return updated, err
 	}
@@ -184,26 +199,28 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.
 	if set, err := consent.CachedSettings(ctx, q); err == nil && set.Keywords.Match(m.Body) != "" {
 		return nil
 	}
-	if c.AiModeSetAt == nil && c.OwnerType == string(OwnerNone) {
-		if p, ok, _ := s.availability(ctx, c, contact); ok {
-			next := State{Owner: OwnerAI, Mode: ModeAutoReply}
-			kind := activity.HandedToAI
-			if !p.AutoReply {
-				next, kind = State{Owner: OwnerNone, Mode: ModeSuggest}, activity.AIModeChanged
-			}
-			if c, err = s.persist(ctx, tx, q, c, next, &p.ID, nil, ""); err != nil {
-				return err
-			}
-			if _, err := activity.Record(ctx, tx, q, c.ID, kind, activity.System, activity.Data{"mode": next.Mode, "by": "profile",
-				"profile_id": p.ID, "profile_name": p.Name}); err != nil {
-				return err
-			}
-		}
+	if c, err = s.startAI(ctx, tx, q, c, contact); err != nil {
+		return err
 	}
 	if c.OwnerType != string(OwnerAI) && c.AiMode != string(ModeSuggest) {
 		return nil
 	}
-	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeAIReply), AIReplyPayload{ConversationID: c.ID, MessageID: m.ID}, s.debounce)
+	owned := c.OwnerType == string(OwnerAI)
+	if ok, err := aiMayAct(ctx, q, c, owned); err != nil {
+		return err
+	} else if !ok {
+		if owned { // its number answers elsewhere now
+			_, err = s.release(ctx, tx, q, c)
+		}
+		return err
+	}
+	quiet := s.debounce
+	if owned {
+		if p, ok, _ := s.availability(ctx, c, contact); ok {
+			quiet = p.ReplyPace.Quiet(quiet)
+		}
+	}
+	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeAIReply), AIReplyPayload{ConversationID: c.ID, MessageID: m.ID}, quiet)
 	return err
 }
 
@@ -272,6 +289,17 @@ type turn struct {
 	intent  string
 	usageID *uuid.UUID // the AI request of the reply
 	lookups []ai.LookupUse
+	held    bool        // the reply waited for its time (heldreply.go)
+	cited   []uuid.UUID // of a held reply
+}
+
+// patience is how long a customer who keeps writing waits before a reply is
+// sent although they wrote again.
+func (t *turn) patience() time.Duration {
+	if t.profile == nil {
+		return maxBurstWait
+	}
+	return max(maxBurstWait, 2*t.profile.ReplyPace.Longest())
 }
 
 // HandleAIReply runs the AI turn for customer message msgID (task
@@ -293,8 +321,11 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	}
 	aiOwned := c.OwnerType == string(OwnerAI)
 	mode := Mode(c.AiMode)
-	if (!aiOwned && mode != ModeSuggest) || (c.AiHandledMessageID != nil && *c.AiHandledMessageID == msgID) {
+	if (!aiOwned && mode != ModeSuggest) || handled(c, msgID) {
 		return nil
+	}
+	if ok, err := aiMayAct(ctx, s.q, c, aiOwned); err != nil || !ok {
+		return err
 	}
 	latest, err := s.q.LatestInboundMessage(ctx, db.LatestInboundMessageParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID})
 	if err != nil {
@@ -302,6 +333,10 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	}
 	if latest.ID != msgID {
 		return nil // a newer customer message has its own turn
+	}
+	// Composed already and waiting for its time (the task came again).
+	if _, err := s.q.GetHeldAIReply(ctx, msgID); !errors.Is(err, pgx.ErrNoRows) {
+		return err
 	}
 	t := &turn{conv: c, msgID: msgID, lang: language(ctx, s.q)}
 	if t.contact, err = s.q.GetContact(ctx, c.ContactID); err != nil {
@@ -314,17 +349,10 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		if !ai.ExtensionInactive(err) {
 			return err
 		}
-		st, serr := s.ai.Settings(ctx)
-		if serr != nil {
-			return serr
-		}
-		rows, lerr := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
-			Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
-		if lerr != nil {
+		var lerr error
+		if t.msgs, lerr = s.threadRows(ctx, c); lerr != nil {
 			return lerr
 		}
-		slices.Reverse(rows)
-		t.msgs = rows
 		return s.fail(ctx, t, ReasonExtensionInactive, ai.ExtensionState(err))
 	}
 	prof, ok, why := s.availability(ctx, c, t.contact)
@@ -353,12 +381,17 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 		return err
 	}
 
-	rows, err := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
-		Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
+	rows, err := s.threadRows(ctx, c)
 	if err != nil {
 		return err
 	}
-	slices.Reverse(rows)
+	if !aiOwned && answeredByPerson(rows, msgID) {
+		return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+			_, err := s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
+			return err
+		})
+	}
+	rows = unansweredLast(rows, c.AiHandledMessageID)
 	t.msgs = rows
 	notes, err := s.q.ListAINotes(ctx, db.ListAINotesParams{ConversationID: c.ID, Lim: maxAINotes})
 	if err != nil {
@@ -431,7 +464,26 @@ func (s *Service) HandleAIReply(ctx context.Context, convID, msgID uuid.UUID) er
 	if mode == ModeAwaitingApproval {
 		return s.draft(ctx, t, "approval", reply, usageID, d)
 	}
+	if held, err := s.hold(ctx, t, reply, usageID); held || err != nil {
+		return err
+	}
 	return s.send(ctx, t, reply, usageID, d)
+}
+
+// threadRows are the last messages of a conversation an AI turn sees, oldest
+// first.
+func (s *Service) threadRows(ctx context.Context, c db.Conversation) ([]db.Message, error) {
+	st, err := s.ai.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.q.ListThreadMessages(ctx, db.ListThreadMessagesParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
+		Lim: int32(st.ContextSize())}) //nolint:gosec // bounded by MaxContextMessages
+	if err != nil {
+		return nil, err
+	}
+	slices.Reverse(rows)
+	return rows, nil
 }
 
 // customerBurst is the text of the customer's messages since the business
@@ -520,7 +572,10 @@ type Citer interface {
 func (s *Service) SetCiter(c Citer) { s.citer = c }
 
 func (s *Service) cite(ctx context.Context, q *db.Queries, t *turn, reply ai.Reply) error {
-	ids := ai.Cited(reply, t.lookups)
+	ids := t.cited
+	if !t.held {
+		ids = ai.Cited(reply, t.lookups)
+	}
 	if s.citer == nil || t.usageID == nil || len(ids) == 0 {
 		return nil
 	}
@@ -548,16 +603,25 @@ func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tur
 	if err != nil {
 		return c, false, err
 	}
-	handled := c.AiHandledMessageID != nil && *c.AiHandledMessageID == t.msgID
-	if !handled {
+	// Whatever becomes of the turn, nothing waits any more.
+	if err := q.DeleteHeldAIReplies(ctx, c.ID); err != nil {
+		return c, false, err
+	}
+	may, err := aiMayAct(ctx, q, c, needAI)
+	if err != nil {
+		return c, false, err
+	}
+	done := handled(c, t.msgID)
+	if !done {
 		// The AI read the data even when its answer is no longer needed.
 		if err := recordLookups(ctx, tx, q, t); err != nil {
 			return c, false, err
 		}
 	}
-	if handled ||
+	if done || !may ||
 		(needAI && c.OwnerType != string(OwnerAI)) || (!needAI && c.AiMode != string(ModeSuggest)) {
-		// Done already, or a person took over meanwhile.
+		// Done already, a person took over meanwhile, or the AI may not
+		// answer here any more.
 		if c.AiStatus == "thinking" {
 			_, err = s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
 		}
@@ -579,6 +643,71 @@ func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tur
 		return c, false, err
 	}
 	return c, true, q.SetConversationAIHandled(ctx, db.SetConversationAIHandledParams{ID: c.ID, MessageID: &t.msgID})
+}
+
+// lockReply is lockTurn for a reply or a draft: when the customer wrote again
+// while it was composed, it is left out, and the newer message's turn
+// answers everything at once (at most for maxBurstWait).
+func (s *Service) lockReply(ctx context.Context, tx pgx.Tx, q *db.Queries, t *turn, needAI bool) (db.Conversation, bool, error) {
+	c, err := q.LockConversation(ctx, t.conv.ID)
+	if err != nil {
+		return c, false, err
+	}
+	latest, err := q.LatestInboundMessage(ctx, db.LatestInboundMessageParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID})
+	if err != nil {
+		return c, false, err
+	}
+	if after(latest.ID, t.msgID) && (t.held || time.Since(burstStart(t.msgs)) < t.patience()) {
+		// The AI read the data all the same.
+		if err := recordLookups(ctx, tx, q, t); err != nil {
+			return c, false, err
+		}
+		if err := q.DeleteHeldAIReplies(ctx, c.ID); err != nil {
+			return c, false, err
+		}
+		_, err := s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
+		return c, false, err
+	}
+	return s.lockTurn(ctx, tx, q, t, needAI)
+}
+
+// CancelPendingReply drops the AI's turn for everything the customer wrote so
+// far: a turn that waits or is being composed neither sends nor drafts. The
+// next customer message gets a turn again if the AI still answers the
+// conversation. For whoever answers in the AI's place without taking the
+// conversation over; a change of owner stops the AI by itself. It locks the
+// conversation in tx.
+func (s *Service) CancelPendingReply(ctx context.Context, tx pgx.Tx, q *db.Queries, conversation uuid.UUID) error {
+	c, err := q.LockConversation(ctx, conversation)
+	if err != nil {
+		return err
+	}
+	latest, err := q.LatestInboundMessage(ctx, db.LatestInboundMessageParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err == nil && !handled(c, latest.ID) {
+		if err := q.SetConversationAIHandled(ctx, db.SetConversationAIHandledParams{ID: c.ID, MessageID: &latest.ID}); err != nil {
+			return err
+		}
+	}
+	return s.dropHeld(ctx, tx, q, c)
+}
+
+// CancelPendingRepliesOfNumber is CancelPendingReply for every conversation of
+// a number (its id at Messora): something else answers the number from now on.
+// It locks them in tx, in the order of their ids.
+func (s *Service) CancelPendingRepliesOfNumber(ctx context.Context, tx pgx.Tx, q *db.Queries, phoneNumber uuid.UUID) error {
+	ids, err := q.LockAIConversationsOfNumber(ctx, phoneNumber)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := s.CancelPendingReply(ctx, tx, q, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // escalate hands the conversation of a turn to a person.
@@ -723,7 +852,7 @@ func (s *Service) disclosed(ctx context.Context, q *db.Queries, c db.Conversatio
 // consent rules apply) and runs the actions the reply asked for.
 func (s *Service) send(ctx context.Context, t *turn, reply ai.Reply, usageID *uuid.UUID, d Decision) error {
 	return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		c, ok, err := s.lockTurn(ctx, tx, q, t, true)
+		c, ok, err := s.lockReply(ctx, tx, q, t, true)
 		if err != nil || !ok {
 			return err
 		}
@@ -736,7 +865,7 @@ func (s *Service) send(ctx context.Context, t *turn, reply ai.Reply, usageID *uu
 			return err
 		}
 		m, err := s.msg.QueueTx(ctx, sp, messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, ContactID: &c.ContactID, Type: "text",
-			Text: &whatsapp.Text{Body: text}, Source: "ai", SentBy: activity.ActorAI, AIUsageID: usageID})
+			Text: &whatsapp.Text{Body: text}, Source: "ai", Automatic: webhooks.KindAI, SentBy: activity.ActorAI, AIUsageID: usageID})
 		if ae, isApp := apperr.As(err); isApp {
 			_ = sp.Rollback(ctx)
 			reason, detail := ReasonAIError, ae.Code
@@ -785,7 +914,7 @@ func (s *Service) send(ctx context.Context, t *turn, reply ai.Reply, usageID *uu
 // reply waiting for approval.
 func (s *Service) draft(ctx context.Context, t *turn, kind string, reply ai.Reply, usageID *uuid.UUID, decision ...Decision) error {
 	return s.withTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		c, ok, err := s.lockTurn(ctx, tx, q, t, kind == "approval")
+		c, ok, err := s.lockReply(ctx, tx, q, t, kind == "approval")
 		if err != nil || !ok {
 			return err
 		}

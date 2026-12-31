@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strings"
 )
 
 // Messora AI is what a company sees of the platform's keys: every call goes
@@ -75,7 +76,35 @@ func (s *Service) logSystemError(ctx context.Context, c Call, res Result, err er
 		return
 	}
 	s.log.WarnContext(ctx, "messora ai call failed", "purpose", c.Purpose, "provider", res.ProviderKind, "error_kind", e.Kind,
-		"status", e.Status, "code", e.Code)
+		"status", e.Status, "code", e.Code, "message", logMessage(e.Message, c.Request))
+}
+
+var (
+	loggedQuote   = regexp.MustCompile("\"[^\"]*\"|`[^`]*`")
+	loggedContact = regexp.MustCompile(`[^\s@]+@[^\s@]+\.[^\s@]+|\+?\d(?:[ .()-]?\d){6,}`)
+)
+
+// logMessage is a provider's error message as it may be logged: short, and
+// without anything of the conversation it could repeat.
+func logMessage(msg string, req Request) string {
+	for _, m := range req.Messages {
+		for _, line := range strings.Split(m.Text, "\n") {
+			if line = strings.TrimSpace(line); len([]rune(line)) >= 4 {
+				msg = strings.ReplaceAll(msg, line, redacted)
+			}
+		}
+	}
+	msg = loggedQuote.ReplaceAllStringFunc(msg, func(q string) string {
+		if len(q) > 40 { // longer than a field's name: a value
+			return redacted
+		}
+		return q
+	})
+	msg = loggedContact.ReplaceAllString(msg, redacted)
+	if r := []rune(msg); len(r) > 200 {
+		msg = string(r[:200]) + "…"
+	}
+	return msg
 }
 
 // SystemAvailable reports whether AI calls can work:
