@@ -354,6 +354,8 @@ const departments = {
         noTarget: 'There is no other department.',
     },
     status: {
+        teamHint:
+            'Your colleagues see it. When you come back, you are available again; a break or busy you chose stays.',
         title: 'My status',
         available: 'Available',
         busy: 'Busy',

@@ -107,6 +107,10 @@ import {
 } from './actions';
 import { assistantWorked, FeedbackPlace } from '@/components/feedback/in-chat';
 import { finishedWork } from '@/lib/feedback';
+import {
+    QuestionsInChat,
+    useQuestionsOfChat,
+} from '@/components/colleague-questions/colleague-questions';
 import { ChartPart } from './chart-part';
 import { OPEN_EVENT, type OpenDetail } from './events';
 import {
@@ -977,6 +981,7 @@ export function AssistantChat({
         return () => window.removeEventListener(OPEN_EVENT, onOpen);
     }, [compact, info, openThread, send]);
 
+    const questionsAfter = useQuestionsOfChat(threadId, live.messages, running);
     const converter = useMemo(() => convert(live.streaming), [live.streaming]);
     const runtime = useExternalStoreRuntime<AssistantMessage>({
         messages: live.messages,
@@ -1158,6 +1163,7 @@ export function AssistantChat({
                                 </Button>
                             </div>
                         )}
+                        <QuestionsInChat />
                         <ThreadPrimitive.Viewport className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-4">
                             <ThreadPrimitive.Empty>
                                 {loading ? (
@@ -1211,13 +1217,16 @@ export function AssistantChat({
                             </ThreadPrimitive.Empty>
                             <div className="mx-auto w-full max-w-3xl">
                                 <ThreadPrimitive.Messages>
-                                    {({ message }) =>
-                                        message.role === 'user' ? (
-                                            <UserMessage />
-                                        ) : (
-                                            <AssistantMessageView />
-                                        )
-                                    }
+                                    {({ message }) => (
+                                        <>
+                                            {message.role === 'user' ? (
+                                                <UserMessage />
+                                            ) : (
+                                                <AssistantMessageView />
+                                            )}
+                                            {questionsAfter(message.id)}
+                                        </>
+                                    )}
                                 </ThreadPrimitive.Messages>
                                 {lastAssistant &&
                                     !running &&

@@ -190,6 +190,10 @@ const assistant: Messages['assistant'] = {
     copy: 'Copier',
     copied: 'Copié.',
     tools: {
+        find_colleagues: 'Rechercher un collègue',
+        ask_colleague: 'Demander à un collègue',
+        list_colleague_questions: 'Consulter les questions entre vos collègues et vous',
+        withdraw_colleague_question: 'Retirer une question à un collègue',
         search_contacts: 'Rechercher des contacts',
         get_contact: 'Consulter un contact',
         create_contact: 'Ajouter un contact',
@@ -502,6 +506,8 @@ const assistant: Messages['assistant'] = {
         list_question_answers: 'Consulter les réponses données',
     },
     args: {
+        colleague: 'Collègue',
+        colleagueQuestion: 'Question',
         q: 'Recherche',
         name: 'Nom',
         title: 'Titre',

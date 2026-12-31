@@ -357,6 +357,8 @@ const departments: Messages['departments'] = {
         noTarget: 'Başka departman yok.',
     },
     status: {
+        teamHint:
+            'Meslektaşlarınız görür. Geri döndüğünüzde kendiliğinden müsait olursunuz; seçtiğiniz mola ve meşgul kalır.',
         title: 'Durumum',
         available: 'Müsait',
         busy: 'Meşgul',

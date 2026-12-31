@@ -101,6 +101,8 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta hat eine Vorlage deaktiviert',
         template_quality_dropped: 'Die Qualität einer Vorlage ist gesunken',
         template_category_changed: 'Meta ändert die Kategorie einer Vorlage',
+        assistant_colleague_question: 'Jemand aus dem Team fragt mich etwas',
+        assistant_colleague_answer: 'Meine Frage ans Team wurde beantwortet oder ist abgelaufen',
         assistant_team_question: 'Die KI stellt dem Team eine Frage',
         assistant_file_ready: 'Eine von Ora erstellte Datei ist fertig',
         assistant_file_failed: 'Ora konnte eine Datei nicht erstellen',

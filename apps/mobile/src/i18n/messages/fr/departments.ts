@@ -12,6 +12,7 @@ const departments: Messages['departments'] = {
         readOnly: 'Lecture seule',
     },
     status: {
+        teamHint: 'Vos collègues le voient. À votre retour, vous êtes de nouveau disponible ; la pause ou « Occupé » que vous avez choisi reste.',
         title: 'Mon statut',
         available: 'Disponible',
         busy: 'Occupé',

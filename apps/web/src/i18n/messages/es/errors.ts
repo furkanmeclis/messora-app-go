@@ -639,5 +639,15 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'El cliente ha vuelto a escribir. No se ha enviado nada.',
     CONVERSATION_CLOSED: 'La conversación está cerrada.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Este colega no acepta preguntas a través de Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Este colega no puede ver al cliente. Solo se le puede enviar su pregunta.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Hay demasiadas preguntas suyas en espera. Retire una primero.',
+    COLLEAGUE_QUESTION_CLOSED: 'Esta pregunta ya no espera respuesta.',
+    COLLEAGUE_NOBODY_NAMED: 'Su colega no propuso a nadie más.',
+    NOT_THE_MEMBERS_WORDS:
+        'Una pregunta a un colega solo se envía con sus propias palabras.',
 };
 export default errors;

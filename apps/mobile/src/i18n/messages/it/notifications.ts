@@ -101,6 +101,8 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta ha disattivato un modello',
         template_quality_dropped: 'La qualità di un modello è scesa',
         template_category_changed: 'Meta cambia la categoria di un modello',
+        assistant_colleague_question: 'Un collega mi fa una domanda',
+        assistant_colleague_answer: 'La mia domanda a un collega ha avuto risposta o è scaduta',
         assistant_team_question: 'L’IA fa una domanda al team',
         assistant_file_ready: 'Un file preparato dall’assistente Ora è pronto',
         assistant_file_failed:

@@ -86,6 +86,9 @@ const notifications: Messages['notifications'] = {
             'Quando una campagna aspetta l’approvazione perché la categoria del modello è cambiata',
         'campaign.not_resumed':
             'Una campagna non riprende anche se WhatsApp è di nuovo collegato',
+        'assistant.colleague_question': 'Un collega mi fa una domanda',
+        'assistant.colleague_answer':
+            'La mia domanda a un collega ha avuto risposta o è scaduta',
         'assistant.team_question': 'L’IA fa una domanda al team',
         'assistant.file_ready':
             'Un file preparato dall’assistente Ora è pronto',

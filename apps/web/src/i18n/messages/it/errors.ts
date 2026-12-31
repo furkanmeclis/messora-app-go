@@ -615,5 +615,15 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Il cliente ha scritto di nuovo nel frattempo. Non è stato inviato nulla.',
     CONVERSATION_CLOSED: 'La conversazione è chiusa.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'Questo collega non accetta domande tramite Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'Questo collega non può vedere il cliente. Può ricevere solo la Sua domanda.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Troppe Sue domande sono in attesa. Ne ritiri prima una.',
+    COLLEAGUE_QUESTION_CLOSED: 'Questa domanda non attende più risposta.',
+    COLLEAGUE_NOBODY_NAMED: 'Il collega non ha proposto nessun altro.',
+    NOT_THE_MEMBERS_WORDS:
+        'Una domanda a un collega parte solo con le Sue parole.',
 };
 export default errors;

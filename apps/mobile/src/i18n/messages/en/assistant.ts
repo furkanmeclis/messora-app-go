@@ -184,6 +184,10 @@ const assistant = {
     copy: 'Copy',
     copied: 'Copied.',
     tools: {
+        find_colleagues: 'Finding a colleague',
+        ask_colleague: 'Ask a colleague',
+        list_colleague_questions: 'Looking at questions between colleagues and you',
+        withdraw_colleague_question: 'Take a question to a colleague back',
         search_contacts: 'Search contacts',
         get_contact: 'Look at a contact',
         create_contact: 'Add a contact',
@@ -477,6 +481,8 @@ const assistant = {
         list_question_answers: 'Look at the answers given',
     },
     args: {
+        colleague: 'Colleague',
+        colleagueQuestion: 'Question',
         q: 'Search for',
         name: 'Name',
         title: 'Title',

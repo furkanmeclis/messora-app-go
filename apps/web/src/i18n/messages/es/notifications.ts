@@ -86,6 +86,9 @@ const notifications: Messages['notifications'] = {
             'Cuando una campaña espera aprobación porque cambió la categoría de la plantilla',
         'campaign.not_resumed':
             'Una campaña no continúa aunque WhatsApp vuelva a estar conectado',
+        'assistant.colleague_question': 'Un colega me pregunta algo',
+        'assistant.colleague_answer':
+            'Mi pregunta a un colega tuvo respuesta o terminó',
         'assistant.team_question': 'La IA hace una pregunta al equipo',
         'assistant.file_ready': 'Un archivo preparado por Ora está listo',
         'assistant.file_failed': 'Ora no pudo preparar un archivo',

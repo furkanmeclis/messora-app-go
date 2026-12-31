@@ -150,6 +150,10 @@ const assistant: Messages['assistant'] = {
         privacyFull: 'Leer la declaración completa',
     },
     tools: {
+        find_colleagues: 'Buscar un colega',
+        ask_colleague: 'Preguntar a un colega',
+        list_colleague_questions: 'Ver las preguntas entre sus colegas y usted',
+        withdraw_colleague_question: 'Retirar una pregunta a un colega',
         search_contacts: 'Buscar contactos',
         get_contact: 'Consultar un contacto',
         create_contact: 'Añadir un contacto',
@@ -467,6 +471,8 @@ const assistant: Messages['assistant'] = {
         list_question_answers: 'Consultar las respuestas dadas',
     },
     args: {
+        colleague: 'Colega',
+        colleagueQuestion: 'Pregunta',
         q: 'Búsqueda',
         name: 'Nombre',
         title: 'Título',

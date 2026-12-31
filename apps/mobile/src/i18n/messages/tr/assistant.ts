@@ -185,6 +185,10 @@ const assistant: Messages['assistant'] = {
     copy: 'Kopyala',
     copied: 'Kopyalandı.',
     tools: {
+        find_colleagues: 'Meslektaş bulma',
+        ask_colleague: 'Meslektaşa sorma',
+        list_colleague_questions: 'Meslektaşlarla aranızdaki sorulara bakma',
+        withdraw_colleague_question: 'Meslektaşa soruyu geri çekme',
         search_contacts: 'Kişilerde arama',
         get_contact: 'Kişiye bakma',
         create_contact: 'Kişi ekleme',
@@ -481,6 +485,8 @@ const assistant: Messages['assistant'] = {
         list_question_answers: 'Verilen yanıtlara bakma',
     },
     args: {
+        colleague: 'Kime',
+        colleagueQuestion: 'Soru',
         q: 'Aranan',
         name: 'Ad',
         title: 'Başlık',

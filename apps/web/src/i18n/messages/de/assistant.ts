@@ -150,6 +150,10 @@ const assistant: Messages['assistant'] = {
         privacyFull: 'Vollständige Erklärung lesen',
     },
     tools: {
+        find_colleagues: 'Teammitglied suchen',
+        ask_colleague: 'Teammitglied fragen',
+        list_colleague_questions: 'Fragen zwischen Ihnen und dem Team ansehen',
+        withdraw_colleague_question: 'Frage an ein Teammitglied zurücknehmen',
         search_contacts: 'Kontakte suchen',
         get_contact: 'Kontakt ansehen',
         create_contact: 'Kontakt anlegen',
@@ -456,6 +460,8 @@ const assistant: Messages['assistant'] = {
         list_question_answers: 'Gegebene Antworten ansehen',
     },
     args: {
+        colleague: 'Teammitglied',
+        colleagueQuestion: 'Frage',
         q: 'Suche nach',
         name: 'Name',
         title: 'Titel',

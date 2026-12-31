@@ -2305,8 +2305,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * My status in Departments mode
-         * @description Available, busy, on a break (with an optional return time) or offline (Departmanlar extension). Automatic assignment gives conversations only to available members. Ten minutes without activity in the panel or the app sets offline (`auto: true`).
+         * My status
+         * @description Available, busy, on a break (with an optional return time) or offline, with or without the Departmanlar extension. A member who uses the panel or the app and chose nothing is available (`auto: true`); ten minutes without activity is offline for the others, and coming back restores what the member chose. In Departments mode automatic assignment gives conversations only to available members.
          */
         get: operations['getMyStatus'];
         /**
@@ -13370,6 +13370,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/colleagues': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My colleagues and their status
+         * @description The other active members, by name, with their role, departments and status now. `q` keeps those whose name has every word. With `conversation_id` each says whether they may see that customer (`sees_customer`).
+         */
+        get: operations['listColleagues'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Questions between me and my colleagues
+         * @description What waits for the caller's answer and what they asked: still waiting, or ended and not read yet. With `thread_id` everything they asked in that chat with Ora. Nobody but the two members reads a question.
+         */
+        get: operations['listColleagueQuestions'];
+        put?: never;
+        /**
+         * Ask a colleague
+         * @description Sends the member's own words to one colleague; the answer comes back to the chat (`thread_id`). A conversation is named only when the colleague may see its customer (409 `COLLEAGUE_CANNOT_SEE_CUSTOMER`); the card shows it again only as long as they may. 409 `COLLEAGUE_TAKES_NO_QUESTIONS`: they switched these questions off. The colleague is reminded once; without an answer the question ends (`expired`).
+         */
+        post: operations['askColleague'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/settings': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether I take questions through Ora
+         * @description On until the member switches it off.
+         */
+        get: operations['getColleagueQuestionSettings'];
+        /**
+         * Take questions through Ora or not
+         * @description Off refuses new questions; those that wait stay.
+         */
+        put: operations['setColleagueQuestionSettings'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/seen': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark how my questions ended as read
+         * @description For the ended questions of one chat of the caller.
+         */
+        post: operations['seeColleagueQuestions'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One question between me and a colleague
+         * @description 404 for everybody else.
+         */
+        get: operations['getColleagueQuestion'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/answer': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a colleague
+         * @description The colleague's own words go to the member who asked.
+         */
+        post: operations['answerColleagueQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/unknown': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that I do not know
+         * @description Optionally names somebody else to ask; nothing goes to them by itself.
+         */
+        post: operations['declineColleagueQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/withdraw': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take my question back
+         * @description Only while it waits.
+         */
+        post: operations['withdrawColleagueQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/colleague-questions/{colleagueQuestionId}/forward': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the colleague who was named instead
+         * @description Sends the same question to the one the colleague named, as a new question. The customer goes along only when they may see them.
+         */
+        post: operations['forwardColleagueQuestion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/assistant/threads/{threadId}': {
         parameters: {
             query?: never;
@@ -18685,6 +18873,115 @@ export interface components {
                 steps: number;
                 tool_calls: number;
             };
+        };
+        Colleague: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
+            role_name: string;
+            departments: string[];
+            status: components['schemas']['MemberStatusValue'];
+            /**
+             * Format: date-time
+             * @description When a break or busy ends
+             */
+            back_at: string | null;
+            /** @description False when they switched questions through Ora off */
+            takes_questions: boolean;
+            /** @description Whether they may see the customer of `conversation_id` */
+            sees_customer?: boolean;
+        };
+        ColleagueListResponse: {
+            data: components['schemas']['Colleague'][];
+            meta: components['schemas']['Meta'];
+        };
+        ColleagueQuestion: {
+            /** Format: uuid */
+            id: string;
+            /** @description The caller asked it */
+            mine: boolean;
+            asker: components['schemas']['ColleagueRef'];
+            colleague: components['schemas']['ColleagueRef'];
+            /**
+             * Format: uuid
+             * @description The asker's chat; null for the colleague
+             */
+            thread_id: string | null;
+            question: string;
+            /** @enum {string} */
+            status:
+                'waiting' | 'answered' | 'unknown' | 'withdrawn' | 'expired';
+            answer: string;
+            /** @description Whom the colleague named instead */
+            suggested: components['schemas']['ColleagueRef'] | null;
+            /** @description The customer it is about, while the caller may see them */
+            customer: components['schemas']['ColleagueQuestionCustomer'] | null;
+            /** @description There is a customer the caller may not see */
+            customer_hidden: boolean;
+            reminded: boolean;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** @description The asker read how it ended */
+            seen: boolean;
+        };
+        ColleagueRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description For the asker: whether this colleague may see the customer */
+            sees_customer?: boolean;
+        };
+        ColleagueQuestionCustomer: {
+            /** Format: uuid */
+            conversation_id: string;
+            name: string;
+        };
+        ColleagueQuestionResponse: {
+            data: components['schemas']['ColleagueQuestion'];
+            meta: components['schemas']['Meta'];
+        };
+        ColleagueQuestionListResponse: {
+            data: components['schemas']['ColleagueQuestion'][];
+            meta: components['schemas']['Meta'];
+        };
+        AskColleagueRequest: {
+            /** Format: uuid */
+            colleague_id: string;
+            /** @description The member's own words, unchanged */
+            question: string;
+            /**
+             * Format: uuid
+             * @description The conversation of the customer it is about
+             */
+            conversation_id?: string;
+            /**
+             * Format: uuid
+             * @description The caller's chat with Ora the answer comes to; Ora sends its own
+             */
+            thread_id?: string;
+        };
+        AnswerColleagueQuestionRequest: {
+            text: string;
+        };
+        DeclineColleagueQuestionRequest: {
+            /** Format: uuid */
+            suggested_id?: string;
+        };
+        SeeColleagueQuestionsRequest: {
+            /** Format: uuid */
+            thread_id: string;
+        };
+        ColleagueQuestionSettings: {
+            takes_questions: boolean;
+        };
+        ColleagueQuestionSettingsResponse: {
+            data: components['schemas']['ColleagueQuestionSettings'];
+            meta: components['schemas']['Meta'];
         };
         AssistantThreadDetail: {
             thread: components['schemas']['AssistantThread'];
@@ -38767,6 +39064,7 @@ export interface components {
         MessageId: string;
         /** @description The `batch_id` of `POST /conversations/no-reply-needed`. */
         NoReplyBatchId: string;
+        ColleagueQuestionId: string;
         TeamQuestionId: string;
         ConversationId: string;
         MediaId: string;
@@ -61711,6 +62009,336 @@ export interface operations {
                 };
             };
             422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    listColleagues: {
+        parameters: {
+            query?: {
+                q?: string;
+                conversation_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    listColleagueQuestions: {
+        parameters: {
+            query?: {
+                thread_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    askColleague: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AskColleagueRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getColleagueQuestionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    setColleagueQuestionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ColleagueQuestionSettings'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionSettingsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    seeColleagueQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SeeColleagueQuestionsRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    answerColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AnswerColleagueQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    declineColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['DeclineColleagueQuestionRequest'];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    withdrawColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    forwardColleagueQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                colleagueQuestionId: components['parameters']['ColleagueQuestionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ColleagueQuestionResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

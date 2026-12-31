@@ -232,5 +232,11 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Der Kunde hat inzwischen noch einmal geschrieben. Es wurde nichts gesendet.',
     CONVERSATION_CLOSED: 'Die Unterhaltung ist geschlossen.',
+    COLLEAGUE_TAKES_NO_QUESTIONS: 'Diese Person nimmt keine Fragen über Ora an.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER: 'Diese Person darf den Kunden nicht sehen. Nur Ihre Frage kann an sie gehen.',
+    COLLEAGUE_QUESTIONS_FULL: 'Es warten zu viele Ihrer Fragen. Nehmen Sie zuerst eine zurück.',
+    COLLEAGUE_QUESTION_CLOSED: 'Diese Frage wartet nicht mehr auf eine Antwort.',
+    COLLEAGUE_NOBODY_NAMED: 'Es wurde niemand anderes genannt.',
+    NOT_THE_MEMBERS_WORDS: 'Eine Frage an das Team geht nur in Ihren eigenen Worten raus.',
 };
 export default errors;

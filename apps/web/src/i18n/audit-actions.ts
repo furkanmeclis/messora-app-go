@@ -387,6 +387,11 @@ const ACTIONS: [string, string, string][] = [
         'Webhook adresi yenilendi',
     ],
     [
+        'colleague_question.ask',
+        'Question to a colleague sent',
+        'Meslektaşa soru gönderildi',
+    ],
+    [
         'contact.ai',
         'AI setting of a contact changed',
         'Kişinin AI ayarı değiştirildi',

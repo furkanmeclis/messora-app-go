@@ -1265,6 +1265,7 @@ const apiTexts: ApiTexts = {
         'conversation.escalate': 'Conversación derivada a una persona',
         'conversation.handoff': 'Conversación transferida',
         'conversation.reopen': 'Conversación reabierta',
+        'colleague_question.ask': 'Pregunta a un colega enviada',
         'team_question.answer': 'Pregunta de la IA al equipo respondida',
         'conversation.takeover': 'Conversación asumida',
         'conversation.unassigned': 'Asignación de la conversación retirada',

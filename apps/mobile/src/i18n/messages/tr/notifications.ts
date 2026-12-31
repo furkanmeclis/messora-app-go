@@ -100,6 +100,8 @@ const notifications: Messages['notifications'] = {
         template_disabled: 'Meta bir şablonu devre dışı bıraktı',
         template_quality_dropped: 'Bir şablonun kalitesi düştü',
         template_category_changed: 'Meta bir şablonun kategorisini değiştirir',
+        assistant_colleague_question: 'Bir meslektaşım bana soru sorduğunda',
+        assistant_colleague_answer: 'Meslektaşıma sorum yanıtlandığında ya da sona erdiğinde',
         assistant_team_question: 'Yapay zekâ ekibe soru sorduğunda',
         assistant_file_ready: 'Ora’nın hazırladığı dosya hazır olduğunda',
         assistant_file_failed: 'Ora bir dosyayı hazırlayamadığında',

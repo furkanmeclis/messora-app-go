@@ -134,8 +134,8 @@ export function AppSidebar({
                         <UserCard
                             user={user}
                             restricted={restricted}
-                            withStatus={
-                                !restricted &&
+                            withStatus={!restricted}
+                            assigns={
                                 canInbox &&
                                 !!extensionStates &&
                                 extensionActive('departments', extensionStates)

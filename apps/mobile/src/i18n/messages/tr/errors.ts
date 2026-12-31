@@ -203,5 +203,11 @@ const errors: Messages['errors'] = {
     CUSTOMER_WROTE_AGAIN:
         'Müşteri bu arada yeniden yazdı. Hiçbir şey gönderilmedi.',
     CONVERSATION_CLOSED: 'Konuşma kapalı.',
+    COLLEAGUE_TAKES_NO_QUESTIONS: 'Bu kişi Ora üzerinden soru almıyor.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER: 'Bu kişi müşteriyi göremez. Ona yalnızca sorunuz gidebilir.',
+    COLLEAGUE_QUESTIONS_FULL: 'Çok sayıda sorunuz bekliyor. Önce birini geri çekin.',
+    COLLEAGUE_QUESTION_CLOSED: 'Bu soru artık yanıt beklemiyor.',
+    COLLEAGUE_NOBODY_NAMED: 'Meslektaşınız başka birini önermedi.',
+    NOT_THE_MEMBERS_WORDS: 'Meslektaşa soru yalnızca sizin yazdığınız sözlerle gider.',
 };
 export default errors;

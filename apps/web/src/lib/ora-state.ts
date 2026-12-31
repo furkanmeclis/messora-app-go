@@ -19,12 +19,14 @@ export type OraFacts = {
     off: boolean;
     /** The last run failed or the connection broke. */
     problem: boolean;
-    /** Questions of Ora that wait for the member. Nothing sets it yet. */
+    /** Questions of the AI to the team that wait for the member. */
     questions: number;
+    /** Colleagues' questions to the member through Ora. */
+    colleagues: number;
     /** Changes that wait for the member's approval. */
     approvals: number;
     working: boolean;
-    /** Something new to tell. Nothing sets it yet. */
+    /** Something new to tell: a colleague's answer in a chat. */
     news: boolean;
     /** A run just ended well (DONE_MS). */
     done: boolean;
@@ -34,6 +36,7 @@ export const NO_FACTS: OraFacts = {
     off: false,
     problem: false,
     questions: 0,
+    colleagues: 0,
     approvals: 0,
     working: false,
     news: false,
@@ -45,9 +48,10 @@ export const DONE_MS = 2000;
 
 /** Of several things at once the most important one shows. */
 export function oraState(f: OraFacts): OraState {
-    if (f.off) return 'off';
+    // A colleague waits, whether Ora itself works or not.
+    if (f.off) return f.colleagues > 0 ? 'question' : 'off';
     if (f.problem) return 'problem';
-    if (f.questions > 0) return 'question';
+    if (f.questions + f.colleagues > 0) return 'question';
     if (f.approvals > 0) return 'approval';
     if (f.working) return 'working';
     if (f.done) return 'done';

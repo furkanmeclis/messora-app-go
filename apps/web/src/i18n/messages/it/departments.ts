@@ -358,6 +358,8 @@ const departments: Messages['departments'] = {
         noTarget: 'Non c’è un altro reparto.',
     },
     status: {
+        teamHint:
+            'Lo vedono i colleghi. Al ritorno è di nuovo disponibile; la pausa o «Occupato» scelto resta.',
         title: 'Il mio stato',
         available: 'Disponibile',
         busy: 'Occupato',

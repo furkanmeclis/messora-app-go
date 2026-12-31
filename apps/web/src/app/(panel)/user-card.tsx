@@ -24,18 +24,21 @@ import {
 import { firstInitials } from '@/lib/people';
 
 /**
- * The person at the bottom of the sidebar: who they are and, in Departments
- * mode, whether they take conversations now. The menu changes the status,
+ * The person at the bottom of the sidebar: who they are and whether their
+ * colleagues can reach them now. The menu changes the status,
  * opens the profile and signs out.
  */
 export function UserCard({
     user,
     restricted,
     withStatus,
+    assigns,
 }: {
     user: User;
     restricted: boolean;
     withStatus: boolean;
+    /** Departments mode: conversations go to whoever is available. */
+    assigns: boolean;
 }) {
     const t = useT();
     const { isMobile } = useSidebar();
@@ -104,7 +107,12 @@ export function UserCard({
                 </div>
                 {status && (
                     <div className="px-1 pt-1.5 pb-1">
-                        <StatusPicker status={status} busy={busy} set={set} />
+                        <StatusPicker
+                            status={status}
+                            busy={busy}
+                            set={set}
+                            assigns={assigns}
+                        />
                     </div>
                 )}
                 <DropdownMenuSeparator />

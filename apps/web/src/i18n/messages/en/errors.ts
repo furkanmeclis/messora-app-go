@@ -573,5 +573,15 @@ const errors = {
     CUSTOMER_WROTE_AGAIN:
         'The customer wrote again in the meantime. Nothing was sent.',
     CONVERSATION_CLOSED: 'The conversation is closed.',
+    COLLEAGUE_TAKES_NO_QUESTIONS:
+        'This colleague does not take questions through Ora.',
+    COLLEAGUE_CANNOT_SEE_CUSTOMER:
+        'This colleague may not see the customer. Only your question can go to them.',
+    COLLEAGUE_QUESTIONS_FULL:
+        'Too many of your questions wait. Take one back first.',
+    COLLEAGUE_QUESTION_CLOSED: 'This question no longer waits for an answer.',
+    COLLEAGUE_NOBODY_NAMED: 'Your colleague named nobody else.',
+    NOT_THE_MEMBERS_WORDS:
+        'A question to a colleague goes in your own words only.',
 };
 export default errors;
