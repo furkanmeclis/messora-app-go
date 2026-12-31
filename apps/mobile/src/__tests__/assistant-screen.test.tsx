@@ -153,6 +153,8 @@ function sse(events: [string, unknown][]) {
 
 let available = true;
 let readsImages = true;
+/** A server from before the assistant's files. */
+let oldServer = false;
 /** What GET /assistant/files/{id} answers. */
 let storedFile: unknown;
 let threads: (typeof thread)[] = [];
@@ -184,12 +186,13 @@ function mockApi() {
                                 write: false,
                             },
                         ],
-                        reads_images: readsImages,
+                        ...(oldServer ? {} : { reads_images: readsImages }),
                         limits: {
                             max_steps: 8,
                             max_message_length: 4000,
-                            max_files: 5,
-                            max_file_bytes: 20 << 20,
+                            ...(oldServer
+                                ? {}
+                                : { max_files: 5, max_file_bytes: 20 << 20 }),
                         },
                     },
                     meta,
@@ -259,6 +262,7 @@ function wrap(children: ReactNode) {
 beforeEach(async () => {
     available = true;
     readsImages = true;
+    oldServer = false;
     threads = [];
     stored = [];
     mockPush.mockClear();
@@ -683,4 +687,37 @@ test('a prepared file is followed until it can be downloaded', async () => {
             }),
         ),
     );
+});
+
+test('a server from before the files: no paperclip, no field it refuses', async () => {
+    oldServer = true;
+    const pending = {
+        type: 'tool',
+        id: 'call1',
+        name: 'create_contact',
+        write: true,
+        state: 'pending',
+        args: { name: 'Ayşe' },
+    };
+    const waits = {
+        ...assistantMessage([pending]),
+        status: 'pending_approval',
+    };
+    mockStream.mockImplementation(async () => {
+        stored = [waits];
+        return sse([['done', { message: waits }]]);
+    });
+    await render(wrap(<AssistantChat threadId="t1" />));
+    // The info has loaded: the suggestions only show when it can answer.
+    await screen.findByTestId('assistant-suggestion-contacts');
+    expect(screen.queryByTestId('assistant-attach')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('assistant-input'), 'Hi');
+    await fireEvent.press(screen.getByTestId('assistant-send'));
+    await fireEvent.press(await screen.findByTestId('assistant-approve'));
+    await waitFor(() => expect(mockStream).toHaveBeenCalledTimes(2));
+    const bodies = mockStream.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies).toEqual([
+        { text: 'Hi', locale: 'en', page: '/mobile' },
+        { approve: true, locale: 'en' },
+    ]);
 });

@@ -207,7 +207,8 @@ Code: `files.go`, `reading.go`; parsing in `knowledge/extract` (`document.go`).
 - A file is its member's own: nobody else in the company reads or downloads it.
 - **Mobile app:** the paperclip opens the camera, the photo library or the phone's
   files (no new native package; iOS hands photos out as JPEG). A prepared file opens
-  the share sheet. The app asks for a file's state every few seconds while it is
+  the share sheet. On a server from before the files (`limits.max_files` missing) the
+  paperclip is hidden and no new field is sent. The app asks for a file's state every few seconds while it is
   being read or prepared.
 
 ## Excel and PDF

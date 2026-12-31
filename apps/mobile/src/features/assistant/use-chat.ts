@@ -1,12 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { useApi } from '@/api/use-api';
 import { useI18n } from '@/i18n/i18n';
 
-import { assistantKeys, useAssistantThread, useCreateThread } from './api';
+import {
+    assistantKeys,
+    useAssistantInfo,
+    useAssistantThread,
+    useCreateThread,
+} from './api';
 import {
     applyEvent,
     emptyLive,
@@ -32,6 +37,16 @@ export function useAssistantChat(
     const qc = useQueryClient();
     const thread = useAssistantThread(threadId);
     const create = useCreateThread();
+    // A server from before the files refuses a field it does not know: the
+    // files' language goes only to one that takes files.
+    const takesFiles = !!useAssistantInfo().data?.limits.max_files;
+    const language = useMemo(
+        () => ({
+            locale: contentLocale(locale),
+            ...(takesFiles ? { file_locale: locale } : {}),
+        }),
+        [locale, takesFiles],
+    );
     const [live, setLive] = useState<LiveState>(emptyLive);
     const [running, setRunning] = useState(false);
     const abort = useRef<AbortController | null>(null);
@@ -147,12 +162,11 @@ export function useAssistantChat(
             await run(id, `/assistant/threads/${id}/messages`, {
                 text: body,
                 ...(files.length ? { file_ids: files.map((f) => f.id) } : {}),
-                locale: contentLocale(locale),
-                file_locale: locale,
+                ...language,
                 page: '/mobile',
             });
         },
-        [running, threadId, create, onThreadCreated, run, locale],
+        [running, threadId, create, onThreadCreated, run, language],
     );
 
     const decide = useCallback(
@@ -164,12 +178,11 @@ export function useAssistantChat(
                 `/assistant/threads/${id}/tool-calls/${encodeURIComponent(callId)}`,
                 {
                     approve,
-                    locale: contentLocale(locale),
-                    file_locale: locale,
+                    ...language,
                 },
             );
         },
-        [threadId, running, run, locale],
+        [threadId, running, run, language],
     );
 
     const answer = useCallback(
@@ -182,13 +195,12 @@ export function useAssistantChat(
                 {
                     option_ids: optionIds,
                     ...(other ? { other } : {}),
-                    locale: contentLocale(locale),
-                    file_locale: locale,
+                    ...language,
                     page: '/mobile',
                 },
             );
         },
-        [threadId, running, run, locale],
+        [threadId, running, run, language],
     );
 
     const stop = useCallback(() => abort.current?.abort(), []);
