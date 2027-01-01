@@ -36,7 +36,8 @@ func TestPriceChecks(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		page := string(raw)
+		// The prices the pages announce stay ahead, whatever the day of the run.
+		page := strings.ReplaceAll(string(raw), "January 1, 2027", "January 1, 2099")
 		if c, ok := change[name]; ok {
 			page = strings.Replace(page, c[0], c[1], 1)
 		}
