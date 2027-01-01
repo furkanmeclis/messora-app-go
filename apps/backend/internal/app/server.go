@@ -4,11 +4,9 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -961,18 +959,13 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	return out, nil
 }
 
-// embeddedSpecValid records that the embedded spec passed validation in
-// this process: it never changes, so later mounts (the tests mount the API
-// once per test) skip validating it again.
-var embeddedSpecValid atomic.Bool
-
 // mountAPI registers the guarded API under /api/v1 on r.
 func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handler, rdb goredis.UniversalClient, log *slog.Logger) error {
-	spec, err := api.GetSpec()
+	ct, err := embeddedContract()
 	if err != nil {
-		return fmt.Errorf("load embedded spec: %w", err)
+		return err
 	}
-	guard, err := apiguard.New(spec, apiguard.Options{
+	guard := ct.guard.Guard(apiguard.Options{
 		Auth:            svc.identity,
 		Tenants:         svc.tenants,
 		Limiter:         ratelimit.New(rdb, "messora:rl"),
@@ -984,16 +977,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		AnonymousLimit:  ratelimit.PerMinute(apiguard.AnonymousPerMinute),
 		Plans:           svc.planOf(),
 		ReadOnly:        svc.billing.ReadOnlyTenant,
-		SpecValidated:   embeddedSpecValid.Load(),
 		// The monthly API quota's plan-limit notifications.
 		OnQuota: func(ctx context.Context, used, limit int64, month time.Time, reached bool) {
 			svc.limits.Report(ctx, notify.Usage{Resource: notify.LimitAPICalls, Used: used, Limit: limit, Period: month, Reached: reached})
 		},
 	})
-	if err != nil {
-		return err
-	}
-	embeddedSpecValid.Store(true)
 	rtIssuer, err := realtime.NewIssuer(svc.cfg.Centrifugo.HMACSecret.Reveal())
 	if err != nil {
 		return err
@@ -1089,17 +1077,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	ch.SetTemplateView(svc.departments.TemplateList)
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
-	catalogue, err := mcp.NewCatalogue(spec)
-	if err != nil {
-		return err
-	}
-	// The admin gate (docs/MCP.md "Admin gate"): platform admins' tools.
-	adminCatalogue, err := mcp.NewAdminCatalogue(spec)
-	if err != nil {
-		return err
-	}
+	// The admin gate (docs/MCP.md "Admin gate") has the platform admins' tools.
 	mcpSvc := mcp.New(mcp.Options{Pool: pool, Members: svc.identity, Tenants: svc.tenants, Hosts: svc.hosts, Plans: svc.planOf(),
-		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: catalogue, Admins: svc.identity, AdminCatalogue: adminCatalogue,
+		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: ct.tools, Admins: svc.identity, AdminCatalogue: ct.adminTools,
 		Version: Version, Logger: log})
 	svc.mcp = mcpSvc
 	srv.mcpHandler = mcp.NewHandler(mcpSvc, log)
@@ -1115,14 +1095,10 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	sys.AddCheck("storage", svc.stores.Check)
 	sys.SetMonitor(svc.status.Snapshot)
 	// The public API description (only what an API key can call), anonymous.
-	raw, err := api.GetSpecJSON()
-	if err != nil {
-		return fmt.Errorf("load embedded spec: %w", err)
-	}
 	// The main document and the Partner API's (notification providers,
 	// docs/PARTNERS.md) are published separately, each with its reference.
 	for _, doc := range []apidocs.Document{apidocs.Main, apidocs.Partner} {
-		public, err := apidocs.NewPublished(raw, apidocs.Options{Document: doc, Version: Version,
+		public, err := publishedDocs(apidocs.Options{Document: doc, Version: Version,
 			APIKeyPerMinute: apiguard.APIKeyPerMinute, SharedOrigin: svc.hosts.SharedURL()})
 		if err != nil {
 			return err

@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/furkanmeclis/messora-app-go/internal/api"
 )
 
 // inventoryDoc holds the inventory: "Every panel operation", one table per
@@ -81,10 +79,7 @@ func parseInventory(doc string) (rows map[string]inventoryRow, problems []string
 // platform's administration.
 func panelOps(t *testing.T) map[string]panelOp {
 	t.Helper()
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
+	spec := embeddedSpec(t)
 	out := map[string]panelOp{}
 	for path, item := range spec.Paths.Map() {
 		if path == "/platform" || strings.HasPrefix(path, "/platform/") {

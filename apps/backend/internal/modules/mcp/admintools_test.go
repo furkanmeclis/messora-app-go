@@ -5,17 +5,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/furkanmeclis/messora-app-go/internal/api"
 )
 
 func adminCatalogue(t *testing.T) *Catalogue {
 	t.Helper()
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
-	c, err := NewAdminCatalogue(spec)
+	c, err := testAdminCatalogue()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,10 +99,7 @@ func TestAdminCatalogueExcludesNeverOps(t *testing.T) {
 // x-messora-step-up in the spec; the catalogue refuses them by that marker,
 // whatever their path.
 func TestStepUpOperationsMarkedAndRefused(t *testing.T) {
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
+	spec := embeddedSpec(t)
 	marked := map[string]bool{}
 	for _, item := range spec.Paths.Map() {
 		for _, op := range item.Operations() {

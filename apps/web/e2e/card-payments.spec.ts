@@ -136,6 +136,17 @@ test('a company pays its proforma by card and keeps the card', async ({
     await page.getByTestId('card-continue').click();
     const frame = page.frameLocator('[data-testid="paytr-frame"]');
     await expect(frame.getByTestId('fake-paytr-amount')).toContainText('82.80');
+    // The dialog still grows for a moment: a click into its frame then
+    // misses the button.
+    await page
+        .getByTestId('paytr-frame')
+        .evaluate((el) =>
+            Promise.allSettled(
+                (el.closest('[role=dialog]') ?? el)
+                    .getAnimations()
+                    .map((a) => a.finished),
+            ),
+        );
     await frame.getByTestId('fake-paytr-pay').click();
     // PayTR's frame goes on to /payment/return, which takes the window
     // to the signed-in result page.

@@ -187,9 +187,11 @@ test('a question is taken, keeps its draft and is answered', async () => {
 test('the same answer goes to those who are chosen', async () => {
     const first = customer(2, 'Deniz Örnek');
     const second = customer(3, 'Ece Örnek');
-    says(first, 'wamid.tq3', 'Hediye paketi yapıyor musunuz?');
-    says(second, 'wamid.tq4', 'Paket hediye olur mu?');
     const count = `SELECT count(*) FROM team_questions WHERE status = 'open' AND conversation_id IN ('${first}', '${second}')`;
+    // One after the other: the card shows the older question.
+    says(first, 'wamid.tq3', 'Hediye paketi yapıyor musunuz?');
+    await expect.poll(() => sql(count), { timeout: 20_000 }).toBe('1');
+    says(second, 'wamid.tq4', 'Paket hediye olur mu?');
     await expect.poll(() => sql(count), { timeout: 20_000 }).toBe('2');
     // The fake provider writes no question for the knowledge base's list.
     sql(`WITH a AS (INSERT INTO knowledge_questions (conversation_id, question, norm) VALUES ('${first}', 'Hediye paketi var mı?', 'hediye paketi ${RUN}') RETURNING id, topic_id)

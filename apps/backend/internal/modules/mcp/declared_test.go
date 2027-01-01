@@ -12,7 +12,6 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi3"
 
-	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/builtin"
 )
 
@@ -163,10 +162,7 @@ func undeclared(spec *openapi3.T, tool *Tool, known map[string]string, declared 
 // (extensions/<key>/privacy.yaml, six languages, a new version), hide it, or
 // make the tool AssistantOnly.
 func TestConnectedAppsGetOnlyDeclaredData(t *testing.T) {
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
+	spec := embeddedSpec(t)
 	known, declared := schemaData(t), declaredData(t)
 	for _, tool := range catalogue(t).Tools() {
 		if tool.AssistantOnly {
@@ -181,10 +177,7 @@ func TestConnectedAppsGetOnlyDeclaredData(t *testing.T) {
 // The check finds what it is for: a tool that would open the audit log, and
 // one whose answer nobody classified.
 func TestUndeclaredDataIsFound(t *testing.T) {
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
+	spec := embeddedSpec(t)
 	c := catalogue(t)
 	known, declared := schemaData(t), declaredData(t)
 	members, _ := c.Tool("list_members")

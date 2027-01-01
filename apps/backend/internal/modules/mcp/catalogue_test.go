@@ -5,20 +5,44 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+
+	"github.com/getkin/kin-openapi/openapi3"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-func catalogue(t *testing.T) *Catalogue {
+// The embedded spec and its catalogues, read once: that takes seconds, and
+// no test writes to them.
+var (
+	testSpec           = sync.OnceValues(api.GetSpec)
+	testCatalogue      = sync.OnceValues(func() (*Catalogue, error) { return ofTestSpec(NewCatalogue) })
+	testAdminCatalogue = sync.OnceValues(func() (*Catalogue, error) { return ofTestSpec(NewAdminCatalogue) })
+)
+
+func ofTestSpec(build func(*openapi3.T) (*Catalogue, error)) (*Catalogue, error) {
+	spec, err := testSpec()
+	if err != nil {
+		return nil, err
+	}
+	return build(spec)
+}
+
+func embeddedSpec(t *testing.T) *openapi3.T {
 	t.Helper()
-	spec, err := api.GetSpec()
+	spec, err := testSpec()
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := NewCatalogue(spec)
+	return spec
+}
+
+func catalogue(t *testing.T) *Catalogue {
+	t.Helper()
+	c, err := testCatalogue()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,10 +207,7 @@ func TestPackTools(t *testing.T) {
 // The assistant also answers in the mobile app, whose sessions may call
 // only x-mobile operations: a tool without the mark would always fail there.
 func TestToolsWorkInTheMobileApp(t *testing.T) {
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
+	spec := embeddedSpec(t)
 	mobile := map[string]bool{}
 	for _, item := range spec.Paths.Map() {
 		for _, op := range item.Operations() {
@@ -537,10 +558,7 @@ func TestPartnerReferralAndPrivacyReads(t *testing.T) {
 	}
 	// A data request as the tools read it holds no secret: no password,
 	// link or file key. declared_ip is the platform panel's only.
-	spec, err := api.GetSpec()
-	if err != nil {
-		t.Fatal(err)
-	}
+	spec := embeddedSpec(t)
 	for name := range spec.Components.Schemas["DataRequest"].Value.Properties {
 		if name == "password_available" || name == "declared_ip" {
 			continue

@@ -120,13 +120,19 @@ type harness struct {
 	members map[string]string
 }
 
-func newHarness(t *testing.T, steps ...func(ai.Request) (ai.Result, error)) (*harness, *session) {
-	t.Helper()
+// testCatalogue is the tools of the embedded spec, read once: that takes
+// seconds, and nothing writes to a catalogue.
+var testCatalogue = sync.OnceValues(func() (*mcp.Catalogue, error) {
 	spec, err := api.GetSpec()
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
-	cat, err := mcp.NewCatalogue(spec)
+	return mcp.NewCatalogue(spec)
+})
+
+func newHarness(t *testing.T, steps ...func(ai.Request) (ai.Result, error)) (*harness, *session) {
+	t.Helper()
+	cat, err := testCatalogue()
 	if err != nil {
 		t.Fatal(err)
 	}
