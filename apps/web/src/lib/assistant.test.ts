@@ -152,31 +152,26 @@ test('suggestions follow the member tools', () => {
     assert.deepEqual(suggestionsFor([]), []);
 });
 
-test('the side panel suggests one question per category', () => {
+test('one question per category, six at most', () => {
+    const all = [
+        'market',
+        'support',
+        'ai_profiles',
+        'campaigns',
+        'templates',
+        'contacts',
+        'inbox',
+    ].map((category) => ({ category }));
+    assert.deepEqual(suggestionsFor(all), [
+        'unread',
+        'contacts',
+        'templates',
+        'campaigns',
+        'aiProfiles',
+        'supportTickets',
+    ]);
     assert.deepEqual(
-        suggestionsFor([{ category: 'market' }, { category: 'inbox' }], true),
+        suggestionsFor([{ category: 'market' }, { category: 'inbox' }]),
         ['unread', 'extensions'],
     );
-});
-
-test('the market, AI profiles and support packs bring two suggestions each', () => {
-    assert.deepEqual(
-        suggestionsFor([
-            { category: 'market' },
-            { category: 'ai_profiles' },
-            { category: 'support' },
-        ]),
-        [
-            'extensions',
-            'installedExtensions',
-            'aiProfiles',
-            'aiProfileHandoff',
-            'supportTickets',
-            'supportWaiting',
-        ],
-    );
-    assert.deepEqual(suggestionsFor([{ category: 'market' }]), [
-        'extensions',
-        'installedExtensions',
-    ]);
 });

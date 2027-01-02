@@ -51,6 +51,8 @@ type Part struct {
 	// Result is the tool's answer (mcp.Outcome.Text, cut to
 	// maxResultChars).
 	Result string `json:"result,omitempty"`
+	// Millis is how long the call ran.
+	Millis int64 `json:"ms,omitempty"`
 	// Extension is the extension a call installs, with its privacy
 	// declaration, for the approval card (mcp.Preparation).
 	Extension json.RawMessage `json:"extension,omitempty"`

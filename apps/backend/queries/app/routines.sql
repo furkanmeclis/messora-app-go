@@ -89,6 +89,12 @@ WHERE j.user_id = @user_id ORDER BY r.routine_id, r.due_at DESC, r.id DESC;
 SELECT sqlc.embed(r), sqlc.embed(j) FROM assistant_routine_runs r JOIN assistant_routines j ON j.id = r.routine_id
 WHERE r.id = @id AND j.user_id = @user_id;
 
+-- name: LastSummaryRun :one
+-- The member's newest summary since @since that has figures.
+SELECT sqlc.embed(r), sqlc.embed(j) FROM assistant_routine_runs r JOIN assistant_routines j ON j.id = r.routine_id
+WHERE j.user_id = @user_id AND j.kind = 'summary' AND r.status = 'done' AND r.result IS NOT NULL AND r.finished_at > @since::timestamptz
+ORDER BY r.finished_at DESC LIMIT 1;
+
 -- name: DeleteOldRoutineRuns :exec
 DELETE FROM assistant_routine_runs WHERE finished_at < now() - interval '90 days';
 

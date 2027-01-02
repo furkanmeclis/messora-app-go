@@ -313,6 +313,60 @@ func (q *Queries) LastRoutineRuns(ctx context.Context, userID uuid.UUID) ([]Assi
 	return items, nil
 }
 
+const lastSummaryRun = `-- name: LastSummaryRun :one
+SELECT r.id, r.tenant_id, r.routine_id, r.due_at, r.status, r.error_code, r.waits, r.thread_id, r.result, r.credits, r.started_at, r.finished_at, r.created_at, j.id, j.tenant_id, j.user_id, j.kind, j.title, j.instructions, j.days, j.at_minute, j.timezone, j.next_run_at, j.status, j.stop_reason, j.failures, j.thread_id, j.created_at, j.updated_at FROM assistant_routine_runs r JOIN assistant_routines j ON j.id = r.routine_id
+WHERE j.user_id = $1 AND j.kind = 'summary' AND r.status = 'done' AND r.result IS NOT NULL AND r.finished_at > $2::timestamptz
+ORDER BY r.finished_at DESC LIMIT 1
+`
+
+type LastSummaryRunParams struct {
+	UserID uuid.UUID
+	Since  time.Time
+}
+
+type LastSummaryRunRow struct {
+	AssistantRoutineRun AssistantRoutineRun
+	AssistantRoutine    AssistantRoutine
+}
+
+// The member's newest summary since @since that has figures.
+func (q *Queries) LastSummaryRun(ctx context.Context, arg LastSummaryRunParams) (LastSummaryRunRow, error) {
+	row := q.db.QueryRow(ctx, lastSummaryRun, arg.UserID, arg.Since)
+	var i LastSummaryRunRow
+	err := row.Scan(
+		&i.AssistantRoutineRun.ID,
+		&i.AssistantRoutineRun.TenantID,
+		&i.AssistantRoutineRun.RoutineID,
+		&i.AssistantRoutineRun.DueAt,
+		&i.AssistantRoutineRun.Status,
+		&i.AssistantRoutineRun.ErrorCode,
+		&i.AssistantRoutineRun.Waits,
+		&i.AssistantRoutineRun.ThreadID,
+		&i.AssistantRoutineRun.Result,
+		&i.AssistantRoutineRun.Credits,
+		&i.AssistantRoutineRun.StartedAt,
+		&i.AssistantRoutineRun.FinishedAt,
+		&i.AssistantRoutineRun.CreatedAt,
+		&i.AssistantRoutine.ID,
+		&i.AssistantRoutine.TenantID,
+		&i.AssistantRoutine.UserID,
+		&i.AssistantRoutine.Kind,
+		&i.AssistantRoutine.Title,
+		&i.AssistantRoutine.Instructions,
+		&i.AssistantRoutine.Days,
+		&i.AssistantRoutine.AtMinute,
+		&i.AssistantRoutine.Timezone,
+		&i.AssistantRoutine.NextRunAt,
+		&i.AssistantRoutine.Status,
+		&i.AssistantRoutine.StopReason,
+		&i.AssistantRoutine.Failures,
+		&i.AssistantRoutine.ThreadID,
+		&i.AssistantRoutine.CreatedAt,
+		&i.AssistantRoutine.UpdatedAt,
+	)
+	return i, err
+}
+
 const listRoutineRuns = `-- name: ListRoutineRuns :many
 SELECT id, tenant_id, routine_id, due_at, status, error_code, waits, thread_id, result, credits, started_at, finished_at, created_at FROM assistant_routine_runs WHERE routine_id = $1 ORDER BY due_at DESC, id DESC LIMIT $2
 `

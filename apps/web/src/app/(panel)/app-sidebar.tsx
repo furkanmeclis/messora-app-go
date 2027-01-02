@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { BookOpen, ChevronDown, Lock } from 'lucide-react';
 import { FeatureIntroDialog } from '@/components/feature-intro';
 import { HelpMenu } from '@/components/support/help-menu';
+import { OraLive } from '@/components/ora/ora-icon';
+import { useOraState } from '@/components/ora/ora-live';
 import {
     Sidebar,
     SidebarContent,
@@ -57,6 +59,7 @@ export function AppSidebar({
     locks = {},
     features = [],
     extensionStates,
+    oraOff,
 }: {
     user: User;
     permissions: string[];
@@ -71,6 +74,8 @@ export function AppSidebar({
     features?: string[];
     /** The built-in extensions' states (/me tenant.plan.extensions). */
     extensionStates?: Record<string, string>;
+    /** Ora is locked, out of credits or a support session. */
+    oraOff: boolean;
 }) {
     const t = useT();
     const pathname = usePathname();
@@ -89,7 +94,16 @@ export function AppSidebar({
     useTitleCount(unread);
 
     return (
-        <Sidebar collapsible="icon" variant="floating">
+        <Sidebar
+            collapsible="icon"
+            variant="floating"
+            className={cn(
+                // Beside Ora's chat the menu loses its frame; what stands in
+                // it keeps its place.
+                pathname === '/assistant' &&
+                    'border-r border-sidebar-border p-0 *:data-[slot=sidebar-inner]:rounded-none! *:data-[slot=sidebar-inner]:p-2 *:data-[slot=sidebar-inner]:shadow-none! *:data-[slot=sidebar-inner]:ring-0!',
+            )}
+        >
             <SidebarHeader>
                 <WorkspaceSwitcher
                     organization={organization}
@@ -108,6 +122,7 @@ export function AppSidebar({
                         locks={locks}
                         onLocked={setIntro}
                         unread={{ inbox: unread }}
+                        oraOff={oraOff}
                     />
                 ))}
             </SidebarContent>
@@ -182,6 +197,31 @@ function UnreadBadge({ count }: { count: number }) {
     );
 }
 
+/** Ora in the menu: the icon of the top bar and a word for its state. */
+function OraEntry({ label, off }: { label: string; off: boolean }) {
+    const t = useT();
+    const state = useOraState(off);
+    return (
+        <>
+            <OraLive state={state} />
+            <span>{label}</span>
+            {state !== 'idle' && (
+                <span
+                    data-testid="nav-ora-state"
+                    className={cn(
+                        'ml-auto shrink-0 text-[11px] font-normal text-muted-foreground group-data-[collapsible=icon]:hidden',
+                        (state === 'question' || state === 'approval') &&
+                            'text-sidebar-foreground',
+                        state === 'problem' && 'text-destructive',
+                    )}
+                >
+                    {t(`assistant.menu.${state}`)}
+                </span>
+            )}
+        </>
+    );
+}
+
 /** One group of the menu; its label folds it (kept in this browser). */
 function NavGroup({
     group,
@@ -190,6 +230,7 @@ function NavGroup({
     locks,
     onLocked,
     unread,
+    oraOff,
 }: {
     group: NavItem['group'];
     items: NavItem[];
@@ -198,6 +239,7 @@ function NavGroup({
     onLocked: (feature: GatedFeature | null) => void;
     /** What is unread behind an entry (nav id → count). */
     unread: Record<string, number>;
+    oraOff: boolean;
 }) {
     const t = useT();
     const router = useRouter();
@@ -273,8 +315,17 @@ function NavGroup({
                                             router.prefetch(item.href)
                                         }
                                     >
-                                        <item.icon />
-                                        <span>{t(item.label)}</span>
+                                        {item.id === 'ai-assistant' ? (
+                                            <OraEntry
+                                                label={t(item.label)}
+                                                off={oraOff}
+                                            />
+                                        ) : (
+                                            <>
+                                                <item.icon />
+                                                <span>{t(item.label)}</span>
+                                            </>
+                                        )}
                                         {(unread[item.id] ?? 0) > 0 && (
                                             <UnreadBadge
                                                 count={unread[item.id] ?? 0}

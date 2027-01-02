@@ -2,7 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import {
+    expect,
+    test,
+    type BrowserContext,
+    type Locator,
+    type Page,
+} from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
 import { totp } from './totp';
 
@@ -48,6 +54,13 @@ function sql(query: string): string {
         ],
         { cwd: '../..', input: query, encoding: 'utf8' },
     ).trim();
+}
+
+/** Unfolds the last answer's steps, once they are all done. */
+async function openSteps(where: Page | Locator) {
+    const steps = where.getByTestId('assistant-steps').last();
+    await expect(steps).toHaveAttribute('data-state', 'done');
+    await steps.getByRole('button', { expanded: false }).click();
 }
 
 async function shoot(page: Page, name: string) {
@@ -162,11 +175,16 @@ test('the assistant answers with a read tool in the side panel', async () => {
     const tool = sheet.locator(
         '[data-testid="assistant-tool"][data-tool="search_contacts"]',
     );
-    await expect(tool).toHaveAttribute('data-state', 'done');
     const answer = sheet.getByTestId('assistant-message').last();
     await expect(answer).toContainText('Fake answer from the tools');
     await expect(answer).toContainText('search_contacts result');
-    // A step is its name and how it went: nothing opens, no raw data.
+    // The steps fold into one line once they are done.
+    await expect(sheet.getByTestId('assistant-copy')).toBeVisible();
+    await expect(tool).toHaveCount(0);
+    await shoot(page, 'assistant-sheet-folded');
+    await openSteps(sheet);
+    await expect(tool).toHaveAttribute('data-state', 'done');
+    // A step is its name and how it went: no raw data.
     await expect(tool).toContainText('Search contacts');
     await expect(tool).toContainText('1 item');
     await expect(tool.getByRole('button')).toHaveCount(0);
@@ -198,17 +216,24 @@ test('a market question is answered from the market tools', async () => {
     await page.goto('/assistant');
     await expect(page.getByTestId('assistant-chat')).toBeVisible();
     await page.getByTestId('assistant-new').click();
-    // The market pack brings its own suggestion ("Hangi eklentiler var?"
-    // in Turkish); choosing it asks the question.
+    // The example questions fold after the first question; the member opens
+    // them again, and choosing one asks it.
+    const examples = page.getByTestId('assistant-examples');
     const suggestion = page
         .getByTestId('assistant-suggestion')
-        .filter({ hasText: 'Which extensions are there?' });
+        .filter({ hasText: 'Which of our templates are ready to use?' });
+    await expect(examples).toBeVisible();
+    await expect(suggestion).toHaveCount(0);
+    await examples.getByRole('button', { name: /Example questions/ }).click();
+    await expect(page.getByTestId('assistant-suggestion')).toHaveCount(6);
+    // What the member chose stays.
+    await page.reload();
     await expect(suggestion).toBeVisible();
     await suggestion.click();
     await expect(
         page
             .getByTestId('assistant-user-message')
-            .filter({ hasText: 'Which extensions are there?' }),
+            .filter({ hasText: 'approved and ready to send?' }),
     ).toBeVisible();
     await expect(page.getByTestId('assistant-message')).toHaveCount(1);
     await expect(page.getByTestId('assistant-stop')).toHaveCount(0);
@@ -220,6 +245,10 @@ test('a market question is answered from the market tools', async () => {
     const tool = page
         .locator('[data-testid="assistant-tool"][data-tool="list_extensions"]')
         .last();
+    await expect(page.getByTestId('assistant-message').last()).toContainText(
+        'Fake answer from the tools',
+    );
+    await openSteps(page);
     await expect(tool).toHaveAttribute('data-state', 'done');
     await expect(page.getByTestId('assistant-message').last()).toContainText(
         'Fake answer from the tools',
@@ -628,6 +657,13 @@ test('files are dropped, pasted and chosen, read and sent', async () => {
     await expect(waiting.nth(2)).toHaveAttribute('data-status', 'failed');
     await expect(waiting.nth(2)).toContainText('The file is damaged');
     await shoot(page, 'assistant-files');
+    // The picture opens large; it can be taken out there too.
+    await page.getByRole('button', { name: /^Enlarge / }).click();
+    const viewer = page.getByTestId('assistant-image-viewer');
+    await expect(viewer).toContainText('PNG');
+    await shoot(page, 'assistant-image');
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
     await page.getByRole('button', { name: 'Remove bozuk.pdf' }).click();
     await expect(waiting).toHaveCount(3);
 
@@ -769,4 +805,95 @@ test('the platform admin sees the assistant usage', async ({ browser }) => {
     await expect(row).not.toContainText('fake:tool');
     await shoot(ap, 'admin-assistant-usage');
     await admin.close();
+});
+
+test('the start of a chat shows what waits and the chats by day', async () => {
+    const user = `(SELECT id FROM users WHERE email = '${MEMBER.email}')`;
+    const chat = (title: string, age: string) =>
+        sql(`INSERT INTO assistant_threads (user_id, title, created_at, updated_at, last_message_at)
+             VALUES (${user}, '${title}', now() - interval '${age}', now() - interval '${age}', now() - interval '${age}') RETURNING id`);
+    const waits = chat(`Ayşe Örnek ${RUN}`, '5 minutes');
+    chat(`Kargo ${RUN}`, '26 hours');
+    chat(`İade ${RUN}`, '12 days');
+    sql(`INSERT INTO assistant_messages (thread_id, role, status, parts) VALUES ('${waits}', 'assistant', 'pending_approval',
+            '[{"type":"tool","step":0,"id":"c1","name":"create_contact","write":true,"state":"pending","args":{"name":"Ayşe Örnek"}}]');
+         WITH r AS (INSERT INTO assistant_routines (user_id, kind, days, at_minute, timezone, next_run_at)
+             VALUES (${user}, 'summary', 127, 480, 'Europe/Istanbul', now() + interval '1 day') RETURNING id)
+         INSERT INTO assistant_routine_runs (routine_id, due_at, status, started_at, finished_at, result)
+         SELECT id, now() - interval '1 hour', 'done', now() - interval '1 hour', now() - interval '1 hour',
+             '{"from":"2027-01-01T18:00:00Z","to":"2027-01-02T05:00:00Z","items":[{"key":"ai_replies","count":42},{"key":"handovers","count":3},{"key":"unanswered","count":2},{"key":"waiting","count":1}]}' FROM r;`);
+    await page.goto('/assistant');
+    await page.getByTestId('assistant-new').click();
+    const open = page.getByTestId('assistant-start-waiting');
+    await expect(open.locator('[data-kind="approval"]')).toContainText(
+        `Ayşe Örnek ${RUN}`,
+    );
+    const night = page.getByTestId('assistant-start-night');
+    await expect(night).toContainText('42');
+    await expect(
+        night.getByRole('link', { name: 'Open the summary' }),
+    ).toHaveAttribute('href', /\/assistant\/routines\?run=/);
+    const list = page.getByTestId('assistant-thread-list');
+    for (const day of ['Today', 'Yesterday', 'Earlier'])
+        await expect(list.getByRole('region', { name: day })).toBeVisible();
+    await expect(
+        list
+            .getByRole('region', { name: 'Today' })
+            .getByRole('button', { name: `Ayşe Örnek ${RUN} Waits for you` }),
+    ).toBeVisible();
+    await shoot(page, 'assistant-start');
+    // The menu and the list touch, and the menu's words stay in place.
+    const menu = page.locator('[data-slot="sidebar-container"]').first();
+    const link = menu.getByRole('link', { name: 'Contacts' });
+    const [m, l, x] = await Promise.all([
+        menu.boundingBox(),
+        page.getByTestId('assistant-chat').boundingBox(),
+        link.boundingBox(),
+    ]);
+    expect(Math.abs(m!.x + m!.width - l!.x)).toBeLessThanOrEqual(1);
+    expect(Math.round(l!.x + l!.width)).toBe(1280);
+    expect(Math.round(l!.y + l!.height)).toBe(800);
+
+    await open.locator('[data-kind="approval"]').click();
+    await expect(page.getByTestId('assistant-approval')).toBeVisible();
+    await expect(page.getByTestId('nav-ora-state')).toHaveText('To approve');
+    await link.click();
+    await expect(page).toHaveURL(/\/contacts$/);
+    const beside = await link.boundingBox();
+    expect(Math.round(beside!.x)).toBe(Math.round(x!.x));
+
+    // The side panel: one menu with a search, and the recent chats.
+    await page.getByTestId('topbar-assistant').click();
+    const sheet = page.getByTestId('assistant-sheet');
+    await sheet.getByTestId('assistant-threads').click();
+    const chats = page.getByRole('dialog', { name: 'Chats' });
+    await shoot(page, 'assistant-chats');
+    await chats.getByRole('searchbox').fill('kargo');
+    await expect(chats.getByRole('listitem')).toHaveCount(1);
+    await chats.getByRole('button', { name: 'New chat' }).click();
+    await expect(sheet.getByTestId('assistant-start-recent')).toContainText(
+        `Ayşe Örnek ${RUN}`,
+    );
+    await shoot(page, 'assistant-sheet-start');
+    await sheet.getByTestId('assistant-close').click();
+
+    // 360 pixels, in German: nothing is wider than the screen.
+    sql(`UPDATE users SET locale = 'de' WHERE email = '${MEMBER.email}'`);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto('/assistant');
+    await expect(page.getByTestId('assistant-start')).toBeVisible();
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+    await shoot(page, 'assistant-start-mobile');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    if (SHOTS) {
+        sql(`UPDATE users SET locale = 'tr' WHERE email = '${MEMBER.email}'`);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto('/assistant');
+        await expect(page.getByTestId('assistant-start')).toBeVisible();
+        await shoot(page, 'assistant-start-tr');
+        await page.setViewportSize({ width: 1280, height: 800 });
+    }
+    sql(`UPDATE users SET locale = 'en' WHERE email = '${MEMBER.email}'`);
 });

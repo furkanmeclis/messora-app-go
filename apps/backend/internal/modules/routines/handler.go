@@ -68,7 +68,8 @@ func ParseTime(t string) (int, error) {
 
 func milli(m int64) float64 { return float64(m) / 1000 }
 
-func runToAPI(r Run) api.AssistantRoutineRun {
+// RunToAPI is a run as the API answers it.
+func RunToAPI(r Run) api.AssistantRoutineRun {
 	out := api.AssistantRoutineRun{Id: r.ID, RoutineId: r.RoutineID, Kind: api.AssistantRoutineKind(r.Kind), Title: r.Title,
 		Status: api.AssistantRoutineRunStatus(r.Status), ErrorCode: r.ErrorCode, DueAt: r.DueAt, FinishedAt: r.FinishedAt, Credits: milli(r.Credits),
 		ThreadId: r.ThreadID, WaitsForApproval: r.Waits}
@@ -102,7 +103,7 @@ func toAPI(r Routine) api.AssistantRoutine {
 		out.NextRunAt = &r.NextRunAt
 	}
 	if r.Last != nil {
-		last := runToAPI(Run{*r.Last, r.Kind, r.Title})
+		last := RunToAPI(Run{*r.Last, r.Kind, r.Title})
 		out.LastRun = &last
 	}
 	return out
@@ -221,19 +222,19 @@ func Credits(milli *float64) *float64 {
 // ListAssistantRoutineRuns implements api.ServerInterface.
 func (h *Handler) ListAssistantRoutineRuns(w http.ResponseWriter, r *http.Request, id api.AssistantRoutineId) {
 	rows, err := h.svc.Runs(r.Context(), principal.From(r.Context()), id)
-	respond(h, w, r, http.StatusOK, rows, err, each(runToAPI))
+	respond(h, w, r, http.StatusOK, rows, err, each(RunToAPI))
 }
 
 // RunAssistantRoutine implements api.ServerInterface.
 func (h *Handler) RunAssistantRoutine(w http.ResponseWriter, r *http.Request, id api.AssistantRoutineId) {
 	run, err := h.svc.RunNow(r.Context(), principal.From(r.Context()), id)
-	respond(h, w, r, http.StatusAccepted, run, err, runToAPI)
+	respond(h, w, r, http.StatusAccepted, run, err, RunToAPI)
 }
 
 // GetAssistantRoutineRun implements api.ServerInterface.
 func (h *Handler) GetAssistantRoutineRun(w http.ResponseWriter, r *http.Request, id api.AssistantRoutineRunId) {
 	run, err := h.svc.GetRun(r.Context(), principal.From(r.Context()), id)
-	respond(h, w, r, http.StatusOK, run, err, runToAPI)
+	respond(h, w, r, http.StatusOK, run, err, RunToAPI)
 }
 
 func suggestionToAPI(s Suggestion) api.AIProfileSuggestion {

@@ -839,7 +839,9 @@ func normArgs(a json.RawMessage) json.RawMessage {
 // execute runs a tool for the member, in-process through the API guard,
 // and stores its outcome on the part. A write tool is audited.
 func (s *Service) execute(ctx context.Context, sess *session, tool *mcp.Tool, part *Part) {
+	began := time.Now()
 	cctx, out := s.invoke(ctx, sess, tool, part.Args)
+	part.Millis = max(1, time.Since(began).Milliseconds())
 	part.State = StateDone
 	switch {
 	case out.IsError:

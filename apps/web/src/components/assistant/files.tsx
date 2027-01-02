@@ -39,6 +39,7 @@ import {
 import { formatBytes } from '@/lib/plan';
 import { sendFile } from '@/lib/send-file';
 import { cn } from '@/lib/utils';
+import { ImageViewer } from './image-viewer';
 import { assistantFileAction, removeAssistantFileAction } from './actions';
 
 /** Colour and icon of a kind of file, the same everywhere in the chat. */
@@ -85,7 +86,7 @@ function Tile({
                 className,
             )}
         >
-            {children ?? <Icon className="size-5" />}
+            {children || <Icon className="size-5" />}
         </span>
     );
 }
@@ -294,101 +295,167 @@ export function GivenFiles({
 }) {
     const t = useT();
     const locale = useLocale();
+    const [viewed, setViewed] = useState<string | null>(null);
     if (files.length === 0) return null;
     return (
-        <ul
-            className="flex flex-wrap gap-2 px-1 pt-1 pb-2"
-            aria-label={t('assistant.files.given')}
-            data-testid="assistant-given-files"
-        >
-            {files.map((f) => {
-                const busy = f.status === 'uploading' || f.status === 'reading';
-                const state =
-                    f.status === 'uploading'
-                        ? t('assistant.files.uploading', {
-                              percent: Math.round(f.progress * 100),
-                          })
-                        : f.status === 'reading'
-                          ? t('assistant.files.reading')
-                          : f.status === 'failed'
-                            ? f.problem
-                            : f.file?.problem === 'truncated'
-                              ? t('assistant.files.truncated')
-                              : `${fileBadge(f.mime, f.name)} · ${formatBytes(f.size, locale)}`;
-                return (
-                    <li
-                        key={f.key}
-                        data-status={f.status}
-                        className={cn(
-                            'group relative flex w-60 max-w-full items-center gap-2.5 overflow-hidden rounded-xl border bg-card p-2 pr-8',
-                            f.status === 'failed' &&
-                                'border-destructive/40 bg-destructive/5',
-                        )}
-                    >
-                        <Tile mime={f.mime} name={f.name}>
-                            {busy && !f.preview ? (
-                                <Spinner className="size-4" />
-                            ) : f.preview ? (
-                                <>
+        <>
+            <ul
+                className="flex flex-wrap gap-2 px-1 pt-1 pb-2"
+                aria-label={t('assistant.files.given')}
+                data-testid="assistant-given-files"
+            >
+                {files.map((f) => {
+                    const busy =
+                        f.status === 'uploading' || f.status === 'reading';
+                    const state =
+                        f.status === 'uploading'
+                            ? t('assistant.files.uploading', {
+                                  percent: Math.round(f.progress * 100),
+                              })
+                            : f.status === 'reading'
+                              ? t('assistant.files.reading')
+                              : f.status === 'failed'
+                                ? f.problem
+                                : f.file?.problem === 'truncated'
+                                  ? t('assistant.files.truncated')
+                                  : `${fileBadge(f.mime, f.name)} · ${formatBytes(f.size, locale)}`;
+                    const removes = t('assistant.files.remove', {
+                        name: f.name,
+                    });
+                    // A picture shows itself at once; one that failed says why.
+                    if (f.preview && f.status !== 'failed')
+                        return (
+                            <li
+                                key={f.key}
+                                data-status={f.status}
+                                className="relative size-20"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setViewed(f.key)}
+                                    aria-label={t('assistant.viewer.open', {
+                                        name: f.name,
+                                    })}
+                                    title={f.name}
+                                    className="relative size-full overflow-hidden rounded-xl border outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                >
                                     {/* A local object URL of the chosen file. */}
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                         src={f.preview}
                                         alt=""
-                                        className={cn(
-                                            'size-full rounded-lg object-cover',
-                                            busy && 'opacity-50',
-                                        )}
+                                        className="size-full object-cover"
                                     />
                                     {busy && (
-                                        <Spinner className="absolute size-4 text-foreground" />
+                                        <span
+                                            aria-hidden
+                                            className="absolute inset-0 flex items-end bg-black/45 p-2"
+                                        >
+                                            <span className="h-1 w-full overflow-hidden rounded-full bg-white/40">
+                                                <span
+                                                    className={cn(
+                                                        'block h-full origin-left rounded-full bg-white transition-transform',
+                                                        f.status ===
+                                                            'reading' &&
+                                                            'animate-pulse motion-reduce:animate-none',
+                                                    )}
+                                                    style={{
+                                                        transform: `scaleX(${f.status === 'reading' ? 1 : f.progress})`,
+                                                    }}
+                                                />
+                                            </span>
+                                        </span>
                                     )}
-                                </>
-                            ) : undefined}
-                        </Tile>
-                        <span className="min-w-0 flex-1">
-                            <span
-                                className="block truncate text-xs font-medium"
-                                title={f.name}
-                            >
-                                {f.name}
-                            </span>
-                            <span
-                                role={
-                                    f.status === 'failed' ? 'alert' : 'status'
-                                }
-                                title={state}
-                                className={cn(
-                                    'line-clamp-2 text-[11px] leading-snug',
-                                    f.status === 'failed'
-                                        ? 'text-destructive'
-                                        : 'text-muted-foreground',
-                                )}
-                            >
-                                {state}
-                            </span>
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => onRemove(f.key)}
-                            aria-label={t('assistant.files.remove', {
-                                name: f.name,
-                            })}
-                            className="absolute top-1.5 right-1.5 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                </button>
+                                <span role="status" className="sr-only">
+                                    {`${f.name}: ${state}`}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => onRemove(f.key)}
+                                    aria-label={removes}
+                                    className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-foreground text-background shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                >
+                                    <X className="size-3.5" />
+                                </button>
+                            </li>
+                        );
+                    return (
+                        <li
+                            key={f.key}
+                            data-status={f.status}
+                            className={cn(
+                                'relative flex w-60 max-w-full items-center gap-2.5 overflow-hidden rounded-xl border bg-card p-2 pr-8',
+                                f.status === 'failed' &&
+                                    'border-destructive/40 bg-destructive/5',
+                            )}
                         >
-                            <X className="size-3.5" />
-                        </button>
-                        {f.status === 'uploading' && (
-                            <span
-                                aria-hidden
-                                className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary transition-transform"
-                                style={{ transform: `scaleX(${f.progress})` }}
-                            />
-                        )}
-                    </li>
-                );
-            })}
-        </ul>
+                            <Tile mime={f.mime} name={f.name}>
+                                {busy && <Spinner className="size-4" />}
+                            </Tile>
+                            <span className="min-w-0 flex-1">
+                                <span
+                                    className="block truncate text-xs font-medium"
+                                    title={f.name}
+                                >
+                                    {f.name}
+                                </span>
+                                <span
+                                    role={
+                                        f.status === 'failed'
+                                            ? 'alert'
+                                            : 'status'
+                                    }
+                                    title={state}
+                                    className={cn(
+                                        'line-clamp-2 text-[11px] leading-snug',
+                                        f.status === 'failed'
+                                            ? 'text-destructive'
+                                            : 'text-muted-foreground',
+                                    )}
+                                >
+                                    {state}
+                                </span>
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => onRemove(f.key)}
+                                aria-label={removes}
+                                className="absolute top-1.5 right-1.5 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                            {f.status === 'uploading' && (
+                                <span
+                                    aria-hidden
+                                    className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary transition-transform"
+                                    style={{
+                                        transform: `scaleX(${f.progress})`,
+                                    }}
+                                />
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+            <ImageViewer
+                images={files.flatMap((f) =>
+                    f.preview && f.status !== 'failed'
+                        ? [
+                              {
+                                  key: f.key,
+                                  name: f.name,
+                                  src: f.preview,
+                                  detail: `${fileBadge(f.mime, f.name)} · ${formatBytes(f.size, locale)}`,
+                              },
+                          ]
+                        : [],
+                )}
+                current={viewed}
+                onShow={setViewed}
+                onRemove={onRemove}
+            />
+        </>
     );
 }
 

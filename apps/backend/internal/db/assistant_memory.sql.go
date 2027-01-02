@@ -210,6 +210,59 @@ func (q *Queries) NamesContact(ctx context.Context, words string) (bool, error) 
 	return column_1, err
 }
 
+const openItems = `-- name: OpenItems :many
+SELECT i.kind::text AS kind, i.id::uuid AS id, i.thread_id::uuid AS thread_id, i.name::text AS name, i.parts::jsonb AS parts FROM (
+    SELECT 'question' AS kind, q.id, '00000000-0000-0000-0000-000000000000'::uuid AS thread_id, u.name, '[]'::jsonb AS parts, q.created_at AS at
+    FROM colleague_questions q JOIN users u ON u.id = q.asker_id WHERE q.colleague_id = $1 AND q.status = 'waiting'
+    UNION ALL
+    SELECT 'approval', m.id, m.thread_id, t.title, m.parts, m.updated_at
+    FROM assistant_messages m JOIN assistant_threads t ON t.id = m.thread_id
+    WHERE t.user_id = $1 AND m.status = 'pending_approval' AND m.created_at > now() - interval '7 days'
+    UNION ALL
+    SELECT 'file', f.id, f.thread_id, f.name, '[]'::jsonb, f.updated_at
+    FROM assistant_files f WHERE f.user_id = $1 AND f.kind = 'export' AND f.status = 'ready' AND f.notify AND f.thread_id IS NOT NULL
+      AND f.expires_at > now() AND f.updated_at > now() - interval '24 hours'
+) i
+ORDER BY i.at DESC LIMIT 100
+`
+
+type OpenItemsRow struct {
+	Kind     string
+	ID       uuid.UUID
+	ThreadID uuid.UUID
+	Name     string
+	Parts    []byte
+}
+
+// What is open for the member now, for the start of a chat: the same kinds as
+// GreetingItems, whether they were named or not. name is who asks, the chat's
+// title or the file's name.
+func (q *Queries) OpenItems(ctx context.Context, userID uuid.UUID) ([]OpenItemsRow, error) {
+	rows, err := q.db.Query(ctx, openItems, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpenItemsRow{}
+	for rows.Next() {
+		var i OpenItemsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.ID,
+			&i.ThreadID,
+			&i.Name,
+			&i.Parts,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setAssistantMemberSettings = `-- name: SetAssistantMemberSettings :one
 INSERT INTO assistant_member_settings (user_id, memory, greeting) VALUES ($1, $2, $3)
 ON CONFLICT (tenant_id, user_id) DO UPDATE SET memory = excluded.memory, greeting = excluded.greeting, updated_at = now()
@@ -257,4 +310,38 @@ func (q *Queries) UpdateAssistantMemory(ctx context.Context, arg UpdateAssistant
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const waitingAssistantThreads = `-- name: WaitingAssistantThreads :many
+SELECT t.id FROM assistant_threads t
+JOIN LATERAL (SELECT m.status, m.parts FROM assistant_messages m WHERE m.thread_id = t.id ORDER BY m.id DESC LIMIT 1) last ON true
+WHERE t.user_id = $1 AND t.id = ANY ($2::uuid[])
+  AND (last.status = 'pending_approval' OR last.parts @> '[{"view": {"question": {"state": "open"}}}]'::jsonb)
+`
+
+type WaitingAssistantThreadsParams struct {
+	UserID uuid.UUID
+	Ids    []uuid.UUID
+}
+
+// Of these chats of the member, those whose last turn waits for them: a change
+// to approve or a question of Ora to answer.
+func (q *Queries) WaitingAssistantThreads(ctx context.Context, arg WaitingAssistantThreadsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, waitingAssistantThreads, arg.UserID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

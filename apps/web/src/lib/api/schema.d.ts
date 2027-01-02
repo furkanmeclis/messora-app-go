@@ -13554,6 +13554,26 @@ export interface paths {
         patch: operations['updateAssistantMemory'];
         trace?: never;
     };
+    '/assistant/start': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the start of a chat shows me
+         * @description What waits for the member now (questions of colleagues, changes that wait for approval, files that are ready) and their newest summary of the last 24 hours. Nothing is marked as seen and it costs no credits.
+         */
+        get: operations['getAssistantStart'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/assistant/greeting': {
         parameters: {
             query?: never;
@@ -19134,6 +19154,8 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             last_message_at: string | null;
+            /** @description In the list: its last turn waits for the member, for an approval or an answer. */
+            waiting?: boolean;
         };
         AssistantThreadInput: {
             title?: string;
@@ -19342,6 +19364,28 @@ export interface components {
             /** @description The panel's page */
             link: string;
         };
+        AssistantStart: {
+            /** @description Only kinds of which something is open. */
+            items: components['schemas']['AssistantStartItem'][];
+            summary?: components['schemas']['AssistantRoutineRun'];
+        };
+        AssistantStartItem: {
+            /** @description question (of a colleague), approval or file. Skip one you do not know. */
+            kind: string;
+            /** Format: int64 */
+            count: number;
+            /** @description Of the newest one: who asks, what the change is about, or the file's name. */
+            name?: string;
+            /** @description Of an approval: the newest one's tool; show your own name of it. */
+            tool?: string;
+            /**
+             * Format: uuid
+             * @description The newest one's chat
+             */
+            thread_id?: string;
+            /** @description The panel's page */
+            link: string;
+        };
         AIProfileSuggestion: {
             /** Format: uuid */
             id: string;
@@ -19414,6 +19458,10 @@ export interface components {
             data: components['schemas']['AssistantGreeting'];
             meta: components['schemas']['Meta'];
         };
+        AssistantStartResponse: {
+            data: components['schemas']['AssistantStart'];
+            meta: components['schemas']['Meta'];
+        };
         AIProfileSuggestionResponse: {
             data: components['schemas']['AIProfileSuggestion'];
             meta: components['schemas']['Meta'];
@@ -19457,6 +19505,11 @@ export interface components {
              */
             result?: unknown;
             summary?: components['schemas']['AssistantStepSummary'];
+            /**
+             * Format: int64
+             * @description How long a finished tool call took.
+             */
+            duration_ms?: number;
             extension?: components['schemas']['AssistantExtensionNotice'];
             chart?: components['schemas']['AssistantChart'];
             table?: components['schemas']['AssistantTable'];
@@ -63404,6 +63457,33 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['AssistantMemoryResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getAssistantStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantStartResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

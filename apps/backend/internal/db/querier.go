@@ -1998,6 +1998,8 @@ type Querier interface {
 	LastRoutineRuns(ctx context.Context, userID uuid.UUID) ([]AssistantRoutineRun, error)
 	// When an operator last resumed the campaign from a spam protection pause.
 	LastSpamResume(ctx context.Context, campaignID uuid.UUID) (time.Time, error)
+	// The member's newest summary since @since that has figures.
+	LastSummaryRun(ctx context.Context, arg LastSummaryRunParams) (LastSummaryRunRow, error)
 	LatestAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// The reference rate: the newest one applied (TCMB's or set by hand).
 	LatestAppliedRate(ctx context.Context, currency string) (LatestAppliedRateRow, error)
@@ -3013,6 +3015,10 @@ type Querier interface {
 	OpenConversationsOfContact(ctx context.Context, contactID uuid.UUID) ([]OpenConversationsOfContactRow, error)
 	// The open conversations of a department being archived, locked.
 	OpenConversationsOfDepartment(ctx context.Context, departmentID *uuid.UUID) ([]Conversation, error)
+	// What is open for the member now, for the start of a chat: the same kinds as
+	// GreetingItems, whether they were named or not. name is who asks, the chat's
+	// title or the file's name.
+	OpenItems(ctx context.Context, userID uuid.UUID) ([]OpenItemsRow, error)
 	OpenMemberStatusHistory(ctx context.Context, arg OpenMemberStatusHistoryParams) error
 	// Whether there is something to bring up to date.
 	OpenNotificationWaits(ctx context.Context) (bool, error)
@@ -4242,6 +4248,9 @@ type Querier interface {
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
 	// The member stops waiting in the chat: they are told when it is ready.
 	WaitForAssistantFile(ctx context.Context, id uuid.UUID) (int64, error)
+	// Of these chats of the member, those whose last turn waits for them: a change
+	// to approve or a question of Ora to answer.
+	WaitingAssistantThreads(ctx context.Context, arg WaitingAssistantThreadsParams) ([]uuid.UUID, error)
 	WaitingColleagueQuestionsOfThread(ctx context.Context, threadID uuid.UUID) ([]ColleagueQuestion, error)
 	// Whether the account's platform admin role was removed at or after @since.
 	WasPlatformAdminSince(ctx context.Context, arg WasPlatformAdminSinceParams) (bool, error)

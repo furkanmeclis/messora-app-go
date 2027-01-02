@@ -55,3 +55,29 @@ INSERT INTO assistant_greeted (user_id, item_id, told_on) SELECT @user_id, unnes
 
 -- name: DeleteOldGreeted :exec
 DELETE FROM assistant_greeted WHERE user_id = @user_id AND told_on < @before::date;
+
+-- name: OpenItems :many
+-- What is open for the member now, for the start of a chat: the same kinds as
+-- GreetingItems, whether they were named or not. name is who asks, the chat's
+-- title or the file's name.
+SELECT i.kind::text AS kind, i.id::uuid AS id, i.thread_id::uuid AS thread_id, i.name::text AS name, i.parts::jsonb AS parts FROM (
+    SELECT 'question' AS kind, q.id, '00000000-0000-0000-0000-000000000000'::uuid AS thread_id, u.name, '[]'::jsonb AS parts, q.created_at AS at
+    FROM colleague_questions q JOIN users u ON u.id = q.asker_id WHERE q.colleague_id = @user_id AND q.status = 'waiting'
+    UNION ALL
+    SELECT 'approval', m.id, m.thread_id, t.title, m.parts, m.updated_at
+    FROM assistant_messages m JOIN assistant_threads t ON t.id = m.thread_id
+    WHERE t.user_id = @user_id AND m.status = 'pending_approval' AND m.created_at > now() - interval '7 days'
+    UNION ALL
+    SELECT 'file', f.id, f.thread_id, f.name, '[]'::jsonb, f.updated_at
+    FROM assistant_files f WHERE f.user_id = @user_id AND f.kind = 'export' AND f.status = 'ready' AND f.notify AND f.thread_id IS NOT NULL
+      AND f.expires_at > now() AND f.updated_at > now() - interval '24 hours'
+) i
+ORDER BY i.at DESC LIMIT 100;
+
+-- name: WaitingAssistantThreads :many
+-- Of these chats of the member, those whose last turn waits for them: a change
+-- to approve or a question of Ora to answer.
+SELECT t.id FROM assistant_threads t
+JOIN LATERAL (SELECT m.status, m.parts FROM assistant_messages m WHERE m.thread_id = t.id ORDER BY m.id DESC LIMIT 1) last ON true
+WHERE t.user_id = @user_id AND t.id = ANY (@ids::uuid[])
+  AND (last.status = 'pending_approval' OR last.parts @> '[{"view": {"question": {"state": "open"}}}]'::jsonb);

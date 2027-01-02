@@ -146,6 +146,69 @@ func TestAssistantGreeting(t *testing.T) {
 	}
 }
 
+// The start of a chat shows what is open as often as it is asked, whatever the
+// greeting's switch says, and the chats list which ones wait.
+func TestAssistantStart(t *testing.T) {
+	o := openOwn(t)
+	get := func(token, path string) resp {
+		t.Helper()
+		r := o.do(call{method: "GET", path: "/api/v1/assistant/" + path, token: token})
+		o.expect(r, 200, "")
+		return r
+	}
+	chat := func(token string) string {
+		r := o.do(call{method: "POST", path: "/api/v1/assistant/threads", token: token, body: map[string]any{"title": "Yeni kişi"}})
+		o.expect(r, 201, "")
+		return r.data()["id"].(string)
+	}
+	if d := get(o.agent, "start").data(); len(d["items"].([]any)) != 0 || d["summary"] != nil {
+		t.Fatalf("nothing is open: %v", d)
+	}
+	o.expect(o.do(call{method: "POST", path: "/api/v1/colleague-questions", token: o.env.owner, body: map[string]any{
+		"colleague_id": o.agentID, "thread_id": chat(o.env.owner), "question": "Depoda kaç vitrin var?"}}), 201, "")
+	approval, question, quiet := chat(o.agent), chat(o.agent), chat(o.agent)
+	o.ownerExec(`INSERT INTO assistant_messages (tenant_id, thread_id, role, status, parts) VALUES ($1, $2, 'assistant', 'pending_approval',
+		'[{"type":"tool","step":0,"id":"c1","name":"create_contact","write":true,"state":"pending","args":{"name":"Ayşe Örnek"}}]')`, o.tenantID, approval)
+	ask := `[{"type":"tool","step":0,"id":"q1","name":"ask_member","state":"done","view":{"question":{"kind":"single","text":"Hangisi?","options":[],"state":"%s"}}}]`
+	o.ownerExec(`INSERT INTO assistant_messages (tenant_id, thread_id, role, parts) VALUES ($1, $2, 'assistant', $3::jsonb)`, o.tenantID, question, strings.Replace(ask, "%s", "open", 1))
+	o.ownerExec(`INSERT INTO assistant_messages (tenant_id, thread_id, role, parts) VALUES ($1, $2, 'assistant', $3::jsonb)`, o.tenantID, quiet, strings.Replace(ask, "%s", "closed", 1))
+	for range 2 {
+		items := get(o.agent, "start").data()["items"].([]any)
+		if len(items) != 2 {
+			t.Fatalf("open: %v", items)
+		}
+		if a := items[1].(map[string]any); a["kind"] != "approval" || a["tool"] != "create_contact" || a["name"] != "Ayşe Örnek" || a["thread_id"] != approval {
+			t.Errorf("approval: %v", a)
+		}
+	}
+	waits := map[string]any{}
+	for _, x := range get(o.agent, "threads").list() {
+		th := x.(map[string]any)
+		waits[th["id"].(string)] = th["waiting"]
+	}
+	if waits[approval] != true || waits[question] != true || waits[quiet] != false {
+		t.Errorf("waiting: %v", waits)
+	}
+	if d := get(o.manager, "start").data(); len(d["items"].([]any)) != 0 {
+		t.Fatalf("the manager sees another member's: %v", d)
+	}
+	// A summary stays for a day, for its own member.
+	o.added(o.manager, map[string]any{"kind": "summary"})
+	o.ownerExec(`INSERT INTO assistant_routine_runs (tenant_id, routine_id, due_at, status, finished_at, result)
+		SELECT tenant_id, id, now(), 'done', now(), '{"from":"2027-01-01T18:00:00Z","to":"2027-01-02T05:00:00Z","items":[{"key":"ai_replies","count":112,"link":"/inbox"}]}' FROM assistant_routines`)
+	sum, _ := get(o.manager, "start").data()["summary"].(map[string]any)
+	if sum == nil || sum["summary"].(map[string]any)["items"].([]any)[0].(map[string]any)["count"] != float64(112) {
+		t.Fatalf("the summary: %v", sum)
+	}
+	if get(o.env.owner, "start").data()["summary"] != nil {
+		t.Fatal("the owner sees the manager's summary")
+	}
+	o.ownerExec("UPDATE assistant_routine_runs SET finished_at = now() - interval '25 hours'")
+	if get(o.manager, "start").data()["summary"] != nil {
+		t.Fatal("yesterday's summary is still there")
+	}
+}
+
 // A suggestion rests on what the team wrote, changes nothing by itself and can
 // be taken back.
 func TestAIProfileSuggestions(t *testing.T) {
