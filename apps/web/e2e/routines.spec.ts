@@ -182,7 +182,7 @@ test('a job prepares a change that waits for approval', async () => {
     const tool = page.locator('[data-tool="create_contact"]');
     await expect(tool).toHaveAttribute('data-state', 'pending');
     await shot('routine-approval');
-    await tool.getByRole('button', { name: 'Approve and run' }).click();
+    await tool.getByRole('button', { name: 'Approve and add' }).click();
     await expect.poll(contacts).toBe('1');
     // Paused it does nothing; deleted it is gone, its chat stays.
     await page.goto('/assistant/routines');
