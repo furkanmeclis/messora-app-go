@@ -427,7 +427,7 @@ const ConversationRow = memo(function ConversationRow({
                             <RoutingBadge c={c} />
                             {c.owner_type === 'ai' && (
                                 <Badge
-                                    variant="ai"
+                                    variant="info"
                                     className="h-4 gap-0.5 px-1.5 text-[10px]"
                                     data-testid="list-ai"
                                 >
