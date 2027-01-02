@@ -11,7 +11,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
-import { phaseOf, timeLeft } from '@/features/team-questions/logic';
+import {
+    phaseOf,
+    timeLeft,
+    shareLeft,
+    timeTone,
+    type TeamQuestion,
+} from '@/features/team-questions/logic';
 import { TeamQuestions } from '@/features/team-questions/team-questions';
 import { I18nProvider } from '@/i18n/i18n';
 import {
@@ -337,4 +343,16 @@ test('the claim’s times', () => {
     expect(phaseOf(q, 'you', now + 6 * 60_000)).toBe('colleague');
     expect(phaseOf(q, 'me', now + 8 * 60_000)).toBe('open');
     expect(timeLeft(new Date(now + 65_000).toISOString(), now)).toBe('1:05');
+});
+
+test('the clock turns red in the last minute and its line gets shorter', () => {
+    const at = Date.parse('2027-01-04T10:00:00Z');
+    const q = question({
+        created_at: '2027-01-04T09:55:00Z',
+        expires_at: '2027-01-04T10:05:00Z',
+    }) as TeamQuestion;
+    expect(timeTone(q, at)).toBe('success');
+    expect(shareLeft(q, at)).toBe(0.5);
+    expect(timeTone(q, at + 4.5 * 60_000)).toBe('danger');
+    expect(shareLeft(q, at + 20 * 60_000)).toBe(0);
 });

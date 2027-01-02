@@ -437,12 +437,12 @@ const campaigns: Messages['campaigns'] = {
             'In base ai pulsanti del modello come li ha classificati, o assegnati a mano.',
         noGroup: 'Nessuno',
         cost: 'Costi',
-        aiCost: 'Costo IA',
+        aiCost: 'Costo Ora',
         costHint:
             'Stima in base al listino di Meta. Fa fede la fattura di Meta.',
         qualityHint:
             'Una qualità bassa può ridurre il limite di invio o mettere in pausa il modello.',
-        aiCredits: '{credits} crediti IA',
+        aiCredits: '{credits} crediti Ora',
     },
     unreached: {
         temporary: 'Errore temporaneo',

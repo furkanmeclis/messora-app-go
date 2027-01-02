@@ -73,9 +73,9 @@ const errors: Messages['errors'] = {
         'Nel frattempo qualcosa è cambiato. Aggiorni e riprovi.',
     NO_PHONE_NUMBER: 'Colleghi prima un numero WhatsApp nel pannello web.',
     META_UNREACHABLE: 'WhatsApp non risponde al momento. Riprovi a breve.',
-    AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
+    AI_CREDITS_EXHAUSTED: 'I crediti Ora di questo mese sono esauriti.',
     AI_DISABLED:
-        'L’IA è disattivata per l’azienda. La attivi in Impostazioni → IA.',
+        'L’assistente Ora è disattivato per l’azienda. Lo attivi in Impostazioni → Ora.',
     AI_RATE_LIMITED:
         'Il fornitore IA sta limitando le richieste. Riprovi a breve.',
     ASSISTANT_NOT_PENDING: 'Su questa azione è già stata presa una decisione.',
@@ -248,6 +248,6 @@ const errors: Messages['errors'] = {
         'Questo non viene conservato: dati dei clienti, password, numeri personali e dati sensibili come la salute non entrano in memoria.',
     SUGGESTION_DECIDED: 'Su questo suggerimento si è già deciso.',
     AI_PROFILE_CHANGED:
-        'Nel frattempo il testo del profilo IA è cambiato. Riguardi il suggerimento.',
+        'Nel frattempo il testo del profilo Ora è cambiato. Riguardi il suggerimento.',
 };
 export default errors;

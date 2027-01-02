@@ -78,9 +78,9 @@ const errors: Messages['errors'] = {
     NO_PHONE_NUMBER: 'Verbinden Sie zuerst im Web-Panel eine WhatsApp-Nummer.',
     META_UNREACHABLE:
         'WhatsApp antwortet gerade nicht. Versuchen Sie es gleich erneut.',
-    AI_CREDITS_EXHAUSTED: 'Die KI-Credits für diesen Monat sind aufgebraucht.',
+    AI_CREDITS_EXHAUSTED: 'Die Ora-Credits für diesen Monat sind aufgebraucht.',
     AI_DISABLED:
-        'Die KI ist für das Unternehmen deaktiviert. Aktivieren Sie sie unter Einstellungen → KI.',
+        'Ora ist für das Unternehmen deaktiviert. Aktivieren Sie sie unter Einstellungen → Ora.',
     AI_RATE_LIMITED:
         'Der KI-Anbieter begrenzt gerade die Anfragen. Versuchen Sie es gleich erneut.',
     ASSISTANT_NOT_PENDING: 'Über diese Aktion wurde bereits entschieden.',
@@ -264,6 +264,6 @@ const errors: Messages['errors'] = {
         'Das wird nicht gemerkt: Kundendaten, Passwörter, persönliche Nummern und sensible Daten wie Gesundheit gehören nicht ins Gedächtnis.',
     SUGGESTION_DECIDED: 'Über diesen Vorschlag wurde bereits entschieden.',
     AI_PROFILE_CHANGED:
-        'Der Text des KI-Profils wurde inzwischen geändert. Sehen Sie sich den Vorschlag noch einmal an.',
+        'Der Text des Ora-Profils wurde inzwischen geändert. Sehen Sie sich den Vorschlag noch einmal an.',
 };
 export default errors;

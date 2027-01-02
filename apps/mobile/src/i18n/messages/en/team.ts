@@ -34,7 +34,7 @@ const team = {
     },
     permissionCount: '{count} of {total} permissions',
     areas: {
-        ai: 'AI',
+        ai: 'Ora',
         api_keys: 'API keys',
         audit: 'Audit log',
         automations: 'Automations',
@@ -59,10 +59,10 @@ const team = {
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
         knowledge_manage:
-            'Add, refresh and delete sources of the AI knowledge base',
-        knowledge_read: 'View the AI knowledge base',
+            'Add, refresh and delete sources of the Ora knowledge base',
+        knowledge_read: 'View the Ora knowledge base',
         ai_manage:
-            'Connect AI providers, edit prices, AI settings and profiles',
+            'Connect AI providers, edit prices, Ora settings and profiles',
         ai_read: 'View AI providers, models, prices and profiles',
         api_keys_manage: 'Create and revoke API keys',
         audit_read: 'View the audit log',

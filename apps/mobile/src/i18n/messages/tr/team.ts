@@ -36,7 +36,7 @@ const team: Messages['team'] = {
     },
     permissionCount: '{total} yetkiden {count}',
     areas: {
-        ai: 'AI',
+        ai: 'Ora',
         api_keys: 'API anahtarları',
         audit: 'Denetim kaydı',
         automations: 'Otomasyonlar',
@@ -60,10 +60,10 @@ const team: Messages['team'] = {
     },
     permissions: {
         knowledge_manage:
-            'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
-        knowledge_read: 'AI bilgi bankasını görüntüleme',
+            'Ora bilgi bankası kaynaklarını ekleme, yenileme ve silme',
+        knowledge_read: 'Ora bilgi bankasını görüntüleme',
         ai_manage:
-            'AI sağlayıcılarını bağlama; fiyatları, AI ayarlarını ve profilleri düzenleme',
+            'Yapay zekâ sağlayıcılarını bağlama; fiyatları, Ora ayarlarını ve profilleri düzenleme',
         ai_read: 'AI sağlayıcılarını, modelleri, fiyatları ve profilleri görme',
         api_keys_manage: 'API anahtarı oluşturma ve iptal etme',
         audit_read: 'Denetim kaydını görme',

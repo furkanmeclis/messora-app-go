@@ -2,7 +2,7 @@ import type { Messages } from '../en';
 
 /** The AI's questions to the team. */
 const teamQuestions: Messages['teamQuestions'] = {
-    title: 'Die KI fragt das Team',
+    title: 'Ora fragt',
     count: '{count} Frage|{count} Fragen',
     minimize: 'Verkleinern',
     left: 'Noch {time}',
@@ -14,14 +14,13 @@ const teamQuestions: Messages['teamQuestions'] = {
     extend: 'Noch 2 Minuten',
     release: 'Ich gebe sie ab',
     answer: 'Antwort',
-    answerHint: 'Geht wörtlich an den Kunden. Die KI behält die Unterhaltung.',
+    answerHint: 'Geht wörtlich an den Kunden. Ora behält die Unterhaltung.',
     suggestion: 'Vorschlag aus der Wissensdatenbank',
     source: 'Quelle: {names}',
     edit: 'Bearbeiten',
     send: 'Senden',
     sendAnyway: 'Trotzdem senden',
-    wroteAgain:
-        'Der Kunde hat noch einmal geschrieben. Ihr Entwurf ist noch da.',
+    wroteAgain: 'Der Kunde hat noch einmal geschrieben',
     takeOver: 'Ich übernehme',
     research: 'Ich recherchiere',
     open: 'Unterhaltung öffnen',
@@ -33,24 +32,41 @@ const teamQuestions: Messages['teamQuestions'] = {
     notNow: 'Jetzt nicht',
     same: {
         title: '{count} Kunde fragte dasselbe|{count} Kunden fragten dasselbe',
-        hint: 'Lesen Sie jede Frage und wählen Sie, wer dieselbe Antwort bekommt.',
+        hint: 'Wählen Sie, wer die Antwort bekommt',
         send: 'An {count} senden',
         result: '{sent} gesendet, {failed} nicht gesendet',
         gone: 'inzwischen beantwortet, geschlossen oder die 24 Stunden sind um',
         wrote_again: 'der Kunde hat noch einmal geschrieben',
         refused: 'WhatsApp oder die Einwilligung des Kunden lässt es nicht zu',
+        reply: 'Diese Antwort geht hinaus',
+        read: 'Lesen Sie die Fragen',
+        chosen: '{count} gewählt|{count} gewählt',
+        sent: 'Gesendet',
+        failed: 'Nicht gesendet',
     },
     knowledge: {
         title: 'In die Wissensdatenbank aufnehmen?',
-        hint: 'Die KI beantwortet diese Frage dann selbst, für jeden Kunden.',
+        hint: 'Ora beantwortet diese Frage dann selbst, für jeden Kunden.',
         question: 'Frage',
         add: 'Hinzufügen',
         propose: 'Zur Freigabe senden',
         warnings:
-            'Bitte prüfen: Sie enthält offenbar einen Preis, ein Datum oder persönliche Daten und geht an jeden Kunden.',
+            'Sie enthält wohl einen Preis, ein Datum oder persönliche Angaben und geht an alle Kunden.',
         anyway: 'So hinzufügen',
         added: 'In die Wissensdatenbank aufgenommen.',
         proposed: 'Zur Freigabe gesendet.',
+        forAll: 'Gilt dann für alle Kunden',
+        check: 'Prüfen Sie erst',
     },
+    state: {
+        open: 'Wartet auf Ihre Antwort',
+        colleague: 'Sie müssen nichts tun',
+        mine: 'Sie kümmern sich darum',
+    },
+    claimedHint: 'Jemand aus dem Team kümmert sich um die Frage',
+    sendSuggestion: 'Vorschlag senden',
+    newMessage: 'Neu',
+    wroteAgainHint:
+        'Ihr Entwurf ist noch da. Sehen Sie ihn vor dem Senden noch einmal an.',
 };
 export default teamQuestions;

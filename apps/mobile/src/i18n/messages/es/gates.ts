@@ -8,11 +8,11 @@ const gates: Messages['gates'] = {
     existing:
         'Su plan ya no incluye este módulo. Lo que configuró antes sigue visible: puede revisarlo y eliminarlo, pero no modificarlo ni ampliarlo.',
     ai_agents: {
-        title: 'Agentes de IA',
-        body: 'Los agentes de IA atienden a los clientes a cualquier hora con su propio conocimiento y pasan la conversación a su equipo cuando hace falta.',
+        title: 'Perfiles de Ora',
+        body: 'Ora atiende a los clientes a cualquier hora con su propio conocimiento y pasa la conversación a su equipo cuando hace falta.',
         b1: 'Respuestas a partir de su base de conocimiento y sus reglas',
         b2: 'Traspaso a una persona con un resumen',
-        b3: 'Pasos de IA dentro de sus automatizaciones',
+        b3: 'Pasos de Ora dentro de sus automatizaciones',
     },
     byo_ai_keys: {
         title: 'Sus propias claves de IA',

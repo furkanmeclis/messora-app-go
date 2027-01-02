@@ -1,18 +1,18 @@
 import type { Messages } from '../en';
 const agents: Messages['agents'] = {
-    title: 'Agents IA',
+    title: 'Profils Ora',
     description:
-        'Comment l’IA se comporte sur chaque numéro WhatsApp : ses instructions, son modèle et le transfert.',
-    empty: 'Aucun agent IA pour l’instant',
+        'Comment Ora se comporte sur chaque numéro WhatsApp : ses instructions, son modèle et le transfert.',
+    empty: 'Aucun profil Ora pour l’instant',
     emptyHint:
-        'Un agent associe l’IA à un numéro. Créez-en un dans le panneau web.',
+        'Un profil associe Ora à un numéro. Créez-en un dans le panneau web.',
     select: 'Sélectionnez un agent pour voir ses paramètres.',
     status: { active: 'Actif', paused: 'En pause' },
     active: 'Actif',
     activeHint:
         'Les agents en pause ne répondent pas et ne suggèrent pas de réponses.',
     companyDefault: 'Par défaut de l’entreprise',
-    systemAI: 'Messora AI',
+    systemAI: 'Ora',
     noNumber: 'Aucun numéro',
     number: 'Numéro WhatsApp',
     model: 'Modèle d’IA',
@@ -21,12 +21,12 @@ const agents: Messages['agents'] = {
     autoReplyOff: 'Suggère seulement des réponses à l’équipe',
     warnings: {
         disclosure_off:
-            'L’IA ne dit pas qu’elle est une IA. Les clients peuvent croire parler à une personne.',
+            'Ora ne dit pas qu’elle est une IA. Les clients peuvent croire parler à une personne.',
         no_number: 'Pas encore associé à un numéro.',
     },
     instructions: 'Instructions',
     instructionsHint:
-        'Qui est l’IA, ce qu’elle sait de l’entreprise, son ton. Les règles de la plateforme (transfert, transparence, collecte de données) sont ajoutées automatiquement.',
+        'Qui est Ora, ce qu’elle sait de l’entreprise, son ton. Les règles de la plateforme (transfert, transparence, collecte de données) sont ajoutées automatiquement.',
     instructionsEmpty: 'Aucune instruction pour l’instant.',
     editInstructions: 'Modifier les instructions',
     tokens: '≈ {count} tokens',
@@ -34,7 +34,7 @@ const agents: Messages['agents'] = {
     handoff: 'Transfert à une personne',
     onRequest: 'Quand le client demande une personne (toujours)',
     onLowConfidence: 'Quand la confiance est inférieure à {value}',
-    onNoAnswer: 'Quand l’IA ne peut pas répondre',
+    onNoAnswer: 'Quand Ora ne peut pas répondre',
     onUnauthorized: 'Quand une action n’est pas autorisée',
     criticalIntents: 'Toujours pour : {intents}',
     takeover: {
@@ -63,7 +63,7 @@ const agents: Messages['agents'] = {
     webOnly:
         'Le modèle, le transfert, la collecte de données et les actions se modifient dans le panneau web.',
     conversation: {
-        title: 'IA dans cette conversation',
+        title: 'Ora dans cette conversation',
         modes: {
             off: 'Désactivée',
             suggest: 'Suggérer des réponses',
@@ -71,15 +71,15 @@ const agents: Messages['agents'] = {
             awaiting_approval: 'Rédiger pour approbation',
         },
         hints: {
-            off: 'Pas d’IA dans cette conversation.',
-            suggest: 'L’IA rédige des réponses pour l’équipe.',
-            auto_reply: 'L’IA répond au client.',
+            off: 'Ora est désactivée dans cette conversation.',
+            suggest: 'Ora rédige des réponses pour l’équipe.',
+            auto_reply: 'Ora répond au client.',
             awaiting_approval:
-                'L’IA rédige des réponses qu’un membre de l’équipe approuve avant leur envoi.',
+                'Ora rédige des réponses qu’un membre de l’équipe approuve avant leur envoi.',
         },
-        changed: 'Mode IA modifié.',
+        changed: 'Mode Ora modifié.',
         unavailable:
-            'L’IA ne peut pas intervenir ici : elle est désactivée, le numéro n’a pas d’agent actif ou l’IA est désactivée pour ce contact.',
+            'Ora ne peut pas intervenir ici : elle est désactivée, le numéro n’a pas de profil actif ou Ora est désactivée pour ce contact.',
     },
 };
 export default agents;

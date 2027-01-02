@@ -7,11 +7,11 @@ const gates: Messages['gates'] = {
     existing:
         'Votre forfait n’inclut plus ce module. Ce que vous avez configuré reste visible : vous pouvez le consulter et le supprimer, mais pas le modifier ni le compléter.',
     ai_agents: {
-        title: 'Agents IA',
-        body: 'Les agents IA répondent à vos clients 24 h/24 avec vos propres connaissances et passent le relais à votre équipe si besoin.',
+        title: 'Profils Ora',
+        body: 'Ora répond à vos clients 24 h/24 avec vos propres connaissances et passe le relais à votre équipe si besoin.',
         b1: 'Des réponses issues de votre base de connaissances et de vos règles',
         b2: 'Transfert à une personne avec un résumé',
-        b3: 'Des étapes IA dans vos automatisations',
+        b3: 'Des étapes Ora dans vos automatisations',
     },
     byo_ai_keys: {
         title: 'Vos propres clés IA',

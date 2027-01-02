@@ -73,7 +73,7 @@ const notifications: Messages['notifications'] = {
         support: 'Soporte',
         security: 'Seguridad',
         approvals: 'Aprobaciones',
-        ai: 'IA',
+        ai: 'Ora',
         departments: 'Departamentos',
         other: 'Otros',
     },
@@ -107,9 +107,9 @@ const notifications: Messages['notifications'] = {
             'Mi pregunta a un colega tuvo respuesta o terminó',
         routine_summary: 'El resumen de Ora está listo',
         routine_result: 'Ora terminó una tarea programada',
-        routine_suggestions: 'Ora tiene sugerencias para los perfiles de IA',
+        routine_suggestions: 'Ora tiene una sugerencia para sus perfiles',
         routine_problem: 'Ora no pudo hacer una tarea o esta se detuvo',
-        assistant_team_question: 'La IA hace una pregunta al equipo',
+        assistant_team_question: 'Ora hace una pregunta al equipo',
         answer_review_on:
             'Las respuestas del equipo se evalúan a partir de ahora',
         answer_review_objection:
@@ -127,10 +127,10 @@ const notifications: Messages['notifications'] = {
         security_new_login: 'Inicio de sesión desde un dispositivo nuevo',
         approval_requested: 'Alguien pide mi aprobación',
         approval_decided: 'Se decide mi solicitud de aprobación',
-        ai_access_lost: 'La empresa pierde el acceso a la IA',
+        ai_access_lost: 'La empresa pierde el acceso a Ora',
         classifier_unavailable: 'El clasificador externo deja de responder',
         conversation_waiting: 'Mi cliente lleva demasiado tiempo esperando',
-        conversation_ai_handoff: 'La IA pasa un cliente al equipo',
+        conversation_ai_handoff: 'Ora pasa un cliente al equipo',
         conversation_unassigned: 'Nadie ha tomado una conversación',
         conversation_bulk_handover:
             'Se me traspasan las conversaciones de un compañero',

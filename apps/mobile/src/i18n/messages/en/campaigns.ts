@@ -430,11 +430,11 @@ const campaigns = {
             'From the template’s buttons as you labelled them, or labels set by hand.',
         noGroup: 'None',
         cost: 'Cost',
-        aiCost: 'AI cost',
+        aiCost: 'Ora cost',
         costHint: 'Estimated from Meta’s price list. Meta’s invoice decides.',
         qualityHint:
             'Low quality can lower your sending limit or pause the template.',
-        aiCredits: '{credits} AI credits',
+        aiCredits: '{credits} Ora credits',
     },
     unreached: {
         temporary: 'Temporary error',

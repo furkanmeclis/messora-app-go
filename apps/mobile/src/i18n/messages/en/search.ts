@@ -34,7 +34,7 @@ const search = {
         quick_replies: 'Quick replies',
         automations: 'Automations',
         offers: 'Offers',
-        ai_profiles: 'AI agents',
+        ai_profiles: 'Ora profiles',
         phone_numbers: 'Phone numbers',
         users: 'Team',
         library: 'Media library',

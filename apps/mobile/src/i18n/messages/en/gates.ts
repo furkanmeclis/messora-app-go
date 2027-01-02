@@ -5,11 +5,11 @@ const gates = {
     existing:
         'Your plan no longer includes this module. What you set up earlier stays visible: you can review and delete it, but not change or add to it.',
     ai_agents: {
-        title: 'AI agents',
-        body: 'AI agents answer customers around the clock with your own knowledge and hand over to your team when needed.',
+        title: 'Ora profiles',
+        body: 'Ora answers customers around the clock with your own knowledge and hands over to your team when needed.',
         b1: 'Answers from your knowledge base and rules',
         b2: 'Handover to a person with a summary',
-        b3: 'AI steps inside your automations',
+        b3: 'Ora steps inside your automations',
     },
     byo_ai_keys: {
         title: 'Your own AI keys',

@@ -17,7 +17,7 @@ const dashboard = {
     },
     summary: {
         campaign: '“{name}” is at {percent}%.',
-        aiOnly: 'In the last 7 days the AI answered {count} conversation on its own.|In the last 7 days the AI answered {count} conversations on its own.',
+        aiOnly: 'In the last 7 days Ora answered {count} conversation on its own.|In the last 7 days Ora answered {count} conversations on its own.',
         waiting: '{name} has been waiting for {age}.',
     },
     figures: {
@@ -26,7 +26,7 @@ const dashboard = {
         inbound: 'Incoming messages',
         firstResponse: 'First response time',
         readRate: 'Campaign read rate',
-        aiOnly: 'Answered by the AI alone',
+        aiOnly: 'Answered by Ora alone',
         closed: 'Closed conversations',
         points: '{points} pts',
         faster: '{percent} faster',
@@ -55,7 +55,7 @@ const dashboard = {
             active: 'The WhatsApp account is active',
         },
         tokenExpires: 'The access token expires on {date}',
-        budget: 'The monthly AI budget is used up; AI replies are paused.',
+        budget: 'The monthly Ora budget is used up; Ora replies are paused.',
         accountCheck: 'Check the WhatsApp account',
         failedJobsWhere: 'See them in the web panel',
     },

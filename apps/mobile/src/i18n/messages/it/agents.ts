@@ -1,17 +1,18 @@
 import type { Messages } from '../en';
 
 const agents: Messages['agents'] = {
-    title: 'Agenti IA',
+    title: 'Profili Ora',
     description:
-        'Come si comporta l’IA su ogni numero WhatsApp: istruzioni, modello e passaggio a una persona.',
-    empty: 'Ancora nessun agente IA',
-    emptyHint: 'Un agente collega l’IA a un numero. Lo crei nel pannello web.',
+        'Come si comporta l’assistente Ora su ogni numero WhatsApp: istruzioni, modello e passaggio a una persona.',
+    empty: 'Ancora nessun profilo Ora',
+    emptyHint:
+        'Un profilo collega l’assistente Ora a un numero. Lo crei nel pannello web.',
     select: 'Selezioni un agente per vederne le impostazioni.',
     status: { active: 'Attivo', paused: 'In pausa' },
     active: 'Attivo',
     activeHint: 'Gli agenti in pausa non rispondono né suggeriscono risposte.',
     companyDefault: 'Predefinito dell’azienda',
-    systemAI: 'Messora AI',
+    systemAI: 'Ora',
     noNumber: 'Nessun numero',
     number: 'Numero WhatsApp',
     model: 'Modello',
@@ -20,12 +21,12 @@ const agents: Messages['agents'] = {
     autoReplyOff: 'Suggerisce solo risposte al team',
     warnings: {
         disclosure_off:
-            'L’IA non dichiara di essere un’IA. I clienti potrebbero credere di parlare con una persona.',
+            'L’assistente Ora non dichiara di essere un’IA. I clienti potrebbero credere di parlare con una persona.',
         no_number: 'Non ancora collegato a un numero.',
     },
     instructions: 'Istruzioni',
     instructionsHint:
-        'Chi è l’IA, cosa sa dell’attività, il suo tono. Le regole della piattaforma (passaggio, dichiarazione, raccolta dati) vengono aggiunte automaticamente.',
+        'Chi è Ora, cosa sa dell’attività, il suo tono. Le regole della piattaforma (passaggio, dichiarazione, raccolta dati) vengono aggiunte automaticamente.',
     instructionsEmpty: 'Ancora nessuna istruzione.',
     editInstructions: 'Modifica istruzioni',
     tokens: '≈ {count} token',
@@ -33,7 +34,7 @@ const agents: Messages['agents'] = {
     handoff: 'Passaggio a una persona',
     onRequest: 'Quando il cliente chiede una persona (sempre)',
     onLowConfidence: 'Quando l’affidabilità è sotto {value}',
-    onNoAnswer: 'Quando l’IA non sa rispondere',
+    onNoAnswer: 'Quando Ora non sa rispondere',
     onUnauthorized: 'Quando un’azione non è consentita',
     criticalIntents: 'Sempre per: {intents}',
     takeover: {
@@ -62,7 +63,7 @@ const agents: Messages['agents'] = {
     webOnly:
         'Modello, passaggio, raccolta dati e azioni si modificano nel pannello web.',
     conversation: {
-        title: 'IA in questa conversazione',
+        title: 'Ora in questa conversazione',
         modes: {
             off: 'Disattivata',
             suggest: 'Suggerisci risposte',
@@ -70,15 +71,15 @@ const agents: Messages['agents'] = {
             awaiting_approval: 'Scrivi risposte da approvare',
         },
         hints: {
-            off: 'Nessuna IA in questa conversazione.',
-            suggest: 'L’IA prepara bozze di risposta per il team.',
-            auto_reply: 'L’IA risponde al cliente.',
+            off: 'L’assistente Ora è disattivato in questa conversazione.',
+            suggest: 'L’assistente Ora prepara bozze di risposta per il team.',
+            auto_reply: 'L’assistente Ora risponde al cliente.',
             awaiting_approval:
-                'L’IA scrive risposte che un membro del team approva prima dell’invio.',
+                'L’assistente Ora scrive risposte che un membro del team approva prima dell’invio.',
         },
-        changed: 'Modalità IA modificata.',
+        changed: 'Modalità Ora modificata.',
         unavailable:
-            'L’IA non può operare qui: è disattivata, il numero non ha un agente attivo o l’IA è disabilitata per il contatto.',
+            'L’assistente Ora non può operare qui: è disattivato, il numero non ha un profilo attivo o è disattivato per il contatto.',
     },
 };
 export default agents;

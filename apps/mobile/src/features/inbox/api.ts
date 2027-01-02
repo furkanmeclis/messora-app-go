@@ -15,6 +15,7 @@ import { useApi } from '@/api/use-api';
 import { noteMoment } from '@/review/review';
 
 import { reactInPages } from './chat/reactions';
+import { readTabCounts, type TabCounts } from './counts';
 import { purgeConversation } from './list-logic';
 
 type Conversation = Schemas['Conversation'];
@@ -115,6 +116,22 @@ export function useWaitingHumanCount(): number {
 }
 
 /**
+ * How many open conversations each tab holds; 100 means "100 or more".
+ * Empty on an older server, and without a number it could not count in time.
+ */
+export function useTabCounts(): TabCounts {
+    const { api, ws } = useApi();
+    const q = useQuery({
+        queryKey: [...qk.conversations(ws.id), 'counts'],
+        staleTime: 30_000,
+        retry: false,
+        meta: { persist: false },
+        queryFn: () => readTabCounts(api),
+    });
+    return q.data ?? {};
+}
+
+/**
  * Contacts with a tag: the list's label filter. Conversations carry no
  * tags, so the app intersects with the tag's contacts (first 500).
  */
@@ -210,7 +227,8 @@ export function applyConversation(
     queryClient.setQueriesData<InfiniteData<Page<Conversation>>>(
         { queryKey: qk.conversations(ws) },
         (data) =>
-            data && {
+            // The numbers of the chips live under the same key.
+            data?.pages && {
                 ...data,
                 pages: data.pages.map((p) => ({
                     ...p,

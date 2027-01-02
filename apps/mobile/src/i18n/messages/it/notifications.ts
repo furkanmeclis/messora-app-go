@@ -73,7 +73,7 @@ const notifications: Messages['notifications'] = {
         support: 'Assistenza',
         security: 'Sicurezza',
         approvals: 'Approvazioni',
-        ai: 'IA',
+        ai: 'Ora',
         departments: 'Reparti',
         other: 'Altro',
     },
@@ -108,10 +108,10 @@ const notifications: Messages['notifications'] = {
         routine_summary: 'Il riepilogo dell’assistente Ora è pronto',
         routine_result: 'L’assistente Ora ha finito un’attività programmata',
         routine_suggestions:
-            'L’assistente Ora ha suggerimenti per i profili IA',
+            'L’assistente Ora ha un suggerimento per i suoi profili',
         routine_problem:
             'L’assistente Ora non è riuscita in un’attività o si è fermata',
-        assistant_team_question: 'L’IA fa una domanda al team',
+        assistant_team_question: 'L’assistente Ora fa una domanda al team',
         answer_review_on: 'Da ora le risposte del team vengono valutate',
         answer_review_objection: 'Un membro contesta una valutazione',
         answer_review_decided:
@@ -128,11 +128,11 @@ const notifications: Messages['notifications'] = {
         security_new_login: 'Accesso da un nuovo dispositivo',
         approval_requested: 'Qualcuno chiede la mia approvazione',
         approval_decided: 'La mia richiesta di approvazione è decisa',
-        ai_access_lost: 'L’azienda perde l’accesso all’IA',
+        ai_access_lost: 'L’azienda perde l’accesso a Ora',
         classifier_unavailable:
             'Il classificatore esterno smette di rispondere',
         conversation_waiting: 'Un mio cliente attende da troppo tempo',
-        conversation_ai_handoff: 'L’IA passa un cliente al team',
+        conversation_ai_handoff: 'L’assistente Ora passa un cliente al team',
         conversation_unassigned: 'Nessuno ha preso una conversazione',
         conversation_bulk_handover:
             'Mi vengono passate le conversazioni di un collega',

@@ -442,12 +442,12 @@ const campaigns: Messages['campaigns'] = {
             'D’après les boutons du modèle tels que vous les avez classés, ou classés à la main.',
         noGroup: 'Aucun',
         cost: 'Coût',
-        aiCost: 'Coût IA',
+        aiCost: 'Coût Ora',
         costHint:
             'Estimation selon la grille tarifaire de Meta. Seule la facture de Meta fait foi.',
         qualityHint:
             'Une qualité faible peut réduire votre limite d’envoi ou suspendre le modèle.',
-        aiCredits: '{credits} crédits IA',
+        aiCredits: '{credits} crédits Ora',
     },
     unreached: {
         temporary: 'Erreur temporaire',

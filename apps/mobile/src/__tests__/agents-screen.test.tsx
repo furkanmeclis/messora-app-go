@@ -368,7 +368,7 @@ test('the conversation AI mode explains when AI cannot work there', async () => 
     });
     await fireEvent.press(screen.getByTestId('ai-mode-auto_reply'));
     expect(
-        await screen.findByText(/the number has no active agent/),
+        await screen.findByText(/the number has no active profile/),
     ).toBeTruthy();
     expect(changed).toHaveBeenCalledTimes(1);
 });

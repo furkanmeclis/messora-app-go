@@ -32,7 +32,7 @@ export function FilterChip({
     /** The icon's own colour; the accent or grey without it. */
     hue?: Hue;
     /** Left out while unknown (an older server does not send it). */
-    count?: number | null;
+    count?: number | string | null;
     selected?: boolean;
     onPress?: () => void;
     testID?: string;
@@ -41,7 +41,11 @@ export function FilterChip({
 }) {
     const { colors, scheme } = useTheme();
     const number =
-        count == null ? undefined : count > 999 ? '999+' : String(count);
+        count == null
+            ? undefined
+            : Number(count) > 999
+              ? '999+'
+              : String(count);
     const body = (
         <View
             style={{

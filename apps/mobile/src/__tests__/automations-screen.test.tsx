@@ -276,7 +276,7 @@ test('a failed run shows its reason, path and steps', async () => {
     mockWidth = 390;
     mockApi(['automations.read']);
     await render(wrap(<RunDetail id="r2" />));
-    expect(await screen.findByText('The AI request failed.')).toBeTruthy();
+    expect(await screen.findByText('Ora could not answer.')).toBeTruthy();
     // What ran and what was not reached, in words.
     expect(
         await screen.findByLabelText('Then, Reply, Tracking link, Ran'),

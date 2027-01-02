@@ -1,13 +1,10 @@
 import { usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMe } from '@/api/use-api';
-import { useTheme } from '@/design/theme';
-import { OraLive } from '@/features/assistant/ora-icon';
+import { AskButton, TimeLeft } from '@/features/assistant/ask-parts';
 import { useT } from '@/i18n/i18n';
-import { MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
+import { useToast } from '@/ui/kit';
 
 import { AfterAnswer, type Answered } from './after-answer';
 import {
@@ -15,20 +12,25 @@ import {
     useTeamQuestions,
     useTeamQuestionsLive,
 } from './api';
-import { clockOffset, first, waiting, type TeamQuestion } from './logic';
+import {
+    clockOffset,
+    first,
+    timeLeft,
+    timeTone,
+    waiting,
+    type TeamQuestion,
+} from './logic';
 import { QuestionCard } from './question-card';
 
 /**
- * The AI's questions to the team, over every screen: a small button with
- * their number. It never opens by itself, so somebody who is typing goes on;
+ * Ora's questions to the team, over every screen: a small button with their
+ * number and the time left. It never opens by itself, so somebody who is typing goes on;
  * a tap opens the card.
  */
 export function TeamQuestions() {
     const t = useT();
     const toast = useToast();
     const pathname = usePathname();
-    const insets = useSafeAreaInsets();
-    const { colors, spacing } = useTheme();
     const me = useMe().data?.user.id ?? '';
     const read = useReadTeamQuestion();
     const { data, dataUpdatedAt } = useTeamQuestions();
@@ -85,43 +87,21 @@ export function TeamQuestions() {
     return (
         <>
             {q ? (
-                <Pressable
+                <AskButton
                     testID="team-questions-pill"
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t('teamQuestions.title')}, ${t('teamQuestions.count', { count: there.length })}`}
+                    name={q.contact_name}
+                    title={t('teamQuestions.title')}
+                    note={t('teamQuestions.count', { count: there.length })}
+                    label={`${t('teamQuestions.title')}, ${t('teamQuestions.count', { count: there.length })}, ${t('teamQuestions.left', { time: timeLeft(q.expires_at, at) })}`}
+                    thread={thread}
+                    trailing={
+                        <TimeLeft
+                            tone={timeTone(q, at)}
+                            time={timeLeft(q.expires_at, at)}
+                        />
+                    }
                     onPress={() => setOpen(true)}
-                    style={({ pressed }) => ({
-                        position: 'absolute',
-                        right: spacing.md,
-                        // Above the tab bar; over a thread away from its composer.
-                        ...(thread
-                            ? { top: insets.top + 56 }
-                            : { bottom: insets.bottom + 72 }),
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.xs,
-                        minHeight: 44,
-                        paddingHorizontal: spacing.md,
-                        borderRadius: 22,
-                        backgroundColor: colors.surfaceRaised,
-                        borderWidth: 0.5,
-                        borderColor: colors.border,
-                        elevation: 6,
-                        shadowColor: '#000',
-                        shadowOpacity: 0.16,
-                        shadowRadius: 12,
-                        shadowOffset: { width: 0, height: 4 },
-                        opacity: pressed ? 0.85 : 1,
-                    })}
-                >
-                    <OraLive state="question" size={22} />
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[systemType.subhead, { color: colors.text }]}
-                    >
-                        {t('teamQuestions.count', { count: there.length })}
-                    </Text>
-                </Pressable>
+                />
             ) : null}
             {open && answered ? (
                 <AfterAnswer

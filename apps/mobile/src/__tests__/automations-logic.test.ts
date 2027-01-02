@@ -169,7 +169,7 @@ test('toggle body, setup rule, run tones and reasons', () => {
     expect(runLook('failed').tone).toBe('danger');
     expect(runLook('completed').tone).toBe('success');
     expect(runReason(t, { error_code: 'ai_error', error: 'raw' })).toBe(
-        'The AI request failed.',
+        'Ora could not answer.',
     );
     expect(runReason(t, { error_code: 'new_code', error: 'raw' })).toBe('raw');
 });

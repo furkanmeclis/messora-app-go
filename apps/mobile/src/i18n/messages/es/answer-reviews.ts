@@ -22,6 +22,7 @@ const answerReviews: Messages['answerReviews'] = {
         new: 'Nueva',
         copy: 'Descargar mis datos',
         more: 'Mostrar más',
+        private: 'Al principio solo las ve usted.',
     },
     topic: {
         price: 'Precio',
@@ -59,7 +60,7 @@ const answerReviews: Messages['answerReviews'] = {
     },
     answer: 'Su respuesta',
     theirAnswer: 'La respuesta',
-    suggestion: 'Sugerencia',
+    suggestion: 'La sugerencia de Ora',
     open: 'Abrir la conversación',
     hidden: 'Ya no puede ver esta conversación.',
     objection: {
@@ -78,10 +79,9 @@ const answerReviews: Messages['answerReviews'] = {
         emptyHint:
             'Un tema aparece cuando al menos tres conversaciones de los últimos 30 días tienen lo mismo en común y sus autores han leído las evaluaciones.',
         off: 'Los temas están desactivados. Un propietario o administrador puede activarlos en los ajustes.',
-        incomplete: '{topic}: una parte de la pregunta queda abierta',
-        contradicts:
-            '{topic}: hay respuestas que contradicen la base de conocimientos',
-        wording: '{topic}: la redacción puede ser más clara',
+        incomplete: 'Una parte de la pregunta queda abierta',
+        contradicts: 'Hay respuestas que contradicen la base de conocimientos',
+        wording: 'La redacción puede ser más clara',
         count: '{count} conversación|{count} conversaciones',
         look: 'Mire estas conversaciones:',
         privacy:
@@ -99,6 +99,7 @@ const answerReviews: Messages['answerReviews'] = {
         noteHint: 'El miembro lo lee.',
         accepted: 'La evaluación se ha eliminado.',
         refused: 'La evaluación se mantiene. El miembro leerá su motivo.',
+        pill: 'En desacuerdo',
     },
     settings: {
         enabled: 'Evaluar las respuestas del equipo',
@@ -107,31 +108,40 @@ const answerReviews: Messages['answerReviews'] = {
         managers: 'Mostrar temas a los responsables',
         managersHint:
             'Un segundo paso. Los responsables ven temas, no personas, y solo de evaluaciones que sus autores han leído. Vale para las respuestas a partir de ahora.',
-        legal: 'Evaluar el trabajo de empleados puede conllevar obligaciones legales propias, como informarles o consultar a sus representantes. El texto de abajo es un borrador. Pida asesoramiento jurídico antes de activarlo.',
+        legal: 'Evaluar el trabajo de empleados puede conllevar obligaciones legales propias, como informarles o consultar a sus representantes. El texto de abajo es un borrador.',
         unavailable:
             'Messora aún no ha habilitado la evaluación de respuestas.',
         region: 'En su región, Messora debe permitirlo primero para su empresa. Escriba a soporte.',
         credits:
-            'Las evaluaciones consumen créditos de IA: como máximo 10 respuestas por persona y 200 por empresa al día.',
+            'Las evaluaciones consumen créditos de Ora: como máximo 10 respuestas por persona y 200 por empresa al día.',
         confirmOn: '¿Activar e informar al equipo?',
         confirmManagers:
             '¿Mostrar temas a los responsables e informar al equipo?',
         confirm: 'Activar',
         on: 'Activado. Se ha informado al equipo.',
         saved: 'Guardado.',
+        legalTitle: 'Pida asesoramiento jurídico antes de activarlo',
     },
     about: {
         title: 'Qué se evalúa, para qué y durante cuánto tiempo',
-        purpose: 'Finalidad: mejorar las respuestas a los clientes.',
-        scope: 'Alcance: respuestas de texto, una a una, que los miembros escriben a clientes después de la activación. La IA mira si la pregunta quedó respondida, si el tono es adecuado y si la respuesta contradice la base de conocimientos aprobada.',
-        never: 'Nunca: puntuaciones, estrellas, clasificaciones, comparación de personas, conclusiones sobre el ánimo o la personalidad, avisos o sanciones automáticos.',
+        purpose: 'Mejorar las respuestas a los clientes.',
+        scope: 'Respuestas de texto, una a una, que los miembros escriben a clientes después de la activación. Ora (IA) mira si la pregunta quedó respondida, si el tono es adecuado y si la respuesta contradice la base de conocimientos aprobada.',
+        never: 'Puntuaciones, estrellas, clasificaciones, comparación de personas, conclusiones sobre el ánimo o la personalidad, avisos o sanciones automáticos.',
         private:
-            'Quién la ve: solo quien escribió la respuesta. Si no está de acuerdo con una evaluación, quienes deciden ven solo esa.',
+            'Solo quien escribió la respuesta. Si no está de acuerdo con una evaluación, quienes deciden ven solo esa.',
         managers:
-            'Quién la ve: primero quien escribió la respuesta. Después, los responsables ven un resumen por temas sin nombres.',
+            'Primero quien escribió la respuesta. Después, los responsables ven un resumen por temas sin nombres.',
         keep: 'Se conserva {days} días y luego se elimina. También desaparece con el cliente, la conversación, su pertenencia al equipo o la empresa.',
-        rights: 'Sus derechos: usted lee cada evaluación primero, puede oponerse y descargar todas las suyas. Sobre su objeción decide una persona.',
+        rights: 'Usted lee cada evaluación primero, puede oponerse y descargar todas las suyas. Sobre su objeción decide una persona.',
         since: 'Activado desde el {date}.',
+        heads: {
+            keep: 'Duración',
+            purpose: 'Finalidad',
+            scope: 'Alcance',
+            never: 'Nunca',
+            who: 'Quién la ve',
+            rights: 'Sus derechos',
+        },
     },
 };
 

@@ -22,6 +22,7 @@ const answerReviews: Messages['answerReviews'] = {
         new: 'Nouveau',
         copy: 'Télécharger mes données',
         more: 'Afficher plus',
+        private: 'Vous seul les voyez d’abord.',
     },
     topic: {
         price: 'Prix',
@@ -59,7 +60,7 @@ const answerReviews: Messages['answerReviews'] = {
     },
     answer: 'Votre réponse',
     theirAnswer: 'La réponse',
-    suggestion: 'Suggestion',
+    suggestion: 'La suggestion d’Ora',
     open: 'Ouvrir la conversation',
     hidden: 'Vous ne pouvez plus voir cette conversation.',
     objection: {
@@ -78,10 +79,9 @@ const answerReviews: Messages['answerReviews'] = {
         emptyHint:
             'Un thème apparaît quand au moins trois conversations des 30 derniers jours ont le même point commun et que les auteurs ont lu leurs évaluations.',
         off: 'Les thèmes sont désactivés. Un propriétaire ou un administrateur peut les activer dans les paramètres.',
-        incomplete: '{topic} : une partie de la question reste ouverte',
-        contradicts:
-            '{topic} : des réponses contredisent la base de connaissances',
-        wording: '{topic} : la formulation peut être plus claire',
+        incomplete: 'Une partie de la question reste ouverte',
+        contradicts: 'Des réponses contredisent la base de connaissances',
+        wording: 'La formulation peut être plus claire',
         count: '{count} conversation|{count} conversations',
         look: 'Regardez ces conversations :',
         privacy:
@@ -99,6 +99,7 @@ const answerReviews: Messages['answerReviews'] = {
         noteHint: 'Le membre la lit.',
         accepted: 'L’évaluation a été supprimée.',
         refused: 'L’évaluation est maintenue. Le membre lira votre raison.',
+        pill: 'Contestée',
     },
     settings: {
         enabled: 'Évaluer les réponses de l’équipe',
@@ -107,30 +108,39 @@ const answerReviews: Messages['answerReviews'] = {
         managers: 'Montrer les thèmes aux responsables',
         managersHint:
             'Une seconde étape. Les responsables voient des thèmes, pas des personnes, et seulement à partir d’évaluations lues par leurs auteurs. Vaut pour les réponses à venir.',
-        legal: 'Évaluer le travail de salariés peut entraîner des obligations légales propres, comme les informer ou consulter leurs représentants. Le texte ci-dessous est un projet. Demandez un avis juridique avant d’activer.',
+        legal: 'Évaluer le travail de salariés peut entraîner des obligations légales propres, comme les informer ou consulter leurs représentants. Le texte ci-dessous est un projet.',
         unavailable: 'Messora n’a pas encore ouvert l’évaluation des réponses.',
         region: 'Dans votre région, Messora doit d’abord l’autoriser pour votre entreprise. Écrivez à l’assistance.',
         credits:
-            'Les évaluations utilisent des crédits IA : au plus 10 réponses par personne et 200 par entreprise par jour.',
+            'Les évaluations utilisent des crédits Ora : au plus 10 réponses par personne et 200 par entreprise par jour.',
         confirmOn: 'Activer et informer l’équipe ?',
         confirmManagers:
             'Montrer les thèmes aux responsables et informer l’équipe ?',
         confirm: 'Activer',
         on: 'Activé. L’équipe a été informée.',
         saved: 'Enregistré.',
+        legalTitle: 'Demandez un avis juridique avant d’activer',
     },
     about: {
         title: 'Ce qui est évalué, pourquoi et pendant combien de temps',
-        purpose: 'Finalité : améliorer les réponses aux clients.',
-        scope: 'Portée : des réponses écrites, prises une à une, que les membres envoient aux clients après l’activation. L’IA regarde si la question a reçu une réponse, si le ton convient et si la réponse contredit la base de connaissances approuvée.',
-        never: 'Jamais : notes, étoiles, classements, comparaison de personnes, conclusions sur l’humeur ou la personnalité, avertissements ou sanctions automatiques.',
+        purpose: 'Améliorer les réponses aux clients.',
+        scope: 'Des réponses écrites, prises une à une, que les membres envoient aux clients après l’activation. Ora (IA) regarde si la question a reçu une réponse, si le ton convient et si la réponse contredit la base de connaissances approuvée.',
+        never: 'Notes, étoiles, classements, comparaison de personnes, conclusions sur l’humeur ou la personnalité, avertissements ou sanctions automatiques.',
         private:
-            'Qui la voit : uniquement l’auteur de la réponse. Si vous contestez une évaluation, les personnes qui décident voient celle-ci seulement.',
+            'Uniquement l’auteur de la réponse. Si vous contestez une évaluation, les personnes qui décident voient celle-ci seulement.',
         managers:
-            'Qui la voit : l’auteur de la réponse d’abord. Ensuite, les responsables voient un résumé par thème, sans noms.',
+            'L’auteur de la réponse d’abord. Ensuite, les responsables voient un résumé par thème, sans noms.',
         keep: 'Conservée {days} jours, puis supprimée. Elle disparaît aussi avec le client, la conversation, votre adhésion ou l’entreprise.',
-        rights: 'Vos droits : vous lisez chaque évaluation en premier, pouvez la contester et télécharger toutes les vôtres. Une personne tranche votre objection.',
+        rights: 'Vous lisez chaque évaluation en premier, pouvez la contester et télécharger toutes les vôtres. Une personne tranche votre objection.',
         since: 'Activé depuis le {date}.',
+        heads: {
+            keep: 'Durée',
+            purpose: 'Finalité',
+            scope: 'Portée',
+            never: 'Jamais',
+            who: 'Qui la voit',
+            rights: 'Vos droits',
+        },
     },
 };
 

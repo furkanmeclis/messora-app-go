@@ -345,7 +345,7 @@ it('shows topics with conversations, and none while they are off', async () => {
     ];
     const { unmount } = await render(wrap(<AnswerReviewsScreen />));
     expect(
-        await screen.findByText('Price: a part of the question stays open'),
+        await screen.findByText('A part of the question stays open'),
     ).toBeTruthy();
     await fireEvent.press(screen.getByTestId('answer-review-example'));
     expect(mockPush).toHaveBeenCalledWith(`/inbox/${CONV}`);
@@ -371,7 +371,10 @@ it('asks before it switches on, with the legal note', async () => {
         string,
         AlertButton[],
     ];
-    expect([title, body]).toEqual([en.settings.confirmOn, en.settings.legal]);
+    expect([title, body]).toEqual([
+        en.settings.confirmOn,
+        `${en.settings.legalTitle}. ${en.settings.legal}`,
+    ]);
     await act(async () => buttons[1]!.onPress?.());
     await waitFor(() =>
         expect(sent).toEqual([

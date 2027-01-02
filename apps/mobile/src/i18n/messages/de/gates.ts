@@ -7,11 +7,11 @@ const gates: Messages['gates'] = {
     existing:
         'Ihr Tarif enthält dieses Modul nicht mehr. Was Sie bereits eingerichtet haben, bleibt sichtbar: Sie können es ansehen und löschen, aber nicht ändern oder ergänzen.',
     ai_agents: {
-        title: 'KI-Agenten',
-        body: 'KI-Agenten beantworten Kundenanfragen rund um die Uhr mit Ihrem eigenen Wissen und übergeben bei Bedarf an Ihr Team.',
+        title: 'Ora-Profile',
+        body: 'Ora beantwortet Kundenanfragen rund um die Uhr mit Ihrem eigenen Wissen und übergibt bei Bedarf an Ihr Team.',
         b1: 'Antworten aus Ihrer Wissensdatenbank und Ihren Regeln',
         b2: 'Übergabe an eine Person mit Zusammenfassung',
-        b3: 'KI-Schritte in Ihren Automatisierungen',
+        b3: 'Ora-Schritte in Ihren Automatisierungen',
     },
     byo_ai_keys: {
         title: 'Eigene KI-Schlüssel',

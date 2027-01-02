@@ -73,7 +73,7 @@ const notifications: Messages['notifications'] = {
         support: 'Support',
         security: 'Sicherheit',
         approvals: 'Freigaben',
-        ai: 'KI',
+        ai: 'Ora',
         departments: 'Abteilungen',
         other: 'Sonstige',
     },
@@ -107,10 +107,10 @@ const notifications: Messages['notifications'] = {
             'Meine Frage ans Team wurde beantwortet oder ist abgelaufen',
         routine_summary: 'Die Zusammenfassung von Ora ist da',
         routine_result: 'Ora hat eine geplante Aufgabe erledigt',
-        routine_suggestions: 'Ora hat Vorschläge für die KI-Profile',
+        routine_suggestions: 'Ora hat einen Vorschlag für ihre Profile',
         routine_problem:
             'Ora konnte eine Aufgabe nicht ausführen oder sie wurde gestoppt',
-        assistant_team_question: 'Die KI stellt dem Team eine Frage',
+        assistant_team_question: 'Ora stellt dem Team eine Frage',
         answer_review_on: 'Die Antworten des Teams werden ab jetzt bewertet',
         answer_review_objection:
             'Ein Teammitglied widerspricht einer Bewertung',
@@ -127,11 +127,11 @@ const notifications: Messages['notifications'] = {
         security_new_login: 'Anmeldung von einem neuen Gerät',
         approval_requested: 'Jemand bittet um meine Freigabe',
         approval_decided: 'Über meine Freigabeanfrage wurde entschieden',
-        ai_access_lost: 'Das Unternehmen verliert den KI-Zugang',
+        ai_access_lost: 'Das Unternehmen verliert den Ora-Zugang',
         classifier_unavailable:
             'Der externe Klassifikator antwortet nicht mehr',
         conversation_waiting: 'Mein Kunde wartet zu lange',
-        conversation_ai_handoff: 'Die KI übergibt einen Kunden an das Team',
+        conversation_ai_handoff: 'Ora übergibt einen Kunden an das Team',
         conversation_unassigned: 'Niemand hat eine Unterhaltung übernommen',
         conversation_bulk_handover:
             'Unterhaltungen eines Teammitglieds werden mir übergeben',

@@ -36,7 +36,7 @@ const search: Messages['search'] = {
         quick_replies: 'Hazır yanıtlar',
         automations: 'Otomasyonlar',
         offers: 'Teklifler',
-        ai_profiles: 'AI ajanları',
+        ai_profiles: 'Ora profilleri',
         phone_numbers: 'Telefon numaraları',
         users: 'Ekip',
         library: 'Medya kütüphanesi',

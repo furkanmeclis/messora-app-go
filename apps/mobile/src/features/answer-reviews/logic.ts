@@ -32,6 +32,8 @@ export type Finding = {
     word: MessageKey;
     /** Worth a look: the word stands out (never as a colour alone). */
     look: boolean;
+    /** Nothing can be said about it. */
+    unknown: boolean;
     reason: string;
 };
 
@@ -43,6 +45,7 @@ export function findings(r: Review): Finding[] {
             label: 'answerReviews.helped.label',
             word: `answerReviews.helped.${r.helped}`,
             look: r.helped === 'partly' || r.helped === 'no',
+            unknown: r.helped === 'unknown',
             reason: r.helped_reason,
         },
         {
@@ -50,6 +53,7 @@ export function findings(r: Review): Finding[] {
             label: 'answerReviews.tone.label',
             word: `answerReviews.tone.${r.tone}`,
             look: r.tone === 'adjust',
+            unknown: r.tone === 'unknown',
             reason: r.tone_reason,
         },
         {
@@ -57,6 +61,7 @@ export function findings(r: Review): Finding[] {
             label: 'answerReviews.facts.label',
             word: `answerReviews.facts.${r.facts}`,
             look: r.facts === 'contradicts',
+            unknown: r.facts === 'unknown',
             reason: r.facts_reason,
         },
     ];

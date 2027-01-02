@@ -72,9 +72,9 @@ const errors: Messages['errors'] = {
         'Connectez d’abord un numéro WhatsApp dans le panneau web.',
     META_UNREACHABLE:
         'WhatsApp ne répond pas pour le moment. Réessayez bientôt.',
-    AI_CREDITS_EXHAUSTED: 'Les crédits IA de ce mois sont épuisés.',
+    AI_CREDITS_EXHAUSTED: 'Les crédits Ora de ce mois sont épuisés.',
     AI_DISABLED:
-        'L’IA est désactivée pour l’entreprise. Activez-la dans Paramètres → IA.',
+        'Ora est désactivée pour l’entreprise. Activez-la dans Paramètres → Ora.',
     AI_RATE_LIMITED:
         'Le fournisseur d’IA limite les requêtes. Réessayez bientôt.',
     ASSISTANT_NOT_PENDING: 'Une décision a déjà été prise pour cette action.',
@@ -249,6 +249,6 @@ const errors: Messages['errors'] = {
         'Ceci n’est pas retenu : données clients, mots de passe, numéros personnels et données sensibles comme la santé ne vont pas en mémoire.',
     SUGGESTION_DECIDED: 'Cette suggestion a déjà été traitée.',
     AI_PROFILE_CHANGED:
-        'Le texte du profil IA a changé entre-temps. Regardez de nouveau la suggestion.',
+        'Le texte du profil Ora a changé entre-temps. Regardez de nouveau la suggestion.',
 };
 export default errors;

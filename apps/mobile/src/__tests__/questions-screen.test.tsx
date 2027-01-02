@@ -220,7 +220,12 @@ test('an answer for one customer only is not added', async () => {
     );
     await tapInSheet(screen.getByTestId('scope-customer'));
     expect(await screen.findByTestId('scope-refused')).toBeTruthy();
-    await tapInSheet(screen.getByTestId('answer-check'));
+    // Nothing to check or add: the answer is written in the conversation.
+    expect(screen.queryByTestId('answer-check')).toBeNull();
+    await tapInSheet(screen.getByTestId('scope-conversation'));
+    expect(mockPush).toHaveBeenCalledWith(
+        '/inbox/019a8c2e-4f1b-7a01-9c3d-5e7a10000006',
+    );
     expect(sent).toEqual([]);
 });
 
