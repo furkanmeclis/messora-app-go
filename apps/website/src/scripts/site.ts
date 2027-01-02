@@ -1,6 +1,7 @@
 import './ui';
 import { CONSENT_VERSION, consentState, destinations, gtmAllowed, hasTags, parseConsent, withdrawnCookies, type Consent, type TagConfig } from './consent';
 import { COOKIE, INVITE, WINDOW_DAYS, consentParams, decode, encode, formSummary, inviteFrom, signupParams, update, withoutClickIds, type Attribution } from './attribution';
+import { showCopyrightYear } from './year';
 // Site behaviour (interface motion lives in ui.ts): consent, Google tag and GTM (what may
 // load is decided in consent.ts), signup link attribution (first/last touch, see
 // attribution.ts), cross-domain linker and forms.
@@ -8,6 +9,8 @@ import { COOKIE, INVITE, WINDOW_DAYS, consentParams, decode, encode, formSummary
 declare global {
   interface Window { dataLayer: unknown[]; gtag: (...args: unknown[]) => void; gtmLayer?: unknown[]; __MSR_CFG?: TagConfig }
 }
+
+showCopyrightYear();
 
 const cfg: TagConfig = window.__MSR_CFG || {};
 const lang = ['en', 'de', 'fr', 'it', 'es'].includes(document.documentElement.lang) ? document.documentElement.lang : 'tr';

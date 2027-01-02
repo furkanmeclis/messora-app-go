@@ -28,6 +28,7 @@ const legalLinks: [string, string][] = [
   ['dpa', T('Veri İşleme Sözleşmesi', 'Data Processing Agreement')],
   ['subprocessors', T('Alt İşleyenler', 'Sub-processors')],
 ];
+// The year of the build; src/scripts/year.ts brings it up to date in the browser.
 const year = new Date().getFullYear();
 ---
 <footer class="ftr">
@@ -99,7 +100,7 @@ const year = new Date().getFullYear();
       <span>{u.footer.payments}</span>
     </div>
     <div class="ftr-bot">
-      <span>© {year} Messora. {u.footer.rights}</span>
+      <span>© <span data-year>{year}</span> Messora. {u.footer.rights}</span>
       <span>{u.footer.meta}</span>
       {!minimal && (
         <LangMenu lang={lang} links={langLinks} variant="inline" />

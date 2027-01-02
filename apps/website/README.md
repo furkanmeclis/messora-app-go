@@ -33,6 +33,8 @@ src/
   scripts/site.ts        consent + Google tag, attribution cookie + signup links, forms
   scripts/consent.ts     what may load and receive events for a consent choice (pure; consent.test.ts)
   scripts/attribution.ts first/last-touch attribution (pure; attribution.test.ts)
+  scripts/year.ts        the copyright line's year: written by the build, brought up to date in the
+                         browser (year.test.ts)
 scripts/postbuild.mjs    sitemaps with hreflang, robots.txt, llms.txt, favicons, link check, gzip/brotli
 scripts/llms.mjs         robots.txt, llms.txt and llms-full.txt from the built pages (src/scripts/llms.test.ts)
 scripts/linkcheck.mjs    link checker: dist/ (links, anchors, hreflang, redirects) or a live crawl
