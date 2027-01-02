@@ -4,7 +4,7 @@ seoTitle: "How to use Ora, the AI assistant in the panel | Messora"
 description: "Open Ora, Messora’s AI assistant, from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
 category: "ai"
 order: 2
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "How to use Ora in Messora"
   steps:
@@ -152,7 +152,7 @@ Every approved change is written to the audit log in your name, marked "via Ora"
 
 Ora can also work at set times. **Nothing is on until you add it**, and nobody else sees what you add. Open **Ora’s own work** on the Ora page, or write in the chat: "Every weekday at 10 give me a summary."
 
-- **Summary of the night**: what the AI answered, where it struggled, who still waits and which questions stayed open. Each figure is counted from your data and opens the list behind it. On a quiet day there is no summary. For owners, admins and managers.
+- **Summary of the night**: what the AI answered, where it struggled, who still waits and which questions stayed open. Each figure is counted from your data and opens the list behind it. Next to it are small bars of the last summaries and the difference to the one before; the first summary has nothing to compare with. At the top is Ora's short comment: **Add the answer** opens an unanswered question in the knowledge base, **Ask Ora** lets you talk about the summary in the chat. On a quiet day there is no summary. For owners, admins and managers.
 - **Suggestions for the AI profiles**: see below. For those who manage AI profiles.
 - **Job of your own**: describe what Ora should do each time, for example "List the open tickets and say which are urgent." The result is in a chat of its own.
 
@@ -168,8 +168,8 @@ Ora looks at questions the AI could not answer and at what your team replied, an
 
 Both are off until you switch them on in **Ora’s settings**:
 
-- **Remember my preferences**: Ora remembers how you like to work across chats, such as "keep answers short". It asks before it remembers something. Customers' data, passwords, health and other sensitive data are not kept. You can correct or delete each entry; nobody else sees them, not even your admins.
-- **Greet me after a break**: when you come back after 30 minutes, Ora names what is open for you: colleagues' questions, changes waiting for your approval and files that are ready. Each once a day, and nothing when nothing is open.
+- **Remember my preferences**: Ora remembers how you like to work across chats, such as "keep answers short". It asks before it remembers something. Customers' data, passwords, health and other sensitive data are not kept. Under each preference you see where it came from: you said it in a chat, or you added it. The pencil corrects it, the bin forgets it; nobody else sees them, not even your admins.
+- **Greet me after a break**: when you come back after 30 minutes, a small card shows what is open for you: which colleague asked what, which campaign or change waits for your approval, which file is ready. **Answer**, **Review** and **Open** take you straight there. Details appear only for work you are allowed to see. Each once a day, and nothing when nothing is open.
 
 ## What Ora cannot do
 

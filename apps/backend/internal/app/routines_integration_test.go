@@ -305,6 +305,42 @@ func TestRoutineSummaryFigures(t *testing.T) {
 	if run := o.last(o.manager, id); run["status"] != "done" || run["summary"].(map[string]any)["comment"] != "" || run["error_code"] != "NO_COMMENT" {
 		t.Fatalf("without a comment: %v", run)
 	}
+	// One run read alone comes with the summaries before it, and names the
+	// question while it can be answered.
+	alone := func(token, id string) map[string]any {
+		t.Helper()
+		r := o.do(call{method: "GET", path: "/api/v1/assistant/routine-runs/" + id, token: token})
+		o.expect(r, 200, "")
+		return r.data()["summary"].(map[string]any)
+	}
+	if first := alone(o.manager, run["id"].(string)); first["before"] != nil {
+		t.Errorf("before the first one: %v", first["before"])
+	}
+	second := o.last(o.manager, id)
+	if s := second["summary"].(map[string]any); s["before"] != nil || s["questions"].([]any)[0].(map[string]any)["id"] != nil {
+		t.Errorf("the list is heavy: %v", s)
+	}
+	sum = alone(o.manager, second["id"].(string))
+	before, _ := sum["before"].([]any)
+	if len(before) != 1 || len(before[0].(map[string]any)["items"].([]any)) != len(want) || before[0].(map[string]any)["comment"] != nil {
+		t.Fatalf("before: %v", before)
+	}
+	question, _ := sum["questions"].([]any)[0].(map[string]any)["id"].(string)
+	o.expect(o.do(call{method: "GET", path: "/api/v1/knowledge/questions/" + question, token: o.manager}), 200, "")
+	o.expect(o.do(call{method: "GET", path: "/api/v1/assistant/routine-runs/" + second["id"].(string), token: o.env.owner}), 404, "")
+	o.ownerExec("UPDATE knowledge_topics SET closed_at = now()")
+	if q := alone(o.manager, second["id"].(string))["questions"].([]any)[0].(map[string]any); q["id"] != nil || q["question"] == "" {
+		t.Errorf("a closed question: %v", q)
+	}
+	// Seven at most, this one among them, in the order of their times.
+	o.ownerExec(`INSERT INTO assistant_routine_runs (tenant_id, routine_id, due_at, status, result, finished_at)
+		SELECT $1, $2, now() - i * interval '1 day', 'done', jsonb_build_object('from', now() - (i + 1) * interval '1 day', 'to', now() - i * interval '1 day',
+			'items', jsonb_build_array(jsonb_build_object('key', 'waiting', 'count', i, 'link', '/inbox')), 'reasons', '[]'::jsonb, 'questions', '[]'::jsonb, 'comment', ''), now()
+		FROM generate_series(1, 9) i`, o.tenantID, id)
+	before = alone(o.manager, second["id"].(string))["before"].([]any)
+	if len(before) != 6 || before[0].(map[string]any)["items"].([]any)[0].(map[string]any)["count"] != float64(5) {
+		t.Errorf("the last seven: %v", before)
+	}
 }
 
 // A moment runs once, whoever ticks; what is long over is missed; a run whose
@@ -582,7 +618,7 @@ func TestOraProposesARoutine(t *testing.T) {
 		t.Fatalf("on: %v", p)
 	}
 	o.assistantRun(o.manager, "/assistant/threads/"+chat+"/tool-calls/"+p["id"].(string), map[string]any{"approve": true})
-	if o.count("SELECT count(*) FROM assistant_memories") != 1 {
+	if o.count("SELECT count(*) FROM assistant_memories WHERE source = 'chat'") != 1 {
 		t.Fatal("approved, not remembered")
 	}
 	args = `{"text":"Parolası 1234"}`

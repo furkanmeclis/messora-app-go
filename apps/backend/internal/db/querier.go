@@ -116,6 +116,9 @@ type Querier interface {
 	// The newest messages up to an answer, none from before @since.
 	AnswerReviewThread(ctx context.Context, arg AnswerReviewThreadParams) ([]AnswerReviewThreadRow, error)
 	AnswerReviewsToday(ctx context.Context, since time.Time) ([]AnswerReviewsTodayRow, error)
+	// Which of these questions still need an answer: their line is open and no
+	// answer waits for approval.
+	AnswerableQuestions(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	// Run trace: the step a run just executed.
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
 	// Monotonic status transition from a webhook; see the messages table comment.
@@ -1530,10 +1533,15 @@ type Querier interface {
 	// all: everybody who waits; otherwise only who has no try left.
 	GiveUpResends(ctx context.Context, arg GiveUpResendsParams) (int64, error)
 	GiveUpSMBSync(ctx context.Context, id uuid.UUID) (int64, error)
+	// The message whose change waits for the member's approval.
+	GreetingApproval(ctx context.Context, arg GreetingApprovalParams) ([]byte, error)
+	GreetingFile(ctx context.Context, arg GreetingFileParams) (GreetingFileRow, error)
 	// What is open for the member and was not named on this day of theirs:
 	// questions of colleagues, changes that wait for their approval, and files
 	// that became ready while they did not wait in the chat.
 	GreetingItems(ctx context.Context, arg GreetingItemsParams) ([]GreetingItemsRow, error)
+	// Who asked the member what.
+	GreetingQuestion(ctx context.Context, arg GreetingQuestionParams) (GreetingQuestionRow, error)
 	GroupNamesForContacts(ctx context.Context, contactIds []uuid.UUID) ([]GroupNamesForContactsRow, error)
 	// Why conversations went to a person, and how many of them have a need.
 	HandoverReasons(ctx context.Context, arg HandoverReasonsParams) ([]HandoverReasonsRow, error)
@@ -3499,6 +3507,8 @@ type Querier interface {
 	RoutineRunCredits(ctx context.Context, kind string) (RoutineRunCreditsRow, error)
 	// Whether Ora writes in this chat by itself now.
 	RoutineRunsInThread(ctx context.Context, threadID uuid.UUID) (bool, error)
+	// The summaries of a routine before a moment, newest first.
+	RoutineSummariesBefore(ctx context.Context, arg RoutineSummariesBeforeParams) ([][]byte, error)
 	// The customer's messages of a conversation being routed (the AI and the
 	// external classifier read them), oldest first.
 	RoutingMessages(ctx context.Context, arg RoutingMessagesParams) ([]RoutingMessagesRow, error)

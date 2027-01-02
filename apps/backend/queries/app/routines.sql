@@ -89,6 +89,18 @@ WHERE j.user_id = @user_id ORDER BY r.routine_id, r.due_at DESC, r.id DESC;
 SELECT sqlc.embed(r), sqlc.embed(j) FROM assistant_routine_runs r JOIN assistant_routines j ON j.id = r.routine_id
 WHERE r.id = @id AND j.user_id = @user_id;
 
+-- name: RoutineSummariesBefore :many
+-- The summaries of a routine before a moment, newest first.
+SELECT result FROM assistant_routine_runs
+WHERE routine_id = @routine_id AND due_at < @due_at AND status = 'done' AND result IS NOT NULL ORDER BY due_at DESC LIMIT @lim;
+
+-- name: AnswerableQuestions :many
+-- Which of these questions still need an answer: their line is open and no
+-- answer waits for approval.
+SELECT k.id FROM knowledge_questions k JOIN knowledge_topics t ON t.id = k.topic_id
+WHERE k.id = ANY (@ids::uuid[]) AND t.closed_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM knowledge_answers a WHERE a.topic_id = t.id AND a.status = 'pending');
+
 -- name: DeleteOldRoutineRuns :exec
 DELETE FROM assistant_routine_runs WHERE finished_at < now() - interval '90 days';
 

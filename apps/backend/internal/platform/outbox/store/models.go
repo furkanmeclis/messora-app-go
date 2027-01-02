@@ -330,6 +330,7 @@ type AssistantMemory struct {
 	Text      string
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+	Source    *string
 }
 
 type AssistantMessage struct {

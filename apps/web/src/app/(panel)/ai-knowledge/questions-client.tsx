@@ -62,6 +62,7 @@ const ALL = 'all';
 /** What customers asked and the AI could not answer. */
 export function QuestionsTable({
     show,
+    answering,
     questions,
     suggestions,
     lists,
@@ -69,6 +70,8 @@ export function QuestionsTable({
     me,
 }: {
     show: Shown;
+    /** The question the address opens (?answer=). */
+    answering: Question | null;
     questions: Question[];
     /** Pairs that may ask the same. */
     suggestions: Suggestion[];
@@ -82,7 +85,6 @@ export function QuestionsTable({
     const router = useRouter();
     const path = usePathname();
     const formatDateTime = useFormatDateTime();
-    const [open, setOpen] = useState<Question | null>(null);
     const [wordings, setWordings] = useState<
         Schemas['UnansweredQuestionDetail'] | null
     >(null);
@@ -94,6 +96,16 @@ export function QuestionsTable({
         });
     const waits = (q: Question) => q.answer?.status === 'pending';
     const mine = (q: Question) => waits(q) && q.answer?.written_by?.id === me;
+    const answerable = (q: Question) =>
+        !q.closed && (!waits(q) || canManage || mine(q));
+    const [open, setOpen] = useState<Question | null>(
+        answering && answerable(answering) ? answering : null,
+    );
+    const close = () => {
+        setOpen(null);
+        if (answering)
+            router.replace(`${path}?tab=questions`, { scroll: false });
+    };
     const profiles = [
         ...new Map(
             questions.flatMap((q) => q.profiles).map((p) => [p.id, p]),
@@ -262,7 +274,7 @@ export function QuestionsTable({
                                 <RotateCcw /> {t('knowledge.unanswered.reopen')}
                             </Button>
                         )
-                    ) : !waits(q) || canManage || mine(q) ? (
+                    ) : answerable(q) ? (
                         <Button
                             size="sm"
                             variant="outline"
@@ -344,7 +356,7 @@ export function QuestionsTable({
                     question={open}
                     lists={lists}
                     canManage={canManage}
-                    onClose={() => setOpen(null)}
+                    onClose={close}
                 />
             )}
             {wordings && (

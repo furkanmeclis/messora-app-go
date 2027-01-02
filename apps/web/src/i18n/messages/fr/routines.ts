@@ -97,17 +97,31 @@ const routines: Messages['routines'] = {
         other: 'Un problème est survenu.',
     },
     summary: {
-        title: 'Résumé',
         period: '{from} – {to}',
         comment: 'Commentaire d’Ora',
-        counted:
-            'Les chiffres sont comptés par Messora, le commentaire est écrit par l’IA.',
-        reasons: 'Pourquoi l’IA a transféré',
-        questions: 'Ce à quoi elle n’a pas su répondre',
+        counted: '{messora} compte les chiffres, {ora} ajoute le commentaire.',
+        questions: 'Questions sans réponse',
         asked: '{count} conversation|{count} conversations',
         conversations: 'dans {count} conversation|dans {count} conversations',
         since: 'la plus longue depuis le {when}',
-        close: 'Fermer',
+        figures: 'Chiffres',
+        last: '{count} derniers résumés',
+        lastOf: '{count} derniers résumés : {list}',
+        sinceYesterday: 'Depuis hier',
+        sincePrevious: 'Depuis le précédent',
+        same: 'pareil',
+        more: '{count} de plus',
+        less: '{count} de moins',
+        lengths:
+            'Les périodes diffèrent : ce résumé couvre {now}, le précédent {before}.',
+        olderLengths:
+            'Les derniers résumés ne couvrent pas tous la même durée.',
+        addAnswer: 'Ajouter la réponse',
+        addOne: 'Ajouter une réponse',
+        ask: 'Demander à Ora',
+        askText:
+            'Parlons de ce résumé de la nuit : qu’est-ce qui compte le plus, et par quoi commencer ?',
+        askBefore: '{count} dans le résumé précédent',
     },
     items: {
         waiting: 'Clients en attente d’une réponse',
@@ -119,14 +133,14 @@ const routines: Messages['routines'] = {
     personal: {
         title: 'Réglages d’Ora',
         subtitle:
-            'Vous seul voyez cette page. Personne d’autre ne la lit, pas même les administrateurs de votre espace de travail.',
+            'Vous seul voyez cette page. Les administrateurs ne peuvent pas la lire non plus.',
         memoryTitle: 'Mémoire',
         memoryHint:
-            'Ora retient d’une conversation à l’autre comment vous aimez travailler, par exemple « réponds brièvement ». Elle vous le demande avant. Les données des clients, les mots de passe, la santé et autres données sensibles ne sont pas conservés.',
+            'Ora retient vos préférences dans toutes les conversations. Les données des clients, les mots de passe et la santé ne sont pas conservés.',
         memoryLabel: 'Retenir mes préférences',
         memoryOff:
-            'Tant qu’elle est désactivée, rien n’est ajouté et rien de ce qui suit n’est utilisé.',
-        empty: 'Rien n’est retenu.',
+            'Désactivée : aucune préférence n’est ajoutée, celles ci-dessous ne servent pas.',
+        empty: 'Pas encore de préférence',
         add: 'Ajouter une préférence',
         placeholder: 'Par exemple : Donne-moi les listes en tableaux',
         edit: 'Corriger',
@@ -137,20 +151,50 @@ const routines: Messages['routines'] = {
         removed: 'Oublié.',
         greetingTitle: 'Accueil',
         greetingHint:
-            'Quand vous revenez après 30 minutes, Ora nomme ce qui est ouvert pour vous : questions de collègues, modifications en attente de votre approbation, fichiers terminés. Chacun une fois par jour, et rien quand rien n’est ouvert.',
+            'Quand vous revenez à votre poste, Ora dit brièvement ce qui vous attend.',
         greetingLabel: 'M’accueillir après une pause',
+        memoryOn: 'Ora vous demande avant d’ajouter une préférence.',
+        memoryNone: 'Désactivée : Ora ne retient pas vos préférences.',
+        emptyHint:
+            'Écrivez « réponds brièvement désormais » dans la conversation ou choisissez-en une.',
+        idea1: 'Réponds brièvement',
+        idea2: 'Donne-moi les listes en tableaux',
+        idea3: 'Affiche les montants TTC',
+        fromChat: 'Dit dans une conversation · {when}',
+        fromYou: 'Ajouté par vous · {when}',
+        showAll: 'Tout afficher',
+        showLess: 'Afficher moins',
+        length: '{count} / {max}',
+        lengthLabel: '{count} caractères sur {max} utilisés',
+        greetingWhen:
+            'Montre ce qui vous attend quand vous revenez après 30 minutes.',
+        sample: 'Exemple',
+        sampleText: '1 question, 1 approbation et 1 fichier vous attendent',
+        greetingOnce:
+            'Chaque chose est dite une fois par jour. Si rien n’attend, rien n’apparaît.',
     },
     greeting: {
         title: 'Bon retour',
         question:
             'Un collègue attend votre réponse|{count} questions de collègues attendent votre réponse',
-        approval:
-            'Une modification attend votre approbation|{count} modifications attendent votre approbation',
-        file: 'Un fichier est prêt|{count} fichiers sont prêts',
         close: 'Fermer',
-        off: 'Ne pas m’accueillir',
+        off: 'Ne plus afficher',
         offDone:
             'Ora ne vous accueille plus. Vous pouvez le réactiver dans les réglages d’Ora.',
+        titleName: 'Bon retour, {name}',
+        total: '{count} chose vous attend|{count} choses vous attendent',
+        asked: '{name} vous a posé une question',
+        moreQuestions: 'encore {count} question|encore {count} questions',
+        moreApprovals: 'encore {count} approbation|encore {count} approbations',
+        moreFiles: 'encore {count} fichier|encore {count} fichiers',
+        campaign: 'Une campagne attend votre approbation',
+        change: 'Une modification attend votre approbation',
+        fileReady: 'Votre fichier est prêt',
+        people: '{count} personne|{count} personnes',
+        answer: 'Répondre',
+        review: 'Examiner',
+        openFile: 'Ouvrir',
+        openOra: 'Ouvrir Ora',
     },
     suggestions: {
         title: 'Suggestions pour les profils IA',
