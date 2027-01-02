@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import {
     CircleAlert,
     Clock,
     Download,
+    Eye,
     FileSpreadsheet,
     FileText,
     FileType,
@@ -22,22 +24,15 @@ import {
 import { unwrapEmpty } from '@/api/client';
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
-import { apiBaseUrl } from '@/api/host';
 import { uploadFile } from '@/api/upload';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import type { Palette } from '@/design/tokens';
-import {
-    downloadAndShare,
-    fileBadge,
-    formatBytes,
-    ImageMedia,
-    useAuthHeaders,
-} from '@/features/inbox/media';
+import { fileBadge, formatBytes, ImageMedia } from '@/features/inbox/media';
 import type { LocalFile } from '@/features/library/api';
 import { pickLocalFiles, type FileSource } from '@/features/library/pick-file';
 import { useI18n, useT } from '@/i18n/i18n';
-import { MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
+import { MAX_FONT_SCALE, SheetButton, systemType, useToast } from '@/ui/kit';
 
 import { getAssistantFile, useAssistantFile } from './api';
 import {
@@ -48,6 +43,8 @@ import {
     type AssistantInfo,
     type FileKind,
 } from './logic';
+import { useOpenFile } from './open-file';
+import { canPreview, FirstRows } from './preview';
 
 const LOOK: Record<FileKind, { icon: LucideIcon; tone: keyof Palette }> = {
     image: { icon: ImageIcon, tone: 'primary' },
@@ -320,13 +317,14 @@ export function GivenFiles({
                             key={f.key}
                             testID={`assistant-given-${f.status}`}
                             style={{
-                                width: 236,
+                                width: 232,
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: spacing.sm,
                                 padding: 8,
                                 borderRadius: 14,
                                 borderWidth: 1,
+                                overflow: 'hidden',
                                 borderColor: failed
                                     ? colors.danger
                                     : colors.border,
@@ -381,10 +379,23 @@ export function GivenFiles({
                                     {state}
                                 </Text>
                             </View>
-                            {busy ? (
+                            {f.status === 'reading' ? (
                                 <ActivityIndicator
                                     size="small"
                                     color={colors.primary}
+                                />
+                            ) : null}
+                            {f.status === 'uploading' ? (
+                                <View
+                                    style={{
+                                        position: 'absolute',
+                                        left: 0,
+                                        bottom: 0,
+                                        height: 3,
+                                        borderRadius: 2,
+                                        width: `${Math.round(f.progress * 100)}%`,
+                                        backgroundColor: colors.primary,
+                                    }}
                                 />
                             ) : null}
                             <Pressable
@@ -421,33 +432,6 @@ export function GivenFiles({
             ) : null}
         </View>
     );
-}
-
-/** Downloads a file of the assistant to the share sheet. */
-function useOpenFile(file: AssistantFile) {
-    const { ws } = useApi();
-    const headers = useAuthHeaders(ws);
-    const t = useT();
-    const toast = useToast();
-    const [busy, setBusy] = useState(false);
-    const uri = `${apiBaseUrl(ws.origin)}/assistant/files/${file.id}/content`;
-    const open = async () => {
-        setBusy(true);
-        try {
-            await downloadAndShare({
-                uri,
-                ws,
-                headers,
-                filename: file.name.replace(/[^\p{L}\p{N}_.\- ]+/gu, '_'),
-                mimeType: file.mime_type,
-            });
-        } catch {
-            toast.show(t('inbox.media.unavailable'), 'error');
-        } finally {
-            setBusy(false);
-        }
-    };
-    return { ws, headers, uri, busy, open };
 }
 
 function SentFile({ file }: { file: AssistantFile }) {
@@ -546,6 +530,7 @@ export function PreparedFile({ file: given }: { file: AssistantFile }) {
     const file = useAssistantFile(given);
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
+    const router = useRouter();
     const { busy: opening, open } = useOpenFile(file);
     const working = fileWorking(file);
     const ready = file.status === 'ready';
@@ -588,7 +573,7 @@ export function PreparedFile({ file: given }: { file: AssistantFile }) {
             style={{
                 borderWidth: 1,
                 borderColor: colors.border,
-                borderRadius: 16,
+                borderRadius: 18,
                 backgroundColor: colors.surface,
                 overflow: 'hidden',
             }}
@@ -633,43 +618,42 @@ export function PreparedFile({ file: given }: { file: AssistantFile }) {
                         <ActivityIndicator color={colors.primary} />
                     ) : null}
                 </View>
+                {ready ? <FirstRows file={file} /> : null}
                 {ready ? (
-                    <Pressable
-                        testID="assistant-download"
-                        role="button"
-                        accessibilityLabel={`${t('assistant.files.download')}: ${file.name}`}
-                        accessibilityState={{
-                            busy: opening,
-                            disabled: opening,
-                        }}
-                        disabled={opening}
-                        onPress={() => void open()}
-                        style={({ pressed }) => ({
+                    <View
+                        style={{
                             flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 8,
-                            minHeight: 44,
-                            borderRadius: 22,
-                            backgroundColor: colors.primary,
-                            opacity: pressed || opening ? 0.8 : 1,
-                        })}
+                            flexWrap: 'wrap',
+                            gap: spacing.sm,
+                        }}
                     >
-                        {opening ? (
-                            <ActivityIndicator color={colors.onPrimary} />
-                        ) : (
-                            <Download color={colors.onPrimary} size={18} />
-                        )}
-                        <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.subhead,
-                                { color: colors.onPrimary, fontWeight: '600' },
-                            ]}
-                        >
-                            {t('assistant.files.download')}
-                        </Text>
-                    </Pressable>
+                        {canPreview(file) ? (
+                            <SheetButton
+                                testID="assistant-preview"
+                                plain
+                                fit
+                                size="compact"
+                                icon={Eye}
+                                label={t('assistant.files.preview')}
+                                accessibilityLabel={`${t('assistant.files.preview')}: ${file.name}`}
+                                onPress={() =>
+                                    router.push(
+                                        `/assistant/file/${file.id}` as never,
+                                    )
+                                }
+                            />
+                        ) : null}
+                        <SheetButton
+                            testID="assistant-download"
+                            fit
+                            size="compact"
+                            icon={Download}
+                            label={t('assistant.files.download')}
+                            accessibilityLabel={`${t('assistant.files.download')}: ${file.name}`}
+                            loading={opening}
+                            onPress={() => void open()}
+                        />
+                    </View>
                 ) : null}
             </View>
             {note ? (

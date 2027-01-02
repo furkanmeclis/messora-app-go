@@ -28,13 +28,24 @@ import { SHOWN, useQuestions, type Question, type Shown } from './api';
 export function QuestionsScreen() {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
-    const wanted = useLocalSearchParams<{ show?: string }>().show;
+    const { show: wanted, answer } = useLocalSearchParams<{
+        show?: string;
+        /** The words of a question to answer right away. */
+        answer?: string;
+    }>();
     const [show, setShow] = useState<Shown>(
         SHOWN.find((x) => x === wanted) ?? 'open',
     );
     const [search, setSearch] = useState('');
     const [open, setOpen] = useState<Question | null>(null);
     const list = useQuestions(show, search);
+    // A question of the night summary opens once its list is here.
+    const [asked, setAsked] = useState(answer);
+    if (asked && list.data) {
+        const q = list.data.find((x) => x.question === asked);
+        setAsked(undefined);
+        if (q) setOpen(q);
+    }
     return (
         <>
             <Stack.Screen

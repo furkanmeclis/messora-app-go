@@ -1,13 +1,16 @@
 import { Stack, useRouter } from 'expo-router';
 import {
     MessageSquarePlus,
-    MessageSquareText,
     MessagesSquare,
+    Pencil,
+    Search,
+    SearchX,
     Settings2,
     Trash2,
+    X,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -16,25 +19,27 @@ import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { groupByDay, type DayGroup } from '@/features/notifications/model';
 import { useRoutineOptions } from '@/features/routines/api';
+import { screenOf } from '@/features/routines/logic';
 import { useI18n } from '@/i18n/i18n';
+import { fold } from '@/i18n/text';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
     ActionMenu,
     Cell,
     ContextMenu,
     HeaderButton,
+    IconTap,
     MAX_FONT_SCALE,
     NativeList,
     NativeSheet,
-    SheetButton,
-    SheetIcon,
     systemType,
+    tabTitleOptions,
     TextField,
     SwipeCell,
+    useConfirm,
     useToast,
     type MenuItem,
     type SwipeAction,
-    hasLargeTitle,
 } from '@/ui/kit';
 
 import {
@@ -42,16 +47,25 @@ import {
     useAssistantThreads,
     useDeleteThread,
     useRenameThread,
+    useWaiting,
 } from './api';
-import { AssistantChat, Suggestions, Unavailable } from './chat';
+import { AssistantChat, Unavailable } from './chat';
+import { Composer, FloatingLayer } from './composer';
+import { handOver } from './first-message';
+import { toolTitle } from './facts';
 import { suggestionsFor, type AssistantThread } from './logic';
+import { threadLook } from './look';
+import type { OpenItem } from './newer';
+import { OraLive } from './ora-icon';
+import { BlockTitle, HueBox, WaitingCard } from './parts';
+import { Suggestions } from './suggestions';
 
 function threadTitle(th: AssistantThread, fallback: string) {
     return th.title.trim() || fallback;
 }
 
 /** Renames a chat in a native sheet. */
-function RenameSheet({
+export function RenameSheet({
     thread,
     onClose,
 }: {
@@ -88,6 +102,7 @@ function RenameSheet({
             }}
             title={t('assistant.rename')}
             error={rename.isError ? errorMessage(t, rename.error) : null}
+            icon={Pencil}
             action={{
                 testID: 'assistant-rename-save',
                 label: t('common.save'),
@@ -110,6 +125,43 @@ function RenameSheet({
     );
 }
 
+/** An open chat's icon and name in the bar. */
+export function ChatTitle({
+    thread,
+    title,
+}: {
+    thread: AssistantThread;
+    title: string;
+}) {
+    const { colors } = useTheme();
+    const look = threadLook(thread);
+    return (
+        <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={title}
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                maxWidth: 240,
+            }}
+        >
+            <HueBox icon={look.icon} hue={look.hue} size={32} />
+            <Text
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
+                style={[
+                    systemType.headline,
+                    { color: colors.text, flexShrink: 1 },
+                ]}
+            >
+                {title}
+            </Text>
+        </View>
+    );
+}
+
 function ThreadRow({
     item,
     selected,
@@ -126,6 +178,7 @@ function ThreadRow({
     const { t, intl } = useI18n();
     const { colors } = useTheme();
     const title = threadTitle(item, t('assistant.untitled'));
+    const look = threadLook(item);
     const when = formatWhen(item.last_message_at ?? item.updated_at, intl);
     const trailing: SwipeAction[] = [
         {
@@ -157,18 +210,38 @@ function ThreadRow({
                 {({ onLongPress }) => (
                     <Cell
                         testID={`assistant-thread-${item.id}`}
-                        leading={
-                            <SheetIcon
-                                icon={MessageSquareText}
-                                tone="neutral"
-                            />
-                        }
+                        leading={<HueBox icon={look.icon} hue={look.hue} />}
                         title={title}
+                        strong={look.waiting}
+                        accessories={
+                            look.waiting ? (
+                                <View
+                                    testID={`assistant-waiting-${item.id}`}
+                                    style={{
+                                        width: 9,
+                                        height: 9,
+                                        borderRadius: 5,
+                                        backgroundColor: colors.danger,
+                                    }}
+                                />
+                            ) : null
+                        }
+                        subtitle={
+                            look.waiting
+                                ? t('assistant.waiting.title')
+                                : undefined
+                        }
                         meta={when}
                         selected={selected}
                         onPress={() => onSelect(item.id)}
                         onLongPress={onLongPress}
-                        accessibilityLabel={`${title}, ${when}`}
+                        accessibilityLabel={[
+                            title,
+                            look.waiting ? t('assistant.waiting.title') : '',
+                            when,
+                        ]
+                            .filter(Boolean)
+                            .join(', ')}
                         accessibilityActions={[
                             { name: 'rename', label: t('assistant.rename') },
                             { name: 'delete', label: t('assistant.remove') },
@@ -263,19 +336,31 @@ export function ThreadList({
     onSelect,
     onDeleted,
     header,
+    bottomExtra,
 }: {
     selectedId?: string;
     onSelect: (id: string) => void;
     onDeleted: (id: string) => void;
     header?: React.ReactElement | null;
+    /** Room under the last chat for the floating field. */
+    bottomExtra?: number;
 }) {
     const { t } = useI18n();
     const toast = useToast();
+    const { colors, spacing } = useTheme();
     const threads = useAssistantThreads();
     const [now] = useState(() => new Date());
+    // The words searched for; null while the field is closed.
+    const [q, setQ] = useState<string | null>(null);
+    const words = fold(q?.trim() ?? '');
+    const found = (threads.data ?? []).filter(
+        (th) =>
+            !words ||
+            fold(threadTitle(th, t('assistant.untitled'))).includes(words),
+    );
     // The chats of a day under its name.
     const rows = groupByDay(
-        (threads.data ?? []).map((thread) => ({
+        found.map((thread) => ({
             thread,
             updated_at: thread.last_message_at ?? thread.updated_at,
         })),
@@ -285,23 +370,25 @@ export function ThreadList({
         ...g.items.map((x) => ({ kind: 'thread' as const, thread: x.thread })),
     ]);
     const remove = useDeleteThread();
+    const confirm = useConfirm();
     const [renaming, setRenaming] = useState<AssistantThread | null>(null);
-    const confirmDelete = (thread: AssistantThread) =>
-        Alert.alert(t('assistant.removeTitle'), t('assistant.removeBody'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('assistant.remove'),
-                style: 'destructive',
-                onPress: () =>
-                    remove.mutate(thread.id, {
-                        onSuccess: () => {
-                            toast.show(t('assistant.removed'), 'success');
-                            onDeleted(thread.id);
-                        },
-                        onError: (e) => toast.show(errorMessage(t, e), 'error'),
-                    }),
+    const confirmDelete = async (thread: AssistantThread) => {
+        const sure = await confirm({
+            title: t('assistant.removeTitle'),
+            name: threadTitle(thread, t('assistant.untitled')),
+            body: t('assistant.removeBody'),
+            confirmLabel: t('assistant.remove'),
+            deletes: true,
+        });
+        if (!sure) return;
+        remove.mutate(thread.id, {
+            onSuccess: () => {
+                toast.show(t('assistant.removed'), 'success');
+                onDeleted(thread.id);
             },
-        ]);
+            onError: (e) => toast.show(errorMessage(t, e), 'error'),
+        });
+    };
     return (
         <>
             <NativeList
@@ -311,13 +398,79 @@ export function ThreadList({
                 keyExtractor={(r) => (r.kind === 'day' ? r.day : r.thread.id)}
                 getItemType={(r) => r.kind}
                 extraData={selectedId}
-                header={header}
+                header={
+                    <View>
+                        {header}
+                        {threads.data?.length ? (
+                            <View
+                                style={{
+                                    paddingHorizontal: spacing.lg,
+                                    paddingTop: spacing.md,
+                                    gap: spacing.sm,
+                                }}
+                            >
+                                <BlockTitle title={t('assistant.chats')}>
+                                    <IconTap
+                                        testID="assistant-search"
+                                        icon={q === null ? Search : X}
+                                        label={t(
+                                            q === null
+                                                ? 'assistant.searchChats'
+                                                : 'common.close',
+                                        )}
+                                        onPress={() =>
+                                            setQ(q === null ? '' : null)
+                                        }
+                                    />
+                                </BlockTitle>
+                                {q === null ? null : (
+                                    <TextInput
+                                        testID="assistant-search-input"
+                                        value={q}
+                                        onChangeText={setQ}
+                                        autoFocus
+                                        autoCorrect={false}
+                                        returnKeyType="search"
+                                        placeholder={t('assistant.searchChats')}
+                                        placeholderTextColor={colors.textMuted}
+                                        accessibilityLabel={t(
+                                            'assistant.searchChats',
+                                        )}
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        selectionColor={colors.primary}
+                                        cursorColor={colors.primary}
+                                        style={[
+                                            systemType.body,
+                                            {
+                                                minHeight: 44,
+                                                color: colors.text,
+                                                paddingHorizontal: 14,
+                                                borderRadius: 14,
+                                                backgroundColor:
+                                                    colors.surfaceSunken,
+                                            },
+                                        ]}
+                                    />
+                                )}
+                            </View>
+                        ) : null}
+                    </View>
+                }
                 separatorInset={null}
-                empty={{
-                    icon: MessagesSquare,
-                    title: t('assistant.noThreads'),
-                    body: t('assistant.noThreadsBody'),
-                }}
+                bottomExtra={bottomExtra}
+                keyboardDismissMode="on-drag"
+                empty={
+                    words
+                        ? {
+                              icon: SearchX,
+                              title: t('assistant.noChatFound'),
+                          }
+                        : {
+                              icon: MessagesSquare,
+                              title: t('assistant.noThreads'),
+                              body: t('assistant.noThreadsBody'),
+                          }
+                }
                 renderItem={({ item }) =>
                     item.kind === 'day' ? (
                         <DayTitle
@@ -341,8 +494,8 @@ export function ThreadList({
 }
 
 /**
- * The assistant module under a large native title with the new-chat
- * button. Phones list the chats and push one (or a new chat); wide
+ * Ora's tab: what waits for the member, first questions, the chats, and
+ * the message field floating over them, which starts a new chat. Wide
  * windows keep the chats and the open chat side by side.
  */
 export function AssistantScreen({ initialId }: { initialId?: string }) {
@@ -363,54 +516,34 @@ export function AssistantScreen({ initialId }: { initialId?: string }) {
         if (split) open(undefined);
         else router.push('/assistant/new' as never);
     };
+    const available = info.data?.available ?? false;
+    const waiting = useWaiting(available && !split).data ?? [];
+    // What floats over the chats: the message field.
+    const [floating, setFloating] = useState(0);
     const list = (
         <ThreadList
             selectedId={split ? selected : undefined}
+            bottomExtra={split ? 0 : floating}
             header={
                 <View>
                     <OfflineBanner />
-                    {!split && info.data && !info.data.available ? (
-                        <View style={{ padding: spacing.md }}>
-                            <Unavailable info={info.data} />
-                        </View>
-                    ) : null}
-                    {!split && info.data?.available ? (
-                        <View style={{ padding: spacing.lg, gap: spacing.md }}>
-                            <View style={{ gap: 2 }}>
-                                <Text
-                                    role="heading"
-                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                    style={[
-                                        systemType.headline,
-                                        { color: colors.text },
-                                    ]}
-                                >
-                                    {t('assistant.ask.title')}
-                                </Text>
-                                <Text
-                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                    style={[
-                                        systemType.subhead,
-                                        { color: colors.textMuted },
-                                    ]}
-                                >
-                                    {t('assistant.ask.body')}
-                                </Text>
-                            </View>
-                            <Suggestions
-                                keys={suggestionsFor(info.data.tools)}
-                                onPick={(k) =>
-                                    router.push(
-                                        `/assistant/new?ask=${k}` as never,
-                                    )
-                                }
-                            />
-                            <SheetButton
-                                testID="assistant-start"
-                                icon={MessageSquarePlus}
-                                label={t('assistant.ask.start')}
-                                onPress={newChat}
-                            />
+                    {!split && info.data ? (
+                        <View style={{ padding: spacing.lg, gap: spacing.xl }}>
+                            {available ? (
+                                <>
+                                    <Waiting items={waiting} />
+                                    <Suggestions
+                                        keys={suggestionsFor(info.data.tools)}
+                                        onPick={(k) =>
+                                            router.push(
+                                                `/assistant/new?ask=${k}` as never,
+                                            )
+                                        }
+                                    />
+                                </>
+                            ) : (
+                                <Unavailable info={info.data} />
+                            )}
                         </View>
                     ) : null}
                 </View>
@@ -425,8 +558,19 @@ export function AssistantScreen({ initialId }: { initialId?: string }) {
         <View testID="assistant-screen" style={{ flex: 1 }}>
             <Stack.Screen
                 options={{
-                    title: t('assistant.title'),
-                    headerLargeTitle: hasLargeTitle(t('assistant.title')),
+                    ...tabTitleOptions(
+                        t('assistant.title'),
+                        <OraLive
+                            state={
+                                info.data && !available
+                                    ? 'off'
+                                    : waiting.some((x) => x.kind === 'approval')
+                                      ? 'approval'
+                                      : 'idle'
+                            }
+                            size={32}
+                        />,
+                    ),
                     headerRight: () => (
                         <View
                             style={{
@@ -466,8 +610,65 @@ export function AssistantScreen({ initialId }: { initialId?: string }) {
                     </View>
                 </View>
             ) : (
-                list
+                <>
+                    {list}
+                    {available ? (
+                        <FloatingLayer
+                            onSize={({ height }) => setFloating(height)}
+                        >
+                            <Composer
+                                info={info.data}
+                                onSend={(text, files) => {
+                                    handOver({ text, files });
+                                    router.push('/assistant/new' as never);
+                                }}
+                            />
+                        </FloatingLayer>
+                    ) : null}
+                </>
             )}
+        </View>
+    );
+}
+
+const WAITS = ['approval', 'question', 'file'] as const;
+
+/** What waits for the member: a change to approve, a question, a file. */
+function Waiting({ items }: { items: OpenItem[] }) {
+    const { t } = useI18n();
+    const router = useRouter();
+    const { spacing } = useTheme();
+    const shown = WAITS.flatMap((kind) => {
+        const x = items.find((i) => i.kind === kind && i.count > 0);
+        return x ? [{ ...x, kind }] : [];
+    });
+    if (shown.length === 0) return null;
+    return (
+        <View style={{ gap: spacing.sm }}>
+            {shown.map((x) => (
+                <WaitingCard
+                    key={x.kind}
+                    testID={`assistant-waiting-${x.kind}`}
+                    state={x.kind === 'file' ? 'done' : x.kind}
+                    title={t(`assistant.waiting.${x.kind}`, { count: x.count })}
+                    body={
+                        [
+                            x.tool ? toolTitle(t, { name: x.tool }) : '',
+                            x.name?.trim(),
+                        ]
+                            .filter(Boolean)
+                            .join(': ') || undefined
+                    }
+                    action={t(`assistant.waiting.open.${x.kind}`)}
+                    onPress={() =>
+                        router.push(
+                            (x.thread_id && x.kind !== 'question'
+                                ? `/assistant/${x.thread_id}`
+                                : (screenOf(x.link) ?? '/assistant')) as never,
+                        )
+                    }
+                />
+            ))}
         </View>
     );
 }

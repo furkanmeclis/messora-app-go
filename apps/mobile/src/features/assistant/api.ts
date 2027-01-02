@@ -5,9 +5,11 @@ import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
 
 import { fileWorking, type AssistantFile, type AssistantThread } from './logic';
+import { readWaiting } from './newer';
 
 export const assistantKeys = {
     info: (ws: string) => wsKey(ws, 'assistant', 'info'),
+    waiting: (ws: string) => wsKey(ws, 'assistant', 'waiting'),
     threads: (ws: string) => wsKey(ws, 'assistant', 'threads'),
     thread: (ws: string, id: string) => wsKey(ws, 'assistant', 'thread', id),
     file: (ws: string, id: string) => wsKey(ws, 'assistant', 'file', id),
@@ -21,6 +23,18 @@ export function useAssistantInfo() {
         staleTime: 60_000,
         meta: { persist: false },
         queryFn: async () => (await unwrap(api.GET('/assistant/info'))).data,
+    });
+}
+
+/** What waits for the member; empty on a server that does not say. */
+export function useWaiting(enabled: boolean) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: assistantKeys.waiting(ws.id),
+        enabled,
+        retry: false,
+        meta: { persist: false },
+        queryFn: () => readWaiting(api),
     });
 }
 

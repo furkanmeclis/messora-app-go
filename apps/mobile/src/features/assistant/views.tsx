@@ -5,6 +5,7 @@ import {
     ChartColumn,
     ChevronLeft,
     ChevronRight,
+    Download,
     Table2,
     type LucideIcon,
 } from 'lucide-react-native';
@@ -21,12 +22,14 @@ import {
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 import { useTheme } from '@/design/theme';
+import { touchSlop } from '@/design/tokens';
 import { seriesColor, seriesDash } from '@/features/campaigns/compare-series';
 import { useI18n } from '@/i18n/i18n';
 import { fold } from '@/i18n/text';
 import { routeForPath } from '@/navigation/deep-links';
-import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
+import { MAX_FONT_SCALE, SheetButton, systemType, useToast } from '@/ui/kit';
 
+import { ChartPicture, sharePicture } from './chart-picture';
 import { valueWord } from './facts';
 import {
     chartTable,
@@ -99,18 +102,16 @@ function Words({
     );
 }
 
-/** A small button of a view: an icon, and its words when it has some. */
+/** A small icon button of a view. */
 function ViewButton({
     icon: Icon,
     label,
-    text,
     disabled,
     onPress,
     testID,
 }: {
     icon: LucideIcon;
     label: string;
-    text?: boolean;
     disabled?: boolean;
     onPress: () => void;
     testID?: string;
@@ -136,11 +137,6 @@ function ViewButton({
             })}
         >
             <Icon color={color} size={18} />
-            {text ? (
-                <Words role="subhead" style={{ color, fontWeight: '600' }}>
-                    {label}
-                </Words>
-            ) : null}
         </Pressable>
     );
 }
@@ -152,12 +148,15 @@ function ViewCard({
     partial,
     children,
     testID,
+    actions,
 }: {
     title: string;
     description?: string;
     partial: boolean;
     children: ReactNode;
     testID: string;
+    /** Small buttons beside the title. */
+    actions?: ReactNode;
 }) {
     const { t } = useI18n();
     const { colors, spacing } = useTheme();
@@ -165,17 +164,27 @@ function ViewCard({
         <View
             testID={testID}
             style={{
-                gap: spacing.sm,
-                padding: spacing.md,
+                gap: spacing.md,
+                padding: spacing.lg,
                 borderWidth: 1,
                 borderColor: colors.border,
-                borderRadius: 16,
+                borderRadius: 18,
                 backgroundColor: colors.surface,
             }}
         >
-            <View style={{ gap: 2 }}>
-                <Words role="bodyStrong">{title}</Words>
-                {description ? <Words muted>{description}</Words> : null}
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'flex-start',
+                    gap: spacing.sm,
+                }}
+            >
+                <View style={{ flex: 1, minWidth: 140, gap: 2 }}>
+                    <Words role="bodyStrong">{title}</Words>
+                    {description ? <Words muted>{description}</Words> : null}
+                </View>
+                {actions}
             </View>
             {children}
             {partial ? (
@@ -934,7 +943,11 @@ function Ring({
 export function ChartPart({ chart }: { chart: AssistantChart }) {
     const { t } = useI18n();
     const f = useViewFormat();
+    const { colors } = useTheme();
+    const toast = useToast();
     const [asTable, setAsTable] = useState(false);
+    const [picture, setPicture] = useState(false);
+    const Other = asTable ? ChartColumn : Table2;
     const drawn: Drawn = {
         chart,
         names: chart.categories.map((c) =>
@@ -950,6 +963,43 @@ export function ChartPart({ chart }: { chart: AssistantChart }) {
             title={chart.title}
             description={chart.description}
             partial={chart.partial}
+            actions={
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                    <Pressable
+                        testID="assistant-chart-table"
+                        role="button"
+                        accessibilityLabel={t(
+                            asTable
+                                ? 'assistant.view.showChart'
+                                : 'assistant.view.showTable',
+                        )}
+                        hitSlop={{ ...touchSlop(38), left: 6 }}
+                        onPress={() => setAsTable((v) => !v)}
+                        style={({ pressed }) => ({
+                            width: 42,
+                            minHeight: 38,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                            borderRadius: 12,
+                            opacity: pressed ? 0.6 : 1,
+                        })}
+                    >
+                        <Other color={colors.text} size={17} />
+                    </Pressable>
+                    <SheetButton
+                        testID="assistant-chart-save"
+                        plain
+                        fit
+                        size="compact"
+                        icon={Download}
+                        label={t('assistant.view.save')}
+                        loading={picture}
+                        onPress={() => setPicture(true)}
+                    />
+                </View>
+            }
         >
             {asTable ? (
                 <TableView
@@ -962,19 +1012,23 @@ export function ChartPart({ chart }: { chart: AssistantChart }) {
             ) : (
                 <Bars {...drawn} />
             )}
-            <View style={{ alignItems: 'flex-start' }}>
-                <ViewButton
-                    testID="assistant-chart-table"
-                    text
-                    icon={asTable ? ChartColumn : Table2}
-                    label={t(
-                        asTable
-                            ? 'assistant.view.showChart'
-                            : 'assistant.view.showTable',
-                    )}
-                    onPress={() => setAsTable((v) => !v)}
+            {picture ? (
+                <ChartPicture
+                    {...drawn}
+                    onDone={(png) => {
+                        const failed = () =>
+                            toast.show(t('assistant.view.saveFailed'), 'error');
+                        if (png)
+                            sharePicture(png, chart.title)
+                                .catch(failed)
+                                .finally(() => setPicture(false));
+                        else {
+                            failed();
+                            setPicture(false);
+                        }
+                    }}
                 />
-            </View>
+            ) : null}
         </ViewCard>
     );
 }

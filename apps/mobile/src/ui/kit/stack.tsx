@@ -1,7 +1,13 @@
 import type { Stack } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
-import { useMemo, type ComponentProps } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text } from 'react-native';
+import { useMemo, type ComponentProps, type ReactNode } from 'react';
+import {
+    ActivityIndicator,
+    Platform,
+    Pressable,
+    Text,
+    View,
+} from 'react-native';
 
 import { useTheme } from '@/design/theme';
 
@@ -38,9 +44,9 @@ type StackOptions = Exclude<
     (...args: never[]) => unknown
 >;
 
-function TabTitle({ title }: { title: string }) {
+function TabTitle({ title, mark }: { title: string; mark?: ReactNode }) {
     const { colors } = useTheme();
-    return (
+    const text = (
         <Text
             testID="tab-title"
             role="heading"
@@ -53,6 +59,14 @@ function TabTitle({ title }: { title: string }) {
         >
             {title}
         </Text>
+    );
+    return mark ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {mark}
+            {text}
+        </View>
+    ) : (
+        text
     );
 }
 
@@ -74,9 +88,16 @@ export function hasLargeTitle(title: string): boolean {
  *
  * Screens reached from another one keep `headerLargeTitle`: their row has
  * the back button. `title` stays the screen's name for screen readers.
+ * `mark` stands before the title (Ora's live icon).
  */
-export function tabTitleOptions(title: string): StackOptions {
-    if (Platform.OS !== 'ios') return { title };
+export function tabTitleOptions(title: string, mark?: ReactNode): StackOptions {
+    if (Platform.OS !== 'ios')
+        return mark
+            ? {
+                  title,
+                  headerTitle: () => <TabTitle title={title} mark={mark} />,
+              }
+            : { title };
     return {
         title,
         headerTitle: '',
@@ -84,7 +105,7 @@ export function tabTitleOptions(title: string): StackOptions {
         unstable_headerLeftItems: () => [
             {
                 type: 'custom',
-                element: <TabTitle title={title} />,
+                element: <TabTitle title={title} mark={mark} />,
                 hidesSharedBackground: true,
             },
         ],

@@ -1,36 +1,41 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import {
     CalendarClock,
     History,
     Pause,
     Pencil,
     Play,
+    Plus,
     Trash2,
     Zap,
 } from 'lucide-react-native';
-import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Fragment, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useApi } from '@/api/use-api';
+import { useApi, useCan } from '@/api/use-api';
+import { useTheme } from '@/design/theme';
+import { useAssistantInfo } from '@/features/assistant/api';
+import { FloatingLayer, RoundButton } from '@/features/assistant/composer';
+import { OraLive } from '@/features/assistant/ora-icon';
+import { BlockTitle, HueBox, WaitingCard } from '@/features/assistant/parts';
 import { useI18n } from '@/i18n/i18n';
 import { formatIn, useTimeZone } from '@/ui/date';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
-    BoxRow,
-    BoxRows,
-    GroupBox,
+    MAX_FONT_SCALE,
     NativeSheet,
     Notice,
-    Pill,
+    READABLE_WIDTH,
     ScrollBody,
     SheetRow,
     SheetSection,
     SheetText,
     StateView,
+    systemType,
+    useConfirm,
     useToast,
-    type PillTone,
 } from '@/ui/kit';
 
 import {
@@ -42,6 +47,8 @@ import {
     type RoutineChange,
 } from './api';
 import { RoutineEditor } from './editor';
+import { JobRow, ReadyRow } from './job-row';
+import { jobLook, readyJobs, type Draft } from './jobs';
 import {
     daysLabel,
     inWork,
@@ -53,15 +60,9 @@ import {
 } from './logic';
 import { RunSheet } from './run-view';
 
-const TONES: Record<Routine['status'], PillTone> = {
-    active: 'success',
-    paused: 'neutral',
-    stopped: 'danger',
-};
-
 type Open =
     | { view: 'routine'; id: string }
-    | { view: 'edit'; kind: Kind; routine?: Routine }
+    | { view: 'edit'; kind: Kind; routine?: Routine; draft?: Draft }
     | { view: 'run'; id: string };
 
 /**
@@ -69,11 +70,18 @@ type Open =
  * `runId` opens the run a notification is about.
  */
 export function RoutinesScreen({ runId }: { runId?: string }) {
-    const { t, intl } = useI18n();
+    const { t } = useI18n();
     const { ws } = useApi();
     const qc = useQueryClient();
     const options = useRoutineOptions();
     const list = useRoutines();
+    const info = useAssistantInfo();
+    const can = useCan();
+    const change = useChangeRoutine();
+    const toast = useToast();
+    const router = useRouter();
+    const { colors, spacing } = useTheme();
+    const [floating, setFloating] = useState(0);
     const [open, setOpen] = useState<Open | null>(
         runId ? { view: 'run', id: runId } : null,
     );
@@ -89,17 +97,33 @@ export function RoutinesScreen({ runId }: { runId?: string }) {
         open?.view === 'routine'
             ? rows.find((r) => r.id === open.id)
             : undefined;
-    const may = (options.data?.kinds ?? []).filter(
-        ({ kind }) =>
-            kind in ICONS &&
-            (kind === 'task' || !rows.some((r) => r.kind === kind)),
-    );
+    const ready = options.data
+        ? readyJobs(
+              t,
+              options.data,
+              rows,
+              info.data?.tools,
+              can('contacts.export'),
+          )
+        : [];
+    const mayAsk = options.data?.kinds.some((k) => k.kind === 'task');
+    const waiting = rows.filter((r) => r.last_run?.waits_for_approval);
+    const toggle = (r: Routine, active: boolean) =>
+        change.mutate(
+            { do: 'change', id: r.id, body: { active } },
+            {
+                onSuccess: () => toast.show(t('routines.saved'), 'success'),
+                onError: (e) => toast.show(errorMessage(t, e), 'error'),
+            },
+        );
     return (
         <>
             <Stack.Screen options={{ title: t('routines.title') }} />
             <ScrollBody
                 testID="routines"
-                grouped
+                contentContainerStyle={{
+                    paddingBottom: floating + spacing.lg,
+                }}
                 refreshing={list.isRefetching && !rows.some(hasWork)}
                 onRefresh={() =>
                     void qc.invalidateQueries({
@@ -122,73 +146,98 @@ export function RoutinesScreen({ runId }: { runId?: string }) {
                     )
                 ) : (
                     <>
-                        <GroupBox
-                            title={t('routines.mine')}
-                            footer={t('routines.hint')}
-                            padded={false}
-                        >
-                            {rows.length === 0 ? (
-                                <BoxRow title={t('routines.none')} />
-                            ) : (
-                                <BoxRows inset={16}>
-                                    {rows.map((r) => (
-                                        <BoxRow
-                                            key={r.id}
-                                            testID={`routine-${r.id}`}
-                                            title={nameOf(t, r)}
-                                            strong
-                                            note={[
-                                                `${daysLabel(t, r.days, intl)}, ${r.time} (${r.timezone})`,
-                                                r.status === 'stopped' &&
-                                                r.stop_reason
-                                                    ? t(
-                                                          `routines.stopReasons.${r.stop_reason}`,
-                                                      )
-                                                    : r.last_run
-                                                      ? runText(t, r.last_run)
-                                                      : t('routines.noRuns'),
-                                            ].join('\n')}
-                                            noteLines={4}
-                                            trailing={
-                                                <Pill
-                                                    label={t(
-                                                        `routines.status.${r.status}`,
-                                                    )}
-                                                    tone={TONES[r.status]}
-                                                />
+                        {waiting.map((r) => (
+                            <WaitingCard
+                                key={r.id}
+                                testID={`routine-waiting-${r.id}`}
+                                title={t('assistant.waiting.approval', {
+                                    count: 1,
+                                })}
+                                body={nameOf(t, r)}
+                                action={t('assistant.waiting.open.approval')}
+                                onPress={() => {
+                                    const run = r.last_run!;
+                                    if (run.thread_id)
+                                        router.push(
+                                            `/assistant/${run.thread_id}` as never,
+                                        );
+                                    else setOpen({ view: 'run', id: run.id });
+                                }}
+                            />
+                        ))}
+                        {rows.length > 0 ? (
+                            <View>
+                                <BlockTitle
+                                    title={t('routines.mine')}
+                                    count={rows.length}
+                                />
+                                {rows.map((r, i) => (
+                                    <Fragment key={r.id}>
+                                        {i > 0 ? <Line /> : null}
+                                        <JobRow
+                                            routine={r}
+                                            busy={
+                                                change.isPending &&
+                                                change.variables.do !== 'add' &&
+                                                change.variables.id === r.id
                                             }
-                                            onPress={() =>
+                                            onOpen={() =>
                                                 setOpen({
                                                     view: 'routine',
                                                     id: r.id,
                                                 })
                                             }
+                                            onToggle={(on) => toggle(r, on)}
                                         />
-                                    ))}
-                                </BoxRows>
-                            )}
-                        </GroupBox>
-                        {may.length > 0 ? (
-                            <GroupBox title={t('routines.add')} padded={false}>
-                                <BoxRows inset={16}>
-                                    {may.map(({ kind }) => (
-                                        <BoxRow
-                                            key={kind}
-                                            testID={`routine-add-${kind}`}
-                                            title={t(`routines.kinds.${kind}`)}
-                                            note={t(`routines.about.${kind}`)}
-                                            noteLines={4}
-                                            onPress={() =>
-                                                setOpen({ view: 'edit', kind })
+                                    </Fragment>
+                                ))}
+                            </View>
+                        ) : null}
+                        {ready.length > 0 ? (
+                            <View>
+                                <BlockTitle title={t('routines.ready')} />
+                                {ready.map((job, i) => (
+                                    <Fragment key={job.key}>
+                                        {i > 0 ? <Line /> : null}
+                                        <ReadyRow
+                                            job={job}
+                                            onAdd={() =>
+                                                setOpen({
+                                                    view: 'edit',
+                                                    kind: job.kind,
+                                                    draft: job.draft,
+                                                })
                                             }
                                         />
-                                    ))}
-                                </BoxRows>
-                            </GroupBox>
+                                    </Fragment>
+                                ))}
+                            </View>
                         ) : null}
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                { color: colors.textMuted },
+                            ]}
+                        >
+                            {t('routines.hint')}
+                        </Text>
                     </>
                 )}
             </ScrollBody>
+            {mayAsk ? (
+                <FloatingLayer onSize={(x) => setFloating(x.height)}>
+                    <AskField
+                        onAsk={(instructions) =>
+                            setOpen({
+                                view: 'edit',
+                                kind: 'task',
+                                draft: { instructions },
+                            })
+                        }
+                    />
+                </FloatingLayer>
+            ) : null}
             {selected ? (
                 <RoutineSheet
                     routine={selected}
@@ -206,6 +255,7 @@ export function RoutinesScreen({ runId }: { runId?: string }) {
                 <RoutineEditor
                     kind={open.kind}
                     routine={open.routine}
+                    draft={open.draft}
                     options={options.data satisfies Options}
                     onClose={() => setOpen(null)}
                 />
@@ -220,8 +270,88 @@ export function RoutinesScreen({ runId }: { runId?: string }) {
     );
 }
 
-/** The kinds this version can show and add. */
-const ICONS = { summary: true, suggestions: true, task: true };
+/** Between two rows, from where their words begin. */
+function Line() {
+    const { colors } = useTheme();
+    return (
+        <View
+            style={{
+                height: StyleSheet.hairlineWidth,
+                marginLeft: 56,
+                backgroundColor: colors.borderStrong,
+            }}
+        />
+    );
+}
+
+/** What Ora should do again and again, in the member's words. */
+function AskField({ onAsk }: { onAsk: (text: string) => void }) {
+    const { t } = useI18n();
+    const { colors, elevation, spacing } = useTheme();
+    const [text, setText] = useState('');
+    const ask = () => {
+        onAsk(text.trim());
+        setText('');
+    };
+    return (
+        <View
+            style={{
+                width: '100%',
+                maxWidth: READABLE_WIDTH,
+                alignSelf: 'center',
+                paddingHorizontal: spacing.lg,
+                paddingBottom: spacing.sm,
+            }}
+        >
+            <View
+                style={[
+                    elevation.medium,
+                    {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: spacing.sm,
+                        minHeight: 52,
+                        paddingLeft: 14,
+                        paddingRight: 6,
+                        borderRadius: 26,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                        backgroundColor: colors.surface,
+                    },
+                ]}
+            >
+                <OraLive state="idle" size={20} />
+                <TextInput
+                    testID="routine-ask"
+                    accessibilityLabel={t('routines.ask')}
+                    placeholder={t('routines.ask')}
+                    placeholderTextColor={colors.placeholder}
+                    value={text}
+                    onChangeText={setText}
+                    maxLength={2000}
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    returnKeyType="next"
+                    onSubmitEditing={ask}
+                    style={[
+                        systemType.body,
+                        {
+                            flex: 1,
+                            minWidth: 0,
+                            minHeight: 44,
+                            color: colors.text,
+                        },
+                    ]}
+                />
+                <RoundButton
+                    testID="routine-add-task"
+                    icon={Plus}
+                    label={t('routines.add')}
+                    onPress={ask}
+                />
+            </View>
+        </View>
+    );
+}
 
 const hasWork = (r: Routine) => inWork(r.last_run);
 
@@ -240,6 +370,7 @@ function RoutineSheet({
     const { t, intl } = useI18n();
     const { zone } = useTimeZone();
     const toast = useToast();
+    const confirm = useConfirm();
     const change = useChangeRoutine();
     const runs = useRuns(r.id);
     const when = (iso: string, at = zone) =>
@@ -251,20 +382,17 @@ function RoutineSheet({
                 if (close) onClose();
             },
         });
-    const remove = () =>
-        Alert.alert(t('routines.removeTitle'), t('routines.removeBody'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('common.delete'),
-                style: 'destructive',
-                onPress: () =>
-                    act(
-                        { do: 'remove', id: r.id },
-                        t('routines.removed'),
-                        true,
-                    ),
-            },
-        ]);
+    const remove = async () => {
+        const sure = await confirm({
+            title: t('routines.removeTitle'),
+            name: nameOf(t, r),
+            body: t('routines.removeBody'),
+            confirmLabel: t('common.delete'),
+            deletes: true,
+        });
+        if (sure) act({ do: 'remove', id: r.id }, t('routines.removed'), true);
+    };
+    const look = jobLook(t, r);
     return (
         <NativeSheet
             testID="routine-sheet"
@@ -272,6 +400,7 @@ function RoutineSheet({
             onClose={onClose}
             size="full"
             title={nameOf(t, r)}
+            leading={<HueBox icon={look.icon} hue={look.hue} size={46} />}
             error={change.isError ? errorMessage(t, change.error) : null}
         >
             {r.stop_reason ? (
@@ -334,7 +463,7 @@ function RoutineSheet({
                     icon={Trash2}
                     destructive
                     title={t('common.delete')}
-                    onPress={remove}
+                    onPress={() => void remove()}
                 />
             </SheetSection>
             <SheetSection title={t('routines.runs')}>

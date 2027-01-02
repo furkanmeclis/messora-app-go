@@ -1,6 +1,8 @@
+import { Check, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { errorMessage } from '@/api/error-message';
+import { HueBox } from '@/features/assistant/parts';
 import { TimeZoneSheet } from '@/features/settings/time-zone-sheet';
 import { useI18n } from '@/i18n/i18n';
 import {
@@ -13,6 +15,7 @@ import {
 } from '@/ui/kit';
 
 import { useChangeRoutine } from './api';
+import { jobLook, type Draft } from './jobs';
 import {
     creditsText,
     DAYS,
@@ -29,25 +32,30 @@ const WORKDAYS = DAYS.slice(0, 5);
 export function RoutineEditor({
     kind,
     routine,
+    draft,
     options,
     onClose,
 }: {
     kind: Kind;
     routine?: Routine;
+    /** A ready job's words and times, or what was asked for on the screen. */
+    draft?: Draft;
     options: Options;
     onClose: () => void;
 }) {
     const { t, intl } = useI18n();
     const toast = useToast();
     const change = useChangeRoutine();
-    const [title, setTitle] = useState(routine?.title ?? '');
+    const [title, setTitle] = useState(routine?.title ?? draft?.title ?? '');
     const [instructions, setInstructions] = useState(
-        routine?.instructions ?? '',
+        routine?.instructions ?? draft?.instructions ?? '',
     );
     const [days, setDays] = useState<readonly Day[]>(
-        routine?.days ?? (kind === 'suggestions' ? ['mon'] : WORKDAYS),
+        routine?.days ??
+            draft?.days ??
+            (kind === 'suggestions' ? ['mon'] : WORKDAYS),
     );
-    const [time, setTime] = useState(routine?.time ?? '08:30');
+    const [time, setTime] = useState(routine?.time ?? draft?.time ?? '08:30');
     const [zone, setZone] = useState(routine?.timezone ?? options.timezone);
     const [picking, setPicking] = useState(false);
     const at = parseTime(time);
@@ -76,6 +84,7 @@ export function RoutineEditor({
             },
         );
     };
+    const look = jobLook(t, routine ?? { kind, title });
     const cost = options.kinds.find((k) => k.kind === kind);
     return (
         <>
@@ -87,10 +96,12 @@ export function RoutineEditor({
                     if (!picking) onClose();
                 }}
                 title={t(`routines.kinds.${kind}`)}
+                leading={<HueBox icon={look.icon} hue={look.hue} size={46} />}
                 size="full"
                 error={change.isError ? errorMessage(t, change.error) : null}
                 action={{
                     testID: 'routine-save',
+                    icon: routine ? Check : Plus,
                     label: t(routine ? 'common.save' : 'routines.add'),
                     loading: change.isPending,
                     disabled: !ready,

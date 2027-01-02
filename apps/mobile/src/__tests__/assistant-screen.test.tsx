@@ -393,7 +393,9 @@ test('asks a question, streams the answer and approves a write tool', async () =
     const off = onAssistantWork(worked);
     await render(wrap(<AssistantScreen />));
     expect(await screen.findByText('No chats yet.')).toBeTruthy();
-    expect(await screen.findByText('Hello Ayşe, how can I help?')).toBeTruthy();
+    expect(
+        await screen.findByText('Hello Ayşe, what shall we do?'),
+    ).toBeTruthy();
     // The info has loaded: the suggestions only show when it can answer.
     expect(
         await screen.findByTestId('assistant-suggestion-contacts'),
@@ -404,8 +406,8 @@ test('asks a question, streams the answer and approves a write tool', async () =
     );
     await fireEvent.press(screen.getByTestId('assistant-send'));
 
-    expect(await screen.findByText('Add a contact')).toBeTruthy();
-    expect(screen.getByText('Waits for your approval')).toBeTruthy();
+    expect(await screen.findByText('Add Ayşe to the contacts?')).toBeTruthy();
+    expect(screen.getByText('Ora waits for your approval')).toBeTruthy();
     expect(screen.getByTestId('assistant-tool-details')).toBeTruthy();
     const [url, init] = mockStream.mock.calls[0]!;
     expect(url).toBe(
@@ -484,7 +486,8 @@ test('a question is answered with a tap, once', async () => {
     expect(mockStream).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('assistant-option-2'));
     await fireEvent.press(screen.getByTestId('assistant-question-send'));
-    expect(await screen.findByText('Answered')).toBeTruthy();
+    await waitFor(() => expect(mockStream).toHaveBeenCalled());
+    expect(screen.queryByTestId('assistant-question-send')).toBeNull();
     const [url, init] = mockStream.mock.calls[0]!;
     expect(url).toBe(
         'https://app.messora.tech/api/v1/assistant/threads/t1/questions/q1/answer',
@@ -574,7 +577,7 @@ test('explains why the assistant cannot answer, without a purchase link', async 
     mockWidth = 1194;
     await render(wrap(<AssistantScreen />));
     expect(await screen.findByTestId('assistant-unavailable')).toBeTruthy();
-    expect(screen.getByText('The AI credits are used up')).toBeTruthy();
+    expect(screen.getByText('The Ora credits are used up')).toBeTruthy();
     expect(screen.queryByText(/plan|buy|upgrade/i)).toBeNull();
 });
 
