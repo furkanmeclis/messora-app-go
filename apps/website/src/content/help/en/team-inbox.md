@@ -57,7 +57,7 @@ With a conversation open, and while you are not typing, these keys work:
 | `D` | **Take it** or **Take over** |
 | `K` | **Close** or **Reopen** |
 | `Y` | **No reply needed** |
-| `T` | **New ticket** |
+| `T` | **Open ticket** |
 | `E` | Edits Ora's suggestion |
 | `J` / `P` | Next / previous conversation in the list |
 
