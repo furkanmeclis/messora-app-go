@@ -608,6 +608,7 @@ export function ButtonsStep({ draft: d, set, form }: StepProps) {
                         <SheetButton
                             plain
                             destructive
+                            fit
                             testID={`builder-remove-button-${i}`}
                             icon={Trash2}
                             label={t('templates.builder.removeThisButton')}

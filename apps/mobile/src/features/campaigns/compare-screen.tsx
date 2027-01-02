@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import {
     ChevronDown,
     ChevronUp,
+    Clock,
     FileDown,
     GitCompareArrows,
     SlidersHorizontal,
@@ -221,6 +222,7 @@ export function CompareScreen({ initial }: { initial: Selection }) {
                 body={t('compare.startText')}
                 action={{
                     label: t('compare.kind'),
+                    icon: GitCompareArrows,
                     onPress: () => setChoosing(true),
                 }}
             />
@@ -234,6 +236,8 @@ export function CompareScreen({ initial }: { initial: Selection }) {
                 />
                 <SheetButton
                     plain
+                    fit
+                    icon={SlidersHorizontal}
                     testID="compare-change"
                     label={t('compare.summary')}
                     onPress={() => setChoosing(true)}
@@ -253,6 +257,7 @@ export function CompareScreen({ initial }: { initial: Selection }) {
                         <FilterChip
                             key={w}
                             testID={`compare-window-${w}`}
+                            icon={Clock}
                             label={t(`compare.s${w}`)}
                             selected={s.window === w}
                             onPress={() => setS({ ...s, window: w })}
@@ -335,7 +340,7 @@ export function CompareScreen({ initial }: { initial: Selection }) {
 /** What is compared, and the button that changes it. */
 function Chosen({ c, onChange }: { c: Comparison; onChange: () => void }) {
     const { t } = useI18n();
-    const { spacing, colors } = useTheme();
+    const { spacing } = useTheme();
     const f = useCompareFormat();
     const span =
         c.from || c.to
@@ -368,23 +373,14 @@ function Chosen({ c, onChange }: { c: Comparison; onChange: () => void }) {
                         {`${f.x('period')}: ${span}`}
                     </Words>
                 ) : null}
-                <Pressable
+                <SheetButton
+                    plain
+                    fit
+                    icon={SlidersHorizontal}
                     testID="compare-change"
-                    role="button"
+                    label={t('compare.summary')}
                     onPress={onChange}
-                    hitSlop={8}
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
-                        minHeight: 32,
-                    }}
-                >
-                    <SlidersHorizontal color={colors.primary} size={18} />
-                    <Words style={{ color: colors.primary, fontWeight: '600' }}>
-                        {t('compare.summary')}
-                    </Words>
-                </Pressable>
+                />
             </View>
         </GroupBox>
     );

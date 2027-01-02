@@ -742,6 +742,7 @@ test('a danger stop says why with its numbers and asks before going on', async (
         'Resume despite the danger sign?',
         expect.stringContaining('6 of the last 200'),
         expect.anything(),
+        expect.any(Object),
     );
     expect(resumed()).toBe(false);
     alert.mock.calls[0]![2]![1]!.onPress!();
@@ -762,6 +763,7 @@ test('a campaign whose template moved shows the costs and asks before going on',
             /People left: 1,800[^]*Estimated cost of the rest: US\$1\.62 → US\$9\.81[^]*marketing consent/,
         ),
         expect.anything(),
+        expect.any(Object),
     );
     const resume = () =>
         calls.find((c) => c.url.pathname === '/api/v1/campaigns/c7/resume');
@@ -891,6 +893,7 @@ test('a draft whose template moved starts only for the confirmed category', asyn
             'Meta changed the template’s category',
             expect.stringMatching(/Utility[^]*Marketing[^]*US\$19\.62/),
             expect.anything(),
+            expect.any(Object),
         ),
     );
     expect(startsOf('c2')).toHaveLength(1);

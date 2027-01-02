@@ -1,5 +1,5 @@
 import { fold } from '@/i18n/text';
-import { Gift, SearchX, Trash2 } from 'lucide-react-native';
+import { Gift, Plus, SearchX, Trash2 } from 'lucide-react-native';
 import { useMemo } from 'react';
 
 import { useCan } from '@/api/use-api';
@@ -49,12 +49,15 @@ export function OfferList({
     query = '',
     status = 'all',
     header,
+    onCreate,
 }: {
     selectedId?: string;
     onSelect: (o: Offer) => void;
     query?: string;
     status?: OfferStatusFilter;
     header?: React.ReactElement | null;
+    /** A new offer, when the role may. */
+    onCreate?: () => void;
 }) {
     const { t, intl } = useI18n();
     const tz = useTimeZone();
@@ -68,6 +71,11 @@ export function OfferList({
         [list.data, query, status],
     );
     const filtered = Boolean(query.trim()) || status !== 'all';
+    const create = onCreate && {
+        label: t('offers.new'),
+        icon: Plus,
+        onPress: onCreate,
+    };
 
     return (
         <NativeList
@@ -85,6 +93,7 @@ export function OfferList({
                           icon: Gift,
                           title: t('offers.empty'),
                           body: t('offers.emptyHint'),
+                          action: create,
                       }
             }
             renderItem={({ item }) => {
@@ -122,15 +131,15 @@ export function OfferList({
                               label: t('offers.delete'),
                               icon: Trash2,
                               color: colors.danger,
-                              onPress: () => actions.remove(item),
+                              onPress: () => void actions.remove(item),
                           },
                       ]
                     : [];
                 const run = (id: string) => {
                     if (id === 'open') onSelect(item);
                     else if (id === 'edit') actions.edit(item);
-                    else if (id === 'end') actions.end(item);
-                    else if (id === 'delete') actions.remove(item);
+                    else if (id === 'end') void actions.end(item);
+                    else if (id === 'delete') void actions.remove(item);
                 };
                 return (
                     <SwipeCell trailing={trailing}>

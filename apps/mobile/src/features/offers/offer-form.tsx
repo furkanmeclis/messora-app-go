@@ -310,6 +310,7 @@ function OfferFormBody({
                         <FormItem
                             testID="offer-template-none"
                             title={t('offers.removeTemplate')}
+                            leading={<X color={colors.danger} size={20} />}
                             tone="destructive"
                             onPress={() => set('template_id', '')}
                         />

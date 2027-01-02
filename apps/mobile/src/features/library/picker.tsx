@@ -1,10 +1,18 @@
 import { Image } from 'expo-image';
 import {
+    Camera,
+    ChevronDown,
     FileText,
+    FileUp,
     Film,
+    ImagePlus,
     Images,
+    LayoutGrid,
     Music,
+    RotateCw,
     Search,
+    Users,
+    X,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -43,7 +51,7 @@ import { limitText } from './limit-text';
 import { uploadPercent, whatsappProblem } from './limits';
 import { pickLocalFile, type FileSource } from './pick-file';
 
-const KIND_ICON: Record<MediaKind, LucideIcon> = {
+export const KIND_ICON: Record<MediaKind, LucideIcon> = {
     image: Images,
     video: Film,
     document: FileText,
@@ -230,6 +238,7 @@ export function LibraryPicker({
             visible={visible}
             onClose={onClose}
             size="full"
+            icon={Images}
             title={title ?? t('library.pickTitle')}
             testID="library-picker-sheet"
             padded={false}
@@ -257,6 +266,7 @@ export function LibraryPicker({
                 {allowed.length > 1 ? (
                     <ChipBar label={t('library.filters')}>
                         <FilterChip
+                            icon={LayoutGrid}
                             label={t('library.kinds.all')}
                             selected={!kind}
                             onPress={() => setKind(undefined)}
@@ -265,6 +275,7 @@ export function LibraryPicker({
                             <FilterChip
                                 key={k}
                                 testID={`library-picker-kind-${k}`}
+                                icon={KIND_ICON[k]}
                                 label={t(`library.kinds.${k}`)}
                                 selected={kind === k}
                                 onPress={() => setKind(k)}
@@ -276,6 +287,7 @@ export function LibraryPicker({
                     <ChipBar label={t('library.uploadFrom')}>
                         <FilterChip
                             testID="library-picker-share"
+                            icon={Users}
                             label={t('library.shareWithTeam')}
                             selected={shared}
                             onPress={() =>
@@ -286,7 +298,8 @@ export function LibraryPicker({
                             <>
                                 <FilterChip
                                     testID="library-picker-camera"
-                                    label={`+ ${t('library.fromCamera')}`}
+                                    icon={Camera}
+                                    label={t('library.fromCamera')}
                                     onPress={() =>
                                         upload.isPending
                                             ? undefined
@@ -295,7 +308,8 @@ export function LibraryPicker({
                                 />
                                 <FilterChip
                                     testID="library-picker-photos"
-                                    label={`+ ${t('library.fromPhotos')}`}
+                                    icon={ImagePlus}
+                                    label={t('library.fromPhotos')}
                                     onPress={() =>
                                         upload.isPending
                                             ? undefined
@@ -306,7 +320,8 @@ export function LibraryPicker({
                         ) : null}
                         <FilterChip
                             testID="library-picker-files"
-                            label={`+ ${t('library.fromFiles')}`}
+                            icon={FileUp}
+                            label={t('library.fromFiles')}
                             onPress={() =>
                                 upload.isPending ? undefined : void add('files')
                             }
@@ -337,7 +352,10 @@ export function LibraryPicker({
                                 ? t('library.uploadingPercent', { percent })
                                 : t('library.uploading')}
                         </Text>
-                        <FilterChip
+                        <SheetButton
+                            plain
+                            size="compact"
+                            icon={X}
                             testID="library-picker-cancel"
                             label={t('library.cancelUpload')}
                             onPress={() => abort.current?.abort()}
@@ -347,6 +365,7 @@ export function LibraryPicker({
                     <SheetButton
                         plain
                         testID="library-picker-retry"
+                        icon={RotateCw}
                         label={t('library.retryUpload')}
                         onPress={() => send(failed)}
                         style={{ marginBottom: spacing.sm }}
@@ -408,6 +427,7 @@ export function LibraryPicker({
                 {list.hasNextPage ? (
                     <SheetButton
                         plain
+                        icon={ChevronDown}
                         label={t('library.loadMore')}
                         loading={list.isFetchingNextPage}
                         onPress={() => void list.fetchNextPage()}

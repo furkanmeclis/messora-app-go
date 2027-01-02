@@ -1,6 +1,16 @@
 import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
-import { Images, Lock, Play, SearchX } from 'lucide-react-native';
+import {
+    Folder,
+    Images,
+    LayoutGrid,
+    Lock,
+    Play,
+    SearchX,
+    Tag,
+    Upload,
+    Users,
+} from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
     Pressable,
@@ -41,7 +51,7 @@ import {
     type MediaKind,
 } from './api';
 import { formatDurationMs } from './detail-format';
-import { AssetThumb } from './picker';
+import { AssetThumb, KIND_ICON } from './picker';
 
 const KINDS: readonly MediaKind[] = ['image', 'video', 'document', 'audio'];
 
@@ -70,10 +80,13 @@ export function columnsFor(width: number): number {
 export function LibraryGrid({
     selectedId,
     onSelect,
+    onUpload,
     query = '',
 }: {
     selectedId?: string;
     onSelect: (asset: MediaAsset) => void;
+    /** Adding a file, when the role may. */
+    onUpload?: () => void;
     query?: string;
 }) {
     const { t, intl } = useI18n();
@@ -135,6 +148,7 @@ export function LibraryGrid({
         <View style={{ marginHorizontal: -pad }}>
             <ChipBar label={t('library.filters')}>
                 <FilterChip
+                    icon={LayoutGrid}
                     label={t('library.kinds.all')}
                     selected={!filter.kind}
                     onPress={() => set({ kind: undefined })}
@@ -143,6 +157,7 @@ export function LibraryGrid({
                     <FilterChip
                         key={k}
                         testID={`library-kind-${k}`}
+                        icon={KIND_ICON[k]}
                         label={t(`library.kinds.${k}`)}
                         selected={filter.kind === k}
                         onPress={() =>
@@ -154,6 +169,7 @@ export function LibraryGrid({
                     <FilterChip
                         key={v}
                         testID={`library-visibility-${v}`}
+                        icon={v === 'team' ? Users : Lock}
                         label={t(`library.visibility.${v}`)}
                         selected={filter.visibility === v}
                         onPress={() =>
@@ -167,6 +183,7 @@ export function LibraryGrid({
                 {folders.length > 0 ? (
                     <MenuChip
                         testID="library-folder"
+                        icon={Folder}
                         label={t('library.folderFilter')}
                         value={filter.folder ?? '-'}
                         options={[
@@ -181,6 +198,7 @@ export function LibraryGrid({
                 {tags.length > 0 ? (
                     <MenuChip
                         testID="library-tag"
+                        icon={Tag}
                         label={t('library.tagFilter')}
                         value={filter.tag ?? '-'}
                         options={[
@@ -249,6 +267,13 @@ export function LibraryGrid({
                             icon={Images}
                             title={t('library.emptyTitle')}
                             body={t('library.emptyBody')}
+                            action={
+                                onUpload && {
+                                    label: t('library.upload'),
+                                    icon: Upload,
+                                    onPress: onUpload,
+                                }
+                            }
                         />
                     )
                 }

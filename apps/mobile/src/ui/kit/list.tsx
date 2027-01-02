@@ -92,7 +92,7 @@ export function NativeList<T>({
         icon?: LucideIcon;
         title: string;
         body?: string;
-        action?: { label: string; onPress: () => void };
+        action?: { label: string; icon?: LucideIcon; onPress: () => void };
     };
     /** Filters, banners and summaries above the rows. */
     header?: ReactElement | null;

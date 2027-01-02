@@ -1,17 +1,12 @@
 import {
-    CalendarClock,
     ChevronDown,
-    CircleCheck,
-    CirclePause,
-    CircleSlash,
     Clock,
-    Hourglass,
     Megaphone,
-    PencilLine,
+    Plus,
     SearchX,
-    Send,
-    TriangleAlert,
+    Tags,
     UsersRound,
+    X,
     type LucideIcon,
 } from 'lucide-react-native';
 import { memo, useMemo, useState } from 'react';
@@ -30,6 +25,7 @@ import {
     ContextMenu,
     FilterChip,
     FLOATING_BAR_SPACE,
+    IconBox,
     MAX_FONT_SCALE,
     NativeList,
     systemType,
@@ -42,9 +38,11 @@ import { useCampaignControls } from './controls';
 import {
     CAMPAIGN_FILTERS,
     count,
+    FILTER_ICON,
     percent,
     progressOf,
     resendText,
+    STATUS_ICON,
     statusText,
     resultsOf,
     statusTone,
@@ -65,43 +63,14 @@ import { useCampaignLabels } from './labels-api';
 import { StatusPill } from './pills';
 import { ProgressBar } from './results';
 
-const STATUS_ICON: Record<CampaignStatus, LucideIcon> = {
-    draft: PencilLine,
-    scheduled: CalendarClock,
-    preparing: Send,
-    running: Send,
-    paused: CirclePause,
-    paused_limit: Hourglass,
-    completed: CircleCheck,
-    cancelled: CircleSlash,
-    failed: TriangleAlert,
-};
-
-/** The status as a round mark at the row's start. */
+/** The status as an icon at the row's start. */
 function CampaignMark({ status }: { status: CampaignStatus }) {
-    const { colors } = useTheme();
-    const Icon = STATUS_ICON[status];
-    const [bg, ink] = {
-        primary: [colors.primarySoft, colors.onPrimarySoft],
-        success: [colors.successSoft, colors.onSuccessSoft],
-        warning: [colors.warningSoft, colors.onWarningSoft],
-        danger: [colors.dangerSoft, colors.onDangerSoft],
-        neutral: [colors.surfaceSunken, colors.textMuted],
-        ai: [colors.surfaceSunken, colors.textMuted],
-    }[statusTone(status)];
     return (
-        <View
-            style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: bg,
-            }}
-        >
-            <Icon color={ink} size={20} />
-        </View>
+        <IconBox
+            icon={STATUS_ICON[status]}
+            tone={statusTone(status)}
+            size={44}
+        />
     );
 }
 
@@ -338,7 +307,11 @@ export const CampaignRow = memo(function CampaignRow({
                 </View>
             }
             accessories={
-                <StatusPill tone={statusTone(c.status)} label={status} />
+                <StatusPill
+                    icon={STATUS_ICON[c.status]}
+                    tone={statusTone(c.status)}
+                    label={status}
+                />
             }
         />
     );
@@ -429,6 +402,7 @@ export function CampaignList({
     ticked,
     onTick,
     onStartSelect,
+    onCreate,
     query = '',
 }: {
     selectedId?: string;
@@ -438,6 +412,8 @@ export function CampaignList({
     ticked?: readonly string[];
     onTick?: (c: Campaign) => void;
     onStartSelect?: (c: Campaign) => void;
+    /** A new campaign, when the role may. */
+    onCreate?: () => void;
     query?: string;
 }) {
     const { t } = useI18n();
@@ -474,11 +450,22 @@ export function CampaignList({
     const filtered = isFiltered(byLabel);
     const chosen = labels.labels.filter((l) => byLabel.ids.includes(l.id));
     const canLabel = server && can('campaigns.create');
+    const clear = {
+        label: t('compare.labels.clear'),
+        icon: X,
+        onPress: () => setByLabel(NO_LABEL_FILTER),
+    };
+    const create = onCreate && {
+        label: t('campaigns.create'),
+        icon: Plus,
+        onPress: onCreate,
+    };
     const header = (
         <ChipBar label={t('campaigns.filter')}>
             {server ? (
                 <FilterChip
                     testID="campaigns-labels"
+                    icon={Tags}
                     label={
                         byLabel.match === 'none'
                             ? t('compare.labels.unlabelled')
@@ -504,6 +491,7 @@ export function CampaignList({
                 <FilterChip
                     key={f}
                     testID={`campaigns-status-${f}`}
+                    icon={FILTER_ICON[f]}
                     label={t(`campaigns.filters.${f}`)}
                     selected={filter === f}
                     onPress={() => setFilter(f)}
@@ -529,10 +517,7 @@ export function CampaignList({
                           ? {
                                 icon: SearchX,
                                 title: t('compare.labels.noMatch'),
-                                action: {
-                                    label: t('compare.labels.clear'),
-                                    onPress: () => setByLabel(NO_LABEL_FILTER),
-                                },
+                                action: clear,
                             }
                           : {
                                 icon: Megaphone,
@@ -545,6 +530,7 @@ export function CampaignList({
                                     filter === 'all'
                                         ? t('campaigns.emptyBody')
                                         : undefined,
+                                action: filter === 'all' ? create : undefined,
                             }
                 }
                 renderItem={({ item }) =>

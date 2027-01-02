@@ -2,8 +2,8 @@ import { RNHostView } from '@expo/ui';
 import * as Clipboard from 'expo-clipboard';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import {
-    Bot,
     Copy,
+    ExternalLink,
     FileText,
     Folder,
     FolderOpen,
@@ -15,10 +15,11 @@ import {
     Tag,
     Tags,
     Trash2,
+    Workflow,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
@@ -41,12 +42,14 @@ import {
     FormItem,
     FormSection,
     FormSwitch,
+    IconBox,
     MAX_FONT_SCALE,
-    NativeButton,
     NativeSheet,
+    SheetButton,
     TextField,
     StateView,
     systemType,
+    useConfirm,
     useFormErrors,
     useToast,
 } from '@/ui/kit';
@@ -65,7 +68,7 @@ import { assetFacts, previewSize, shareFilename } from './detail-format';
 
 const USE_ICON: Record<string, LucideIcon> = {
     campaign: Megaphone,
-    automation: Bot,
+    automation: Workflow,
     offer: Tag,
     template: FileText,
 };
@@ -209,18 +212,7 @@ function Preview({
     if (asset.kind === 'audio')
         return (
             <View style={{ alignItems: 'center', gap: spacing.md }}>
-                <View
-                    style={{
-                        width: 96,
-                        height: 96,
-                        borderRadius: 24,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: colors.primarySoft,
-                    }}
-                >
-                    <Music color={colors.primary} size={44} />
-                </View>
+                <IconBox icon={Music} size={96} />
                 <AudioMedia
                     uri={uri}
                     ws={ws}
@@ -253,10 +245,11 @@ function Preview({
                     {fileBadge(asset.name, asset.mime_type)}
                 </Text>
             </View>
-            <NativeButton
+            <SheetButton
+                plain
                 testID="asset-open"
+                icon={ExternalLink}
                 label={t('library.openFile')}
-                variant="outlined"
                 loading={opening}
                 onPress={onOpen}
             />
@@ -276,6 +269,7 @@ function AssetBody({
     const t = useT();
     const { intl } = useI18n();
     const toast = useToast();
+    const confirm = useConfirm();
     const can = useCan();
     const me = useMe();
     const { ws } = useApi();
@@ -384,43 +378,35 @@ function AssetBody({
                     toast.show(t('library.deleted'), 'success');
                     onDeleted?.();
                 },
-                onError: (err) => {
+                onError: async (err) => {
                     if (
                         !force &&
                         err instanceof ApiError &&
                         err.code === 'ASSET_IN_USE'
                     ) {
-                        Alert.alert(
-                            t('library.inUseTitle'),
-                            t('library.inUseBody'),
-                            [
-                                { text: t('common.cancel'), style: 'cancel' },
-                                {
-                                    text: t('library.deleteAnyway'),
-                                    style: 'destructive',
-                                    onPress: () => remove(true),
-                                },
-                            ],
-                        );
+                        const ok = await confirm({
+                            title: t('library.inUseTitle'),
+                            name: asset.name,
+                            body: t('library.inUseBody'),
+                            confirmLabel: t('library.deleteAnyway'),
+                            deletes: true,
+                        });
+                        if (ok) remove(true);
                         return;
                     }
                     toast.show(errorMessage(t, err), 'error');
                 },
             },
         );
-    const confirmDelete = () =>
-        Alert.alert(
-            t('library.deleteConfirm', { name: asset.name }),
-            t('library.deleteBody'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('common.delete'),
-                    style: 'destructive',
-                    onPress: () => remove(false),
-                },
-            ],
-        );
+    const confirmDelete = async () => {
+        const ok = await confirm({
+            title: t('library.deleteConfirm', { name: asset.name }),
+            body: t('library.deleteBody'),
+            confirmLabel: t('common.delete'),
+            deletes: true,
+        });
+        if (ok) remove(false);
+    };
 
     const shareLocked =
         !editable ||
@@ -591,7 +577,11 @@ function AssetBody({
                             title={t('common.delete')}
                             leading={icon(Trash2, colors.danger)}
                             tone="destructive"
-                            onPress={del.isPending ? undefined : confirmDelete}
+                            onPress={
+                                del.isPending
+                                    ? undefined
+                                    : () => void confirmDelete()
+                            }
                         />
                     </FormSection>
                 ) : null}
@@ -604,11 +594,13 @@ function AssetBody({
                     errors.clear();
                     setEdit(null);
                 }}
+                icon={edit === 'organize' ? FolderOpen : PencilLine}
                 title={
                     edit === 'organize'
                         ? t('library.organize')
                         : t('library.rename')
                 }
+                subtitle={asset.name}
                 testID="asset-edit-sheet"
                 error={update.isError ? errorMessage(t, update.error) : null}
                 action={{

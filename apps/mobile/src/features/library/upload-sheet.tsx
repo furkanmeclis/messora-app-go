@@ -4,7 +4,9 @@ import {
     FileUp,
     Folder,
     Images,
+    Plus,
     Tags,
+    Upload,
     Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -111,10 +113,12 @@ function UploadForm({
             visible={visible}
             onClose={onClose}
             size="full"
+            icon={Upload}
             title={t('library.upload')}
             error={error ? `${t('library.uploadFailed')}. ${error}` : null}
             action={{
                 testID: 'upload-send',
+                icon: Plus,
                 label: t('common.add'),
                 onPress: send,
                 loading: upload.isPending,

@@ -16,7 +16,7 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -32,6 +32,7 @@ import {
     MAX_FONT_SCALE,
     StateView,
     systemType,
+    useConfirm,
     useToast,
 } from '@/ui/kit';
 
@@ -93,6 +94,7 @@ function Loaded({
     const t = useT();
     const router = useRouter();
     const toast = useToast();
+    const confirm = useConfirm();
     const can = useCan();
     const formatDate = useFormatDate();
     const { colors, spacing } = useTheme();
@@ -130,30 +132,22 @@ function Loaded({
             } as never);
     };
 
-    const confirmDelete = () =>
-        Alert.alert(
-            t('contacts.deleteConfirm', { name }),
-            t('contacts.deleteBody'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('common.delete'),
-                    style: 'destructive',
-                    onPress: () =>
-                        remove.mutate(undefined, {
-                            onSuccess: () => {
-                                toast.show(
-                                    t('contacts.deleted', { name }),
-                                    'success',
-                                );
-                                onDeleted?.();
-                            },
-                            onError: (err) =>
-                                toast.show(errorMessage(t, err), 'error'),
-                        }),
-                },
-            ],
-        );
+    const confirmDelete = async () => {
+        const ok = await confirm({
+            title: t('contacts.deleteConfirm', { name }),
+            body: t('contacts.deleteBody'),
+            confirmLabel: t('common.delete'),
+            deletes: true,
+        });
+        if (!ok) return;
+        remove.mutate(undefined, {
+            onSuccess: () => {
+                toast.show(t('contacts.deleted', { name }), 'success');
+                onDeleted?.();
+            },
+            onError: (err) => toast.show(errorMessage(t, err), 'error'),
+        });
+    };
 
     const saveTags = (names: string[]) =>
         update.mutate(
@@ -462,7 +456,7 @@ function Loaded({
                             title={t('contacts.delete')}
                             tone="destructive"
                             leading={icon(UserX, colors.danger)}
-                            onPress={confirmDelete}
+                            onPress={() => void confirmDelete()}
                         />
                     </FormSection>
                 ) : null}

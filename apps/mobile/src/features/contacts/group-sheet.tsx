@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react-native';
+import { Minus, Plus, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -48,6 +48,7 @@ export function BulkGroupSheet({
         <NativeSheet
             visible={visible}
             onClose={onClose}
+            icon={Users}
             title={t('contacts.group')}
             subtitle={subtitle}
             size="half"
@@ -72,12 +73,14 @@ export function BulkGroupSheet({
         >
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                 <FilterChip
+                    icon={Plus}
                     label={t('contacts.bulkAddGroup')}
                     selected={!remove}
                     onPress={() => setRemove(false)}
                 />
                 <FilterChip
                     testID="bulk-group-mode-remove"
+                    icon={Minus}
                     label={t('contacts.bulkRemoveGroup')}
                     selected={remove}
                     onPress={() => setRemove(true)}

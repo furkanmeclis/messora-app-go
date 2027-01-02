@@ -1,3 +1,16 @@
+import {
+    CalendarClock,
+    CircleCheck,
+    CirclePause,
+    CircleSlash,
+    Hourglass,
+    Megaphone,
+    PencilLine,
+    Send,
+    TriangleAlert,
+    type LucideIcon,
+} from 'lucide-react-native';
+
 import type { Translate } from '@/i18n/translate';
 import type { Schemas } from '@/api/client';
 import {
@@ -67,6 +80,27 @@ export function statusTone(s: CampaignStatus): StatusTone {
             return 'neutral';
     }
 }
+
+export const STATUS_ICON: Record<CampaignStatus, LucideIcon> = {
+    draft: PencilLine,
+    scheduled: CalendarClock,
+    preparing: Send,
+    running: Send,
+    paused: CirclePause,
+    paused_limit: Hourglass,
+    completed: CircleCheck,
+    cancelled: CircleSlash,
+    failed: TriangleAlert,
+};
+
+export const FILTER_ICON: Record<CampaignFilter, LucideIcon> = {
+    all: Megaphone,
+    ongoing: Send,
+    scheduled: CalendarClock,
+    draft: PencilLine,
+    completed: CircleCheck,
+    stopped: CircleSlash,
+};
 
 /** Sending right now (live counters, polling fallback). */
 export function isActive(s: CampaignStatus): boolean {

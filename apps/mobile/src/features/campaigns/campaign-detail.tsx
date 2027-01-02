@@ -3,6 +3,7 @@ import {
     BarChart3,
     CalendarClock,
     CalendarPlus,
+    ChevronDown,
     CirclePause,
     CirclePlay,
     Ellipsis,
@@ -11,6 +12,7 @@ import {
     LayoutTemplate,
     Megaphone,
     Play,
+    Radio,
     Trash2,
     TriangleAlert,
     UsersRound,
@@ -73,6 +75,7 @@ import {
     percent,
     progressOf,
     resendText,
+    STATUS_ICON,
     statusText,
     resultsOf,
     statusTone,
@@ -358,11 +361,16 @@ function StatusCard({
                     }}
                 >
                     <StatusPill
+                        icon={STATUS_ICON[c.status]}
                         tone={statusTone(c.status)}
                         label={statusText(t, c)}
                     />
                     {isActive(c.status) && rt === 'connected' ? (
-                        <StatusPill tone="ai" label={t('campaigns.live')} />
+                        <StatusPill
+                            icon={Radio}
+                            tone="success"
+                            label={t('campaigns.live')}
+                        />
                     ) : null}
                 </View>
                 {lines.map((x) => (
@@ -678,6 +686,7 @@ function NotReached({ campaign: c }: { campaign: Campaign }) {
                         <SheetButton
                             plain
                             testID="failed-all"
+                            icon={ChevronDown}
                             label={t('campaigns.wizard.showAll', {
                                 count: count(total, intl),
                             })}
@@ -687,6 +696,7 @@ function NotReached({ campaign: c }: { campaign: Campaign }) {
                         <SheetButton
                             plain
                             testID="failed-more"
+                            icon={ChevronDown}
                             label={t('library.loadMore')}
                             loading={q.isFetchingNextPage}
                             onPress={() => void q.fetchNextPage()}

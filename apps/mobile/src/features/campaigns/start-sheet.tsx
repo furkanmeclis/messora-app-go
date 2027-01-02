@@ -1,6 +1,6 @@
 import { CalendarClock, Play, Send, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
@@ -9,8 +9,8 @@ import { DateTimeField, useTimeZone } from '@/ui/date';
 import {
     ChoiceCard,
     NativeSheet,
-    SheetButton,
     SheetText,
+    useConfirm,
     useToast,
 } from '@/ui/kit';
 
@@ -39,6 +39,7 @@ export function StartSheet({
     const { spacing } = useTheme();
     const tz = useTimeZone();
     const toast = useToast();
+    const confirm = useConfirm();
     const action = useCampaignAction(c.id);
     // What the person sees here is what they start.
     const [seen] = useState(c.updated_at);
@@ -76,22 +77,19 @@ export function StartSheet({
                     onClose();
                 },
                 // Meta moved the template: another category is a decision.
-                onError: (err) => {
+                onError: async (err) => {
                     const moved = categoryRefusal(err);
                     if (!moved) return;
-                    Alert.alert(
-                        t('campaigns.category.title'),
-                        refusalText(t, moved, intl),
-                        [
-                            { text: t('common.cancel'), style: 'cancel' },
-                            {
-                                text: t('campaigns.category.confirm', {
-                                    category: categoryLabel(t, moved.current),
-                                }),
-                                onPress: () => submit(moved.current),
-                            },
-                        ],
-                    );
+                    const ok = await confirm({
+                        title: t('campaigns.category.title'),
+                        name: c.name,
+                        body: refusalText(t, moved, intl),
+                        confirmLabel: t('campaigns.category.confirm', {
+                            category: categoryLabel(t, moved.current),
+                        }),
+                        icon: Send,
+                    });
+                    if (ok) submit(moved.current);
                 },
             },
         );
@@ -105,19 +103,19 @@ export function StartSheet({
             size="full"
             icon={Play}
             title={t('campaigns.confirm.startTitle')}
+            subtitle={c.name}
             error={action.isError ? errorMessage(t, action.error) : undefined}
-            footer={
-                <SheetButton
-                    testID="campaign-start-confirm"
-                    label={t(
-                        later
-                            ? 'campaigns.wizard.schedule'
-                            : 'campaigns.wizard.startCampaign',
-                    )}
-                    loading={action.isPending}
-                    onPress={() => submit()}
-                />
-            }
+            action={{
+                testID: 'campaign-start-confirm',
+                icon: later ? CalendarClock : Send,
+                label: t(
+                    later
+                        ? 'campaigns.wizard.schedule'
+                        : 'campaigns.wizard.startCampaign',
+                ),
+                loading: action.isPending,
+                onPress: () => submit(),
+            }}
         >
             <SheetText>{t('campaigns.confirm.startBodyAll')}</SheetText>
             {suggested?.passed ? (

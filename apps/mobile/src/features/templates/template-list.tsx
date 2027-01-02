@@ -1,12 +1,18 @@
 import { beforeUppercase } from '@/i18n/text';
 import {
+    ArrowUpDown,
+    Building2,
     FileClock,
+    Languages,
     LayoutTemplate,
+    Plus,
     SearchX,
+    Shapes,
+    Tag,
     Trash2,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -20,11 +26,13 @@ import {
     ChipBar,
     ContextMenu,
     FilterChip,
+    IconBox,
     MAX_FONT_SCALE,
     MenuChip,
     NativeList,
     SwipeCell,
     systemType,
+    useConfirm,
     useToast,
     type SwipeAction,
 } from '@/ui/kit';
@@ -41,7 +49,7 @@ import {
 import { browseTemplates, facet } from './browse';
 import { useLastUsed } from './dates';
 import { STATUSES } from './draft';
-import { CATEGORIES, categoryLabel, statusLabel } from './labels';
+import { CATEGORIES, categoryLabel, statusIcon, statusLabel } from './labels';
 import { languageName } from './languages';
 import { searchWords } from './search';
 import { ManageTagsSheet } from './tag-sheets';
@@ -57,25 +65,6 @@ const INSET = 16 + 40 + 12;
 
 /** The tag menu's entry that opens the tags themselves. */
 const MANAGE = 'manage';
-
-/** The round mark before a draft. */
-function Mark() {
-    const { colors } = useTheme();
-    return (
-        <View
-            style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.surfaceSunken,
-            }}
-        >
-            <FileClock color={colors.textMuted} size={20} />
-        </View>
-    );
-}
 
 function Overline({ children }: { children: string }) {
     const { colors, spacing } = useTheme();
@@ -141,7 +130,13 @@ function DraftRow({
                 {({ onLongPress }) => (
                     <Cell
                         testID={`template-draft-${d.id}`}
-                        leading={<Mark />}
+                        leading={
+                            <IconBox
+                                icon={FileClock}
+                                tone="neutral"
+                                size={40}
+                            />
+                        }
                         title={d.name}
                         subtitle={`${languageName(d.language)} · ${categoryLabel(t, d.category)} · ${t(
                             'templates.drafts.updated',
@@ -174,16 +169,20 @@ export function TemplateList({
     selectedId,
     onSelect,
     onOpenDraft,
+    onCreate,
     query = '',
 }: {
     selectedId?: string;
     onSelect: (t: Template) => void;
     onOpenDraft: (d: TemplateDraft) => void;
+    /** A new template, when the role may. */
+    onCreate?: () => void;
     query?: string;
 }) {
     const { t } = useI18n();
     const can = useCan();
     const toast = useToast();
+    const confirm = useConfirm();
     const [status, setStatus] = useState<string | undefined>();
     const [category, setCategory] = useState<string | undefined>();
     const [language, setLanguage] = useState<string | undefined>();
@@ -222,23 +221,26 @@ export function TemplateList({
     );
     const filtered = Boolean(q || status || category || language || tag);
 
-    const confirmDeleteDraft = (d: TemplateDraft) =>
-        Alert.alert(t('templates.drafts.delete'), d.name, [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('common.delete'),
-                style: 'destructive',
-                onPress: () =>
-                    deleteDraft.mutate(d.id, {
-                        onSuccess: () =>
-                            toast.show(
-                                t('templates.drafts.deleted'),
-                                'success',
-                            ),
-                        onError: (e) => toast.show(errorMessage(t, e), 'error'),
-                    }),
-            },
-        ]);
+    const confirmDeleteDraft = async (d: TemplateDraft) => {
+        const ok = await confirm({
+            title: t('templates.drafts.delete'),
+            name: d.name,
+            confirmLabel: t('common.delete'),
+            deletes: true,
+        });
+        if (!ok) return;
+        deleteDraft.mutate(d.id, {
+            onSuccess: () =>
+                toast.show(t('templates.drafts.deleted'), 'success'),
+            onError: (e) => toast.show(errorMessage(t, e), 'error'),
+        });
+    };
+
+    const create = onCreate && {
+        label: t('templates.new'),
+        icon: Plus,
+        onPress: onCreate,
+    };
 
     const header = (
         <View>
@@ -246,6 +248,7 @@ export function TemplateList({
             <ChipBar label={t('templates.filters')}>
                 <FilterChip
                     testID="templates-status-all"
+                    icon={LayoutTemplate}
                     label={t('templates.allStatuses')}
                     selected={!status}
                     onPress={() => setStatus(undefined)}
@@ -254,6 +257,7 @@ export function TemplateList({
                     <FilterChip
                         key={s}
                         testID={`templates-status-${s}`}
+                        icon={statusIcon(s)}
                         label={statusLabel(t, s)}
                         selected={status === s}
                         onPress={() => setStatus(status === s ? undefined : s)}
@@ -263,6 +267,7 @@ export function TemplateList({
             <ChipBar label={t('templates.filters')}>
                 <MenuChip
                     testID="templates-sort"
+                    icon={ArrowUpDown}
                     label={t('templates.sort.label')}
                     value={sort}
                     allId="newest"
@@ -274,6 +279,7 @@ export function TemplateList({
                 />
                 <MenuChip
                     testID="templates-category"
+                    icon={Shapes}
                     label={t('templates.allCategories')}
                     value={category ?? '-'}
                     options={[
@@ -288,6 +294,7 @@ export function TemplateList({
                 {languages.length > 1 ? (
                     <MenuChip
                         testID="templates-language"
+                        icon={Languages}
                         label={t('templates.allLanguages')}
                         value={language ?? '-'}
                         options={[
@@ -305,6 +312,7 @@ export function TemplateList({
                 {tags.data && (tags.data.length || manage) ? (
                     <MenuChip
                         testID="templates-tag"
+                        icon={Tag}
                         label={t('templates.tags.title')}
                         value={tag ?? '-'}
                         options={[
@@ -333,6 +341,7 @@ export function TemplateList({
                 {(accounts.data?.length ?? 0) > 1 ? (
                     <MenuChip
                         testID="templates-account"
+                        icon={Building2}
                         label={t('templates.allAccounts')}
                         value={account ?? '-'}
                         options={[
@@ -357,7 +366,7 @@ export function TemplateList({
                             <DraftRow
                                 d={d}
                                 onOpen={onOpenDraft}
-                                onDelete={confirmDeleteDraft}
+                                onDelete={(x) => void confirmDeleteDraft(x)}
                             />
                         </View>
                     ))}
@@ -395,6 +404,7 @@ export function TemplateList({
                               icon: LayoutTemplate,
                               title: t('templates.emptyTitle'),
                               body: t('templates.emptyBody'),
+                              action: create,
                           }
                 }
                 renderItem={({ item }) => (

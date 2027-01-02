@@ -1,9 +1,22 @@
+import {
+    ArrowDownAZ,
+    CalendarArrowDown,
+    History,
+    type LucideIcon,
+} from 'lucide-react-native';
+
 import { TagDot } from '@/features/contacts/tag-picker';
 import { useT } from '@/i18n/i18n';
 import { ChipBar, FilterChip } from '@/ui/kit';
 
 import type { Template, TemplateTag } from './api';
 import { TEMPLATE_SORTS, type TemplateSort } from './sort';
+
+const SORT_ICON: Record<TemplateSort, LucideIcon> = {
+    newest: CalendarArrowDown,
+    used: History,
+    name: ArrowDownAZ,
+};
 
 /** The order of the templates, where they are chosen. */
 export function SortChips({
@@ -20,6 +33,7 @@ export function SortChips({
                 <FilterChip
                     key={s}
                     testID={`template-sort-${s}`}
+                    icon={SORT_ICON[s]}
                     label={t(`templates.sort.${s}`)}
                     selected={value === s}
                     onPress={() => onChange(s)}

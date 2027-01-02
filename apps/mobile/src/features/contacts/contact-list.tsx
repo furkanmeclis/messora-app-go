@@ -2,6 +2,8 @@ import {
     CheckCheck,
     Contact as ContactIcon,
     SearchX,
+    Tag as TagIcon,
+    UserPlus,
 } from 'lucide-react-native';
 import { memo, useMemo } from 'react';
 import { Linking, Text, View } from 'react-native';
@@ -144,6 +146,7 @@ export function ContactList({
     onStartSelect,
     onEdit,
     total,
+    onAdd,
 }: {
     query?: string;
     /** The tag filter ('-' for all). */
@@ -157,6 +160,8 @@ export function ContactList({
     onEdit?: (c: Contact) => void;
     /** How many contacts match the filter, once known. */
     total?: number;
+    /** Adding a contact, when the role may. */
+    onAdd?: () => void;
 }) {
     const t = useT();
     const can = useCan();
@@ -174,6 +179,12 @@ export function ContactList({
     const canUpdate = can('contacts.update');
     const selecting = Boolean(selection?.active);
 
+    const add = onAdd && {
+        label: t('contacts.add'),
+        icon: UserPlus,
+        onPress: onAdd,
+    };
+
     const header = (
         <View>
             <OfflineBanner />
@@ -183,6 +194,7 @@ export function ContactList({
                     {tags.data && tags.data.length > 0 ? (
                         <MenuChip
                             testID="contacts-tags"
+                            icon={TagIcon}
                             label={t('contacts.tags')}
                             value={tagId}
                             options={[
@@ -266,6 +278,7 @@ export function ContactList({
                           icon: ContactIcon,
                           title: t('contacts.emptyTitle'),
                           body: t('contacts.emptyBody'),
+                          action: add,
                       }
             }
             renderItem={({ item }) => (

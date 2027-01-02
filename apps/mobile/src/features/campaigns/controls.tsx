@@ -1,11 +1,11 @@
+import { CirclePlay, Play, Send, Trash2, XCircle } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
 import { planReadOnly } from '@/features/gates/gates';
 import { useI18n } from '@/i18n/i18n';
-import { useToast, type MenuIcon, type MenuItem } from '@/ui/kit';
+import { useConfirm, useToast, type MenuIcon, type MenuItem } from '@/ui/kit';
 
 import { useCampaignAction, useCampaignHealth } from './api';
 import {
@@ -39,6 +39,7 @@ const ACTION_SYMBOL: Record<CampaignAction, MenuIcon> = {
 export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
     const { t, intl } = useI18n();
     const toast = useToast();
+    const confirm = useConfirm();
     const can = useCan();
     const me = useMe();
     const readOnly = planReadOnly(me.data);
@@ -62,7 +63,7 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
                 onError: (err) => {
                     const moved = a === 'start' ? categoryRefusal(err) : null;
                     if (moved)
-                        askCategory(
+                        void askCategory(
                             a,
                             moved.current,
                             refusalText(t, moved, intl),
@@ -72,36 +73,42 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
             },
         );
     /** Going on for another category than the approved one is a decision. */
-    const askCategory = (a: CampaignAction, category: string, text: string) =>
-        Alert.alert(t('campaigns.category.title'), text, [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('campaigns.category.confirm', {
-                    category: categoryLabel(t, category),
-                }),
-                onPress: () => run(a, category),
-            },
-        ]);
-    const ask = (a: CampaignAction) => {
+    const askCategory = async (
+        a: CampaignAction,
+        category: string,
+        text: string,
+    ) => {
+        const ok = await confirm({
+            title: t('campaigns.category.title'),
+            name: c.name,
+            body: text,
+            confirmLabel: t('campaigns.category.confirm', {
+                category: categoryLabel(t, category),
+            }),
+            icon: Send,
+        });
+        if (ok) run(a, category);
+    };
+    const ask = async (a: CampaignAction) => {
         // A draft starts now or at a time: the sheet asks.
         if (a === 'start' && c.status === 'draft') return setStarting(true);
         // After a danger sign (or while the reason is not known) going on is
         // a decision of its own.
         if (a === 'resume' && spam && stopSeverity(stop) === 'danger') {
-            Alert.alert(
-                t('campaigns.health.resumeTitle'),
-                [ruleText(t, intl, stop), t('campaigns.health.resumeBody')]
+            const ok = await confirm({
+                title: t('campaigns.health.resumeTitle'),
+                name: c.name,
+                body: [
+                    ruleText(t, intl, stop),
+                    t('campaigns.health.resumeBody'),
+                ]
                     .filter(Boolean)
                     .join('\n\n'),
-                [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    {
-                        text: t('campaigns.actions.resume'),
-                        style: 'destructive',
-                        onPress: () => run(a),
-                    },
-                ],
-            );
+                confirmLabel: t('campaigns.actions.resume'),
+                icon: CirclePlay,
+                destructive: true,
+            });
+            if (ok) run(a);
             return;
         }
         const moved = c.category_change;
@@ -112,25 +119,24 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
                 changeText(t, moved, intl),
             );
         if (a === 'pause' || a === 'resume') return run(a);
-        const k =
+        const k: 'start' | 'cancel' | 'delete' =
             a === 'start' ? 'start' : a === 'cancel' ? 'cancel' : 'delete';
-        Alert.alert(
-            t(`campaigns.confirm.${k}Title`),
+        const ok = await confirm({
+            title: t(`campaigns.confirm.${k}Title`),
+            name: c.name,
             // A draft's audience is only counted when it starts.
-            a === 'start' && !c.total_recipients
-                ? t('campaigns.confirm.startBodyAll')
-                : t(`campaigns.confirm.${k}Body`, {
-                      count: count(c.total_recipients, intl),
-                  }),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t(`campaigns.actions.${a}`),
-                    style: a === 'start' ? 'default' : 'destructive',
-                    onPress: () => run(a),
-                },
-            ],
-        );
+            body:
+                a === 'start' && !c.total_recipients
+                    ? t('campaigns.confirm.startBodyAll')
+                    : t(`campaigns.confirm.${k}Body`, {
+                          count: count(c.total_recipients, intl),
+                      }),
+            confirmLabel: t(`campaigns.actions.${a}`),
+            icon: { start: Play, cancel: XCircle, delete: Trash2 }[k],
+            destructive: a === 'cancel',
+            deletes: a === 'delete',
+        });
+        if (ok) run(a);
     };
     const menu: MenuItem[] = actions.map((a) => ({
         id: a,
@@ -142,10 +148,11 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
     return {
         actions,
         menu,
-        ask,
+        ask: (a: CampaignAction) => void ask(a),
         /** Runs a menu item's id. */
         select: (id: string) => {
-            if ((actions as string[]).includes(id)) ask(id as CampaignAction);
+            if ((actions as string[]).includes(id))
+                void ask(id as CampaignAction);
         },
         pending: action.isPending ? action.variables?.action : undefined,
         busy: action.isPending,

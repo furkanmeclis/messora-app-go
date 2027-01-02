@@ -21,7 +21,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { ToastProvider } from '@/ui/kit';
+import { ConfirmProvider, ToastProvider } from '@/ui/kit';
 import { WorkspaceProvider } from '@/workspace/workspaces';
 
 const mockPush = jest.fn();
@@ -118,9 +118,13 @@ const json = (body: unknown, status = 200) =>
     });
 
 let posts: unknown[] = [];
+let deleted: string[] = [];
+let offers: unknown[] = [];
 
 function mockApi() {
     posts = [];
+    deleted = [];
+    offers = [offer];
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
         const url = new URL(req.url);
@@ -130,6 +134,10 @@ function mockApi() {
             const body = await req.json();
             posts.push(body);
             return json({ data: { ...offer, ...body, id: O1 }, meta }, 201);
+        }
+        if (req.method === 'DELETE') {
+            deleted.push(p);
+            return new Response(null, { status: 204 });
         }
         switch (p) {
             case '/me':
@@ -146,7 +154,7 @@ function mockApi() {
                     meta,
                 });
             case '/offers':
-                return json({ data: [offer], meta });
+                return json({ data: offers, meta });
             case `/offers/${O1}`:
                 return json({ data: offer, meta });
             case '/conversations':
@@ -275,6 +283,35 @@ test('tablets: send the offer into a conversation with an open window', async ()
         },
     });
     expect(await screen.findByText('Offer sent to Ayşe Yılmaz.')).toBeTruthy();
+});
+
+test('deleting asks with the offer in the title; cancel keeps it', async () => {
+    mockWidth = 1194;
+    await render(
+        wrap(
+            <ConfirmProvider>
+                <OffersScreen />
+            </ConfirmProvider>,
+        ),
+    );
+    await fireEvent.press(await screen.findByTestId(`offer-row-${O1}`));
+    await fireEvent(await screen.findByTestId('offer-delete'), 'buttonPress');
+    expect(await screen.findByText('Delete Winter sale?')).toBeTruthy();
+    await tapInSheet('confirm-cancel');
+    expect(deleted).toEqual([]);
+
+    await fireEvent(screen.getByTestId('offer-delete'), 'buttonPress');
+    await tapInSheet('confirm-ok');
+    await waitFor(() => expect(deleted).toEqual([`/offers/${O1}`]));
+});
+
+test('an empty list offers the first offer', async () => {
+    mockWidth = 390;
+    offers = [];
+    await render(wrap(<OffersScreen />));
+    expect(await screen.findByTestId('state-empty')).toBeTruthy();
+    await fireEvent.press(screen.getByText('New offer'));
+    expect(mockPush).toHaveBeenCalledWith('/offers/new');
 });
 
 test('phones: the search and status filters narrow the list', async () => {

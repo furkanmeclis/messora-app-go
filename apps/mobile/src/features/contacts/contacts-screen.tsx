@@ -12,7 +12,7 @@ import {
     UserPlus,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, View } from 'react-native';
+import { ActivityIndicator, BackHandler, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { ApiError, isNetworkError } from '@/api/errors';
@@ -28,6 +28,7 @@ import {
     HeaderTextButton,
     searchBarOptions,
     tabTitleOptions,
+    useConfirm,
     useToast,
     type BarAction,
 } from '@/ui/kit';
@@ -71,6 +72,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
     const t = useT();
     const router = useRouter();
     const toast = useToast();
+    const confirm = useConfirm();
     const { api } = useApi();
     const can = useCan();
     const { split, listWidth } = useLayout();
@@ -189,22 +191,18 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
         }
     };
 
-    const confirmDelete = () =>
-        Alert.alert(
-            t('contacts.bulkDeleteConfirm', { count: count ?? 0 }),
-            t('contacts.bulkDeleteBody'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('common.delete'),
-                    style: 'destructive',
-                    onPress: () =>
-                        run({ action: 'delete' }, (n) =>
-                            t('contacts.bulkDeleted', { count: n }),
-                        ),
-                },
-            ],
+    const confirmDelete = async () => {
+        const ok = await confirm({
+            title: t('contacts.bulkDeleteConfirm', { count: count ?? 0 }),
+            body: t('contacts.bulkDeleteBody'),
+            confirmLabel: t('common.delete'),
+            deletes: true,
+        });
+        if (!ok) return;
+        run({ action: 'delete' }, (n) =>
+            t('contacts.bulkDeleted', { count: n }),
         );
+    };
 
     const selectedLabel =
         count === undefined
@@ -272,7 +270,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
                       destructive: true,
                       // Deleting says how many: it waits for the number.
                       disabled: !count,
-                      onPress: confirmDelete,
+                      onPress: () => void confirmDelete(),
                   },
               ]
             : []),
@@ -375,6 +373,13 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
         else router.push(`/contacts/${c.id}` as never);
     };
 
+    const addContact = () =>
+        setForm((f) => ({
+            open: true,
+            // What was typed is still there until it is saved.
+            n: f.contact || f.saved ? f.n + 1 : f.n,
+        }));
+
     const listView = (
         <ContactList
             query={query}
@@ -393,6 +398,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
                 setForm((f) => ({ open: true, n: f.n + 1, contact: c }))
             }
             total={total}
+            onAdd={can('contacts.create') ? addContact : undefined}
         />
     );
 
@@ -473,14 +479,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
                               testID="contacts-add"
                               icon={UserPlus}
                               label={t('contacts.add')}
-                              onPress={() =>
-                                  setForm((f) => ({
-                                      open: true,
-                                      // What was typed is still there until
-                                      // it is saved.
-                                      n: f.contact || f.saved ? f.n + 1 : f.n,
-                                  }))
-                              }
+                              onPress={addContact}
                           />
                       ) : null}
                   </View>

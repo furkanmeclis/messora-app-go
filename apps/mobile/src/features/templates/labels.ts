@@ -1,4 +1,10 @@
 import {
+    Ban,
+    CircleCheck,
+    CirclePause,
+    CircleX,
+    Clock,
+    FileText,
     Megaphone,
     PackageCheck,
     ShieldCheck,
@@ -19,6 +25,24 @@ export function statusLabel(t: T, status: string): string {
     return (STATUSES as readonly string[]).includes(s) || s === 'DRAFT'
         ? t(`templates.statuses.${s}` as MessageKey)
         : status;
+}
+
+export function statusIcon(status: string): LucideIcon {
+    switch (status.toUpperCase()) {
+        case 'APPROVED':
+            return CircleCheck;
+        case 'PENDING':
+        case 'IN_APPEAL':
+            return Clock;
+        case 'REJECTED':
+            return CircleX;
+        case 'PAUSED':
+            return CirclePause;
+        case 'DISABLED':
+            return Ban;
+        default:
+            return FileText;
+    }
 }
 
 export function categoryLabel(t: T, category: string): string {
