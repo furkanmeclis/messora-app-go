@@ -65,6 +65,9 @@ func (f *FakeClient) Generate(ctx context.Context, req Request) (Response, error
 	}
 	if req.Output != nil {
 		v := fakeValue(req.Output.Schema, r.Text)
+		if req.Output.Name == "messora_chat_look" {
+			v = map[string]any{"names": []string{"December orders", "Orders over 1,000", "Supplier offer", "January contacts"}, "icon": "bag", "color": "teal"}
+		}
 		b, _ := json.Marshal(v)
 		r.Structured = b
 		r.Text = string(b)

@@ -12,10 +12,10 @@ howto:
     - "Sorunuzu ya da yapmak istediğiniz işi yazıp gönderin."
     - "Yanıtı okuyun; adımlar Ora'nın ne yaptığını, grafik ve tablolar bulduğu rakamları gösterir."
     - "Bir değişiklik önerildiğinde onay kartında ne yapılacağını kontrol edin."
-    - "Uygunsa Onayla ve çalıştır'a, değilse Reddet'e tıklayın."
+    - "Uygunsa Onayla ile başlayan düğmeye, değilse Reddet'e tıklayın."
 faq:
   - q: "Ora benim onayım olmadan bir şey değiştirebilir mi?"
-    a: "Hayır. Okuma yapan araçlar hemen çalışır, ama veri değiştiren her işlem önce bir onay kartı olarak gösterilir ve yalnızca Onayla ve çalıştır'a tıkladığınızda yapılır."
+    a: "Hayır. Okuma yapan araçlar hemen çalışır, ama veri değiştiren her işlem önce bir onay kartı olarak gösterilir ve yalnızca siz onayladığınızda yapılır."
   - q: "Ora hangi planlarda var?"
     a: "Ora Büyüme, Pro ve Kurumsal planlarla gelir; Başlangıç planında yoktur. Büyüme planında kampanya, otomasyon ve webhook araçları bulunmaz."
   - q: "Sohbetlerimi yöneticiler görebilir mi?"
@@ -64,7 +64,9 @@ Cihazınızda hareketi azaltma ayarı açıksa simge hareket etmez.
 
 ## Sohbetler
 
-Her sohbet yalnızca size aittir; çalışma alanının yöneticileri de başkasının sohbetini göremez. **Yeni sohbet** ile yeni bir konu açın; ilk mesajınız sohbetin başlığı olur. Sohbetleri **Yeniden adlandır** ve **Sil** ile düzenleyebilirsiniz. Liste günlere ayrılır; kırmızı noktalı sohbet sizden bir yanıt ya da onay bekler. Yan panelde ve telefonda sohbetler üstteki menüdedir, orada arama da yapabilirsiniz. Kişi başına en fazla 200 sohbet saklanır; daha fazlası olunca en eskiler silinir.
+Her sohbet yalnızca size aittir; çalışma alanının yöneticileri de başkasının sohbetini göremez. **Yeni sohbet** ile yeni bir konu açın; ilk mesajınız sohbetin başlığı olur. Liste günlere ayrılır; kırmızı noktalı sohbet sizden bir yanıt ya da onay bekler. Yan panelde ve telefonda sohbetler üstteki menüdedir, orada arama da yapabilirsiniz. Kişi başına en fazla 200 sohbet saklanır; daha fazlası olunca en eskiler silinir.
+
+**Ad, simge ve renk**: Ora her sohbete konusuna göre bir simge ve renk verir. Değiştirmek için sohbetin adının yanındaki kaleme ya da listede satırın menüsüne tıklayın. Pencerede Ora'nın sohbetten çıkardığı dört ad önerisinden birini seçebilir, kendi adınızı yazabilir, 16 simge ve 8 hazır renkten birini ya da **Özel renk** ile kendi renginizi seçebilirsiniz. Elle seçtiğiniz simge ve rengi Ora bir daha değiştirmez; **Simgeyi Ora seçsin** ile yeniden ona bırakırsınız. İlk öneriler ek AI kredisi kullanmaz, yalnızca **Yenile** kullanır.
 
 Ora çalışırken **Durdur** ile yanıtı kesebilirsiniz; o ana kadar yazılan kısım saklanır. Her yanıtın altındaki düğme yanıtı kopyalar.
 
@@ -98,7 +100,7 @@ Grafik ya da tablo isteyebilirsiniz ("Son kampanyaların okunma oranlarını gra
 
 - **Grafik**: çizgi, sütun, yığılmış sütun ve halka. Değeri görmek için grafiğin üzerine gelin, telefonda dokunun; **Tablo olarak göster** aynı sayıları tablo olarak verir.
 - **Tablo**: sıralamak için sütun başlığına tıklayın, uzun tabloda arama yapın ve sayfaları çevirin. Bağlantılı satır ilgili kaydı açar.
-- **Seçenekli soru**: devamı yanıtınıza bağlıysa Ora seçenek sunar: tek seçim, çok seçim ya da düğmeler, bazen **Başka bir şey yaz** alanıyla. Seçiminiz sizin mesajınız olarak görünür ve soru kilitlenir. Soruyu yok sayıp yazmaya devam da edebilirsiniz; soru o zaman kapanır.
+- **Seçenekli soru**: devamı yanıtınıza bağlıysa Ora seçenek sunar: tek seçim, çok seçim ya da düğmeler, bazen **Başka bir şey yaz** alanıyla. Seçiminiz sizin mesajınız olarak görünür ve soru tek satıra iner. Soruyu yok sayıp yazmaya devam da edebilirsiniz; soru o zaman kapanır.
 
 Rakamlar Ora'nın kendi sözlerinden değil, doğrudan çalışma alanınızın verisinden gelir. Gösterilenden fazla kayıt varsa grafik ya da tablo bunu belirtir. Seçim yapmak bir değişikliği onaylamaz: her değişiklik yine kendi onay kartını bekler.
 
@@ -143,9 +145,11 @@ Dosya isteyin: "Bu ay eklenen kişileri Excel olarak hazırla." Başlığı, sü
 
 Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır; Ora çalışırken adımları açık görünür, bitince "2 adımda baktı" gibi tek satıra iner. Satıra tıklayınca adımlar açılır. Yapılamayan bir adım varsa nedeniyle açık kalır. Veri değiştiren her araç ise çalıştırılmadan önce bir **onay kartı** olarak gösterilir:
 
-1. Kartta **Bu işlem onaylansın mı?** başlığı ve işlemin yapacağı her şey alan alan yer alır: kime, hangi metin, hangi kayıt.
+1. Kartın başlığı işin kendisini sorar, örneğin "Ayşe Örnek kişilere eklensin mi?". Altında kimin etkileneceği, onaylarsanız ne olacağı ve işlemin yapacağı her şey alan alan yazar. Kampanyada kişi sayısı, tahmini ücret ve saat büyük görünür; geri alınamayan işlem kırmızı uyarıyla belirtilir.
 2. Alanları kontrol edin. **Boşaltılacak** yazan değer silinir.
-3. **Onayla ve çalıştır** işlemi sizin adınıza yapar; **Reddet** işlemi iptal eder; Ora reddettiğinizi görür.
+3. Onay düğmesi yapacağı işi söyler, örneğin **Onayla ve ekle**, ve işlemi sizin adınıza yapar; **Reddet** işlemi iptal eder; Ora reddettiğinizi görür. Karar verilen kart tek satıra iner.
+
+Klavyeyle: **⌘⏎** onaylar, **⌘⌫** reddeder, sorularda **⌘⏎** yanıtlar (Windows ve Linux'ta ⌘ yerine Ctrl). Mesaj kutusunda yazı varken onay kısayolları çalışmaz. Geri alınamayan işlemlerde **⌘⏎** iki kez ister; birkaç saniye içinde yeniden basmazsanız hiçbir şey olmaz.
 
 Ora bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da görünür: onaylarsanız eklenti kurulur ve beyan, Market'teki kur düğmesinde olduğu gibi çalışma alanı adına kabul edilir. Kartta beyanın tamamına giden Market bağlantısı da vardır. Ora yalnızca ücretsiz eklentileri kurar; ücretli bir eklenti için kart yerine Market bağlantısını verir. Mobil uygulama eklenti kurulumunu 1.0.2 sürümünden itibaren onaylar; eski sürümler güncellemenizi ya da eklentiyi Market'ten kurmanızı ister.
 

@@ -18,9 +18,30 @@ WHERE user_id = @user_id
 ORDER BY updated_at DESC, id DESC
 LIMIT @page_size;
 
--- name: RenameAssistantThread :one
-UPDATE assistant_threads SET title = @title, updated_at = now()
+-- name: EditAssistantThread :one
+-- Name, icon and colour; what is null stays. A released chat (@release) takes
+-- Ora's icon and colour again. Only a new name counts as a use of the chat.
+UPDATE assistant_threads SET
+    title = coalesce(sqlc.narg(title), title),
+    icon = CASE WHEN @release::boolean THEN NULL ELSE coalesce(sqlc.narg(icon), icon) END,
+    color = CASE WHEN @release::boolean THEN NULL ELSE coalesce(sqlc.narg(color), color) END,
+    updated_at = CASE WHEN sqlc.narg(title)::text IS NULL THEN updated_at ELSE now() END
 WHERE id = @id AND user_id = @user_id
+RETURNING *;
+
+-- name: ClaimAssistantLook :one
+-- Marks that Ora suggests for the chat now: false when it already did, or does
+-- at this moment in another request.
+WITH claimed AS (
+    UPDATE assistant_threads SET look_at = now()
+    WHERE id = @id AND user_id = @user_id AND look IS NULL
+      AND (look_at IS NULL OR look_at < now() - interval '1 minute')
+    RETURNING 1
+)
+SELECT EXISTS (SELECT 1 FROM claimed);
+
+-- name: SetAssistantLook :one
+UPDATE assistant_threads SET look = @look, look_at = now() WHERE id = @id AND user_id = @user_id
 RETURNING *;
 
 -- name: TitleAssistantThread :exec

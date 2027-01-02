@@ -396,6 +396,10 @@ type AssistantThread struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	LastMessageAt *time.Time
+	Icon          *string
+	Color         *string
+	Look          []byte
+	LookAt        *time.Time
 }
 
 type AuditLog struct {

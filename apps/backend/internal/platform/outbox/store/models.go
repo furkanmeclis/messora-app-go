@@ -394,6 +394,10 @@ type AssistantThread struct {
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
 	LastMessageAt pgtype.Timestamptz
+	Icon          *string
+	Color         *string
+	Look          []byte
+	LookAt        pgtype.Timestamptz
 }
 
 type AuditLog struct {

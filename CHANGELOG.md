@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Ora's chats have a look, and its cards ask the thing itself** (docs/ASSISTANT.md
+  "What the member sees"): Ora gives a chat an icon, a colour and four names to choose
+  from, without extra credits; the member's own choice always wins. The approval card
+  says who is affected and what happens, a campaign's people, cost and time stand out,
+  and a decided card or answered question is one line. Shortcuts for approving,
+  declining and answering; what cannot be undone asks twice. Panel only, six languages.
+  API `POST /assistant/threads/{threadId}/suggestions`; migration `00503`.
 - **Reviews of the team's answers** (docs/ANSWER_REVIEWS.md), off by default: the AI
   says about single answers whether they covered the question, whether the tone fits and
   whether they contradict the approved knowledge base, each with its reason and the

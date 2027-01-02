@@ -311,6 +311,9 @@ type Querier interface {
 	CancelWorkspaceDeletion(ctx context.Context) (int64, error)
 	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
 	ClaimAnswerReview(ctx context.Context, arg ClaimAnswerReviewParams) (uuid.UUID, error)
+	// Marks that Ora suggests for the chat now: false when it already did, or does
+	// at this moment in another request.
+	ClaimAssistantLook(ctx context.Context, arg ClaimAssistantLookParams) (bool, error)
 	// One question to the AI per message, however often its task runs.
 	ClaimAutoReplyAI(ctx context.Context, messageID uuid.UUID) (int64, error)
 	ClaimCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
@@ -996,6 +999,9 @@ type Querier interface {
 	// (+90): it is asked again before a later try.
 	DueRetryContacts(ctx context.Context, arg DueRetryContactsParams) ([]DueRetryContactsRow, error)
 	DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error)
+	// Name, icon and colour; what is null stays. A released chat (@release) takes
+	// Ora's icon and colour again. Only a new name counts as a use of the chat.
+	EditAssistantThread(ctx context.Context, arg EditAssistantThreadParams) (AssistantThread, error)
 	// Edited on the phone. An older edit never replaces a newer one, and a
 	// deleted message stays deleted.
 	EditPhoneMessage(ctx context.Context, arg EditPhoneMessageParams) (Message, error)
@@ -3392,7 +3398,6 @@ type Querier interface {
 	RemoveGroupMembers(ctx context.Context, arg RemoveGroupMembersParams) (int64, error)
 	// Those not in @keep (every one with an empty list).
 	RemoveTemplateTagLinks(ctx context.Context, arg RemoveTemplateTagLinksParams) error
-	RenameAssistantThread(ctx context.Context, arg RenameAssistantThreadParams) (AssistantThread, error)
 	RenameExtensionConnection(ctx context.Context, arg RenameExtensionConnectionParams) (ExtensionConnection, error)
 	RenameMediaAssetFolders(ctx context.Context, arg RenameMediaAssetFoldersParams) error
 	// The folder and everything under it.
@@ -3576,6 +3581,7 @@ type Querier interface {
 	SetAnswerReviewSettings(ctx context.Context, arg SetAnswerReviewSettingsParams) error
 	// The outcome of an approved request's action (status failed on an error).
 	SetApprovalRequestResult(ctx context.Context, arg SetApprovalRequestResultParams) (ApprovalRequest, error)
+	SetAssistantLook(ctx context.Context, arg SetAssistantLookParams) (AssistantThread, error)
 	SetAssistantMemberSettings(ctx context.Context, arg SetAssistantMemberSettingsParams) (AssistantMemberSetting, error)
 	// Only a tag's name changed: the version stays, so waiting runs go on.
 	SetAutomationTags(ctx context.Context, arg SetAutomationTagsParams) error

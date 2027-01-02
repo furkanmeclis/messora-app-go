@@ -47,18 +47,31 @@ export async function createAssistantThreadAction(): Promise<
     );
 }
 
-/** Renames a chat. */
-export async function renameAssistantThreadAction(
+/** Changes a chat's name, icon or colour. */
+export async function editAssistantThreadAction(
     id: string,
-    title: string,
+    change: Schemas['AssistantThreadInput'],
 ): Promise<ActionResult<Thread>> {
     return runAction(
         () =>
             api<Thread>(`/assistant/threads/${encodeURIComponent(id)}`, {
                 method: 'PATCH',
-                body: { title },
+                body: change,
             }).then((r) => r.data),
-        (await getT())('assistant.renamed'),
+        (await getT())('assistant.look.saved'),
+    );
+}
+
+/** Ora's names, icon and colour for a chat; `again` uses AI credits. */
+export async function suggestAssistantLookAction(
+    id: string,
+    again: boolean,
+): Promise<ActionResult<Thread>> {
+    return runAction(() =>
+        api<Thread>(
+            `/assistant/threads/${encodeURIComponent(id)}/suggestions`,
+            { method: 'POST', body: { again } },
+        ).then((r) => r.data),
     );
 }
 

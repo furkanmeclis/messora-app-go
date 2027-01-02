@@ -33,12 +33,23 @@ assistant card of Platform settings → AI keys.
   menu has no frame and touches the list. A bar above the chat names it and
   leads to Ora's own work and settings.
 - Chats are the member's own (nobody else sees them, not even the
-  workspace's admins): new chat, rename, delete; at most 200 per member
+  workspace's admins): new chat, edit, delete; at most 200 per member
   (the oldest are removed). The first message names a chat.
 - The list (`chat-list.tsx`, rules in `lib/assistant-threads.ts`) groups them by
   the day of the last message, in the member's time zone. `waiting` marks one
   whose last turn waits for an approval or an answer: a red dot and a bold name.
   The side panel and narrow screens have the same list with a search in a menu.
+- **Name, icon and colour** (`look.go`, `edit-dialog.tsx`, `lib/assistant-look.ts`):
+  16 icons, 8 ready colours or any `#rrggbb`. After the first answer the panel
+  asks `POST /assistant/threads/{id}/suggestions` once: the model reads the chat
+  and answers with an icon, a colour and four names, kept in
+  `assistant_threads.look`. This first call costs no credits (the usage row is
+  written with 0) and does not count against the questions per minute; `again:
+  true` is charged and counted. What the member picks is in the columns `icon`
+  and `color` and wins for good; `auto_look` empties them. The name stays the
+  first message until the member takes another. On a tile the icon is darkened
+  (light theme) or lightened (dark) until it has a contrast of at least 3
+  (`inkOf` in `lib/color.ts`). The mobile app does not get these fields.
 - **The start of a chat** (`start-screen.tsx`) reads `GET /assistant/start`: what
   is open for the member (colleagues' questions, approvals, files; the kinds of
   the greeting, without marking anything as named) and the summary of the
@@ -176,7 +187,18 @@ Chat Completions `tool_calls`/`tool` messages).
   carries `summary` (`count`, or the error's `code`), never `result`, and
   `args` only while the call waits for approval. The stored message and the
   turns given back to the model keep both.
-- **The approval card** spells out every argument by a readable name
+- **The approval card** (`approval-card.tsx`, `lib/assistant-approval.ts`) asks
+  the thing itself ("Add Ayşe Örnek to the contacts?"; `subject` of the part
+  names who or what), says in a sentence what will happen, and its button names
+  the action. A campaign shows people, estimated cost and time large; the tools
+  of `FINAL_TOOLS` carry a red warning. Once decided it is one line.
+- **Shortcuts** press the button that is on the screen and nothing else; the
+  server's checks stay as they are. ⌘⏎ approves or answers, ⌘⌫ declines (Ctrl on
+  Windows and Linux); only for the card that waits at the end of the chat, never
+  while the message box has text, a dialog is open or the key is held. A tool of
+  `FINAL_TOOLS` needs ⌘⏎ twice within a few seconds. The dialogs: ⌘⏎ saves, Esc
+  cancels; "Delete" has none on purpose.
+- The card spells out every argument by a readable name
   (`apps/web/src/lib/assistant-facts.ts`, mirrored by the app's
   `features/assistant/facts.ts`): texts, buttons, steps, rules, values that
   will be cleared. A field without a name of its own shows as "Other field
@@ -441,7 +463,8 @@ server counts and not the model:
 
 No tool deletes a record, pays, buys or changes a member or a role ("Every
 panel operation": outside). These changing tools reach people outside the team or
-cannot simply be changed back. Each waits on its own card; the card also shows
+cannot simply be changed back; the panel marks most of them as final (`FINAL_TOOLS`,
+red warning, shortcut pressed twice). Each waits on its own card; the card also shows
 every argument of the call and the names behind its ids (`card.go`,
 `TestCardNamesEveryID`).
 
@@ -570,6 +593,7 @@ operation to the API means adding its row**, under its tag.
 | `deleteAssistantRoutine`, `deleteAssistantMemory`, `deleteAssistantMemories` | outside | deleting stays with a person in the panel |
 | `getAssistantRoutineOptions`, `listAssistantRoutineRuns`, `getAssistantRoutineRun`, `runAssistantRoutine` | outside | the page of Ora's own work; `list_routines` has the last run |
 | `getAssistantPersonal`, `setAssistantPersonal`, `updateAssistantMemory`, `greetAssistantMember` | outside | the member's own memory and greeting: they switch, read and correct them themselves |
+| `suggestAssistantThreadLook` | outside | names, an icon and a colour for the member's own chat: chosen in the chat's dialog |
 | `getAssistantStart` | outside | the start of a chat on the screen; the same is in the lists of questions and routines |
 | `listColleagues` | has a tool | `find_colleagues` |
 | `askColleague` | has a tool | `ask_colleague` |
@@ -1347,7 +1371,8 @@ nothing is open, nothing shows. It uses no AI and no credits.
 | `GET /assistant/info` | availability, reason, model, the member's tools, limits |
 | `GET /assistant/threads` | the member's chats (cursor) |
 | `POST /assistant/threads` | new chat |
-| `GET/PATCH/DELETE /assistant/threads/{id}` | a chat with its newest 200 messages; rename; delete |
+| `GET/PATCH/DELETE /assistant/threads/{id}` | a chat with its newest 200 messages; change its name, icon and colour; delete |
+| `POST /assistant/threads/{id}/suggestions` | four names, an icon and a colour from the chat; free once, `again` uses credits (panel only) |
 | `POST /assistant/threads/{id}/messages` | ask (event stream; `ai_assistant`) |
 | `POST /assistant/threads/{id}/tool-calls/{callId}` | approve or decline (event stream) |
 | `POST /assistant/threads/{id}/questions/{questionId}/answer` | answer a question (event stream) |

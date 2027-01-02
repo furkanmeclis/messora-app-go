@@ -281,7 +281,9 @@ test('a write tool runs only after approval, audited via the assistant', async (
     );
     // Everything it would do, by readable names.
     const facts = card.getByTestId('assistant-approval-facts');
-    await expect(facts).toContainText('Phone');
+    await expect(
+        card.getByText(`Add ${CREATED} to the contacts?`),
+    ).toBeVisible();
     await expect(facts).toContainText(`+9053278${digits}`);
     await expect(facts).toContainText(CREATED);
     await expect(card).not.toContainText('{');
@@ -326,8 +328,18 @@ test('a write tool runs only after approval, audited via the assistant', async (
         .locator('[data-testid="assistant-tool"][data-tool="create_contact"]')
         .last();
     await expect(next).toHaveAttribute('data-state', 'pending');
-    await next.getByTestId('assistant-deny').click();
+    // The shortcut belongs to the message box while something stands in it.
+    await input.fill('not yet');
+    await input.press('Control+Backspace');
+    await expect(input).toHaveValue('not ');
+    await expect(next).toHaveAttribute('data-state', 'pending');
+    await input.fill('');
+    await input.press('Control+Backspace');
     await expect(next).toHaveAttribute('data-state', 'denied');
+    await expect(next).toContainText(
+        `${DECLINED} was not added to the contacts`,
+    );
+    await expect(next).toContainText('You declined');
     expect(
         sql(`SELECT count(*) FROM contacts WHERE name = '${DECLINED}'`),
     ).toBe('0');
@@ -335,6 +347,154 @@ test('a write tool runs only after approval, audited via the assistant', async (
     // The audit log page says it was the assistant.
     await page.goto('/settings/audit-log');
     await expect(page.getByTestId('audit-via-assistant').first()).toBeVisible();
+});
+
+/** The member's language; an open session may keep the old one a moment. */
+async function speak(locale: string) {
+    sql(
+        `UPDATE users SET locale = '${locale}' WHERE email = '${MEMBER.email}'`,
+    );
+    await expect(async () => {
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('lang', locale, {
+            timeout: 1000,
+        });
+    }).toPass();
+}
+
+test('a chat gets a name, an icon and a colour', async () => {
+    await page.goto('/assistant');
+    await page.getByTestId('assistant-new').click();
+    await page.getByTestId('assistant-input').fill(`Orders of ${RUN}`);
+    await page.getByTestId('assistant-input').press('Enter');
+    const row = page
+        .getByTestId('assistant-thread-list')
+        .getByRole('listitem')
+        .filter({ has: page.locator('[aria-current]') });
+    // Ora chose after the first answer, and nobody paid for it.
+    await expect(row.locator('[data-icon]')).toHaveAttribute(
+        'data-icon',
+        'bag',
+    );
+    const look = () =>
+        sql(`SELECT coalesce(icon, '-') || ' ' || coalesce(color, '-') || ' ' || (look->>'icon') || ' ' || title
+             FROM assistant_threads WHERE title LIKE '%${RUN}%' OR title = 'Supplier offer' ORDER BY created_at DESC LIMIT 1`);
+    expect(look()).toBe(`- - bag Orders of ${RUN}`);
+    const usage = `SELECT credits = 0 FROM ai_usage WHERE purpose = 'assistant' ORDER BY id DESC LIMIT 1`;
+    expect(sql(usage)).toBe('t');
+
+    await page
+        .getByTestId('assistant-chat')
+        .getByRole('button', { name: 'Edit name, icon and colour' })
+        .click();
+    const dialog = page.getByTestId('assistant-edit');
+    const names = dialog.getByTestId('assistant-edit-names');
+    await expect(names.getByRole('button')).toHaveCount(4);
+    await names.getByRole('button', { name: 'Supplier offer' }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue(
+        'Supplier offer',
+    );
+    await shoot(page, 'assistant-edit');
+    await dialog.getByRole('radio', { name: 'Star' }).click();
+    await dialog.getByTestId('assistant-edit-own').click();
+    const own = dialog.getByTestId('assistant-edit-color');
+    await own.getByRole('textbox', { name: 'Hex code' }).fill('#12');
+    await expect(own).toContainText('Write six digits');
+    await own.getByRole('textbox', { name: 'Hex code' }).fill('#8A5A2B');
+    await own.getByRole('slider', { name: 'Hue' }).focus();
+    await shoot(page, 'assistant-edit-color');
+    await page.keyboard.press('Control+Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(row.locator('[data-icon]')).toHaveAttribute(
+        'data-icon',
+        'star',
+    );
+    expect(look()).toBe('star #8a5a2b bag Supplier offer');
+
+    // Given back to Ora; the last own colour is remembered.
+    await row.hover();
+    await row.getByRole('button', { name: /^Actions/ }).click();
+    await page
+        .getByRole('menuitem', { name: 'Edit name, icon and colour' })
+        .click();
+    await dialog.getByTestId('assistant-edit-own').click();
+    await expect(dialog.getByRole('button', { name: '#8A5A2B' })).toBeVisible();
+    await dialog.getByTestId('assistant-edit-auto').click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(row.locator('[data-icon]')).toHaveAttribute(
+        'data-icon',
+        'bag',
+    );
+
+    // New ideas are paid for; a chat goes only with its own button.
+    const calls = `SELECT count(*) FROM ai_usage WHERE purpose = 'assistant'`;
+    const before = Number(sql(calls));
+    await page
+        .getByTestId('assistant-chat')
+        .getByRole('button', { name: 'Edit name, icon and colour' })
+        .click();
+    await dialog.getByTestId('assistant-edit-again').click();
+    await expect.poll(() => Number(sql(calls))).toBe(before + 1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await row.hover();
+    await row.getByRole('button', { name: /^Actions/ }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    const gone = page.getByTestId('assistant-delete');
+    await shoot(page, 'assistant-delete');
+    await page.keyboard.press('Escape');
+    await expect(gone).toHaveCount(0);
+    await expect(row).toHaveCount(1);
+    await row.hover();
+    await row.getByRole('button', { name: /^Actions/ }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await gone.getByRole('button', { name: 'Delete' }).click();
+    await expect(
+        page
+            .getByTestId('assistant-thread-list')
+            .getByText('Supplier offer', { exact: true }),
+    ).toHaveCount(0);
+});
+
+test('a campaign shows its figures, and its shortcut asks twice', async () => {
+    const id = sql(`INSERT INTO assistant_threads (user_id, title)
+        VALUES ((SELECT id FROM users WHERE email = '${MEMBER.email}'), 'New year ${RUN}') RETURNING id`);
+    sql(`INSERT INTO assistant_messages (thread_id, role, parts) VALUES ('${id}', 'user', '[{"type":"text","text":"Schedule the new year campaign"}]');
+         INSERT INTO assistant_messages (thread_id, role, status, parts, created_at) VALUES ('${id}', 'assistant', 'pending_approval',
+            '[{"type":"tool","step":0,"id":"c9","name":"schedule_campaign","write":true,"state":"pending",
+               "args":{"campaignId":"11111111-1111-4111-8111-111111111111","scheduled_at":"2027-01-03T07:00:00Z"},
+               "records":[{"id":"11111111-1111-4111-8111-111111111111","name":"New year offer"}],
+               "people":{"count":1250},"cost":{"amount":"1875.00","currency":"TRY","unpriced":0}}]', now() + interval '1 second')`);
+    await page.goto(`/assistant?chat=${id}`);
+    const card = page.locator(
+        '[data-testid="assistant-tool"][data-tool="schedule_campaign"]',
+    );
+    await expect(card).toContainText('Send New year offer?');
+    const figures = card.getByTestId('assistant-approval-campaign');
+    await expect(figures).toContainText('1,250');
+    await expect(figures).toContainText('1,875');
+    await expect(card.getByTestId('assistant-approval-effect')).toContainText(
+        'Sent messages cannot be taken back.',
+    );
+    await shoot(page, 'assistant-campaign');
+    const approve = card.getByTestId('assistant-approve');
+    await expect(approve).toContainText('Approve and schedule');
+    await page.getByTestId('assistant-input').press('Control+Enter');
+    await expect(approve).toContainText('Press again to approve');
+    await shoot(page, 'assistant-campaign-again');
+    // It goes back by itself, and nothing ran.
+    await expect(approve).toContainText('Approve and schedule');
+    await expect(card).toHaveAttribute('data-state', 'pending');
+    if (SHOTS) {
+        await speak('tr');
+        await page.setViewportSize({ width: 360, height: 780 });
+        await shoot(page, 'assistant-campaign-mobile-tr');
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await speak('en');
+    }
+    await card.getByTestId('assistant-deny').click();
+    await expect(card).toHaveAttribute('data-state', 'denied');
+    await expect(card).toContainText('New year offer was not sent');
 });
 
 /** Forgets the runs of the last minute: a member may ask ten. */
@@ -480,7 +640,7 @@ test('a question is answered, locked and kept; writing on closes one', async () 
         last.getByRole('radio', { name: 'VIP customers' }),
     ).toBeChecked();
     await shoot(page, 'assistant-question');
-    await last.getByRole('button', { name: 'Answer' }).click();
+    await page.keyboard.press('Control+Enter');
     await expect(said).toHaveText('VIP customers');
     await expect(last).toHaveAttribute('data-state', 'answered');
     await page.reload();
