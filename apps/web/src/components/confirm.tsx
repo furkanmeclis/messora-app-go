@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { CircleHelp, Trash2, TriangleAlert, X } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -19,7 +20,12 @@ type Options = {
     confirmLabel?: string;
     /** For questions where a plain "Cancel" could mean either answer. */
     cancelLabel?: string;
+    /** Stops or undoes something: red, with a warning sign. */
     destructive?: boolean;
+    /** Takes something away for good: red, with a bin. Name it in `title`. */
+    deletes?: boolean;
+    /** In place of those signs. */
+    icon?: React.ReactNode;
 };
 
 const ConfirmContext = React.createContext<
@@ -46,6 +52,10 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         state?.resolve(ok);
         setState(null);
     };
+    const red = state?.destructive || state?.deletes;
+    const icon =
+        state?.icon ??
+        (state?.deletes ? <Trash2 /> : red ? <TriangleAlert /> : null);
     return (
         <ConfirmContext.Provider value={confirm}>
             {children}
@@ -54,7 +64,10 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 onOpenChange={(o) => !o && close(false)}
             >
                 <AlertDialogContent>
-                    <AlertDialogHeader>
+                    <AlertDialogHeader
+                        icon={icon ?? <CircleHelp />}
+                        tone={red ? 'danger' : 'primary'}
+                    >
                         <AlertDialogTitle>
                             {state?.title ?? t('common.areYouSure')}
                         </AlertDialogTitle>
@@ -64,14 +77,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={() => close(false)}>
+                            <X />
                             {state?.cancelLabel ?? t('common.cancel')}
                         </AlertDialogCancel>
                         <AlertDialogAction
-                            variant={
-                                state?.destructive ? 'destructive' : 'default'
-                            }
+                            variant={red ? 'destructive' : 'default'}
                             onClick={() => close(true)}
                         >
+                            {state?.deletes ? <Trash2 /> : state?.icon}
                             {state?.confirmLabel ?? t('common.confirm')}
                         </AlertDialogAction>
                     </AlertDialogFooter>

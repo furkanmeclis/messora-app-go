@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
+import { HUES, softColors } from '@/design/color';
 import { useTheme } from '@/design/theme';
 
 import { Text } from './text';
@@ -13,14 +14,15 @@ export function initials(name: string): string {
     return (first + last).toLocaleUpperCase('tr');
 }
 
-// Fills chosen so white initials keep ≥ 4.5:1 contrast.
+// White initials keep at least 4.5:1 on these (the widgets use them solid).
+// The panel has the same colours in the same order (ui/avatar.tsx there).
 const FILLS = [
-    '#4B4AD6',
-    '#0F766E',
-    '#B4235A',
-    '#9A3412',
-    '#1D4ED8',
-    '#6D28D9',
+    HUES.indigo,
+    HUES.teal,
+    HUES.pink,
+    HUES.orange,
+    HUES.blue,
+    HUES.violet,
 ];
 
 /** A stable colour per name, so a person keeps their colour everywhere. */
@@ -30,6 +32,7 @@ export function avatarColor(name: string): string {
     return FILLS[h % FILLS.length]!;
 }
 
+/** A person: their photo, or their initials on a soft fill of their colour. */
 export function Avatar({
     name,
     uri,
@@ -39,7 +42,7 @@ export function Avatar({
     uri?: string | null;
     size?: number;
 }) {
-    const { radius } = useTheme();
+    const { radius, scheme } = useTheme();
     const shape = { width: size, height: size, borderRadius: radius.full };
     if (uri)
         return (
@@ -51,6 +54,7 @@ export function Avatar({
                 transition={150}
             />
         );
+    const soft = softColors(avatarColor(name), scheme);
     return (
         <View
             accessibilityLabel={name}
@@ -58,7 +62,7 @@ export function Avatar({
             style={[
                 shape,
                 {
-                    backgroundColor: avatarColor(name),
+                    backgroundColor: soft.bg,
                     alignItems: 'center',
                     justifyContent: 'center',
                 },
@@ -68,7 +72,7 @@ export function Avatar({
                 variant="bodyStrong"
                 maxFontSizeMultiplier={1}
                 style={{
-                    color: '#FFFFFF',
+                    color: soft.fg,
                     fontSize: size * 0.38,
                     lineHeight: size * 0.5,
                 }}

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Messora design tokens for the app. Colours are the panel's theme
  * (apps/web/src/app/globals.css, converted from OKLCH) and the brand palette
@@ -91,8 +93,8 @@ export const palettes: Record<ColorScheme, Palette> = {
         placeholder: '#6C6F7A',
         successSoft: '#E3F5EB',
         onSuccessSoft: '#0B5A34',
-        warningSoft: '#FFF3DA',
-        onWarningSoft: '#6B4300',
+        warningSoft: '#FBEADF',
+        onWarningSoft: '#9A3412',
         dangerSoft: '#FDECEC',
         onDangerSoft: '#8F1416',
     },
@@ -128,8 +130,8 @@ export const palettes: Record<ColorScheme, Palette> = {
         placeholder: '#8D909B',
         successSoft: '#12301F',
         onSuccessSoft: '#9BE3B9',
-        warningSoft: '#3A2A0C',
-        onWarningSoft: '#FFD894',
+        warningSoft: '#3D2415',
+        onWarningSoft: '#FFC59E',
         dangerSoft: '#3B1A1D',
         onDangerSoft: '#FFB9BB',
     },
@@ -285,3 +287,13 @@ export const motion = {
 
 /** Minimum touch target (WCAG 2.5.5 / platform guidelines). */
 export const minTouchTarget = 44;
+
+/**
+ * How far a control's touch area reaches past its drawn height, so that a
+ * compact button still has the platform's target (44 pt, 48 dp on Android).
+ */
+export function touchSlop(height: number, platform: string = Platform.OS) {
+    const target = platform === 'android' ? 48 : minTouchTarget;
+    const extra = Math.max(0, Math.ceil((target - height) / 2));
+    return { top: extra, bottom: extra };
+}

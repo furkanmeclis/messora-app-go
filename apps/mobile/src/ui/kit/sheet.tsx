@@ -1,9 +1,8 @@
 import { BottomSheet, RNHostView } from '@expo/ui';
 import { imePadding } from '@expo/ui/jetpack-compose/modifiers';
-import { ChevronLeft, X, type LucideIcon } from 'lucide-react-native';
+import { Check, ChevronLeft, X, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
-    ActivityIndicator,
     Platform,
     Pressable,
     ScrollView,
@@ -15,8 +14,11 @@ import { useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/design/theme';
+import { touchSlop } from '@/design/tokens';
 import { useT } from '@/i18n/i18n';
 
+import { SheetActions, SheetButton } from './button';
+import { IconBox, type IconTone } from './icon-box';
 import { ErrorNotice } from './notice';
 import { useCountSheet } from './open-sheets';
 import { RevealProvider, useRevealRoot } from './reveal';
@@ -24,9 +26,12 @@ import { systemType } from './type';
 
 export type SheetSize = 'auto' | 'half' | 'full';
 
-/** The confirming button of a sheet's header (Save, Apply, Done). */
+/** A sheet's own button (Save, Apply, Done), always in view at its foot. */
 export type SheetAction = {
     label: string;
+    /** A check mark unless given. */
+    icon?: LucideIcon;
+    destructive?: boolean;
     onPress: () => void;
     disabled?: boolean;
     loading?: boolean;
@@ -42,12 +47,14 @@ const CHROME = 150;
  * opaque surface (`colors.sheet`), so text is readable in light and dark
  * whatever lies behind it.
  *
- * - The header has the close button, the title and, for forms, the
- *   confirming `action`. `icon` and `subtitle` say what the sheet is about.
+ * - The header is the same everywhere: the `icon` in its tinted box, the
+ *   title with a short `subtitle` under it, and the close button.
+ * - `action` is the main button. It stays at the foot, above the keyboard,
+ *   while the content scrolls; `secondaryAction` stands to its left.
  * - The content scrolls by itself, ends above the keyboard and the home
  *   indicator, and has even side padding. For a virtualised list (or any
  *   content with its own scroll view) pass `scroll={false}`.
- * - `footer` stays visible under the content: the main button of a flow.
+ * - `footer` is for anything else that stays in view under the content.
  * - `error` is for a failed request. A toast is drawn under an open sheet
  *   and cannot be seen, so report problems here, never with a toast.
  * - `size`: `auto` fits the content (and scrolls when it is taller than the
@@ -64,9 +71,12 @@ export function NativeSheet({
     onBack,
     title,
     subtitle,
-    icon: Icon,
+    icon,
+    iconTone,
+    leading,
     size = 'auto',
     action,
+    secondaryAction,
     headerRight,
     footer,
     error,
@@ -77,16 +87,22 @@ export function NativeSheet({
 }: {
     visible: boolean;
     onClose: () => void;
-    /** On a second page of the sheet: a back button in place of close. */
+    /** On a second page of the sheet: a back button before the title. */
     onBack?: () => void;
     title?: string;
-    /** A muted line under the title. */
+    /** A short muted line under the title. */
     subtitle?: string;
-    /** Drawn in a tinted circle above the title. */
+    /** What the sheet is about, in a tinted box before the title. */
     icon?: LucideIcon;
+    /** What the icon's colour says (`danger` for deleting). */
+    iconTone?: IconTone;
+    /** In place of `icon`: an avatar, Ora's mark, an `IconBox` of your own. */
+    leading?: ReactNode;
     size?: SheetSize;
     action?: SheetAction;
-    /** A node in place of `action` (rarely needed). */
+    /** To the left of `action`: what gives up, or the other answer. */
+    secondaryAction?: SheetAction;
+    /** Something small before the close button (the steps of a flow). */
     headerRight?: ReactNode;
     /** Pinned under the content, above the keyboard. */
     footer?: ReactNode;
@@ -185,21 +201,29 @@ export function NativeSheet({
                         auto ? null : { flex: 1 },
                     ]}
                 >
-                    {title || action || headerRight ? (
+                    {title || headerRight || leading || onBack ? (
                         <SheetHeader
                             title={title}
                             subtitle={subtitle}
-                            icon={Icon}
+                            leading={
+                                leading ??
+                                (icon ? (
+                                    <IconBox
+                                        icon={icon}
+                                        tone={iconTone}
+                                        size={46}
+                                    />
+                                ) : null)
+                            }
                             onClose={onClose}
                             onBack={onBack}
-                            action={action}
                             right={headerRight}
                         />
                     ) : (
                         <View style={{ height: android ? 0 : spacing.xl }} />
                     )}
                     {body}
-                    {error || footer ? (
+                    {error || footer || action || secondaryAction ? (
                         <View
                             onLayout={(e) =>
                                 setFooterHeight(e.nativeEvent.layout.height)
@@ -219,6 +243,17 @@ export function NativeSheet({
                                 />
                             ) : null}
                             {footer}
+                            {action || secondaryAction ? (
+                                <SheetActions>
+                                    {secondaryAction ? (
+                                        <FootButton
+                                            {...secondaryAction}
+                                            plain
+                                        />
+                                    ) : null}
+                                    {action ? <FootButton {...action} /> : null}
+                                </SheetActions>
+                            ) : null}
                         </View>
                     ) : null}
                 </View>
@@ -227,180 +262,124 @@ export function NativeSheet({
     );
 }
 
-function SheetHeader({
-    title,
-    subtitle,
-    icon: Icon,
-    onClose,
-    onBack,
-    action,
-    right,
-}: {
-    title?: string;
-    subtitle?: string;
-    icon?: LucideIcon;
-    onClose: () => void;
-    onBack?: () => void;
-    action?: SheetAction;
-    right?: ReactNode;
-}) {
-    const { colors, spacing } = useTheme();
-    const t = useT();
-    const Glyph = onBack ? ChevronLeft : X;
+function FootButton({
+    icon,
+    plain,
+    ...action
+}: SheetAction & { plain?: boolean }) {
     return (
-        <View
-            style={{
-                paddingHorizontal: spacing.lg,
-                paddingTop: Platform.OS === 'ios' ? spacing.lg : 0,
-                paddingBottom: spacing.md,
-                gap: spacing.md,
-            }}
-        >
-            <View
-                style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.sm,
-                    minHeight: 40,
-                }}
-            >
-                <View style={{ flex: 1, alignItems: 'flex-start' }}>
-                    <Pressable
-                        testID={onBack ? 'sheet-back' : 'sheet-close'}
-                        role="button"
-                        accessibilityLabel={
-                            onBack ? t('common.back') : t('common.close')
-                        }
-                        hitSlop={8}
-                        onPress={onBack ?? onClose}
-                        style={({ pressed }) => ({
-                            width: 36,
-                            height: 36,
-                            borderRadius: 18,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderWidth: 1,
-                            borderColor: colors.border,
-                            backgroundColor: colors.sheetCard,
-                            opacity: pressed ? 0.6 : 1,
-                        })}
-                    >
-                        <Glyph
-                            color={colors.text}
-                            size={onBack ? 20 : 18}
-                            strokeWidth={2.25}
-                        />
-                    </Pressable>
-                </View>
-                <Text
-                    role="heading"
-                    numberOfLines={2}
-                    maxFontSizeMultiplier={1.4}
-                    style={[
-                        systemType.headline,
-                        {
-                            color: colors.text,
-                            textAlign: 'center',
-                            flexShrink: 1,
-                            maxWidth: '62%',
-                        },
-                    ]}
-                >
-                    {title}
-                </Text>
-                <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                    {right ?? (action ? <HeaderAction {...action} /> : null)}
-                </View>
-            </View>
-            {Icon || subtitle ? (
-                <View style={{ alignItems: 'center', gap: spacing.sm }}>
-                    {Icon ? (
-                        <View
-                            style={{
-                                width: 56,
-                                height: 56,
-                                borderRadius: 28,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: colors.primarySoft,
-                            }}
-                        >
-                            <Icon color={colors.onPrimarySoft} size={26} />
-                        </View>
-                    ) : null}
-                    {subtitle ? (
-                        <Text
-                            maxFontSizeMultiplier={1.6}
-                            style={[
-                                systemType.subhead,
-                                {
-                                    color: colors.textMuted,
-                                    textAlign: 'center',
-                                },
-                            ]}
-                        >
-                            {subtitle}
-                        </Text>
-                    ) : null}
-                </View>
-            ) : null}
-        </View>
+        <SheetButton
+            {...action}
+            icon={icon ?? (plain ? X : Check)}
+            plain={plain}
+            size="main"
+        />
     );
 }
 
-function HeaderAction({
+function HeaderTap({
+    icon: Glyph,
     label,
     onPress,
-    disabled,
-    loading,
     testID,
-}: SheetAction) {
+}: {
+    icon: LucideIcon;
+    label: string;
+    onPress: () => void;
+    testID: string;
+}) {
     const { colors } = useTheme();
-    const off = Boolean(disabled || loading);
     return (
         <Pressable
             testID={testID}
             role="button"
             accessibilityLabel={label}
-            accessibilityState={{ disabled: off, busy: loading }}
-            disabled={off}
-            hitSlop={6}
+            hitSlop={{ ...touchSlop(40), left: 4, right: 4 }}
             onPress={onPress}
             style={({ pressed }) => ({
-                minWidth: 64,
-                minHeight: 36,
-                borderRadius: 18,
-                paddingHorizontal: 14,
+                width: 40,
+                height: 40,
+                borderRadius: 20,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: disabled ? colors.sheetCard : colors.primary,
                 borderWidth: 1,
-                borderColor: disabled ? colors.border : colors.primary,
-                opacity: pressed ? 0.8 : 1,
+                borderColor: colors.border,
+                backgroundColor: colors.sheetCard,
+                opacity: pressed ? 0.6 : 1,
             })}
         >
-            {loading ? (
-                <ActivityIndicator
-                    size="small"
-                    color={disabled ? colors.textMuted : colors.onPrimary}
-                />
-            ) : (
-                <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.3}
-                    style={[
-                        systemType.subhead,
-                        {
-                            fontWeight: '600',
-                            color: disabled
-                                ? colors.textMuted
-                                : colors.onPrimary,
-                        },
-                    ]}
-                >
-                    {label}
-                </Text>
-            )}
+            <Glyph color={colors.text} size={20} strokeWidth={2.25} />
         </Pressable>
+    );
+}
+
+function SheetHeader({
+    title,
+    subtitle,
+    leading,
+    onClose,
+    onBack,
+    right,
+}: {
+    title?: string;
+    subtitle?: string;
+    leading?: ReactNode;
+    onClose: () => void;
+    onBack?: () => void;
+    right?: ReactNode;
+}) {
+    const { colors, spacing } = useTheme();
+    const t = useT();
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+                paddingHorizontal: spacing.lg,
+                paddingTop: Platform.OS === 'ios' ? spacing.lg : 0,
+                paddingBottom: spacing.md,
+            }}
+        >
+            {onBack ? (
+                <HeaderTap
+                    testID="sheet-back"
+                    icon={ChevronLeft}
+                    label={t('common.back')}
+                    onPress={onBack}
+                />
+            ) : null}
+            {leading}
+            <View style={{ flex: 1 }}>
+                {title ? (
+                    <Text
+                        role="heading"
+                        numberOfLines={2}
+                        maxFontSizeMultiplier={1.6}
+                        style={[systemType.headline, { color: colors.text }]}
+                    >
+                        {title}
+                    </Text>
+                ) : null}
+                {subtitle ? (
+                    <Text
+                        maxFontSizeMultiplier={1.6}
+                        style={[
+                            systemType.footnote,
+                            { color: colors.textMuted },
+                        ]}
+                    >
+                        {subtitle}
+                    </Text>
+                ) : null}
+            </View>
+            {right}
+            <HeaderTap
+                testID="sheet-close"
+                icon={X}
+                label={t('common.close')}
+                onPress={onClose}
+            />
+        </View>
     );
 }

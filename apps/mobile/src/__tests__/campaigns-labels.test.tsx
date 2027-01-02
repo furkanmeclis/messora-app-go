@@ -654,11 +654,8 @@ test('the selection starts empty and is made in a sheet', async () => {
     await render(wrap(<CompareScreen initial={EMPTY_SELECTION} />));
     expect(await screen.findByTestId('compare-start')).toBeTruthy();
     expect(sentTo('GET', '/campaigns/compare')).toHaveLength(0);
-    await fireEvent(
-        screen.container.queryAll(
-            (n) => n.props.label === 'What to compare?',
-        )[0]!,
-        'buttonPress',
+    await fireEvent.press(
+        screen.getByRole('button', { name: 'What to compare?' }),
     );
     await inSheet(`label-toggle-${PRICED}`);
     await inSheet(`label-toggle-${UNPRICED}`);

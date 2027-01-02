@@ -65,6 +65,46 @@ export function mix(a: string, b: string, t: number): string {
 export const AA = 4.5;
 
 /**
+ * Colours that tell things apart without a meaning of their own (a person, a
+ * topic). Good, waiting and wrong are tones of the palette instead
+ * (`success`, `warning`, `danger`).
+ */
+export const HUES = {
+    indigo: '#4B4AD6',
+    teal: '#0F766E',
+    pink: '#B4235A',
+    orange: '#9A3412',
+    blue: '#1D4ED8',
+    violet: '#6D28D9',
+} as const;
+
+export type Hue = keyof typeof HUES;
+
+const softCache = new Map<string, { bg: string; fg: string }>();
+
+/**
+ * A colour as a soft fill and a text or icon colour on it that is readable
+ * (AA) in the theme, however light or dark the colour itself is.
+ */
+export function softColors(
+    color: string,
+    scheme: ColorScheme,
+): { bg: string; fg: string } {
+    const key = `${scheme}${color}`;
+    const known = softCache.get(key);
+    if (known) return known;
+    const dark = scheme === 'dark';
+    const base = parseHex(color) ? color : HUES.indigo;
+    const bg = mix(dark ? '#18191F' : '#FFFFFF', base, dark ? 0.32 : 0.14);
+    let fg = base;
+    for (let i = 0; i < 20 && contrast(fg, bg) < AA; i++)
+        fg = mix(fg, dark ? '#FFFFFF' : '#000000', 0.12);
+    const made = { bg, fg };
+    softCache.set(key, made);
+    return made;
+}
+
+/**
  * The workspace accent applied to a palette. The accent replaces the primary
  * colour only when it keeps AA contrast for its text and against the page
  * background (as a link/icon colour, 3:1); otherwise it is lightened or

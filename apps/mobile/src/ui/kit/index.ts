@@ -47,6 +47,14 @@ export { useBrandRefresh, type BrandRefresh } from './brand-refresh';
 export { FormTextField } from './fields';
 export { closeKeyboard, useLeaveForm } from './keyboard';
 export { ChipBar, FilterChip, MenuChip } from './chips';
+export {
+    BUTTON_HEIGHT,
+    SheetActions,
+    SheetButton,
+    type ButtonSize,
+} from './button';
+export { IconBox, type IconTone } from './icon-box';
+export { ConfirmProvider, useConfirm, type ConfirmOptions } from './confirm';
 export { NativeSheet, type SheetAction, type SheetSize } from './sheet';
 export {
     FloatingBar,
@@ -55,13 +63,11 @@ export {
 } from './floating-bar';
 export {
     ChoiceMark,
-    SheetButton,
     SheetIcon,
     SheetInfo,
     SheetRow,
     SheetSection,
     SheetText,
-    type IconTone,
 } from './sheet-parts';
 export { FieldError, FieldFrame, fieldBox, TextField } from './text-field';
 export { useFormErrors, type FieldHandle } from './form-errors';
