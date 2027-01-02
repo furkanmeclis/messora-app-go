@@ -77,7 +77,7 @@ const referrals: Messages['referrals'] = {
             'Accordée dès que votre espace de travail peut la recevoir (une prolongation de période, par exemple, une fois la période en cours payée).',
     },
     summary: {
-        ai_credits: '{credits} crédits IA',
+        ai_credits: '{credits} crédits Ora',
         message_balance: '{amount} de solde de messages',
         trial_days: '{days} jours d’essai supplémentaires',
         feature: '{feature} pendant {days} jours',
@@ -115,7 +115,7 @@ const referrals: Messages['referrals'] = {
             review: 'En examen',
             rewards: 'Récompenses accordées',
             pending: 'Récompenses en attente',
-            credits: 'Crédits IA attribués',
+            credits: 'Crédits Ora attribués',
             blocked: 'Refusés ou annulés',
         },
         filters: {
@@ -225,7 +225,7 @@ const referrals: Messages['referrals'] = {
             monthsUnit: 'Mois',
             feature: 'Fonctionnalité',
             kinds: {
-                ai_credits: 'Crédits IA',
+                ai_credits: 'Crédits Ora',
                 trial_days: 'Jours d’essai',
                 feature: 'Fonctionnalité pour quelques jours',
                 period_extension: 'Période offerte (prolongation)',

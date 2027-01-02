@@ -91,14 +91,14 @@ test('the contact shows what the AI collected, and a person verifies it', async 
     const main = page.getByRole('main');
     const card = main.getByTestId('ai-profile-card');
     await expect(
-        card.getByText('Collected by the AI', { exact: true }),
+        card.getByText('Collected by Ora', { exact: true }),
     ).toBeVisible();
     await expect(card.getByText('Complete', { exact: true })).toBeVisible();
     await expect(card.getByText('2 of 2 required fields')).toBeVisible();
     const name = card.getByTestId('ai-field-name');
     await expect(name.getByText(NAME)).toBeVisible();
     await expect(
-        name.getByText('Collected by the AI, not verified'),
+        name.getByText('Collected by Ora, not verified'),
     ).toBeVisible();
     await name.getByRole('button', { name: 'Verify' }).click();
     await expect(name.getByText('Verified', { exact: true })).toBeVisible();
@@ -107,7 +107,7 @@ test('the contact shows what the AI collected, and a person verifies it', async 
     await expect(
         card
             .getByTestId('ai-field-attr:company')
-            .getByText('Collected by the AI, not verified'),
+            .getByText('Collected by Ora, not verified'),
     ).toBeVisible();
     expect(
         sql(
@@ -122,7 +122,7 @@ test('the contacts list filters contacts the AI created', async () => {
         .getByTestId('contact-row-name')
         .filter({ hasText: NAME, visible: true });
     await expect(row).toBeVisible();
-    await expect(row.getByTestId('contact-ai-badge')).toHaveText('AI');
+    await expect(row.getByTestId('contact-ai-badge')).toHaveText('Ora');
 });
 
 test('the AI usage page shows the credits and the breakdowns, no model or cost', async () => {
@@ -131,7 +131,7 @@ test('the AI usage page shows the credits and the breakdowns, no model or cost',
         page.getByRole('link', { name: 'Usage', exact: true }),
     ).toBeVisible();
     const usage = page.getByRole('main').getByTestId('ai-usage');
-    await expect(page.locator('main h1').first()).toHaveText('AI usage');
+    await expect(page.locator('main h1').first()).toHaveText('Ora usage');
     await expect(usage.getByTestId('ai-usage-requests')).toContainText(/\d/);
     await expect(usage.getByTestId('ai-usage-credits')).toContainText(/\d/);
     await expect(usage.getByTestId('ai-usage-credits-chart')).toBeVisible();

@@ -107,7 +107,7 @@ const answerReviews = {
         unavailable: 'Messora has not made the answer reviews available yet.',
         region: 'In your region Messora has to allow this for your company first. Write to support.',
         credits:
-            'Reviews use AI credits: at most 10 answers per person and 200 per company a day.',
+            'Reviews use Ora credits: at most 10 answers per person and 200 per company a day.',
         confirmOn: 'Switch on and tell the team?',
         confirmManagers: 'Show managers topics and tell the team?',
         confirm: 'Switch on',
@@ -117,7 +117,7 @@ const answerReviews = {
     about: {
         title: 'What is reviewed, why and for how long',
         purpose: 'Purpose: to make answers to customers better.',
-        scope: 'Scope: single text answers that members write to customers after the reviews were switched on. The AI looks at whether the question was answered, whether the tone fits and whether the answer contradicts the approved knowledge base.',
+        scope: 'Scope: single text answers that members write to customers after the reviews were switched on. Ora (AI) looks at whether the question was answered, whether the tone fits and whether the answer contradicts the approved knowledge base.',
         never: 'Never: scores, stars, ranks, comparison of people, conclusions about mood or character, automatic warnings or sanctions.',
         private:
             'Who sees it: only the writer. If you disagree with a review, the people who decide see that one.',
@@ -132,11 +132,11 @@ const answerReviews = {
         nav: 'Answer reviews',
         title: 'Answer reviews',
         description:
-            'Whether companies may have the AI review their team’s answers to customers. Off by default, here and in each company.',
+            'Whether companies may have Ora (AI) review their team’s answers to customers. Off by default, here and in each company.',
         switch: 'For every company',
         on: 'On',
         off: 'Off',
-        hint: 'On: a company outside Europe can switch its own reviews on. Off: nothing is reviewed anywhere and the AI is not asked.',
+        hint: 'On: a company outside Europe can switch its own reviews on. Off: nothing is reviewed anywhere and Ora is not asked.',
         legal: 'Get legal advice first (KVKK, GDPR, EU AI Act). The text shown to employees is a draft.',
         turnOn: 'Switch on',
         turnOff: 'Switch off',

@@ -125,5 +125,5 @@ test('a company redeems a bonus code', async ({ page }) => {
     await expect(page.getByText(`Code ${BONUS} redeemed`)).toBeVisible();
     await expect(
         page.getByTestId('redemptions').locator(`[data-code="${BONUS}"]`),
-    ).toContainText('250 AI credits');
+    ).toContainText('250 Ora credits');
 });

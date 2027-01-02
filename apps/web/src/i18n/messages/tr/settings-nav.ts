@@ -8,7 +8,7 @@ const settingsNav: Messages['settingsNav'] = {
         plan: 'Plan ve ödeme',
         whatsapp: 'WhatsApp',
         messaging: 'Mesajlaşma',
-        ai: 'Yapay zekâ',
+        ai: 'Ora',
         integrations: 'Bağlantılar',
         records: 'Kayıtlar ve veriler',
     },
@@ -29,7 +29,7 @@ const settingsNav: Messages['settingsNav'] = {
         'auto-replies': 'Otomatik yanıtlar',
         'template-defaults': 'Şablon varsayılanları',
         'quick-replies': 'Hazır yanıtlar',
-        'ai-settings': 'Yapay zekâ ayarları',
+        'ai-settings': 'Firmanın Ora ayarları',
         'ai-usage': 'Kullanım',
         'api-keys': 'API anahtarları',
         webhooks: "Webhook'lar",
@@ -109,14 +109,14 @@ const settingsNav: Messages['settingsNav'] = {
                 'Müşterilerin otomatik karşılama ve uzakta mesajlarının nasıl tanınacağı ve onlarla ne yapılacağı.',
         },
         ai: {
-            title: 'Yapay zekâ',
+            title: 'Ora',
             description:
-                'Yapay zekâyı açın, sınırlarını belirleyin ve kredi kullanımını izleyin.',
+                'Ora’yı açın, sınırlarını belirleyin ve kredi kullanımını izleyin.',
         },
         'ai-usage': {
-            title: 'Yapay zekâ kullanımı',
+            title: 'Ora kullanımı',
             description:
-                'Harcanan AI kredileri: güne, amaca ve kampanyaya göre.',
+                'Harcanan Ora kredileri: güne, amaca ve kampanyaya göre.',
         },
         email: {
             title: 'E-posta',

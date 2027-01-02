@@ -64,7 +64,7 @@ const contacts = {
         any: 'Any',
         clear: 'Clear filters',
         origin: 'Origin',
-        aiProfile: 'Created by the AI',
+        aiProfile: 'Created by Ora',
         import: 'Added by an import',
     },
     create: {
@@ -159,10 +159,10 @@ const contacts = {
             'No contact has the tag {names} yet: it does not exist.|These tags do not exist yet: {names}',
     },
     aiProfile: {
-        title: 'Collected by the AI',
+        title: 'Collected by Ora',
         description:
-            'This contact wrote from a number nobody knew; the AI is building the profile.',
-        descriptionKnown: 'Values the AI collected in conversations.',
+            'This contact wrote from a number nobody knew; Ora is building the profile.',
+        descriptionKnown: 'Values Ora collected in conversations.',
         status: {
             new: 'New',
             collecting: 'Collecting',
@@ -170,14 +170,14 @@ const contacts = {
         },
         progress: '{filled} of {required} required fields',
         missing: 'Missing: {fields}',
-        unverified: 'Collected by the AI, not verified',
+        unverified: 'Collected by Ora, not verified',
         verifiedBadge: 'Verified',
         verify: 'Verify',
         verifyAll: 'Verify all',
         verified: 'Marked as verified.',
         collectedAt: 'Collected {time}',
         none: 'Nothing collected yet.',
-        aiBadge: 'AI',
+        aiBadge: 'Ora',
     },
     write: {
         button: 'Write message',

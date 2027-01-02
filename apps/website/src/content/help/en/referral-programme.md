@@ -1,10 +1,10 @@
 ---
 title: "Referral programme"
 seoTitle: "Referral programme: invite companies, earn rewards | Messora"
-description: "Share your workspace's invitation link. Invited companies get extra trial days or a first-purchase discount; you earn AI credits or free months once they pay."
+description: "Share your workspace's invitation link. Invited companies get extra trial days or a first-purchase discount; you earn Ora credits or free months once they pay."
 category: "account"
 order: 5
-updated: 2026-12-08
+updated: 2027-01-02
 howto:
   name: "How to invite a company to Messora and earn a reward"
   steps:
@@ -56,11 +56,11 @@ At most a set number of referrals (10 unless Messora changed it) count in a cale
 
 ## Reward tiers
 
-Rewards are tiers: each one is reached once, when the number of referrals that count reaches it. For example 1 paying referral → AI credits, 3 → more AI credits, 10 → one month free. The Referrals page shows the tiers, your progress to the next one and every reward you earned. When a tier is reached, the reward is added automatically and the workspace owners get an e-mail.
+Rewards are tiers: each one is reached once, when the number of referrals that count reaches it. For example 1 paying referral → Ora credits, 3 → more Ora credits, 10 → one month free. The Referrals page shows the tiers, your progress to the next one and every reward you earned. When a tier is reached, the reward is added automatically and the workspace owners get an e-mail.
 
 Rewards can be:
 
-- **AI credits**, usable for the period shown with them;
+- **Ora credits**, usable for the period shown with them;
 - **trial days** or **a feature for some days**;
 - **free time**: your current paid period (and so your next renewal) moves by the days or months of the reward, with no payment. A discount in effect keeps its periods.
 

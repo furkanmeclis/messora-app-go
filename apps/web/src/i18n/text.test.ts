@@ -5,7 +5,9 @@ import { fold, inSentence } from './text.ts';
 
 test('labels inside a sentence keep acronyms and Turkish letters', () => {
     assert.equal(inSentence('Team members'), 'team members');
-    assert.equal(inSentence('AI kredileri'), 'AI kredileri');
+    assert.equal(inSentence('API anahtarları'), 'API anahtarları');
+    assert.equal(inSentence('Ora kredileri'), 'Ora kredileri');
+    assert.equal(inSentence('Oran'), 'oran');
     assert.equal(inSentence('İstekler'), 'istekler');
     assert.equal(inSentence('Image'), 'image');
 });

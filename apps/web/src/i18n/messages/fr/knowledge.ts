@@ -1,8 +1,8 @@
 import type { Messages } from '../en';
 
 const knowledge: Messages['knowledge'] = {
-    title: 'Base de connaissances IA',
-    description: 'Les sites, fichiers et réponses que votre IA doit connaître.',
+    title: 'Base de connaissances Ora',
+    description: 'Les sites, fichiers et réponses qu’Ora doit connaître.',
     notInstalled:
         'Installez la Base de connaissances IA depuis le Market pour l’utiliser.',
     usage: { sources: 'Sources', pages: 'Pages web', text: 'Texte' },
@@ -171,28 +171,28 @@ const knowledge: Messages['knowledge'] = {
         sources: 'Sources',
         questions: 'Questions sans réponse',
         answers: 'Réponses données',
-        profiles: 'Profils IA',
+        profiles: 'Profils Ora',
         ask: 'Tester une question',
     },
     profiles: {
-        hint: 'Choisissez les profils IA qui répondent à partir de ce contenu. Un profil activé y cherche dès qu’un client pose une question sur votre entreprise.',
+        hint: 'Choisissez les profils Ora qui répondent à partir de ce contenu. Un profil activé y cherche dès qu’un client pose une question sur votre entreprise.',
         on: 'Répond à partir de la base de connaissances',
         off: 'Ne connaît que ses instructions',
         paused: 'En pause',
         sources: 'Sources utilisées',
         all: 'Toutes les sources',
         some: 'Seulement certaines',
-        unused: 'Aucun profil IA n’utilise encore ce contenu.',
+        unused: 'Aucun profil Ora n’utilise encore ce contenu.',
         choose: 'Choisir un profil',
-        empty: 'Aucun profil IA',
+        empty: 'Aucun profil Ora',
         emptyHint:
-            'Créez d’abord un profil IA, puis choisissez ici ce qu’il peut utiliser.',
-        open: 'Ouvrir les profils IA',
+            'Créez d’abord un profil Ora, puis choisissez ici ce qu’il peut utiliser.',
+        open: 'Ouvrir les profils Ora',
     },
     unanswered: {
         empty: 'Aucune question sans réponse',
         emptyHint:
-            'Lorsqu’un client pose une question à laquelle votre IA ne sait pas répondre, elle apparaît ici.',
+            'Lorsqu’un client pose une question à laquelle Ora ne sait pas répondre, elle apparaît ici.',
         asked: 'Posée',
         times: 'dans {count} conversation|dans {count} conversations',
         last: 'Dernière fois',
@@ -202,9 +202,9 @@ const knowledge: Messages['knowledge'] = {
         newList: 'Une nouvelle liste',
         newListName: 'Nom de la nouvelle liste',
         listName: 'Questions des clients',
-        hint: 'Ce que des clients ont demandé et que votre IA n’a pas su répondre. Ajoutez la réponse une fois, elle la connaîtra ensuite. Aucun message n’est envoyé aux clients. Les numéros de téléphone, adresses e-mail et liens sont retirés ; les questions sont conservées 180 jours.',
+        hint: 'Ce que des clients ont demandé et qu’Ora n’a pas su répondre. Ajoutez la réponse une fois, elle la connaîtra ensuite. Aucun message n’est envoyé aux clients. Les numéros de téléphone, adresses e-mail et liens sont retirés ; les questions sont conservées 180 jours.',
         wordings: '{count} formulation|{count} formulations',
-        profile: 'Profil IA',
+        profile: 'Profil Ora',
         allProfiles: 'Tous les profils',
         show: {
             open: 'Ouvertes',
@@ -245,13 +245,13 @@ const knowledge: Messages['knowledge'] = {
         check: 'Vérifier',
         checkTitle: 'Ce qui sera ajouté',
         checkHint:
-            'Votre IA le dira à chaque client qui le demande. Rien n’est envoyé maintenant.',
+            'Ora le dira à chaque client qui le demande. Rien n’est envoyé maintenant.',
         goesTo: 'Liste : {list}',
         needsApproval:
             'Votre réponse sera ajoutée dès qu’une personne qui gère la base de connaissances l’aura approuvée.',
         add: 'Ajouter à la base de connaissances',
         send: 'Envoyer pour approbation',
-        added: 'La réponse a été ajoutée. Votre IA la connaît maintenant.',
+        added: 'La réponse a été ajoutée. Ora la connaît maintenant.',
         sent: 'La réponse a été envoyée pour approbation.',
         warnings: {
             title: 'À vérifier d’abord',
@@ -261,7 +261,7 @@ const knowledge: Messages['knowledge'] = {
                 'Des données personnelles semblent y figurer (nom, téléphone ou e-mail). Retirez-les si ce sont celles d’un client.',
         },
         unusedBy:
-            'Ces profils IA ne cherchent pas dans cette liste : {profiles}. Activez-la pour eux afin qu’ils utilisent la réponse.',
+            'Ces profils Ora ne cherchent pas dans cette liste : {profiles}. Activez-la pour eux afin qu’ils utilisent la réponse.',
         reviewHint:
             'Écrite par {name}. Vous pouvez la modifier avant de l’approuver.',
         approve: 'Approuver et ajouter',
@@ -273,7 +273,7 @@ const knowledge: Messages['knowledge'] = {
         withdrawn: 'Votre réponse a été retirée.',
     },
     answers: {
-        hint: 'Ce que votre équipe a répondu aux questions sans réponse. « Utilisée par l’IA » indique dans combien de conversations un client a reçu la réponse ; les conversations supprimées ne comptent pas.',
+        hint: 'Ce que votre équipe a répondu aux questions sans réponse. « Utilisée par Ora » indique dans combien de conversations un client a reçu la réponse ; les conversations supprimées ne comptent pas.',
         empty: 'Pas encore de réponse',
         emptyHint:
             'Lorsque vous répondez à une question sans réponse, elle apparaît ici.',
@@ -286,7 +286,7 @@ const knowledge: Messages['knowledge'] = {
         writer: 'Écrite par',
         approver: 'Approuvée par',
         nobody: 'Ancien membre',
-        used: 'Utilisée par l’IA',
+        used: 'Utilisée par Ora',
         usedIn: 'dans {count} conversation|dans {count} conversations',
         asked: 'Posée avant dans {count} conversation|Posée avant dans {count} conversations',
         source: 'Provenance',
@@ -300,19 +300,19 @@ const knowledge: Messages['knowledge'] = {
     },
     ask: {
         noProfile:
-            'Activez d’abord un profil IA pour la base de connaissances :',
+            'Activez d’abord un profil Ora pour la base de connaissances :',
         profile: 'Répond en tant que',
         placeholder: 'Écrivez comme le ferait un client.',
-        hint: 'Rien n’est envoyé à un client. Une réponse consomme des crédits IA.',
+        hint: 'Rien n’est envoyé à un client. Une réponse consomme des crédits Ora.',
         submit: 'Demander',
         answer: 'Réponse',
-        noReply: 'L’IA n’a pas donné de réponse.',
+        noReply: 'Ora n’a pas donné de réponse.',
         escalate: 'Passerait la main à une personne',
         passages: 'Ce qu’elle a trouvé',
         nothingFound: 'Rien dans les sources ne correspond à cette question.',
-        notSearched: 'L’IA n’a pas fait de recherche pour cette question.',
+        notSearched: 'Ora n’a pas fait de recherche pour cette question.',
         used: 'Utilisé dans la réponse',
-        credits: '{count} crédit IA utilisé|{count} crédits IA utilisés',
+        credits: '{count} crédit Ora utilisé|{count} crédits Ora utilisés',
     },
 };
 

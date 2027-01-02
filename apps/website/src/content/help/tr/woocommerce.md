@@ -4,7 +4,7 @@ seoTitle: "WooCommerce WhatsApp entegrasyonu: kurulum | Messora"
 description: "WooCommerce mağazanızı Messora'ya bağlayın: sipariş onayı, kargo, teslimat ve ödeme hatırlatması mesajlarını WhatsApp'tan otomatik gönderin."
 category: "developers"
 order: 3
-updated: 2026-12-24
+updated: 2027-01-02
 howto:
   name: "WooCommerce mağazası Messora'ya nasıl bağlanır"
   steps:
@@ -18,8 +18,8 @@ faq:
     a: "Evet. Her mağaza için yeniden Bağla'ya tıklayın. Bir otomasyon tek bir mağaza için ya da bütün mağazalar için çalışabilir."
   - q: "Telefon numarası olmayan siparişlere mesaj gider mi?"
     a: "Hayır. Otomasyonlara yalnızca fatura telefonu olan siparişler ve müşteriler ulaşır."
-  - q: "Yapay zekâ başka birinin siparişini söyleyebilir mi?"
-    a: "Hayır. Sipariş bilgisi yalnızca siparişin verildiği telefon numarasından yazan müşteriye verilir. Diğer durumlarda yapay zekâ bilgiyi paylaşamayacağını söyler ve bir temsilci önerir."
+  - q: "Ora başka birinin siparişini söyleyebilir mi?"
+    a: "Hayır. Sipariş bilgisi yalnızca siparişin verildiği telefon numarasından yazan müşteriye verilir. Diğer durumlarda Ora bilgiyi paylaşamayacağını söyler ve bir temsilci önerir."
   - q: "Mesajlar kurulumdan hemen sonra gitmeye başlar mı?"
     a: "Hayır. Otomasyonlar kapalı, şablonlar taslak gelir. Şablonu Meta onayladıktan ve siz otomasyonu açtıktan sonra mesaj gönderilir."
 ---
@@ -49,12 +49,12 @@ Bağlantıdaki **Mağaza sayfası** düğmesi aktarımın durumunu gösterir: so
 
 Bir konuşmayı açtığınızda sağdaki panelin **Siparişler** sekmesinde o müşterinin son 20 siparişi, ürünleri, ödemesi ve kargo takibi görünür.
 
-### Yapay zekâ mağazanıza bakabilir
+### Ora mağazanıza bakabilir
 
-[AI profilinizde](/help/ai-agents) **Aramalar → İnternet mağazası** anahtarını açarsanız yapay zekâ "Siparişim nerede?" ya da "Bu ürünün L bedeni var mı?" gibi soruları mağazanızdaki bilgiyle yanıtlar.
+[Ora profilinizde](/help/ai-agents) **Aramalar → İnternet mağazası** anahtarını açarsanız Ora "Siparişim nerede?" ya da "Bu ürünün L bedeni var mı?" gibi soruları mağazanızdaki bilgiyle yanıtlar.
 
 - Sipariş bilgisi yalnızca siparişin verildiği telefon numarasıyla paylaşılır.
-- Yapay zekâ yalnızca okur; sipariş iptal edemez, iade edemez ve değiştiremez.
+- Ora yalnızca okur; sipariş iptal edemez, iade edemez ve değiştiremez.
 - Bilgiye ulaşamazsa tahmin yürütmez; konuşmayı ekibinize devreder.
 
 ## Hazır mesajlar

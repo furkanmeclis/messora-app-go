@@ -218,12 +218,12 @@ const admin: Messages['admin'] = {
         limitGroups: {
             workspace: 'Çalışma alanı',
             messaging: 'Mesajlaşma',
-            ai: 'Yapay zekâ',
+            ai: 'Ora',
             api: 'API ve webhook',
         },
         featureGroups: {
             messaging: 'Mesajlaşma',
-            ai: 'Yapay zekâ',
+            ai: 'Ora',
             integrations: 'Entegrasyonlar',
             workspace: 'Çalışma alanı',
             mcp: 'MCP araç paketleri',
@@ -238,7 +238,7 @@ const admin: Messages['admin'] = {
             mcp_server:
                 'Claude, ChatGPT, Cursor gibi AI istemcileri çalışma alanında MCP ile çalışır (araç paketleri plana göre).',
             ai_assistant:
-                'Panel içinde Ora: aynı araçlar, Messora’nın AI anahtarları ve kredisiyle.',
+                'Panel içinde Ora: aynı araçlar, Messora’nın Ora anahtarları ve kredisiyle.',
         },
         units: {
             count: 'adet',
@@ -331,7 +331,7 @@ const admin: Messages['admin'] = {
         leave: 'Kaydetmeden çık',
         groups: {
             access: 'Erişim',
-            messaging: 'Mesajlaşma ve AI',
+            messaging: 'Mesajlaşma ve Ora',
             billing: 'Faturalama',
             website: 'Marka ve web sitesi',
             platform: 'Platform',

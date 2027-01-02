@@ -4,7 +4,7 @@ seoTitle: "MCP: connect Claude, ChatGPT, Cursor | Messora"
 description: "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
 category: "developers"
 order: 2
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "How to connect an AI app to the Messora MCP server"
   steps:
@@ -89,7 +89,7 @@ Your role is read on every request, so if it changes, the app's access changes i
 | Pack | What it can do |
 |---|---|
 | **Contacts** | Searching, adding, updating and restoring contacts; changing their message consent; tags, groups, segments, notes. |
-| **Inbox** | Reading, answering, assigning, handing over and closing conversations; sending the AI's drafts; internal notes, quick replies. |
+| **Inbox** | Reading, answering, assigning, handing over and closing conversations; sending Ora's drafts; internal notes, quick replies. |
 | **Messages** | Send WhatsApp messages and approved templates. |
 | **Templates and offers** | List templates, create and change template drafts and offers. |
 | **Campaigns** | Campaign drafts, checks, test messages, starting and scheduling, pausing, cancelling; results. |
@@ -98,18 +98,18 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Media library** | Seeing the workspace's files; renaming, moving and sharing them; folders. |
 | **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests (Data and privacy; requesting, cancelling and downloading stay with you in the panel) and, for providers, the usage report of your customers. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
 | **Market** | Read the Market's extensions, the installed ones and their connections. An app never installs an extension, because it cannot show you the privacy declaration: install from the Market, or ask Ora in the panel. |
-| **AI profiles** | Read and change AI profiles (with AI agents in your plan); hand a conversation to the AI or take it back, which needs the Inbox pack as well. |
+| **Ora profiles** | Read and change Ora profiles (with Ora profiles in your plan); hand a conversation to Ora or take it back, which needs the Inbox pack as well. |
 | **Support** | Your workspace's support tickets with Messora: read, open and reply. |
-| **Knowledge base** | The sources, pages and answers your AI replies from: reading, adding and changing them. |
+| **Knowledge base** | The sources, pages and answers Ora replies from: reading, adding and changing them. |
 | **İYS** | Read whether İYS applies to you, the opt-outs to report and what your templates lack (with the İYS extension). Credentials are never shown. |
 | **Stores** | Read your connected stores; the orders of a conversation's customer need the Inbox pack as well. |
-| **Workspace and team** | Read the workspace's settings, members and roles, AI usage and failed background jobs, as far as your role may. E-mail addresses are left out, and nothing here can be changed. The audit log never goes to an app; Ora in the panel can read it for you. |
+| **Workspace and team** | Read the workspace's settings, members and roles, Ora usage and failed background jobs, as far as your role may. E-mail addresses are left out, and nothing here can be changed. The audit log never goes to an app; Ora in the panel can read it for you. |
 
-Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes Ora, AI profiles with every plan that includes AI agents.
+Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack. Market and Support come with every plan that includes Ora, Ora profiles with every plan that includes Ora profiles.
 
 ### What search finds
 
-The app's search only returns records from the packs you allowed: contacts, groups, segments and tags need the Contacts pack, conversations and messages the Inbox pack, campaigns the Campaigns pack. Extensions need the Market pack, AI profiles the AI profiles pack, support tickets the Support pack. With Search and analytics alone, it finds only the help articles. Team members are never found by connected apps.
+The app's search only returns records from the packs you allowed: contacts, groups, segments and tags need the Contacts pack, conversations and messages the Inbox pack, campaigns the Campaigns pack. Extensions need the Market pack, Ora profiles the Ora profiles pack, support tickets the Support pack. With Search and analytics alone, it finds only the help articles. Team members are never found by connected apps.
 
 If you connected an app before this rule, it may find less than it used to. Connect it again and allow the packs it needs.
 

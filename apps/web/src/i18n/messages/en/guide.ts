@@ -32,7 +32,7 @@ const guide = {
         MARKETING: 'Marketing',
         UTILITY: 'Utility',
     },
-    requiresAi: 'Needs AI',
+    requiresAi: 'Needs Ora',
     create: 'Create these',
     creating: 'Creating…',
     submitted:

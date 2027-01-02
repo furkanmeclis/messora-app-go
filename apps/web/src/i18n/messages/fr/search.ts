@@ -20,7 +20,7 @@ const search: Messages['search'] = {
         quick_replies: 'Réponses rapides',
         automations: 'Automatisations',
         offers: 'Offres',
-        ai_profiles: 'Profils IA',
+        ai_profiles: 'Profils Ora',
         phone_numbers: 'Numéros de téléphone',
         webhooks: 'Webhooks',
         users: 'Équipe',
@@ -42,7 +42,7 @@ const search: Messages['search'] = {
         template_create: 'Créer un modèle',
         automation_create: 'Créer une automatisation',
         offer_create: 'Créer une offre',
-        ai_profile_create: 'Créer un agent IA',
+        ai_profile_create: 'Créer un profil Ora',
         webhook_create: 'Ajouter un webhook',
         user_invite: 'Inviter un membre de l’équipe',
         settings_open: 'Accéder aux paramètres',
@@ -62,6 +62,10 @@ const search: Messages['search'] = {
         language: 'langue langage language locale',
         logout: 'déconnexion se déconnecter quitter logout sign out exit',
         settingsPages: {
+            'ai-settings':
+                'ia ai intelligence artificielle assistant modèle fournisseur clé',
+            'ai-usage':
+                'ora ia ai intelligence artificielle utilisation crédits coût',
             'quick-replies': 'réponse prédéfinie réponse enregistrée raccourci',
             privacy:
                 'demande de données export exporter anonymiser supprimer effacer données personnelles rgpd gdpr kvkk télécharger confidentialité',

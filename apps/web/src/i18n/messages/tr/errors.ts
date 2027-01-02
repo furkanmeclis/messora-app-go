@@ -159,12 +159,11 @@ const errors: Messages['errors'] = {
     TENANT_HOST_NOT_IN_PLAN:
         'Bu adres Kurumsal plandaki çalışma alanları içindir. Ortak adresi kullanın.',
     QUOTA_EXCEEDED: 'Çalışma alanının aylık API kotası doldu.',
-    AI_UNAVAILABLE: 'AI bu konuşmada kullanılamıyor: {detail}',
+    AI_UNAVAILABLE: 'Ora bu konuşmada kullanılamıyor: {detail}',
     DRAFT_DECIDED: 'Bu taslak için zaten karar verildi.',
-    AI_DISABLED:
-        'Yapay zekâ firma genelinde kapalı. Ayarlar → Yapay zekâ bölümünden açın.',
+    AI_DISABLED: 'Ora firma genelinde kapalı. Ayarlar → Ora bölümünden açın.',
     AI_NOT_CONFIGURED:
-        'Messora AI şu anda yanıt veremiyor. Daha sonra yeniden deneyin; sürerse desteğe yazın.',
+        'Ora şu anda yanıt veremiyor. Daha sonra yeniden deneyin; sürerse desteğe yazın.',
     AI_RATE_LIMITED:
         'Yapay zekâ sağlayıcısı istekleri sınırlıyor. Biraz sonra tekrar deneyin.',
     AI_QUOTA_EXCEEDED:
@@ -182,7 +181,7 @@ const errors: Messages['errors'] = {
     OWN_META_APP_DISABLED:
         'WhatsApp hesapları Messora üzerinden bağlanır; Meta ile bağlan’ı kullanın.',
     AI_SETTINGS_NOT_EDITOR:
-        'Yapay zekâ ayarlarını yalnızca sahip ve seçtiği kişiler değiştirebilir.',
+        'Ora ayarlarını yalnızca sahip ve seçtiği kişiler değiştirebilir.',
     AI_SETTINGS_OWNER_ONLY:
         'Bu ayarları kimlerin değiştirebileceğini yalnızca sahip seçer.',
     ONBOARDING_RUNNING: 'Bu hesap zaten bağlanıyor; biraz bekleyin.',
@@ -217,7 +216,7 @@ const errors: Messages['errors'] = {
     PLATFORM_WRITE_DENIED:
         "Messora'nın Tech Provider ayarlarını yalnızca platform yöneticisi değiştirebilir.",
     PLAN_REQUEST_OPEN: 'Açık bir plan değişikliği talebiniz zaten var.',
-    AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
+    AI_CREDITS_EXHAUSTED: 'Bu ayın Ora kredisi bitti.',
     SUBSCRIPTION_ENDING:
         'Abonelik iptal edildi. Plan değiştirmek için önce iptali geri alın.',
     CONTRACT_CONSENT_REQUIRED:
@@ -321,7 +320,7 @@ const errors: Messages['errors'] = {
         'Sürüm oluşturuldu ama yayınlanmadı. Tag Manager’da Sürümler altından yayınlayın. {detail}',
     ACCESS_TOKEN_EXPIRED: 'Oturumunuz sona erdi. Yeniden giriş yapın.',
     API_UNREACHABLE: 'Messora’ya şu an ulaşılamıyor. Birazdan tekrar deneyin.',
-    AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık AI bütçesi doldu.',
+    AI_BUDGET_EXCEEDED: 'Çalışma alanının aylık Ora bütçesi doldu.',
     ASSISTANT_TOO_MANY_FILES:
         'Gönderilmeyi bekleyen çok fazla dosya var. Önce birkaçını gönderin ya da kaldırın.',
     ASSISTANT_FILE_READING: 'Bir dosya hâlâ okunuyor. Biraz bekleyin.',
@@ -345,7 +344,7 @@ const errors: Messages['errors'] = {
     CARD_PAYMENTS_DISABLED: 'Kartla ödeme kullanılamıyor.',
     CARD_PAYMENT_NOT_PAID: 'Yalnızca ödenmiş bir kart ödemesi iade edilebilir.',
     CARD_REFUND_FAILED: 'PayTR iadeyi reddetti: {detail}',
-    CREDITS_UNAVAILABLE: 'AI kredileri kullanılamıyor.',
+    CREDITS_UNAVAILABLE: 'Ora kredileri kullanılamıyor.',
     DATA_REQUEST_DECIDED: 'Talep artık karar beklemiyor.',
     DATA_REQUEST_NOT_CANCELLABLE: 'Talep artık iptal edilemez.',
     DECLARATIONS_CHANGED: 'Beyanlar değişti. Yeniden okuyun.',
@@ -574,7 +573,7 @@ const errors: Messages['errors'] = {
         'Bu hafızaya yazılmaz: müşteri bilgisi, parola, kişiyi belli eden numara ve adres, sağlık gibi hassas veriler tutulmaz.',
     SUGGESTION_DECIDED: 'Bu öneriye zaten karar verildi.',
     AI_PROFILE_CHANGED:
-        'AI profilinin talimatları bu arada değişti. Öneriye yeniden bakın.',
+        'Ora profilinin talimatları bu arada değişti. Öneriye yeniden bakın.',
     COLLEAGUE_TAKES_NO_QUESTIONS: 'Bu kişi Ora üzerinden soru almıyor.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:
         'Bu kişi müşteriyi göremez. Ona yalnızca sorunuz gidebilir.',

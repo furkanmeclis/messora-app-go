@@ -8,7 +8,7 @@ const settingsNav: Messages['settingsNav'] = {
         plan: 'Tarif und Zahlung',
         whatsapp: 'WhatsApp',
         messaging: 'Nachrichten',
-        ai: 'KI',
+        ai: 'Ora',
         integrations: 'Integrationen',
         records: 'Protokolle und Daten',
     },
@@ -29,7 +29,7 @@ const settingsNav: Messages['settingsNav'] = {
         'auto-replies': 'Automatische Antworten',
         'template-defaults': 'Vorlagen-Standards',
         'quick-replies': 'Schnellantworten',
-        'ai-settings': 'KI-Einstellungen',
+        'ai-settings': 'Ora-Einstellungen des Unternehmens',
         'ai-usage': 'Nutzung',
         'api-keys': 'API-Schlüssel',
         webhooks: 'Webhooks',
@@ -112,14 +112,14 @@ const settingsNav: Messages['settingsNav'] = {
                 'Gespeicherte Antworten, die das ganze Team im Posteingang mit "/" einfügt.',
         },
         ai: {
-            title: 'KI',
+            title: 'Ora',
             description:
-                'Schalten Sie die KI ein, legen Sie Grenzen fest und verfolgen Sie die verbrauchten Credits.',
+                'Schalten Sie Ora ein, legen Sie Grenzen fest und verfolgen Sie die verbrauchten Credits.',
         },
         'ai-usage': {
-            title: 'KI-Nutzung',
+            title: 'Ora-Nutzung',
             description:
-                'Verbrauchte KI-Credits: nach Tag, Zweck und Kampagne.',
+                'Verbrauchte Ora-Credits: nach Tag, Zweck und Kampagne.',
         },
         email: {
             title: 'E-Mail',

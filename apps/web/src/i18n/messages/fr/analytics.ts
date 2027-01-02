@@ -138,14 +138,14 @@ const analytics: Messages['analytics'] = {
             free_customer_service: 'Gratuit : service client',
             free_entry_point: 'Gratuit : point d’entrée',
         },
-        ai: 'Coût IA',
-        aiHint: 'Requêtes IA attribuées à la campagne (réponses à celle-ci dans la fenêtre d’attribution).',
+        ai: 'Coût Ora',
+        aiHint: 'Requêtes Ora attribuées à la campagne (réponses à celle-ci dans la fenêtre d’attribution).',
         aiUsage:
-            '{requests} requêtes IA · {tokens} tokens · {conversations} conversations',
+            '{requests} requêtes Ora · {tokens} tokens · {conversations} conversations',
         aiUsageCredits:
-            '{requests} requêtes IA · {conversations} conversations',
-        credits: '{credits} crédits IA',
-        total: 'Coût total (Meta + IA)',
+            '{requests} requêtes Ora · {conversations} conversations',
+        credits: '{credits} crédits Ora',
+        total: 'Coût total (Meta + Ora)',
         estimate: 'Coût Meta (total estimé)',
         estimateHint:
             'Chaque message facturé × le prix de votre grille tarifaire.',

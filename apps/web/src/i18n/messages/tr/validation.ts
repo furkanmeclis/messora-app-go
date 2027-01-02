@@ -717,25 +717,25 @@ export const validationMessages: Record<string, string> = {
     'Labels are limited to 120 characters.':
         'Etiketler en çok 120 karakter olabilir.',
     '%q looks like a special category of personal data or a secret (health, beliefs, identity numbers, card numbers, passwords …); the AI may not ask for it.':
-        '“{1}” özel nitelikli kişisel veri ya da gizli bilgi gibi görünüyor (sağlık, inanç, kimlik ya da kart numarası, şifre …); yapay zekâ bunu soramaz.',
+        '“{1}” özel nitelikli kişisel veri ya da gizli bilgi gibi görünüyor (sağlık, inanç, kimlik ya da kart numarası, şifre …); Ora bunu soramaz.',
     'At most 50 fields.': 'En çok 50 alan eklenebilir.',
     'Texts are limited to 1000 characters.':
         'Metinler en çok 1000 karakter olabilir.',
     'Write the AI disclosure in at least one language.':
         'Yapay zekâ bilgilendirmesini en az bir dilde yazın.',
     'Between 1 and 1000 AI replies per conversation and hour.':
-        'Konuşma başına saatte 1 ile 1000 arasında yapay zekâ yanıtı.',
+        'Konuşma başına saatte 1 ile 1000 arasında Ora yanıtı.',
     'Between 2 and %d messages.': '2 ile {1} arasında mesaj.',
     "Messora's own keys cannot be DeepSeek keys.":
         'Messora’nın anahtarları DeepSeek anahtarı olamaz.',
     'Choose active members who can open the AI settings.':
-        'Yapay zekâ ayarlarını açabilen etkin üyeleri seçin.',
+        'Ora ayarlarını açabilen etkin üyeleri seçin.',
     'Messora AI answers; a provider cannot be chosen.':
-        'Messora AI yanıt verir; sağlayıcı seçilemez.',
+        'Ora yanıt verir; sağlayıcı seçilemez.',
     'Messora AI answers; a model cannot be chosen.':
-        'Messora AI yanıt verir; model seçilemez.',
+        'Ora yanıt verir; model seçilemez.',
     'A DeepSeek key cannot serve Messora AI; choose another key.':
-        'DeepSeek anahtarı Messora AI için kullanılamaz; başka bir anahtar seçin.',
+        'DeepSeek anahtarı Ora için kullanılamaz; başka bir anahtar seçin.',
     'Choose the default model of the provider.':
         'Sağlayıcının varsayılan modelini seçin.',
     'Choose the provider of the default model.':
@@ -744,7 +744,7 @@ export const validationMessages: Record<string, string> = {
     "Choose the provider of the assistant's model.":
         'Ora modelinin sağlayıcısını seçin.',
     'This number already has an AI profile.':
-        'Bu numaranın zaten bir yapay zekâ profili var.',
+        'Bu numaranın zaten bir Ora profili var.',
     'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
         'Bir model kimliği ya da * ile biten bir önek yazın (harf, rakam ve . _ : / @ -).',
     'Currency must be a three-letter ISO code.':
@@ -753,9 +753,8 @@ export const validationMessages: Record<string, string> = {
     'End date must be after the start date.':
         'Bitiş tarihi başlangıçtan sonra olmalı.',
     'AI is turned off for the company: turn it on in Settings → AI, or remove the AI steps.':
-        'Yapay zekâ firma genelinde kapalı: Ayarlar → Yapay zekâ’dan açın ya da yapay zekâ adımlarını kaldırın.',
-    'AI is not available on this server.':
-        'Yapay zekâ bu sunucuda kullanılamıyor.',
+        'Ora firma genelinde kapalı: Ayarlar → Ora’dan açın ya da Ora adımlarını kaldırın.',
+    'AI is not available on this server.': 'Ora bu sunucuda kullanılamıyor.',
     'Enter a decimal number above 0, e.g. 0.001.':
         '0’dan büyük bir ondalık sayı girin, örneğin 0.001.',
     'Use 0 or more': '0 ya da daha büyük bir sayı girin',
@@ -763,7 +762,7 @@ export const validationMessages: Record<string, string> = {
         '0’dan büyük, en çok 1 olan bir oran girin',
     // Billing
     'Choose one of the AI credit packs.':
-        'AI kredi paketlerinden birini seçin.',
+        'Ora kredi paketlerinden birini seçin.',
     'The account credit cannot go below zero.':
         'Hesap alacağı sıfırın altına düşemez.',
     'Choose monthly or yearly.': 'Aylık ya da yıllık seçin.',
@@ -796,7 +795,7 @@ export const validationMessages: Record<string, string> = {
     'A percentage between 0.01 and 100.':
         '0,01 ile 100 arasında bir yüzde girin.',
     'How many billing periods (1–120)?': 'Kaç fatura dönemi (1–120)?',
-    'How many AI credits?': 'Kaç AI kredisi?',
+    'How many AI credits?': 'Kaç Ora kredisi?',
     'How many days?': 'Kaç gün?',
     'How many months?': 'Kaç ay?',
     'Between 1 and %d days.': '1 ile {1} gün arasında olmalı.',
@@ -949,9 +948,9 @@ export const validationMessages: Record<string, string> = {
     'No such member in this workspace.':
         'Bu çalışma alanında böyle bir üye yok.',
     'The AI reply choice is on or off.':
-        'AI yanıt seçimi on ya da off olmalıdır.',
+        'Ora yanıt seçimi on ya da off olmalıdır.',
     'The AI threshold is between 0 and 1.':
-        'AI eşiği 0 ile 1 arasında olmalıdır.',
+        'Ora eşiği 0 ile 1 arasında olmalıdır.',
     'The assignment mode is pool, round_robin or least_busy.':
         'Atama yöntemi pool, round_robin ya da least_busy olmalıdır.',
     'The business hours are a JSON object of at most 8 KB.':
@@ -972,7 +971,7 @@ export const validationMessages: Record<string, string> = {
         'Durum active ya da archived olmalıdır.',
     'Transfer visibility is nobody, transferrer or old_department.':
         'Aktarım görünürlüğü nobody, transferrer ya da old_department olmalıdır.',
-    'Unknown AI profile.': 'Bilinmeyen AI profili.',
+    'Unknown AI profile.': 'Bilinmeyen Ora profili.',
     'Unknown action type.': 'Bilinmeyen işlem türü.',
     'The routing methods are number, tag, ai and external.':
         "Yönlendirme yöntemleri number, tag, ai ve external'dır.",
@@ -993,7 +992,7 @@ export const validationMessages: Record<string, string> = {
         'Amaca, kampanyaya, departmana veya güne göre gruplayın.',
     'Unknown purpose.': 'Bilinmeyen amaç.',
     'A department AI profile needs AI access.':
-        'Departman AI profili için yapay zekâ erişimi gerekir.',
+        'Departman Ora profili için Ora erişimi gerekir.',
     'Your system needs a public HTTPS address.':
         'Sisteminiz için herkese açık bir HTTPS adresi gerekir.',
     'The mode is direct or webhook.': 'Mod direct ya da webhook olabilir.',

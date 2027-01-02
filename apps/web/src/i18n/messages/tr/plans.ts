@@ -21,7 +21,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Kullanım',
     usageHint:
-        'API çağrıları ve AI kredisi her ay (UTC) yeniden başlar. Limite ulaşınca mevcut olanlar çalışmaya devam eder, yalnızca yenisi eklenemez. Aylık API çağrısı ya da AI kredisi bitince API istekleri ve AI yanıtları sonraki aya kadar durur.',
+        'API çağrıları ve Ora kredisi her ay (UTC) yeniden başlar. Limite ulaşınca mevcut olanlar çalışmaya devam eder, yalnızca yenisi eklenemez. Aylık API çağrısı ya da Ora kredisi bitince API istekleri ve Ora yanıtları sonraki aya kadar durur.',
     unlimited: 'Sınırsız',
     fairUse: 'Sınırsız (adil kullanım)',
     of: '{used} / {limit}',
@@ -30,7 +30,7 @@ const plans: Messages['plans'] = {
     resources: {
         users: 'Kullanıcılar',
         phone_numbers: 'WhatsApp numaraları',
-        ai_agents: 'AI ajanları',
+        ai_agents: 'Ora profilleri',
         automation_flows: 'Aktif otomasyon akışları',
         storage_bytes: 'Depolama',
         knowledge_sources: 'Bilgi bankası kaynakları',
@@ -42,9 +42,9 @@ const plans: Messages['plans'] = {
     limits: {
         users: 'Kullanıcı',
         phone_numbers: 'WhatsApp numarası',
-        ai_agents: 'AI ajanı',
+        ai_agents: 'Ora profili',
         automation_flows: 'Aktif otomasyon akışı',
-        ai_credits_per_month: 'AI kredisi / ay',
+        ai_credits_per_month: 'Ora kredisi / ay',
         api_calls_per_month: 'API çağrısı / ay',
         storage_bytes: 'Depolama',
         knowledge_sources: 'Bilgi bankası kaynakları',
@@ -60,14 +60,14 @@ const plans: Messages['plans'] = {
     apiCalls: 'Bu ayki API çağrıları',
     apiCallsNone: 'Public API bu plana dahil değil.',
     credits: {
-        title: 'Bu ayki AI kredisi',
-        hint: 'Her yapay zekâ isteği kredi harcar; uzun konuşmalar daha çok harcar. Kredi bitince AI yanıtları durur, konuşmalar ekibinize geçer.',
+        title: 'Bu ayki Ora kredisi',
+        hint: 'Her Ora isteği kredi harcar; uzun konuşmalar daha çok harcar. Kredi bitince Ora yanıtları durur, konuşmalar ekibinize geçer.',
         remaining: '{granted} krediden {remaining} kredi kaldı',
         usedThisMonth: 'Bu ay {used} kredi kullanıldı',
         resets: '{date} tarihinde yenilenir',
         unlimited: 'Ölçülüyor, bu planda sınır yok',
         exhausted:
-            'Bu ayın AI kredisi bitti: Messora anahtarlarıyla çalışan AI yanıtları ve AI adımları {date} tarihine kadar duraklatıldı.',
+            'Bu ayın Ora kredisi bitti: Messora anahtarlarıyla çalışan Ora yanıtları ve Ora adımları {date} tarihine kadar duraklatıldı.',
     },
     featuresTitle: 'Özellikler',
     partnerActive: {
@@ -87,7 +87,7 @@ const plans: Messages['plans'] = {
             hint: 'E-postaları firmanızın kendi posta sunucusundan gönderin.',
         },
         byo_ai_keys: {
-            name: 'Kendi AI anahtarlarınız',
+            name: 'Kendi yapay zekâ anahtarlarınız',
             hint: 'Kendi OpenAI, Anthropic, Gemini veya DeepSeek anahtarlarınız; kredi harcanmaz.',
         },
         custom_domain: {
@@ -103,8 +103,8 @@ const plans: Messages['plans'] = {
             hint: 'Sistemlerinize imzalı olay bildirimleri.',
         },
         ai_agents: {
-            name: 'AI ajanları',
-            hint: 'AI yanıtları, taslaklar ve otomasyonlardaki AI adımları.',
+            name: 'Ora profilleri',
+            hint: 'Ora yanıtları, taslaklar ve otomasyonlardaki Ora adımları.',
         },
         mcp_server: {
             name: 'MCP sunucusu',
@@ -155,8 +155,8 @@ const plans: Messages['plans'] = {
             hint: 'Yapay zekâ uygulamaları Market’i okur; kurulum Market’te ve Ora içinde kalır.',
         },
         mcp_ai_profiles: {
-            name: 'MCP: AI profilleri',
-            hint: 'Yapay zekâ uygulamaları AI profillerini okur ve değiştirir (planda AI ajanları varsa).',
+            name: 'MCP: Ora profilleri',
+            hint: 'Yapay zekâ uygulamaları Ora profillerini okur ve değiştirir (planda Ora profilleri varsa).',
         },
         mcp_support: {
             name: 'MCP: destek',
@@ -215,7 +215,7 @@ const plans: Messages['plans'] = {
         },
     },
     banner: {
-        credits: 'Bu ayın AI kredisi bitti; AI yanıtları duraklatıldı.',
+        credits: 'Bu ayın Ora kredisi bitti; Ora yanıtları duraklatıldı.',
         link: 'Plan ve kullanım',
     },
     email: {
@@ -247,9 +247,9 @@ const plans: Messages['plans'] = {
         storedUnused:
             'Bu çalışma alanında kayıtlı kendi anahtarlarınız var. Saklanıyor ama bu planda kullanılmıyor; isterseniz silebilirsiniz.',
         ownLocked:
-            'Kendi AI anahtarlarınız Kurumsal plana dahildir. O zamana kadar Messora AI ve planınızın AI kredisi kullanılır.',
+            'Kendi yapay zekâ anahtarlarınız Kurumsal plana dahildir. O zamana kadar Messora’nın anahtarı ve planınızın Ora kredisi kullanılır.',
         ownFallback:
-            'Kendi anahtarlarınızdan biri seçili değilse ya da seçili anahtar kapalıysa Messora AI kullanılır ve AI kredisi sayılır.',
+            'Kendi anahtarlarınızdan biri seçili değilse ya da seçili anahtar kapalıysa Messora’nın anahtarı kullanılır ve Ora kredisi sayılır.',
     },
     gate: {
         apiKeys:
@@ -260,7 +260,7 @@ const plans: Messages['plans'] = {
         nav: {
             plans: 'Planlar',
             planRequests: 'Plan talepleri',
-            aiKeys: 'AI anahtarları',
+            aiKeys: 'Ora anahtarları',
         },
         plans: {
             title: 'Planlar',
@@ -295,7 +295,7 @@ const plans: Messages['plans'] = {
         },
         tenant: {
             title: 'Plan',
-            description: 'Firmanın planı, kullanımı ve AI kredisi.',
+            description: 'Firmanın planı, kullanımı ve Ora kredisi.',
             plan: 'Plan',
             assign: 'Planı kaydet',
             assigned: 'Plan kaydedildi.',
@@ -310,7 +310,7 @@ const plans: Messages['plans'] = {
             expires: 'Bitiş',
             never: 'Süresiz',
             note: 'Not',
-            grant: 'AI kredisi ver',
+            grant: 'Ora kredisi ver',
             grantHint:
                 'Planın aylık kredisine eklenir; iki denetim kaydına da yazılır.',
             credits: 'Kredi',
@@ -359,10 +359,10 @@ const plans: Messages['plans'] = {
         },
         tenants: { plan: 'Plan' },
         aiKeys: {
-            title: 'AI anahtarları',
+            title: 'Ora anahtarları',
             description:
-                'Messora’nın sağlayıcı anahtarları. Bütün firmaların yapay zekâsı her zaman bu anahtarlarla çalışır; ücret AI kredisinden düşer.',
-            alwaysTitle: 'Yapay zekâ her zaman platform anahtarıyla çalışır',
+                'Messora’nın sağlayıcı anahtarları. Ora bütün firmalarda her zaman bu anahtarlarla çalışır; ücret Ora kredisinden düşer.',
+            alwaysTitle: 'Ora her zaman platform anahtarıyla çalışır',
             alwaysHint:
                 'Firmalar sağlayıcı, model veya anahtar seçemez ve kendi anahtarını bağlayamaz. Kullanılan anahtar, aşağıda seçilen varsayılan anahtardır.',
             add: 'Anahtar ekle',
@@ -377,17 +377,17 @@ const plans: Messages['plans'] = {
             tested: 'Kontrol edildi: {status}',
             remove: 'Kaldır',
             removeConfirm:
-                'Messora’nın {name} anahtarı kaldırılsın mı? Bu anahtarla çalışan yapay zekâ, başka bir varsayılan anahtar seçilene kadar durur.',
+                'Messora’nın {name} anahtarı kaldırılsın mı? Bu anahtarla çalışan Ora, başka bir varsayılan anahtar seçilene kadar durur.',
             removed: 'Anahtar kaldırıldı.',
             saved: 'Anahtar kaydedildi.',
             empty: 'Henüz anahtar yok.',
             lastCheck: 'Son kontrol {date}',
             kindsHint:
                 'DeepSeek kullanılamaz: yayımlanan alt işleyen listesi platform anahtarı için buna izin vermiyor.',
-            refusedTitle: 'DeepSeek anahtarları Messora AI’da kullanılamaz',
+            refusedTitle: 'DeepSeek anahtarları Ora’da kullanılamaz',
             refusedHint:
                 '{name}: yayımlanan alt işleyen listesi platform anahtarı için DeepSeek’e izin vermediğinden bu anahtar hiç kullanılmaz. Anahtarı kaldırın; varsayılan anahtar buysa başka bir anahtar seçin.',
-            creditsTitle: 'AI kredisi ve varsayılan model',
+            creditsTitle: 'Ora kredisi ve varsayılan model',
             creditsHint:
                 'İstek başı düşülen kredi = platform fiyat tablosundaki maliyet (USD) × kâr çarpanı ÷ kredi başı USD, 0,001 krediye yukarı yuvarlanır. Fiyatı olmayan model başarılı istek başına sabit kredi harcar.',
             usdPerCredit: 'Kredi başı USD',
@@ -396,12 +396,12 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Varsayılan anahtar',
             defaultModel: 'Varsayılan model',
             defaultHint:
-                'Bütün çalışma alanları bu anahtar ve modelle çalışır. Seçilmezse yapay zekâ çalışmaz. Çalışma alanları hangileri olduğunu görmez.',
+                'Bütün çalışma alanları bu anahtar ve modelle çalışır. Seçilmezse Ora çalışmaz. Çalışma alanları hangileri olduğunu görmez.',
             none: 'Yok',
-            settingsSaved: 'AI ayarları kaydedildi.',
+            settingsSaved: 'Ora ayarları kaydedildi.',
             example: 'Örnek: 0,002 $ tutan bir istek = {credits} kredi.',
             noneWarning:
-                'Varsayılan sağlayıcı seçilmezse yapay zekâ yanıtları hiçbir firmada çalışmaz.',
+                'Varsayılan sağlayıcı seçilmezse Ora yanıtları hiçbir firmada çalışmaz.',
         },
         email: {
             title: 'E-posta gönderici',

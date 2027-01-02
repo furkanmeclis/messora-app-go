@@ -191,7 +191,7 @@ const errors: Messages['errors'] = {
     TENANT_HOST_NOT_IN_PLAN:
         'Esta dirección es para espacios de trabajo con el plan Enterprise. Use la dirección compartida.',
     PLAN_REQUEST_OPEN: 'Ya hay una solicitud de cambio de plan abierta.',
-    AI_CREDITS_EXHAUSTED: 'Se han agotado los créditos de IA de este mes.',
+    AI_CREDITS_EXHAUSTED: 'Se han agotado los créditos de Ora de este mes.',
     SUBSCRIPTION_ENDING:
         'La suscripción está cancelada. Deshaga la cancelación antes de cambiar de plan.',
     CONTRACT_CONSENT_REQUIRED:
@@ -270,12 +270,12 @@ const errors: Messages['errors'] = {
         'El periodo termina hoy; elija el plan para el siguiente periodo.',
     QUOTA_EXCEEDED:
         'Se ha agotado la cuota mensual de API de este espacio de trabajo.',
-    AI_UNAVAILABLE: 'La IA no está disponible aquí: {detail}',
+    AI_UNAVAILABLE: 'Ora no está disponible aquí: {detail}',
     DRAFT_DECIDED: 'Alguien ya ha tomado una decisión sobre este borrador.',
     AI_DISABLED:
-        'La IA está desactivada para la empresa. Actívela en Configuración → IA.',
+        'Ora está desactivada para la empresa. Actívela en Configuración → Ora.',
     AI_NOT_CONFIGURED:
-        'Messora AI no puede responder en este momento. Inténtelo más tarde; si continúa, escriba a soporte.',
+        'Ora no puede responder en este momento. Inténtelo más tarde; si continúa, escriba a soporte.',
     AI_RATE_LIMITED:
         'El proveedor de IA está limitando las solicitudes. Inténtelo de nuevo en breve.',
     AI_QUOTA_EXCEEDED:
@@ -294,7 +294,7 @@ const errors: Messages['errors'] = {
     OWN_META_APP_DISABLED:
         'Las cuentas de WhatsApp se conectan a través de Messora; usa «Conectar con Meta».',
     AI_SETTINGS_NOT_EDITOR:
-        'Solo el propietario y las personas que eligió pueden cambiar la configuración de IA.',
+        'Solo el propietario y las personas que eligió pueden cambiar la configuración de Ora.',
     AI_SETTINGS_OWNER_ONLY:
         'Solo el propietario elige quién puede cambiar esta configuración.',
     ONBOARDING_RUNNING: 'Esta cuenta ya se está conectando; espere un momento.',
@@ -369,7 +369,7 @@ const errors: Messages['errors'] = {
     API_UNREACHABLE:
         'No se puede acceder a la API de Messora. Inténtelo de nuevo en un momento.',
     AI_BUDGET_EXCEEDED:
-        'Se ha agotado el presupuesto mensual de IA del espacio de trabajo.',
+        'Se ha agotado el presupuesto mensual de Ora del espacio de trabajo.',
     ASSISTANT_TOO_MANY_FILES:
         'Hay demasiados archivos pendientes de envío. Envíe o quite algunos primero.',
     ASSISTANT_FILE_READING:
@@ -400,7 +400,7 @@ const errors: Messages['errors'] = {
     CARD_PAYMENT_NOT_PAID:
         'Solo se puede reembolsar un pago con tarjeta realizado.',
     CARD_REFUND_FAILED: 'PayTR ha rechazado el reembolso: {detail}',
-    CREDITS_UNAVAILABLE: 'Los créditos de IA no están disponibles.',
+    CREDITS_UNAVAILABLE: 'Los créditos de Ora no están disponibles.',
     DATA_REQUEST_DECIDED: 'La solicitud ya no está pendiente de decisión.',
     DATA_REQUEST_NOT_CANCELLABLE: 'La solicitud ya no se puede cancelar.',
     DECLARATIONS_CHANGED: 'Las declaraciones han cambiado. Vuelva a leerlas.',
@@ -656,7 +656,7 @@ const errors: Messages['errors'] = {
         'Esto no se recuerda: no se guardan datos de clientes, contraseñas, números y direcciones de una persona, salud ni otros datos sensibles.',
     SUGGESTION_DECIDED: 'Ya se decidió sobre esta sugerencia.',
     AI_PROFILE_CHANGED:
-        'Las instrucciones del perfil de IA cambiaron mientras tanto. Mire la sugerencia de nuevo.',
+        'Las instrucciones del perfil de Ora cambiaron mientras tanto. Mire la sugerencia de nuevo.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Este colega no acepta preguntas a través de Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

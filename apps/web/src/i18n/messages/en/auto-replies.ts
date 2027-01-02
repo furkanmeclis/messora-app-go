@@ -92,7 +92,7 @@ const autoReplies = {
             hint: 'Campaign results show these as a separate number.',
         },
         automation: {
-            title: 'AI and automations do not answer',
+            title: 'Ora and automations do not answer',
             hint: 'The message starts no automation.',
         },
         tag: {
@@ -102,15 +102,15 @@ const autoReplies = {
         },
     },
     ai: {
-        title: 'Ask the AI when undecided',
-        enabled: 'Let the AI judge undecided messages',
-        notice: 'Each question uses AI credits, and the last few messages of the conversation go to your AI provider. Only messages with some signals, but not enough, are asked about. If the AI is unsure or does not answer, or there is no credit, the message counts as real.',
+        title: 'Ask Ora when undecided',
+        enabled: 'Let Ora judge undecided messages',
+        notice: 'Each question uses Ora credits, and the last few messages of the conversation go to your AI provider. Only messages with some signals, but not enough, are asked about. If Ora is unsure or does not answer, or there is no credit, the message counts as real.',
         limit: 'Monthly limit (messages)',
         used: '{count} message asked about this month.|{count} messages asked about this month.',
         unavailable:
-            'AI is off for the workspace; nothing is asked until it is on.',
-        settings: 'AI settings',
-        shared: 'The AI setting and its monthly limit are shared by all numbers; change them under “All numbers”.',
+            'Ora is off for the workspace; nothing is asked until it is on.',
+        settings: 'Ora settings',
+        shared: 'The Ora setting and its monthly limit are shared by all numbers; change them under “All numbers”.',
     },
     preview: {
         title: 'Preview',
@@ -118,7 +118,7 @@ const autoReplies = {
         run: 'Preview',
         result: '{marked} of {checked} messages would be labelled.',
         undecided:
-            '{count} message has only some signals; the AI is asked about it when it is on.|{count} messages have only some signals; the AI is asked about them when it is on.',
+            '{count} message has only some signals; Ora is asked about it when it is on.|{count} messages have only some signals; Ora is asked about them when it is on.',
         truncated:
             'There are many messages, so only the newest were looked at.',
         stale: 'The settings changed; preview again for the current result.',
@@ -147,7 +147,7 @@ const autoReplies = {
             phrasePlain: 'It contains a typical phrase',
             repeated: 'This person sent the same text before',
             not_read: 'Your message had not been read by then',
-            ai: 'The AI took it for automatic',
+            ai: 'Ora took it for automatic',
             agent: 'A team member said it is automatic',
             same_text: 'The team marked the same text of this person before',
         },

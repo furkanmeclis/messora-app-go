@@ -18,14 +18,14 @@ const routines: Messages['routines'] = {
     next: 'Próxima vez: {when}',
     kinds: {
         summary: 'Resumen de la noche',
-        suggestions: 'Sugerencias para los perfiles de IA',
+        suggestions: 'Sugerencias para los perfiles de Ora',
         task: 'Tarea propia',
     },
     kindHints: {
         summary:
-            'Qué respondió la IA, dónde tuvo dificultades, quién sigue esperando y qué preguntas quedaron abiertas. En los días tranquilos no hay resumen.',
+            'Qué respondió Ora, dónde tuvo dificultades, quién sigue esperando y qué preguntas quedaron abiertas. En los días tranquilos no hay resumen.',
         suggestions:
-            'Mira las preguntas que la IA no supo responder y las respuestas de su equipo, y propone textos para los perfiles de IA. Usted decide sobre cada uno.',
+            'Mira las preguntas que Ora no supo responder y las respuestas de su equipo, y propone textos para los perfiles de Ora. Usted decide sobre cada uno.',
         task: 'Describa con sus palabras qué debe hacer Ora cada vez.',
     },
     add: 'Añadir',
@@ -41,11 +41,11 @@ const routines: Messages['routines'] = {
     time: 'Hora',
     timezone: 'Zona horaria',
     chooseDay: 'Elija al menos un día.',
-    cost: 'Unos {run} créditos de IA cada vez, unos {month} al mes.',
-    costUnknown: 'No se sabe cuántos créditos de IA usa.',
+    cost: 'Unos {run} créditos de Ora cada vez, unos {month} al mes.',
+    costUnknown: 'No se sabe cuántos créditos de Ora usa.',
     costMeasured: 'Medido en las últimas ejecuciones de su espacio de trabajo.',
     costNote:
-        'Cuando quedan pocos créditos, esto se detiene primero: el resto se reserva para los perfiles de IA que responden a los clientes.',
+        'Cuando quedan pocos créditos, esto se detiene primero: el resto se reserva para los perfiles de Ora que responden a los clientes.',
     added: 'Añadido.',
     saved: 'Guardado.',
     deleted: 'Eliminado.',
@@ -85,9 +85,9 @@ const routines: Messages['routines'] = {
     why: {
         missed: 'Messora no estaba disponible a esa hora. No se recupera después.',
         AI_CREDITS_LOW:
-            'Quedan pocos créditos de IA: el resto se reserva para los perfiles que responden a los clientes.',
-        AI_CREDITS_EXHAUSTED: 'Los créditos de IA se han agotado.',
-        AI_DISABLED: 'La IA está desactivada en el espacio de trabajo.',
+            'Quedan pocos créditos de Ora: el resto se reserva para los perfiles que responden a los clientes.',
+        AI_CREDITS_EXHAUSTED: 'Los créditos de Ora se han agotado.',
+        AI_DISABLED: 'Ora está desactivada en el espacio de trabajo.',
         ASSISTANT_NOT_CONFIGURED:
             'Ora no tiene un modelo de IA en este momento.',
         NOT_IN_PLAN: 'Ora no está en su plan en este momento.',
@@ -100,9 +100,8 @@ const routines: Messages['routines'] = {
         title: 'Resumen',
         period: '{from} – {to}',
         comment: 'Comentario de Ora',
-        counted:
-            'Las cifras las cuenta Messora; el comentario lo escribe la IA.',
-        reasons: 'Por qué transfirió la IA',
+        counted: 'Las cifras las cuenta Messora; el comentario lo añade Ora.',
+        reasons: 'Por qué transfirió Ora',
         questions: 'Lo que no supo responder',
         asked: '{count} conversación|{count} conversaciones',
         conversations: 'en {count} conversación|en {count} conversaciones',
@@ -114,7 +113,7 @@ const routines: Messages['routines'] = {
         unanswered: 'Preguntas sin respuesta',
         handovers: 'Conversaciones transferidas',
         team_silent: 'Preguntas que su equipo no respondió a tiempo',
-        ai_replies: 'Respuestas de la IA',
+        ai_replies: 'Respuestas de Ora',
     },
     personal: {
         title: 'Ajustes de Ora',
@@ -153,13 +152,13 @@ const routines: Messages['routines'] = {
             'Ora ya no le saluda. Puede volver a activarlo en los ajustes de Ora.',
     },
     suggestions: {
-        title: 'Sugerencias para los perfiles de IA',
+        title: 'Sugerencias para los perfiles de Ora',
         subtitle:
             'Ora propone textos a partir de las respuestas de su propio equipo. Nada cambia hasta que aplique uno.',
         link: 'Sugerencias de Ora',
         empty: 'No hay sugerencias.',
         emptyHint:
-            'Active «Sugerencias para los perfiles de IA» en lo que Ora hace por sí sola. Ora mirará entonces las preguntas que la IA no supo responder.',
+            'Active «Sugerencias para los perfiles de Ora» en lo que Ora hace por sí sola. Ora mirará entonces las preguntas que no supo responder.',
         question: 'Los clientes preguntaron',
         asked: '{count} conversación|{count} conversaciones',
         current: 'Ahora',

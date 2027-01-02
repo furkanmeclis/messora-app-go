@@ -93,7 +93,7 @@ const autoReplies: Messages['autoReplies'] = {
             hint: 'I risultati della campagna li mostrano a parte.',
         },
         automation: {
-            title: 'L’IA e le automazioni non rispondono',
+            title: 'L’assistente Ora e le automazioni non rispondono',
             hint: 'Il messaggio non avvia alcuna automazione.',
         },
         tag: {
@@ -103,15 +103,15 @@ const autoReplies: Messages['autoReplies'] = {
         },
     },
     ai: {
-        title: 'Chiedi all’IA in caso di dubbio',
-        enabled: 'Fai valutare all’IA i messaggi dubbi',
-        notice: 'Ogni domanda consuma crediti IA e gli ultimi messaggi della conversazione vanno al tuo fornitore di IA. Si chiede solo dei messaggi con alcuni segnali, ma non abbastanza. Se l’IA è incerta, non risponde o manca il credito, il messaggio conta come reale.',
+        title: 'Chiedi a Ora in caso di dubbio',
+        enabled: 'Fai valutare a Ora i messaggi dubbi',
+        notice: 'Ogni domanda consuma crediti Ora e gli ultimi messaggi della conversazione vanno al tuo fornitore di IA. Si chiede solo dei messaggi con alcuni segnali, ma non abbastanza. Se Ora è incerta, non risponde o manca il credito, il messaggio conta come reale.',
         limit: 'Limite mensile (messaggi)',
         used: '{count} messaggio valutato questo mese.|{count} messaggi valutati questo mese.',
         unavailable:
-            'L’IA è disattivata nell’area di lavoro; finché lo è non si chiede nulla.',
-        settings: 'Impostazioni IA',
-        shared: 'L’impostazione dell’IA e il limite mensile sono comuni a tutti i numeri; modificali in «Tutti i numeri».',
+            'L’assistente Ora è disattivato nell’area di lavoro; finché lo è non si chiede nulla.',
+        settings: 'Impostazioni Ora',
+        shared: 'L’impostazione di Ora e il limite mensile sono comuni a tutti i numeri; modificali in «Tutti i numeri».',
     },
     preview: {
         title: 'Anteprima',
@@ -119,7 +119,7 @@ const autoReplies: Messages['autoReplies'] = {
         run: 'Mostra anteprima',
         result: 'Verrebbero etichettati {marked} messaggi su {checked}.',
         undecided:
-            '{count} messaggio ha solo alcuni segnali; se l’IA è attiva, viene interpellata.|{count} messaggi hanno solo alcuni segnali; se l’IA è attiva, viene interpellata.',
+            '{count} messaggio ha solo alcuni segnali; se Ora è attiva, viene interpellata.|{count} messaggi hanno solo alcuni segnali; se Ora è attiva, viene interpellata.',
         truncated:
             'I messaggi sono molti, quindi sono stati esaminati solo i più recenti.',
         stale: 'Le impostazioni sono cambiate; ripeti l’anteprima per il risultato aggiornato.',
@@ -148,7 +148,7 @@ const autoReplies: Messages['autoReplies'] = {
             phrasePlain: 'Contiene una frase tipica',
             repeated: 'Questa persona ha già inviato lo stesso testo',
             not_read: 'Il tuo messaggio non era ancora stato letto',
-            ai: 'L’IA lo ha ritenuto automatico',
+            ai: 'L’assistente Ora lo ha ritenuto automatico',
             agent: 'Lo ha indicato un membro del team',
             same_text:
                 'Il team ha già indicato lo stesso testo di questa persona',

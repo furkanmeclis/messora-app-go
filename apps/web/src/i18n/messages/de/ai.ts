@@ -2,10 +2,10 @@ import type { Messages } from '../en';
 
 /** AI providers, models, prices, company settings and AI profiles. */
 const ai: Messages['ai'] = {
-    tab: 'KI',
-    title: 'KI',
+    tab: 'Ora',
+    title: 'Ora',
     description:
-        'Legen Sie fest, ob die KI arbeitet und was sie Ihren Kunden sagt.',
+        'Legen Sie fest, ob Ora arbeitet und was sie Ihren Kunden sagt.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -16,27 +16,27 @@ const ai: Messages['ai'] = {
     unknown: 'unbekannt',
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
-        name: 'Messora AI',
+        name: 'Ora',
         unavailable:
-            'Messora AI ist derzeit nicht erreichbar. Es werden keine KI-Antworten gesendet, Gespräche gehen an Ihr Team. Ihre Einstellungen bleiben erhalten. Dauert es länger, schreiben Sie dem Support.',
+            'Ora ist derzeit nicht erreichbar. Es werden keine Ora-Antworten gesendet, Gespräche gehen an Ihr Team. Ihre Einstellungen bleiben erhalten. Dauert es länger, schreiben Sie dem Support.',
     },
     settings: {
-        title: 'KI-Einstellungen des Unternehmens',
+        title: 'Ora-Einstellungen des Unternehmens',
         description:
-            'Ist die KI aus, läuft nirgends etwas mit KI: keine Antworten, keine Vorschläge, keine Automatisierungsschritte.',
-        enabled: 'KI verwenden',
+            'Ist Ora aus, läuft nirgends etwas: keine Antworten, keine Vorschläge, keine Automatisierungsschritte.',
+        enabled: 'Ora verwenden',
         enabledHintSystem:
-            'Funktioniert ohne Einrichtung: Messora AI wird verwendet und mit KI-Credits bezahlt.',
+            'Funktioniert ohne Einrichtung und wird mit Ora-Credits bezahlt.',
         disclosure: 'KI-Hinweis',
         disclosureHint:
-            'Wie die KI Kunden mitteilt, dass sie mit einem KI-Assistenten sprechen.',
+            'Wie Ora Kunden mitteilt, dass sie mit einem KI-Assistenten sprechen.',
         notice: 'Hinweis zur Datenweitergabe',
         noticeHint:
             'Erklärt, dass Nachrichten an den KI-Anbieter gehen und nie für Training verwendet werden.',
         turkish: 'Türkisch',
         english: 'Englisch',
         chooseModel: 'Modell wählen',
-        saved: 'KI-Einstellungen gespeichert.',
+        saved: 'Ora-Einstellungen gespeichert.',
         editors: {
             title: 'Wer diese Einstellungen ändern darf',
             description:
@@ -46,22 +46,22 @@ const ai: Messages['ai'] = {
                 'Nur der Inhaber und die von ihm gewählten Personen können diese Einstellungen ändern.',
             saved: 'Die Personen wurden gespeichert.',
         },
-        maxReplies: 'KI-Antworten pro Unterhaltung und Stunde',
+        maxReplies: 'Ora-Antworten pro Unterhaltung und Stunde',
         maxRepliesHint:
             'Schutz für Rate und Kosten. Darüber geht die Unterhaltung an eine Person.',
-        contextMessages: 'Nachrichten, die die KI liest',
+        contextMessages: 'Nachrichten, die Ora liest',
         contextMessagesHint:
-            'Wie viele der letzten Nachrichten ein KI-Durchlauf sieht.',
+            'Wie viele der letzten Nachrichten ein Ora-Durchlauf sieht.',
         classify: 'Antworten auf Kampagnen klassifizieren',
         classifyHint:
-            'Die KI bewertet die erste geschriebene Antwort jedes Kontakts auf eine Kampagne als positiv, negativ oder neutral und kennzeichnet den Empfänger (eine zusätzliche Anfrage pro Antwort). Angetippte Schnellantworten und von Personen gesetzte Kennzeichnungen bleiben erhalten. Der Zuordnungszeitraum wird im Kampagnenschutz festgelegt.',
+            'Ora bewertet die erste geschriebene Antwort jedes Kontakts auf eine Kampagne als positiv, negativ oder neutral und kennzeichnet den Empfänger (eine zusätzliche Anfrage pro Antwort). Angetippte Schnellantworten und von Personen gesetzte Kennzeichnungen bleiben erhalten. Der Zuordnungszeitraum wird im Kampagnenschutz festgelegt.',
         training:
             'Messora bittet Anbieter, Unterhaltungsdaten nicht zu speichern oder zum Training zu verwenden, wo sie diese Option anbieten.',
     },
     usage: {
-        title: 'KI-Nutzung',
+        title: 'Ora-Nutzung',
         description:
-            'Wie viele KI-Anfragen gestellt und wie viele KI-Credits verbraucht wurden.',
+            'Wie viele Ora-Anfragen gestellt und wie viele Ora-Credits verbraucht wurden.',
         range: 'Zeitraum',
         ranges: {
             '7': 'Letzte 7 Tage',
@@ -71,16 +71,16 @@ const ai: Messages['ai'] = {
         },
         requests: 'Anfragen',
         replies: 'Erzeugte Antworten',
-        credits: 'KI-Credits',
+        credits: 'Ora-Credits',
         creditsHint: 'In diesem Zeitraum verbraucht',
         failed: 'Fehlgeschlagene Anfragen',
         latency: 'Durchschnittliche Latenz',
-        handoffReasons: 'Warum die KI übergeben hat',
+        handoffReasons: 'Warum Ora übergeben hat',
         handoffReasonsEmpty: 'Keine Übergaben in diesem Zeitraum.',
         handoffRate: 'Übergabequote',
         handoffHint:
-            '{escalations} Übergaben in {conversations} KI-Unterhaltungen',
-        dailyCredits: 'Tägliche KI-Credits',
+            '{escalations} Übergaben in {conversations} Ora-Unterhaltungen',
+        dailyCredits: 'Tägliche Ora-Credits',
         dailyCreditsHint: 'Verbrauchte Credits pro Tag.',
         byCampaign: 'Nach Kampagne',
         byPurpose: 'Nach Zweck',
@@ -88,12 +88,12 @@ const ai: Messages['ai'] = {
         columns: {
             name: 'Name',
             requests: 'Anfragen',
-            credits: 'KI-Credits',
+            credits: 'Ora-Credits',
             failed: 'Fehlgeschlagen',
             latency: 'Ø Latenz',
         },
         routingLine:
-            'KI-Weiterleitung: {n} Aufrufe, {unsure} unsicher (an die Standardabteilung).',
+            'Ora-Weiterleitung: {n} Aufrufe, {unsure} unsicher (an die Standardabteilung).',
         byDepartment: 'Weiterleitung nach Abteilung',
         noDepartment: 'Keine Abteilung',
         purposes: {
@@ -110,7 +110,7 @@ const ai: Messages['ai'] = {
             auto_reply: 'Prüfung automatischer Antworten',
             answer_review: 'Bewertung einer Antwort',
         },
-        empty: 'Keine KI-Anfragen in diesem Zeitraum.',
+        empty: 'Keine Ora-Anfragen in diesem Zeitraum.',
         perReply: 'In diesem Zeitraum verbraucht, etwa {credits} pro Antwort',
     },
     /** Used by the platform admin panel. */
@@ -153,7 +153,7 @@ const ai: Messages['ai'] = {
     },
     prices: {
         managedByPlatform:
-            'Messora verwaltet die Preistabelle für jeden Workspace; daraus werden die KI-Kosten berechnet.',
+            'Messora verwaltet die Preistabelle für jeden Workspace; daraus werden die Ora-Kosten berechnet.',
         title: 'Preistabelle',
         description:
             'Kein Anbieter veröffentlicht Preise über eine API. Vorbelegte und importierte Zeilen sind unbestätigt, bis ein Admin sie mit der Quelle abgeglichen hat.',
@@ -196,14 +196,14 @@ const ai: Messages['ai'] = {
         rulesCount: '1 Regel|{count} Regeln',
     },
     profiles: {
-        nav: 'KI-Profile',
-        title: 'KI-Profile',
+        nav: 'Ora-Profile',
+        title: 'Ora-Profile',
         description:
-            'Wie sich die KI auf jeder WhatsApp-Nummer verhält: Anweisungen, Übergaberegeln und welche Angaben sie erfassen darf.',
+            'Wie sich Ora auf jeder WhatsApp-Nummer verhält: Anweisungen, Übergaberegeln und welche Angaben sie erfassen darf.',
         new: 'Neues Profil',
-        empty: 'Noch kein KI-Profil',
+        empty: 'Noch kein Ora-Profil',
         emptyHint:
-            'Ein Profil legt fest, wie die KI auf einer WhatsApp-Nummer antwortet: Ihr Geschäft, der Ton und wann ein Mensch übernimmt.',
+            'Ein Profil legt fest, wie Ora auf einer WhatsApp-Nummer antwortet: Ihr Geschäft, der Ton und wann ein Mensch übernimmt.',
         columns: {
             name: 'Profil',
             number: 'Nummer',
@@ -212,49 +212,49 @@ const ai: Messages['ai'] = {
         },
         status: { active: 'Aktiv', paused: 'Pausiert' },
         noNumber: 'Keine Nummer',
-        aiOff: 'KI ist für das Unternehmen deaktiviert. Profile bewirken nichts, bis sie aktiviert wird.',
+        aiOff: 'Ora ist für das Unternehmen deaktiviert. Profile bewirken nichts, bis sie aktiviert wird.',
         warnings: {
             disclosure_off:
-                'Die KI gibt nicht an, dass sie eine KI ist. Kunden könnten glauben, mit einer Person zu sprechen.',
+                'Ora gibt nicht an, dass sie eine KI ist. Kunden könnten glauben, mit einer Person zu sprechen.',
             no_number: 'Noch an keine Nummer gebunden.',
         },
         back: 'Alle Profile',
         general: 'Allgemein',
-        openSettings: 'KI-Einstellungen öffnen',
+        openSettings: 'Ora-Einstellungen öffnen',
         name: 'Profilname',
         number: 'WhatsApp-Nummer',
         numberHint: 'Jede Nummer hat höchstens ein Profil.',
         systemPrompt: 'Anweisungen',
         systemPromptHint:
-            'Wer die KI ist, was sie über das Unternehmen weiß, ihr Tonfall. Plattformregeln (Übergabe, KI-Hinweis, Datenerfassung) werden automatisch ergänzt.',
+            'Wer Ora ist, was sie über das Unternehmen weiß, ihr Tonfall. Plattformregeln (Übergabe, KI-Hinweis, Datenerfassung) werden automatisch ergänzt.',
         tokens: '≈ {count} Tokens',
         autoReply: 'Automatisch antworten',
         autoReplyHint:
-            'Aus: Die KI schlägt nur Antworten vor, die das Team sendet.',
+            'Aus: Ora schlägt nur Antworten vor, die das Team sendet.',
         profileStatus: 'Status',
         handoff: 'Übergabe an eine Person',
         onRequest: 'Wenn der Kunde nach einer Person fragt',
         onRequestLocked:
             'Immer aktiv. Die Business Messaging Policy von Meta verlangt einen schnellen und klaren Weg zu einer Person.',
-        onLowConfidence: 'Wenn die KI weniger sicher ist als (%)',
+        onLowConfidence: 'Wenn Ora weniger sicher ist als (%)',
         onLowConfidenceOff: 'Aus',
-        onNoAnswer: 'Wenn die KI nicht antworten kann',
+        onNoAnswer: 'Wenn Ora nicht antworten kann',
         criticalIntents: 'Themen, die immer an einen Menschen gehen',
         criticalIntentsHint:
             'Mit Kommas trennen, zum Beispiel: Beschwerde, Rückerstattung.',
         onHumanTakeover: 'Wenn eine Person übernimmt',
         onHumanTakeoverHint:
-            'Was die KI tut, nachdem ein Agent antwortet, übernimmt oder eskaliert wird.',
-        takeoverOff: 'KI stoppen',
+            'Was Ora tut, nachdem ein Agent antwortet, übernimmt oder eskaliert wird.',
+        takeoverOff: 'Ora stoppen',
         takeoverSuggest: 'Weiter Antworten vorschlagen',
         onUnauthorized:
-            'Wenn der Kunde eine Aktion braucht, die die KI nicht ausführen darf',
+            'Wenn der Kunde eine Aktion braucht, die Ora nicht ausführen darf',
         dataCollection: 'Informationserfassung',
         dataEnabled: 'Informationen von Kunden erfassen',
         dataHint:
-            'Nur die hier aufgeführten Felder werden abgefragt. Erfasste Daten werden als „von KI erfasst, nicht verifiziert“ markiert.',
+            'Nur die hier aufgeführten Felder werden abgefragt. Erfasste Daten werden als „von Ora erfasst, nicht verifiziert“ markiert.',
         field: 'Feld',
-        fieldLabel: 'Wie die KI danach fragt',
+        fieldLabel: 'Wie Ora danach fragt',
         required: 'Erforderlich',
         fieldType: 'Typ',
         fieldTypes: {
@@ -278,7 +278,7 @@ const ai: Messages['ai'] = {
         mayUpdate: 'Darf bestehende Kontaktfelder aktualisieren',
         lookups: 'Abfragen',
         lookupsHint:
-            'Was die KI beim Antworten nachschlagen darf. Sie liest nur und teilt eine Bestellung nur mit der Telefonnummer, mit der sie aufgegeben wurde.',
+            'Was Ora beim Antworten nachschlagen darf. Sie liest nur und teilt eine Bestellung nur mit der Telefonnummer, mit der sie aufgegeben wurde.',
         lookupGroups: {
             crm: {
                 title: 'CRM-Datensatz',
@@ -291,7 +291,7 @@ const ai: Messages['ai'] = {
         },
         pace: 'Natürliches Antworttempo',
         paceHint:
-            'Die KI sendet ihre Antwort nach einer kurzen Wartezeit statt sofort. Das ändert nur den Zeitpunkt; der KI-Hinweis des Profils bleibt unverändert.',
+            'Ora sendet ihre Antwort nach einer kurzen Wartezeit statt sofort. Das ändert nur den Zeitpunkt; der KI-Hinweis des Profils bleibt unverändert.',
         paceEnabled: 'Vor dem Senden warten',
         paceEnabledHint:
             'Schreibt ein Kunde mehrere Nachrichten, wartet sie auf die letzte und beantwortet alle zusammen. Schreibt oder übernimmt währenddessen jemand aus Ihrem Team, wird die Antwort nicht gesendet.',
@@ -308,13 +308,13 @@ const ai: Messages['ai'] = {
         readFiles: {
             title: 'Dateien der Kunden',
             label: 'Dateien der Kunden lesen',
-            hint: 'Liest Bilder, PDF-, Word-, Excel- und CSV-Dateien, die ein Kunde sendet, und nutzt sie in der Antwort. Bei Zahlungsbelegen, Ausweisen und Gesundheitsdokumenten entscheidet die KI nichts und übergibt das Gespräch. Auch eine unlesbare Datei wird übergeben, nie erraten.',
+            hint: 'Liest Bilder, PDF-, Word-, Excel- und CSV-Dateien, die ein Kunde sendet, und nutzt sie in der Antwort. Bei Zahlungsbelegen, Ausweisen und Gesundheitsdokumenten entscheidet Ora nichts und übergibt das Gespräch. Auch eine unlesbare Datei wird übergeben, nie erraten.',
         },
         handoffOptions: {
             title: 'Bei der Übergabe',
             message: 'Übergabenachricht',
             messageHint:
-                'Wird dem Kunden einmal gesendet, wenn die KI die Unterhaltung übergibt (solange das 24-Stunden-Fenster offen ist). Leer lassen, um nichts zu senden. Versprechen Sie nichts, was Sie nicht halten können.',
+                'Wird dem Kunden einmal gesendet, wenn Ora die Unterhaltung übergibt (solange das 24-Stunden-Fenster offen ist). Leer lassen, um nichts zu senden. Versprechen Sie nichts, was Sie nicht halten können.',
             messagePlaceholder:
                 'Ich habe Ihre Nachricht an unser Team weitergegeben.',
             assignTo: 'Zuständig für übergebene Unterhaltungen',
@@ -327,17 +327,16 @@ const ai: Messages['ai'] = {
                 'Kennt sie die Antwort nicht oder ist sie unsicher, stellt sie vor der Übergabe eine klärende Frage; hilft das nicht, übergibt sie. Der Wunsch nach einem Menschen, kritische Themen und nicht erlaubte Aktionen werden immer sofort übergeben.',
             askTeam: 'Bei Unwissen das Team fragen',
             askTeamHint:
-                'Alle, die dem Kunden antworten können, erhalten die Frage. Die Antwort geht an den Kunden, und die KI macht weiter. Der Kunde wartet eventuell bis zu 10 Minuten; ohne Antwort wird wie üblich übergeben. Der Wunsch nach einem Menschen und heikle Themen werden immer sofort übergeben. Gilt nicht für mit ClickFix verbundene Nummern und außerhalb der Geschäftszeiten der Abteilung.',
+                'Alle, die dem Kunden antworten können, erhalten die Frage. Die Antwort geht an den Kunden, und Ora macht weiter. Der Kunde wartet eventuell bis zu 10 Minuten; ohne Antwort wird wie üblich übergeben. Der Wunsch nach einem Menschen und heikle Themen werden immer sofort übergeben. Gilt nicht für mit ClickFix verbundene Nummern und außerhalb der Geschäftszeiten der Abteilung.',
             askTeamNotice: 'Nachricht an den Kunden währenddessen',
             askTeamNoticeHint:
                 'Wird einmal gesendet, wenn das Team gefragt wird. Leer lassen, um nichts zu senden.',
             askTeamNoticePlaceholder: 'Ich frage unser Team.',
         },
         lookupsNoStore:
-            'Noch ist kein Shop verbunden; die KI nutzt ihn, sobald Sie einen verbinden.',
+            'Noch ist kein Shop verbunden; Ora nutzt ihn, sobald Sie einen verbinden.',
         actions: 'Erlaubte Aktionen',
-        actionsHint:
-            'Die KI darf nur Aktionen ausführen, die hier erlaubt sind.',
+        actionsHint: 'Ora darf nur Aktionen ausführen, die hier erlaubt sind.',
         actionKinds: {
             create_contact: 'Kontakte anlegen',
             update_contact_fields: 'Kontaktfelder aktualisieren',
@@ -357,11 +356,11 @@ const ai: Messages['ai'] = {
         created: 'Profil erstellt.',
         delete: 'Profil löschen',
         deleteTitle: '{name} löschen?',
-        deleteBody: 'Die Nummer erhält keine KI-Antworten mehr.',
+        deleteBody: 'Die Nummer erhält keine Ora-Antworten mehr.',
         deleted: 'Profil gelöscht.',
         saveFirst: 'Speichern Sie das Profil, um es auszuprobieren.',
         promptEmpty:
-            'Ohne Anweisungen weiß die KI nichts über Ihr Geschäft: Nennen Sie Öffnungszeiten, Preise, Lieferung und Rückgabe.',
+            'Ohne Anweisungen weiß Ora nichts über Ihr Geschäft: Nennen Sie Öffnungszeiten, Preise, Lieferung und Rückgabe.',
         locked: 'Die Erweiterung KI-Agenten ist nicht aktiv, daher tun diese Profile nichts. Sie bleiben erhalten und arbeiten nach der Installation weiter.',
         changedElsewhere:
             'Dieses Profil wurde seit dem Öffnen anderswo geändert. Kopieren Sie, was Sie behalten möchten, laden Sie die Seite neu und versuchen Sie es erneut.',
@@ -370,10 +369,10 @@ const ai: Messages['ai'] = {
     test: {
         title: 'Testkonsole',
         description:
-            'Probieren Sie eine Beispielunterhaltung mit dem gespeicherten Profil aus. An Kunden wird nichts gesendet; die Anfrage zählt als KI-Nutzung (Test).',
+            'Probieren Sie eine Beispielunterhaltung mit dem gespeicherten Profil aus. An Kunden wird nichts gesendet; die Anfrage zählt als Ora-Nutzung (Test).',
         roles: {
             user: 'Kunde',
-            assistant: 'KI',
+            assistant: 'Ora',
             operator_note: 'Interne Notiz',
         },
         placeholder: 'Nachricht schreiben…',
@@ -388,7 +387,7 @@ const ai: Messages['ai'] = {
         no: 'Nein',
         reason: 'Grund',
         extracted: 'Erfasste Informationen',
-        credits: '{credits} KI-Credits verbraucht',
+        credits: '{credits} Ora-Credits verbraucht',
         latency: '{ms} ms',
         instructions: 'An das Modell gesendete Anweisungen',
         lookups: 'Nachgeschlagen',

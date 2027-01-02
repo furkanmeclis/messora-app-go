@@ -357,7 +357,7 @@ const provider: Messages['provider'] = {
         numbers: {
             title: 'Bildirim numaraları',
             description:
-                'Bildirim modundaki numara yalnızca bildirim gönderir: gelen kutusu, AI ve otomasyon yoktur. Cevaplar webhook’larınıza reply.received olarak gelir.',
+                'Bildirim modundaki numara yalnızca bildirim gönderir: gelen kutusu, Ora ve otomasyon yoktur. Cevaplar webhook’larınıza reply.received olarak gelir.',
             empty: 'Henüz WhatsApp numarası yok.',
             on: 'Bildirim modu',
             off: 'Normal',

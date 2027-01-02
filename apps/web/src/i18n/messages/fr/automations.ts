@@ -130,12 +130,12 @@ const automations: Messages['automations'] = {
         unknownType: 'Conservé tel quel',
         more: '(+{count} de plus)',
         toPool: 'Vers le pool de l’équipe',
-        aiAutoReply: 'L’IA répond',
-        aiApproval: 'L’IA rédige, une personne approuve',
-        aiOff: 'L’IA est désactivée — cette étape ne s’exécutera pas.',
+        aiAutoReply: 'Ora répond',
+        aiApproval: 'Ora rédige, une personne approuve',
+        aiOff: 'Ora est désactivée — cette étape ne s’exécutera pas.',
         aiOffLong:
-            'L’IA est désactivée pour l’entreprise ; cette étape échoue donc avec « IA désactivée » jusqu’à ce qu’elle soit activée.',
-        aiSettings: 'Paramètres IA',
+            'Ora est désactivée pour l’entreprise ; cette étape échoue donc avec « Ora désactivée » jusqu’à ce qu’elle soit activée.',
+        aiSettings: 'Paramètres Ora',
         setupNeeded: 'Configuration requise',
     },
     outputs: {
@@ -149,7 +149,7 @@ const automations: Messages['automations'] = {
         message: 'Message',
         data: 'Contact et boîte de réception',
         flow: 'Flux',
-        ai: 'IA',
+        ai: 'Ora',
         integration: 'Intégration',
     },
     triggers: {
@@ -205,8 +205,8 @@ const automations: Messages['automations'] = {
                 'Un client réagit à un message, positivement (👍, ❤️ …) ou négativement (👎, 😡 …).',
         },
         ai_escalation: {
-            label: 'Escalade IA',
-            description: 'L’IA transfère une conversation à une personne.',
+            label: 'Escalade Ora',
+            description: 'Ora transfère une conversation à une personne.',
         },
         extension_event: {
             label: 'Événement d’extension',
@@ -257,7 +257,7 @@ const automations: Messages['automations'] = {
             'Désactivé : seuls les messages de conversation lancent l’attente, pas les envois de campagne.',
         reaction: 'Réaction',
         reactionHint:
-            'Réactions emoji (👍 ❤️ 🙏 … positives, 👎 😡 💔 … négatives) et réactions aux campagnes : un bouton de réponse rapide associé, la classification de la réponse par l’IA ou un libellé manuel. Une fois par destinataire et par polarité.',
+            'Réactions emoji (👍 ❤️ 🙏 … positives, 👎 😡 💔 … négatives) et réactions aux campagnes : un bouton de réponse rapide associé, la classification de la réponse par Ora ou un libellé manuel. Une fois par destinataire et par polarité.',
         reasons: 'Motifs d’escalade',
         reasonsHint: 'Aucun sélectionné : n’importe quel motif.',
     },
@@ -268,12 +268,12 @@ const automations: Messages['automations'] = {
     },
     escalationReasons: {
         customer_request: 'Le client a demandé une personne',
-        no_answer: 'L’IA n’avait pas de réponse',
-        low_confidence: 'L’IA n’était pas sûre',
+        no_answer: 'Ora n’avait pas de réponse',
+        low_confidence: 'Ora n’était pas sûre',
         critical_intent: 'Intention critique',
         unauthorized_action: 'Action non autorisée',
         window_closed: 'Fenêtre fermée',
-        ai_error: 'Erreur de l’IA',
+        ai_error: 'Erreur d’Ora',
     },
     match: {
         any: 'N’importe quel message',
@@ -329,9 +329,9 @@ const automations: Messages['automations'] = {
             positive: 'Quand un client réagit positivement',
             negative: 'Quand un client réagit négativement',
         },
-        aiEscalation: 'Quand l’IA transfère une conversation à une personne',
+        aiEscalation: 'Quand Ora transfère une conversation à une personne',
         aiEscalationFor:
-            'Quand l’IA transfère une conversation à une personne ({reasons})',
+            'Quand Ora transfère une conversation à une personne ({reasons})',
         extensionEvent: 'Quand {extension} : {event}',
         withParams: ' ({params})',
         onConnection: ' sur {connection}',
@@ -407,8 +407,8 @@ const automations: Messages['automations'] = {
             hint: 'Confier la conversation à un membre de l’équipe ou au pool de l’équipe et le notifier.',
         },
         handoff_to_ai: {
-            label: 'Confier à l’IA',
-            hint: 'Laisser le profil IA du numéro répondre à la conversation.',
+            label: 'Confier à Ora',
+            hint: 'Laisser le profil Ora du numéro répondre à la conversation.',
         },
         add_internal_note: {
             label: 'Note interne',
@@ -419,35 +419,35 @@ const automations: Messages['automations'] = {
             hint: 'Déplace la conversation vers un autre département (mode Départements).',
         },
         ai_generate_message: {
-            label: 'IA : rédiger un message',
-            hint: 'L’IA rédige un message à partir de votre instruction.',
+            label: 'Ora : rédiger un message',
+            hint: 'Ora rédige un message à partir de votre instruction.',
         },
         ai_analyze_message: {
-            label: 'IA : analyser le message',
+            label: 'Ora : analyser le message',
             hint: 'Sentiment et court résumé du message du client.',
         },
         ai_detect_intent: {
-            label: 'IA : détecter l’intention',
+            label: 'Ora : détecter l’intention',
             hint: 'Choisit l’une de vos intentions (ou « other »).',
         },
         ai_extract_fields: {
-            label: 'IA : collecter des informations',
-            hint: 'Enregistre sur le contact les informations données par le client (IA, non vérifié).',
+            label: 'Ora : collecter des informations',
+            hint: 'Enregistre sur le contact les informations données par le client (Ora, non vérifié).',
         },
         ai_classify_segment: {
-            label: 'IA : choisir un segment',
+            label: 'Ora : choisir un segment',
             hint: 'Place le contact dans l’une de vos étiquettes ou l’un de vos groupes.',
         },
         ai_auto_reply: {
-            label: 'IA : réponse automatique',
-            hint: 'Une réponse avec le profil IA du numéro et ses règles de transfert.',
+            label: 'Ora : réponse automatique',
+            hint: 'Une réponse avec le profil Ora du numéro et ses règles de transfert.',
         },
         ai_route_to_agent: {
-            label: 'IA : transférer à un agent',
-            hint: 'Confie la conversation à une personne avec un résumé de l’IA.',
+            label: 'Ora : transférer à un agent',
+            hint: 'Confie la conversation à une personne avec un résumé d’Ora.',
         },
         ai_build_profile: {
-            label: 'IA : créer le profil client',
+            label: 'Ora : créer le profil client',
             hint: 'Conserve un court profil du client sur le contact.',
         },
         extension_action: {
@@ -476,8 +476,8 @@ const automations: Messages['automations'] = {
         event_subscription: 'Demande d’abonnement (déclencheur)',
         event_reaction: 'Réaction (déclencheur)',
         event_reason: 'Motif d’escalade (déclencheur)',
-        runVar: 'Résultat de l’IA : {name}',
-        runVarOption: 'Résultat d’une étape IA précédente',
+        runVar: 'Résultat d’Ora : {name}',
+        runVarOption: 'Résultat d’une étape Ora précédente',
         eventData: 'Valeur d’événement {name}',
         eventVar: '{label} (événement)',
         message_outside_hours: 'Heure du message (heures d’ouverture)',
@@ -574,18 +574,18 @@ const automations: Messages['automations'] = {
             'Sans cette option, un modèle marketing n’est envoyé qu’aux personnes ayant consenti ; l’étape est ignorée pour les autres. Les personnes qui ont refusé ne le reçoivent jamais.',
         templateHint:
             'Un modèle est ignoré lorsqu’une variable donne une valeur vide ou que le contact s’est désinscrit.',
-        aiMode: 'L’IA',
+        aiMode: 'Ora',
         aiModes: {
             auto_reply: 'Répond d’elle-même',
             awaiting_approval: 'Rédige des réponses à approuver',
         },
         aiModeHint:
-            'Ignorée lorsque le numéro n’a pas de profil IA actif ou que l’IA est désactivée.',
+            'Ignorée lorsque le numéro n’a pas de profil Ora actif ou qu’Ora est désactivée.',
         note: 'Note',
         noteHint:
             'Seule votre équipe la voit, dans la chronologie de la conversation.',
-        forAI: 'Instruction pour l’IA',
-        forAIHint: 'L’IA lit cette note comme une instruction de l’équipe.',
+        forAI: 'Instruction pour Ora',
+        forAIHint: 'Ora lit cette note comme une instruction de l’équipe.',
         prompt: 'Que doit dire le message ?',
         promptPlaceholder:
             'Remercier {{first_name}} pour sa commande et demander si tout est bien arrivé.',
@@ -602,44 +602,44 @@ const automations: Messages['automations'] = {
         intentBranchTip:
             'Astuce : créez une branche sur le résultat avec une condition sur {variable} après cette étape.',
         autoReplyHint:
-            'Le profil IA du numéro rédige une réponse (ses règles de divulgation et de transfert s’appliquent). Sans profil actif, l’étape échoue.',
+            'Le profil Ora du numéro rédige une réponse (ses règles de divulgation et de transfert s’appliquent). Sans profil actif, l’étape échoue.',
         attribute: 'Attribut du contact',
         attributeHint:
-            'Le profil est enregistré dans cet attribut (ai_profile par défaut), marqué « IA, non vérifié ».',
+            'Le profil est enregistré dans cet attribut (ai_profile par défaut), marqué « Ora, non vérifié ».',
         handoffTo: 'Confier la conversation à',
         pool: 'Le pool de l’équipe (n’importe qui)',
         handoffHint:
             'Ils sont notifiés. Une personne peut la prendre dans le pool.',
         handoffNote: 'Note pour la personne (facultatif)',
         routeHint:
-            'L’IA résume la conversation pour la personne ; si elle n’y parvient pas, un résumé est établi à partir des messages.',
+            'Ora résume la conversation pour la personne ; si elle n’y parvient pas, un résumé est établi à partir des messages.',
         variable: 'Nom de la variable',
         variableHint:
             'Utilisez le résultat sous la forme {{var:{name}}} ou dans une condition.',
         aiWrites: 'Écrit {vars}.',
         extraPrompt: 'Instruction supplémentaire (facultatif)',
-        extraPromptHint: 'Tout ce que l’IA doit savoir pour cette étape.',
+        extraPromptHint: 'Tout ce qu’Ora doit savoir pour cette étape.',
         extractFields: 'Informations à collecter',
         extractKey: 'Champ {n}',
-        extractLabel: 'Description pour l’IA',
+        extractLabel: 'Description pour Ora',
         removeField: 'Supprimer le champ {n}',
         addField: 'Ajouter un champ',
         extractHint:
-            'Seul ce que le client a indiqué est enregistré, marqué « IA, non vérifié ». Le profil IA doit autoriser la mise à jour des champs du contact.',
+            'Seul ce que le client a indiqué est enregistré, marqué « Ora, non vérifié ». Le profil Ora doit autoriser la mise à jour des champs du contact.',
         segmentKind: 'Choisir parmi',
         byTags: 'Étiquettes',
         byGroups: 'Groupes',
         segmentGroups: 'Groupes parmi lesquels choisir',
         segmentTags: 'Étiquettes parmi lesquelles choisir',
         segmentHint:
-            'L’IA en choisit au maximum un ; aucun si rien ne convient.',
+            'Ora en choisit au maximum un ; aucun si rien ne convient.',
         retry: 'Réessayer en cas d’échec',
         retryMax: 'Nouvelles tentatives',
         retryBackoff: 'Attente avant la première nouvelle tentative',
         retryHint:
             '0 = aucune nouvelle tentative. L’attente double à chaque tentative (1 heure au maximum). Les messages ne sont jamais envoyés deux fois.',
         conditionVarHint:
-            'Une variable qu’une étape IA a écrite plus tôt dans cette exécution (p. ex. intent, sentiment).',
+            'Une variable qu’une étape Ora a écrite plus tôt dans cette exécution (p. ex. intent, sentiment).',
         workingHours: 'Heures d’ouverture',
         workingHoursHint:
             'Dans le fuseau horaire de votre espace de travail. Pendant les heures calmes, la réponse part à leur fin.',
@@ -834,11 +834,11 @@ const automations: Messages['automations'] = {
         },
         reason: 'Motif',
         errorCodes: {
-            ai_disabled: 'L’IA est désactivée pour l’entreprise.',
+            ai_disabled: 'Ora est désactivée pour l’entreprise.',
             ai_not_configured: 'Aucun fournisseur ni modèle d’IA n’est choisi.',
-            ai_not_allowed: 'Le profil IA n’autorise pas cette étape.',
-            ai_no_profile: 'Le numéro n’a pas de profil IA actif.',
-            ai_error: 'La requête à l’IA a échoué.',
+            ai_not_allowed: 'Le profil Ora n’autorise pas cette étape.',
+            ai_no_profile: 'Le numéro n’a pas de profil Ora actif.',
+            ai_error: 'La requête à Ora a échoué.',
             retries_exhausted:
                 'L’étape a échoué après sa dernière nouvelle tentative.',
             step_failed: 'Une étape a échoué.',
@@ -877,9 +877,8 @@ const automations: Messages['automations'] = {
             email_not_configured: 'L’e-mail (SMTP) n’est pas configuré.',
             http_not_configured: 'Les requêtes HTTP ne sont pas configurées.',
             inbox_unavailable: 'La boîte de réception n’est pas disponible.',
-            contact_ai_disabled: 'L’IA est désactivée pour ce contact.',
-            ai_unavailable:
-                'L’IA n’est pas disponible pour cette conversation.',
+            contact_ai_disabled: 'Ora est désactivée pour ce contact.',
+            ai_unavailable: 'Ora n’est pas disponible pour cette conversation.',
             already_owner: 'La conversation a déjà ce responsable.',
             empty_note: 'La note était vide.',
             no_groups: 'Aucun des groupes n’existe plus.',
@@ -891,7 +890,7 @@ const automations: Messages['automations'] = {
                 'Le client avait déjà reçu une réponse depuis le téléphone.',
             template_params: 'Des variables ou un média du modèle manquent.',
             window_closed: 'La fenêtre de 24 heures était fermée.',
-            already_with_ai: 'L’IA a déjà la conversation.',
+            already_with_ai: 'Ora a déjà la conversation.',
             no_connection: 'L’extension n’a pas de connexion.',
             connection_removed: 'La connexion de l’extension a été supprimée.',
         },
@@ -924,7 +923,7 @@ const automations: Messages['automations'] = {
         button: 'Essayer',
         title: 'Essayer cette automatisation',
         close: 'Fermer l’essai',
-        intro: 'Voyez étape par étape ce que ferait l’automatisation, enregistrée ou non. Rien n’est envoyé, aucun contact n’est modifié et aucun crédit IA n’est dépensé.',
+        intro: 'Voyez étape par étape ce que ferait l’automatisation, enregistrée ou non. Rien n’est envoyé, aucun contact n’est modifié et aucun crédit Ora n’est dépensé.',
         with: 'Essayer avec',
         sample: 'Données d’exemple',
         contact: 'Un contact',
@@ -969,10 +968,10 @@ const automations: Messages['automations'] = {
         },
         perform: {
             ai: {
-                button: 'Interroger réellement l’IA',
-                title: 'Interroger l’IA une fois ?',
-                body: 'Seule cette étape est exécutée et consomme du crédit IA. La réponse n’est affichée qu’ici : rien n’est envoyé et aucun contact n’est modifié.',
-                confirm: 'Interroger l’IA',
+                button: 'Interroger réellement Ora',
+                title: 'Interroger Ora une fois ?',
+                body: 'Seule cette étape est exécutée et consomme du crédit Ora. La réponse n’est affichée qu’ici : rien n’est envoyé et aucun contact n’est modifié.',
+                confirm: 'Interroger Ora',
             },
             http: {
                 button: 'Envoyer réellement la requête',

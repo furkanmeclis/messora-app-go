@@ -93,7 +93,7 @@ const autoReplies: Messages['autoReplies'] = {
             hint: 'Les résultats de la campagne les affichent à part.',
         },
         automation: {
-            title: 'L’IA et les automatisations ne répondent pas',
+            title: 'Ora et les automatisations ne répondent pas',
             hint: 'Le message ne lance aucune automatisation.',
         },
         tag: {
@@ -103,15 +103,15 @@ const autoReplies: Messages['autoReplies'] = {
         },
     },
     ai: {
-        title: 'Demander à l’IA en cas de doute',
-        enabled: 'Laisser l’IA juger les messages incertains',
-        notice: 'Chaque question consomme des crédits IA et les derniers messages de la conversation sont envoyés à votre fournisseur d’IA. Seuls les messages ayant quelques indices, mais pas assez, sont soumis. Si l’IA hésite, ne répond pas ou s’il n’y a plus de crédit, le message est considéré comme réel.',
+        title: 'Demander à Ora en cas de doute',
+        enabled: 'Laisser Ora juger les messages incertains',
+        notice: 'Chaque question consomme des crédits Ora et les derniers messages de la conversation sont envoyés à votre fournisseur d’IA. Seuls les messages ayant quelques indices, mais pas assez, sont soumis. Si Ora hésite, ne répond pas ou s’il n’y a plus de crédit, le message est considéré comme réel.',
         limit: 'Limite mensuelle (messages)',
         used: '{count} message soumis ce mois-ci.|{count} messages soumis ce mois-ci.',
         unavailable:
-            'L’IA est désactivée dans l’espace de travail ; rien n’est soumis tant qu’elle l’est.',
-        settings: 'Réglages de l’IA',
-        shared: 'Le réglage de l’IA et sa limite mensuelle sont communs à tous les numéros ; modifiez-les sous « Tous les numéros ».',
+            'Ora est désactivée dans l’espace de travail ; rien n’est soumis tant qu’elle l’est.',
+        settings: 'Réglages d’Ora',
+        shared: 'Le réglage d’Ora et sa limite mensuelle sont communs à tous les numéros ; modifiez-les sous « Tous les numéros ».',
     },
     preview: {
         title: 'Aperçu',
@@ -119,7 +119,7 @@ const autoReplies: Messages['autoReplies'] = {
         run: 'Afficher l’aperçu',
         result: '{marked} messages sur {checked} seraient marqués.',
         undecided:
-            '{count} message n’a que quelques indices ; l’IA est consultée si elle est activée.|{count} messages n’ont que quelques indices ; l’IA est consultée si elle est activée.',
+            '{count} message n’a que quelques indices ; Ora est consultée si elle est activée.|{count} messages n’ont que quelques indices ; Ora est consultée si elle est activée.',
         truncated:
             'Les messages étant nombreux, seuls les plus récents ont été examinés.',
         stale: 'Les réglages ont changé ; relancez l’aperçu pour un résultat à jour.',
@@ -149,7 +149,7 @@ const autoReplies: Messages['autoReplies'] = {
             phrasePlain: 'Contient une formule typique',
             repeated: 'Cette personne a déjà envoyé le même texte',
             not_read: 'Votre message n’avait pas encore été lu',
-            ai: 'L’IA l’a jugé automatique',
+            ai: 'Ora l’a jugé automatique',
             agent: 'Un membre de l’équipe l’a indiqué',
             same_text: 'L’équipe a déjà marqué ce même texte de cette personne',
         },

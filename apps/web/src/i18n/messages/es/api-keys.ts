@@ -50,19 +50,19 @@ const apiKeys: Messages['apiKeys'] = {
     permissions: {
         'answer_reviews.decide':
             'Ver los temas de las evaluaciones de respuestas y decidir objeciones; solo en el panel',
-        'knowledge.read': 'Ver la base de conocimiento de IA',
+        'knowledge.read': 'Ver la base de conocimiento de Ora',
         'knowledge.answer':
-            'Ver y responder las preguntas que la IA no supo responder; sin permiso para gestionar la base de conocimiento, la respuesta espera aprobación',
+            'Ver y responder las preguntas que Ora no supo responder; sin permiso para gestionar la base de conocimiento, la respuesta espera aprobación',
         'knowledge.manage':
-            'Añadir, actualizar y eliminar fuentes de la base de conocimiento de IA',
+            'Añadir, actualizar y eliminar fuentes de la base de conocimiento de Ora',
         'iys.read':
             'Ver los ajustes de İYS, las comunicaciones de baja y la revisión de plantillas',
         'iys.manage':
             'Cambiar los ajustes de İYS y aprobar o cancelar las comunicaciones a İYS',
         'ai.manage':
-            'Editar los perfiles de IA y, para las personas elegidas por el propietario, la configuración de IA',
+            'Editar los perfiles de Ora y, para las personas elegidas por el propietario, la configuración de Ora',
         'ai.read':
-            'Ver la configuración de IA, los perfiles y el uso de créditos',
+            'Ver la configuración de Ora, los perfiles y el uso de créditos',
         'api_keys.manage': 'Crear y revocar claves de API',
         'audit.read': 'Ver el registro de auditoría',
         'automations.manage':

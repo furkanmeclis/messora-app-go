@@ -114,7 +114,7 @@ test('settings have their own grouped navigation', async ({ page }) => {
         'Plan and billing',
         'WhatsApp',
         'Messaging',
-        'AI',
+        'Ora',
         'Integrations',
         'Records and data',
     ])

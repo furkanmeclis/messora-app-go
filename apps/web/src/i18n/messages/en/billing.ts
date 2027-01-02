@@ -55,7 +55,7 @@ const billing = {
     alert: {
         readOnlyTitle: 'The workspace is read-only',
         readOnly:
-            'You can read and export everything, but sending, campaigns, automations, AI replies and creating are paused until the open proforma is paid.',
+            'You can read and export everything, but sending, campaigns, automations, Ora replies and creating are paused until the open proforma is paid.',
         readOnlyKept: 'Nothing is deleted.',
         readOnlyDeletion:
             'Your data may be deleted after {date}; choosing and paying for a plan prevents that.',
@@ -74,14 +74,14 @@ const billing = {
     },
     balances: {
         title: 'Balances',
-        ai: 'AI credits',
+        ai: 'Ora credits',
         aiLeft: '{remaining} of {granted} credits left',
         aiUnlimited: 'Unlimited',
         aiResets:
             'Plan credits renew on {date}; purchased packs last 12 months.',
         metaFees: 'WhatsApp message fees',
         metaFeesHint:
-            'Meta bills its WhatsApp conversation and message fees directly to your WhatsApp Business Account, to the payment method you add in Meta (WhatsApp Manager → Add payment method). Messora does not charge, collect or pass on these fees; your plan and AI credits are billed here.',
+            'Meta bills its WhatsApp conversation and message fees directly to your WhatsApp Business Account, to the payment method you add in Meta (WhatsApp Manager → Add payment method). Messora does not charge, collect or pass on these fees; your plan and Ora credits are billed here.',
     },
     choose: {
         title: 'Plans',
@@ -121,12 +121,12 @@ const billing = {
         buyer: 'Buyer',
     },
     buy: {
-        packs: 'AI credit packs',
+        packs: 'Ora credit packs',
         hint: 'Used once the plan’s credits run out. Buying creates a proforma; the credits are added when it is paid.',
-        unit: 'AI credits',
+        unit: 'Ora credits',
         best: 'Best value',
         perThousand: '{price} per 1,000 credits',
-        credits: '{credits} AI credits',
+        credits: '{credits} Ora credits',
         buy: 'Buy',
         created: 'Proforma {number} created.',
     },
@@ -158,7 +158,7 @@ const billing = {
         kind: {
             subscription: 'Subscription',
             upgrade: 'Plan upgrade',
-            ai_credits: 'AI credit pack',
+            ai_credits: 'Ora credit pack',
             message_balance: 'Message balance (retired)',
             extension: 'Extension',
         },
@@ -358,7 +358,7 @@ const billing = {
             addBank: 'Add account',
             remove: 'Remove',
             pricing: 'Prices (USD)',
-            packs: 'AI credit packs',
+            packs: 'Ora credit packs',
             packKey: 'Key',
             packCredits: 'Credits',
             packPrice: 'Price (USD)',
@@ -367,7 +367,7 @@ const billing = {
             dueDays: 'Payment term (days)',
             graceDays: 'Grace period (days)',
             deletionDays: 'Days until deletion (at least 30)',
-            validity: 'Purchased AI credits valid (months)',
+            validity: 'Purchased Ora credits valid (months)',
             saved: 'Billing settings saved.',
             bankCurrency: 'Currency',
             banksHint:

@@ -66,7 +66,7 @@ const contacts: Messages['contacts'] = {
         any: 'Cualquiera',
         clear: 'Borrar filtros',
         origin: 'Origen',
-        aiProfile: 'Creado por la IA',
+        aiProfile: 'Creado por Ora',
         import: 'Añadido por una importación',
     },
     create: {
@@ -162,11 +162,11 @@ const contacts: Messages['contacts'] = {
             'Esta etiqueta aún no existe: {names}|Estas etiquetas aún no existen: {names}',
     },
     aiProfile: {
-        title: 'Recopilado por la IA',
+        title: 'Recopilado por Ora',
         description:
-            'Este contacto escribió desde un número desconocido; la IA está creando el perfil.',
+            'Este contacto escribió desde un número desconocido; Ora está creando el perfil.',
         descriptionKnown:
-            'Valores que la IA ha recopilado en las conversaciones.',
+            'Valores que Ora ha recopilado en las conversaciones.',
         status: {
             new: 'Nuevo',
             collecting: 'Recopilando',
@@ -174,14 +174,14 @@ const contacts: Messages['contacts'] = {
         },
         progress: '{filled} de {required} campos obligatorios',
         missing: 'Faltan: {fields}',
-        unverified: 'Recopilado por la IA, sin verificar',
+        unverified: 'Recopilado por Ora, sin verificar',
         verifiedBadge: 'Verificado',
         verify: 'Verificar',
         verifyAll: 'Verificar todo',
         verified: 'Marcado como verificado.',
         collectedAt: 'Recopilado {time}',
         none: 'Aún no se ha recopilado nada.',
-        aiBadge: 'IA',
+        aiBadge: 'Ora',
     },
     write: {
         button: 'Escribir mensaje',

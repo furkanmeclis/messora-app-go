@@ -4,12 +4,12 @@ seoTitle: "Using the team inbox"
 description: "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
 category: "inbox"
 order: 1
-updated: 2026-12-31
+updated: 2027-01-02
 faq:
   - q: "Which conversations do agents see?"
     a: "Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see every conversation."
   - q: "Who is responsible for a conversation nobody has taken?"
-    a: "Whoever replies first. The conversation is assigned to them automatically; one that already has somebody stays with that person. Replies by the AI, automations and API keys assign nobody."
+    a: "Whoever replies first. The conversation is assigned to them automatically; one that already has somebody stays with that person. Replies by Ora, automations and API keys assign nobody."
   - q: "What happens when a customer writes to a closed conversation?"
     a: "The customer's new message reopens the conversation automatically and the change is written to its history. Messages you send never reopen a closed conversation."
   - q: "How do I write to a customer after 24 hours?"
@@ -28,11 +28,11 @@ The list on the left shows the most recently active conversations first. Search 
 |---|---|
 | **Status** | **Open**, **Closed**, **All** |
 | **Assignee** | **Everyone**, **Mine**, **Unassigned**; also one colleague if you see every conversation |
-| **Waiting for a person** | Open conversations handed over by the AI or a colleague that nobody has taken yet, longest wait first. The button shows how many, each row how much of the 24-hour window is left |
+| **Waiting for a person** | Open conversations handed over by Ora or a colleague that nobody has taken yet, longest wait first. The button shows how many, each row how much of the 24-hour window is left |
 | **Waiting for a reply** | Open conversations where the customer wrote last, longest wait first |
 | **Overdue** | Open conversations where the customer has waited longer than your workspace allows |
 | **Unread** | Only conversations with unread messages |
-| **AI** | Conversations **With AI** or **Waiting for a person** (if you use AI agents) |
+| **Ora** | Conversations **With Ora** or **Waiting for a person** (if you use Ora) |
 
 > **Note:** Users with the agent role see only conversations assigned to them or to nobody. Owners, admins and managers see them all. About roles: [Roles and permissions](/en/help/roles-and-permissions).
 
@@ -52,7 +52,7 @@ Every assignment, close and reopen is written to the conversation's **History** 
 
 Not every message needs an answer, a "thank you" for example. **No reply needed** takes the conversation out of the waiting list until the customer writes again; it stays open. The button is at the top of the conversation and beside waiting conversations in the list; the key is `W`. **Reply needed after all** takes it back.
 
-For many conversations at once, press **Choose conversations** above the list, pick them and choose **No reply needed**. The button beside it applies to every waiting conversation that matches your filters; it shows how many there are and asks first. Conversations the AI handed over to the team and nobody has taken are named separately and stay in the list unless you tick them. Nothing is sent to customers. If you change your mind, **Undo** in the notification takes back this action only; customers who wrote in the meantime are back in the list already.
+For many conversations at once, press **Choose conversations** above the list, pick them and choose **No reply needed**. The button beside it applies to every waiting conversation that matches your filters; it shows how many there are and asks first. Conversations Ora handed over to the team and nobody has taken are named separately and stay in the list unless you tick them. Nothing is sent to customers. If you change your mind, **Undo** in the notification takes back this action only; customers who wrote in the meantime are back in the list already.
 
 With the **Waiting for a reply** filter on, **Automatic replies only** shows conversations in which nothing but [automatic replies](/en/help/automatic-replies) came since the customer waits, so you can choose them without mixing in real customers.
 
@@ -120,7 +120,7 @@ Upper and lower case do not matter. Only members who can open the conversation a
 
 The person mentioned is told in the notification centre and, by default, by web push and e-mail too. Notification preferences: [Notifications](/en/help/notifications).
 
-If you use an AI agent, you can turn on **Note for AI** while writing a note: the AI reads it as an instruction and never quotes it to the customer.
+If you use Ora, you can turn on **Note for Ora** while writing a note: Ora reads it as an instruction and never quotes it to the customer.
 
 ## Customer panel and tags
 
@@ -130,15 +130,15 @@ With a connected online store, the **Orders** tab shows the customer's latest or
 
 If the customer writes a stop word such as "STOP" or "İPTAL", their marketing consent is turned off and this appears in the conversation's history.
 
-## Working with AI
+## Working with Ora
 
-Depending on your plan, an AI agent can answer conversations too. At the top of the conversation:
+Depending on your plan, Ora can answer conversations too. At the top of the conversation:
 
-- **AI mode:** **Off**, **Suggest** (the AI suggests a reply, you send it), **Auto reply** or **Awaiting approval** (the AI writes, a person approves).
-- **Hand to AI** gives the conversation to the agent; **Take over** takes it on yourself.
-- When the AI writes a suggestion you see **Accept**, **Edit** or **Reject**.
+- **Ora mode:** **Off**, **Suggest** (Ora suggests a reply, you send it), **Auto reply** or **Awaiting approval** (Ora writes, a person approves).
+- **Hand to Ora** gives the conversation to Ora; **Take over** takes it on yourself.
+- When Ora writes a suggestion you see **Accept**, **Edit** or **Reject**.
 
-When the AI hands a conversation to a person, the **Handed over to a person** card shows the reason, a short summary and the suggested next step. More in [AI agents](/en/help/ai-agents).
+When Ora hands a conversation to a person, the **Handed over to a person** card shows the reason, a short summary and the suggested next step. More in [Ora profiles](/en/help/ai-agents).
 
 ## Related guides
 

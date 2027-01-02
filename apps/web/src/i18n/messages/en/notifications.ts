@@ -8,7 +8,7 @@ const notifications = {
             'Tells the person responsible for the conversation. This time also decides what the inbox marks as overdue.',
         untaken: 'Nobody has taken the conversation',
         untakenHint:
-            'Tells the members of the department, or everyone who can reply when there is none. When the AI hands a customer over, this goes out at once and is repeated once after an hour. A last warning comes two hours before the 24-hour window of a waiting customer closes.',
+            'Tells the members of the department, or everyone who can reply when there is none. When Ora hands a customer over, this goes out at once and is repeated once after an hour. A last warning comes two hours before the 24-hour window of a waiting customer closes.',
         after: 'After how many minutes',
         minutes: 'minutes',
     },
@@ -58,13 +58,13 @@ const notifications = {
         security: 'Security',
         approvals: 'Approvals',
         templates: 'Templates',
-        ai: 'AI',
+        ai: 'Ora',
         departments: 'Departments',
     },
     kinds: {
         'routine.summary': 'When Ora’s summary is ready',
         'routine.result': 'When Ora finished a job',
-        'routine.suggestions': 'When Ora has suggestions for the AI profiles',
+        'routine.suggestions': 'When Ora has a suggestion for its profiles',
         'routine.problem': 'When Ora could not do a job',
         'iys.opt_out': 'An opt-out is to be reported to İYS',
         'iys.report_due': 'İYS reports are close to their deadline',
@@ -72,7 +72,7 @@ const notifications = {
         'iys.connection_failed': 'The İYS connection stops working',
         'conversation.assigned': 'A conversation is assigned to me',
         'conversation.waiting': 'My customer has waited too long',
-        'conversation.ai_handoff': 'The AI hands a customer over to the team',
+        'conversation.ai_handoff': 'Ora hands a customer over to the team',
         'conversation.unassigned': 'Nobody has taken a conversation',
         'conversation.bulk_handover':
             'A colleague’s conversations are handed over to me',
@@ -95,7 +95,7 @@ const notifications = {
         'assistant.colleague_question': 'A colleague asks me something',
         'assistant.colleague_answer':
             'My question to a colleague was answered or ended',
-        'assistant.team_question': 'The AI asks the team a question',
+        'assistant.team_question': 'Ora asks the team a question',
         'assistant.file_ready': 'A file Ora prepared is ready',
         'assistant.file_failed': 'Ora could not prepare a file',
         'import.finished': 'A contact import finishes',
@@ -118,7 +118,7 @@ const notifications = {
         'template.disabled': 'Meta disabled a template',
         'template.quality_dropped': 'The quality of a template dropped',
         'template.category_changed': 'Meta changes the category of a template',
-        'ai.access_lost': 'The company loses AI access',
+        'ai.access_lost': 'The company loses Ora access',
         'classifier.unavailable': 'Your own routing system stops answering',
         'conversation.transferred_in':
             'A conversation is transferred to my department or to me',

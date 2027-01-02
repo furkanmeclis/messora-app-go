@@ -24,7 +24,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Utilizzo',
     usageHint:
-        'Le chiamate API e i crediti IA ripartono ogni mese (UTC). Raggiunto un limite, ciò che ha già continua a funzionare, ma non può aggiungere altro. Finite le chiamate API o i crediti IA del mese, le richieste API e le risposte IA si fermano fino al mese successivo.',
+        'Le chiamate API e i crediti Ora ripartono ogni mese (UTC). Raggiunto un limite, ciò che ha già continua a funzionare, ma non può aggiungere altro. Finite le chiamate API o i crediti Ora del mese, le richieste API e le risposte Ora si fermano fino al mese successivo.',
     unlimited: 'Illimitato',
     fairUse: 'Illimitato (uso corretto)',
     of: '{used} di {limit}',
@@ -33,7 +33,7 @@ const plans: Messages['plans'] = {
     resources: {
         users: 'Utenti',
         phone_numbers: 'Numeri WhatsApp',
-        ai_agents: 'Agenti IA',
+        ai_agents: 'Profili Ora',
         automation_flows: 'Flussi di automazione attivi',
         storage_bytes: 'Spazio di archiviazione',
         knowledge_sources: 'Fonti della base di conoscenza',
@@ -45,9 +45,9 @@ const plans: Messages['plans'] = {
     limits: {
         users: 'Utenti',
         phone_numbers: 'Numeri WhatsApp',
-        ai_agents: 'Agenti IA',
+        ai_agents: 'Profili Ora',
         automation_flows: 'Flussi di automazione attivi',
-        ai_credits_per_month: 'Crediti IA / mese',
+        ai_credits_per_month: 'Crediti Ora / mese',
         api_calls_per_month: 'Chiamate API / mese',
         storage_bytes: 'Spazio di archiviazione',
         knowledge_sources: 'Fonti della base di conoscenza',
@@ -63,14 +63,14 @@ const plans: Messages['plans'] = {
     apiCalls: 'Chiamate API questo mese',
     apiCallsNone: 'L’API pubblica non fa parte di questo piano.',
     credits: {
-        title: 'Crediti IA questo mese',
-        hint: 'Ogni richiesta all’IA consuma crediti; le conversazioni lunghe ne consumano di più. A zero le risposte IA si fermano e le conversazioni passano al Suo team.',
+        title: 'Crediti Ora questo mese',
+        hint: 'Ogni richiesta a Ora consuma crediti; le conversazioni lunghe ne consumano di più. A zero le risposte Ora si fermano e le conversazioni passano al Suo team.',
         remaining: '{remaining} di {granted} crediti rimanenti',
         usedThisMonth: '{used} crediti usati questo mese',
         resets: 'Si azzera il {date}',
         unlimited: 'A consumo, nessun limite su questo piano',
         exhausted:
-            'I crediti IA di questo mese sono esauriti: le risposte IA e i passaggi IA con le chiavi di Messora sono in pausa fino al {date}.',
+            'I crediti Ora di questo mese sono esauriti: le risposte Ora e i passaggi Ora con le chiavi di Messora sono in pausa fino al {date}.',
     },
     featuresTitle: 'Funzionalità',
     partnerActive: {
@@ -106,8 +106,8 @@ const plans: Messages['plans'] = {
             hint: 'Notifiche di eventi firmate verso i Suoi sistemi.',
         },
         ai_agents: {
-            name: 'Agenti IA',
-            hint: 'Risposte IA, bozze e passaggi di automazione IA.',
+            name: 'Profili Ora',
+            hint: 'Risposte Ora, bozze e passaggi di automazione Ora.',
         },
         mcp_server: {
             name: 'Server MCP',
@@ -158,8 +158,8 @@ const plans: Messages['plans'] = {
             hint: 'Le app IA leggono il Market; l’installazione resta nel Market e in Ora.',
         },
         mcp_ai_profiles: {
-            name: 'MCP: profili IA',
-            hint: 'Le app IA leggono e modificano i profili IA (con gli agenti IA nel piano).',
+            name: 'MCP: profili Ora',
+            hint: 'Le app IA leggono e modificano i profili Ora (con i profili Ora nel piano).',
         },
         mcp_support: {
             name: 'MCP: supporto',
@@ -219,7 +219,7 @@ const plans: Messages['plans'] = {
     },
     banner: {
         credits:
-            'I crediti IA di questo mese sono esauriti; le risposte IA sono in pausa.',
+            'I crediti Ora di questo mese sono esauriti; le risposte Ora sono in pausa.',
         link: 'Piano e utilizzo',
     },
     email: {
@@ -251,9 +251,9 @@ const plans: Messages['plans'] = {
         storedUnused:
             'Questo spazio di lavoro ha ancora chiavi proprie memorizzate. Vengono conservate ma non usate con questo piano; può eliminarle.',
         ownLocked:
-            'Le chiavi IA proprie fanno parte del piano Enterprise. Fino ad allora vengono usati Messora AI e i crediti IA del Suo piano.',
+            'Le chiavi IA proprie fanno parte del piano Enterprise. Fino ad allora vengono usati la chiave di Messora e i crediti Ora del Suo piano.',
         ownFallback:
-            'Finché nessuna delle Sue chiavi è scelta, o se la chiave scelta è disattivata, viene usata Messora AI e vengono conteggiati i crediti IA.',
+            'Finché nessuna delle Sue chiavi è scelta, o se la chiave scelta è disattivata, viene usata la chiave di Messora e vengono conteggiati i crediti Ora.',
     },
     gate: {
         apiKeys:
@@ -264,7 +264,7 @@ const plans: Messages['plans'] = {
         nav: {
             plans: 'Piani',
             planRequests: 'Richieste di piano',
-            aiKeys: 'Chiavi IA',
+            aiKeys: 'Chiavi Ora',
         },
         plans: {
             title: 'Piani',
@@ -302,7 +302,7 @@ const plans: Messages['plans'] = {
         tenant: {
             title: 'Piano',
             description:
-                'Il piano dell’azienda, il suo utilizzo e i crediti IA.',
+                'Il piano dell’azienda, il suo utilizzo e i crediti Ora.',
             plan: 'Piano',
             assign: 'Salva piano',
             assigned: 'Piano salvato.',
@@ -321,7 +321,7 @@ const plans: Messages['plans'] = {
             expires: 'Scadenza',
             never: 'Mai',
             note: 'Nota',
-            grant: 'Concedi crediti IA',
+            grant: 'Concedi crediti Ora',
             grantHint:
                 'Aggiunti ai crediti mensili del piano; registrati in entrambi i registri di controllo.',
             credits: 'Crediti',
@@ -370,10 +370,11 @@ const plans: Messages['plans'] = {
         },
         tenants: { plan: 'Piano' },
         aiKeys: {
-            title: 'Chiavi IA',
+            title: 'Chiavi Ora',
             description:
-                'Le chiavi dei fornitori di Messora. L’IA di tutte le aziende funziona sempre con queste chiavi e si paga con i crediti IA.',
-            alwaysTitle: 'L’IA usa sempre la chiave della piattaforma',
+                'Le chiavi dei fornitori di Messora. L’assistente Ora funziona sempre con queste chiavi, in tutte le aziende, e si paga con i crediti Ora.',
+            alwaysTitle:
+                'L’assistente Ora usa sempre la chiave della piattaforma',
             alwaysHint:
                 'Le aziende non possono scegliere fornitore, modello o chiave, né collegarne una propria. Si usa la chiave predefinita scelta qui sotto.',
             add: 'Aggiungi chiave',
@@ -388,17 +389,17 @@ const plans: Messages['plans'] = {
             tested: 'Verificata: {status}',
             remove: 'Rimuovi',
             removeConfirm:
-                'Rimuovere la chiave {name} di Messora? L’IA che usa questa chiave si ferma finché non si sceglie un’altra chiave predefinita.',
+                'Rimuovere la chiave {name} di Messora? L’assistente Ora si ferma finché non si sceglie un’altra chiave predefinita.',
             removed: 'Chiave rimossa.',
             saved: 'Chiave salvata.',
             empty: 'Ancora nessuna chiave.',
             lastCheck: 'Ultima verifica {date}',
             kindsHint:
                 'DeepSeek non è disponibile: l’elenco pubblicato dei sub-responsabili non lo consente per la chiave della piattaforma.',
-            refusedTitle: 'Le chiavi DeepSeek non possono servire Messora AI',
+            refusedTitle: 'Le chiavi DeepSeek non possono servire Ora',
             refusedHint:
                 '{name}: l’elenco pubblicato dei sub-responsabili non consente DeepSeek per la chiave della piattaforma, quindi questa chiave non viene mai usata. La rimuova e scelga un’altra chiave predefinita se lo era.',
-            creditsTitle: 'Crediti IA e modello predefinito',
+            creditsTitle: 'Crediti Ora e modello predefinito',
             creditsHint:
                 'Crediti addebitati per chiamata = costo secondo il listino della piattaforma (USD) × ricarico ÷ USD per credito, arrotondato per eccesso a 0,001 crediti. Un modello senza prezzo costa l’importo fisso per ogni chiamata riuscita.',
             usdPerCredit: 'USD per credito',
@@ -407,12 +408,12 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Chiave predefinita',
             defaultModel: 'Modello predefinito',
             defaultHint:
-                'Tutti gli spazi di lavoro funzionano con questa chiave e questo modello. Senza di essi l’IA non funziona. Gli spazi di lavoro non vedono mai quali sono.',
+                'Tutti gli spazi di lavoro funzionano con questa chiave e questo modello. Senza di essi Ora non funziona. Gli spazi di lavoro non vedono mai quali sono.',
             none: 'Nessuno',
-            settingsSaved: 'Impostazioni IA salvate.',
+            settingsSaved: 'Impostazioni Ora salvate.',
             example: 'Esempio: una chiamata da $0.002 = {credits} crediti.',
             noneWarning:
-                'Senza un fornitore predefinito, le risposte dell’IA restano disattivate in tutti gli spazi.',
+                'Senza un fornitore predefinito, le risposte di Ora restano disattivate in tutti gli spazi.',
         },
         email: {
             title: 'Mittente e-mail',

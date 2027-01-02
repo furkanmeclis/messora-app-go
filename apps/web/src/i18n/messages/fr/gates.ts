@@ -39,11 +39,11 @@ const gates: Messages['gates'] = {
         b3: 'Envois de test et exemples de payload pour chaque événement',
     },
     ai_agents: {
-        title: 'Agents IA',
-        body: 'Les agents IA répondent aux clients 24 h/24 grâce à vos propres connaissances et passent la main à votre équipe si nécessaire.',
+        title: 'Profils Ora',
+        body: 'Ora répond aux clients 24 h/24 grâce à vos propres connaissances et passe la main à votre équipe si nécessaire.',
         b1: 'Réponses issues de votre base de connaissances et de vos règles',
         b2: 'Transfert à une personne avec un résumé',
-        b3: 'Étapes IA dans vos automatisations',
+        b3: 'Étapes Ora dans vos automatisations',
     },
     custom_smtp: {
         title: 'Votre propre serveur e-mail',

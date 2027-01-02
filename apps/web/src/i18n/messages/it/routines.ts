@@ -18,14 +18,14 @@ const routines: Messages['routines'] = {
     next: 'Prossima volta: {when}',
     kinds: {
         summary: 'Riepilogo della notte',
-        suggestions: 'Suggerimenti per i profili IA',
+        suggestions: 'Suggerimenti per i profili Ora',
         task: 'Attività personale',
     },
     kindHints: {
         summary:
-            'Che cosa ha risposto l’IA, dove ha avuto difficoltà, chi aspetta ancora e quali domande sono rimaste aperte. Nei giorni tranquilli non c’è riepilogo.',
+            'Che cosa ha risposto Ora, dove ha avuto difficoltà, chi aspetta ancora e quali domande sono rimaste aperte. Nei giorni tranquilli non c’è riepilogo.',
         suggestions:
-            'Esamina le domande a cui l’IA non ha saputo rispondere e le risposte del suo team, e propone testi per i profili IA. Su ognuno decide lei.',
+            'Esamina le domande a cui Ora non ha saputo rispondere e le risposte del suo team, e propone testi per i profili Ora. Su ognuno decide lei.',
         task: 'Descriva con parole sue che cosa deve fare Ora ogni volta.',
     },
     add: 'Aggiungi',
@@ -41,11 +41,11 @@ const routines: Messages['routines'] = {
     time: 'Orario',
     timezone: 'Fuso orario',
     chooseDay: 'Scelga almeno un giorno.',
-    cost: 'Circa {run} crediti IA ogni volta, circa {month} al mese.',
-    costUnknown: 'Non si sa quanti crediti IA usa.',
+    cost: 'Circa {run} crediti Ora ogni volta, circa {month} al mese.',
+    costUnknown: 'Non si sa quanti crediti Ora usa.',
     costMeasured: 'Misurato sulle ultime esecuzioni del suo spazio di lavoro.',
     costNote:
-        'Quando i crediti scarseggiano, questo si ferma per primo: il resto è riservato ai profili IA che rispondono ai clienti.',
+        'Quando i crediti scarseggiano, questo si ferma per primo: il resto è riservato ai profili Ora che rispondono ai clienti.',
     added: 'Aggiunto.',
     saved: 'Salvato.',
     deleted: 'Eliminato.',
@@ -85,9 +85,9 @@ const routines: Messages['routines'] = {
     why: {
         missed: 'Messora non era raggiungibile a quell’ora. Non viene recuperato.',
         AI_CREDITS_LOW:
-            'I crediti IA sono pochi: il resto è riservato ai profili che rispondono ai clienti.',
-        AI_CREDITS_EXHAUSTED: 'I crediti IA sono esauriti.',
-        AI_DISABLED: 'L’IA è disattivata per lo spazio di lavoro.',
+            'I crediti Ora sono pochi: il resto è riservato ai profili che rispondono ai clienti.',
+        AI_CREDITS_EXHAUSTED: 'I crediti Ora sono esauriti.',
+        AI_DISABLED: 'L’assistente Ora è disattivato per lo spazio di lavoro.',
         ASSISTANT_NOT_CONFIGURED:
             'L’assistente Ora al momento non ha un modello IA.',
         NOT_IN_PLAN: 'L’assistente Ora al momento non è nel suo piano.',
@@ -100,8 +100,8 @@ const routines: Messages['routines'] = {
         title: 'Riepilogo',
         period: '{from} – {to}',
         comment: 'Commento di Ora',
-        counted: 'Le cifre le conta Messora, il commento lo scrive l’IA.',
-        reasons: 'Perché l’IA ha passato la mano',
+        counted: 'Le cifre le conta Messora, il commento lo aggiunge Ora.',
+        reasons: 'Perché Ora ha passato la mano',
         questions: 'A che cosa non ha saputo rispondere',
         asked: '{count} conversazione|{count} conversazioni',
         conversations: 'in {count} conversazione|in {count} conversazioni',
@@ -113,7 +113,7 @@ const routines: Messages['routines'] = {
         unanswered: 'Domande senza risposta',
         handovers: 'Conversazioni passate al team',
         team_silent: 'Domande a cui il team non ha risposto in tempo',
-        ai_replies: 'Risposte dell’IA',
+        ai_replies: 'Risposte di Ora',
     },
     personal: {
         title: 'Impostazioni di Ora',
@@ -152,13 +152,13 @@ const routines: Messages['routines'] = {
             'L’assistente Ora non la saluta più. Può riattivarlo nelle impostazioni di Ora.',
     },
     suggestions: {
-        title: 'Suggerimenti per i profili IA',
+        title: 'Suggerimenti per i profili Ora',
         subtitle:
             'L’assistente Ora propone testi a partire dalle risposte del suo team. Nulla cambia finché non ne applica uno.',
         link: 'Suggerimenti di Ora',
         empty: 'Non ci sono suggerimenti.',
         emptyHint:
-            'Attivi «Suggerimenti per i profili IA» in ciò che Ora fa da sola. Verranno esaminate le domande a cui l’IA non ha saputo rispondere.',
+            'Attivi «Suggerimenti per i profili Ora» in ciò che Ora fa da sola. Verranno esaminate le domande a cui Ora non ha saputo rispondere.',
         question: 'I clienti hanno chiesto',
         asked: '{count} conversazione|{count} conversazioni',
         current: 'Adesso',

@@ -178,7 +178,7 @@ const errors: Messages['errors'] = {
     TENANT_HOST_NOT_IN_PLAN:
         'Questo indirizzo è riservato agli spazi di lavoro con piano Enterprise. Usi invece l’indirizzo condiviso.',
     PLAN_REQUEST_OPEN: 'È già aperta una richiesta di cambio piano.',
-    AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
+    AI_CREDITS_EXHAUSTED: 'I crediti Ora di questo mese sono esauriti.',
     SUBSCRIPTION_ENDING:
         'L’abbonamento è stato disdetto. Annulli la disdetta prima di cambiare piano.',
     CONTRACT_CONSENT_REQUIRED:
@@ -256,12 +256,12 @@ const errors: Messages['errors'] = {
         'Il periodo termina oggi; scelga il piano per il periodo successivo.',
     QUOTA_EXCEEDED:
         'La quota API mensile di questo spazio di lavoro è esaurita.',
-    AI_UNAVAILABLE: 'L’IA non è disponibile qui: {detail}',
+    AI_UNAVAILABLE: 'L’assistente Ora non è disponibile qui: {detail}',
     DRAFT_DECIDED: 'Qualcuno ha già deciso su questa bozza.',
     AI_DISABLED:
-        'L’IA è disattivata per l’azienda. La attivi in Impostazioni → IA.',
+        'L’assistente Ora è disattivato per l’azienda. Lo attivi in Impostazioni → Ora.',
     AI_NOT_CONFIGURED:
-        'Messora AI al momento non può rispondere. Riprovi più tardi; se continua, scriva all’assistenza.',
+        'L’assistente Ora al momento non può rispondere. Riprovi più tardi; se continua, scriva all’assistenza.',
     AI_RATE_LIMITED:
         'Il fornitore IA sta limitando le richieste. Riprovi tra poco.',
     AI_QUOTA_EXCEEDED:
@@ -280,7 +280,7 @@ const errors: Messages['errors'] = {
     OWN_META_APP_DISABLED:
         'Gli account WhatsApp si collegano tramite Messora; usa «Collega con Meta».',
     AI_SETTINGS_NOT_EDITOR:
-        'Solo il proprietario e le persone che ha scelto possono modificare le impostazioni IA.',
+        'Solo il proprietario e le persone che ha scelto possono modificare le impostazioni Ora.',
     AI_SETTINGS_OWNER_ONLY:
         'Solo il proprietario sceglie chi può modificare queste impostazioni.',
     ONBOARDING_RUNNING:
@@ -353,7 +353,7 @@ const errors: Messages['errors'] = {
     API_UNREACHABLE:
         'L’API di Messora non è raggiungibile. Riprovi tra un momento.',
     AI_BUDGET_EXCEEDED:
-        'Il budget IA mensile dello spazio di lavoro è esaurito.',
+        'Il budget Ora mensile dello spazio di lavoro è esaurito.',
     ASSISTANT_TOO_MANY_FILES:
         'Troppi file attendono l’invio. Ne invii o ne rimuova prima alcuni.',
     ASSISTANT_FILE_READING: 'Un file è ancora in lettura. Attenda un momento.',
@@ -380,7 +380,7 @@ const errors: Messages['errors'] = {
     CARD_PAYMENT_NOT_PAID:
         'Si può rimborsare solo un pagamento con carta andato a buon fine.',
     CARD_REFUND_FAILED: 'PayTR ha rifiutato il rimborso: {detail}',
-    CREDITS_UNAVAILABLE: 'I crediti IA non sono disponibili.',
+    CREDITS_UNAVAILABLE: 'I crediti Ora non sono disponibili.',
     DATA_REQUEST_DECIDED: 'La richiesta non è più in attesa di una decisione.',
     DATA_REQUEST_NOT_CANCELLABLE: 'La richiesta non può più essere annullata.',
     DECLARATIONS_CHANGED: 'Le dichiarazioni sono cambiate. Le rilegga.',
@@ -632,7 +632,7 @@ const errors: Messages['errors'] = {
         'Questo non viene ricordato: dati dei clienti, password, numeri e indirizzi di una persona, salute e altri dati sensibili non vengono conservati.',
     SUGGESTION_DECIDED: 'Su questo suggerimento è già stato deciso.',
     AI_PROFILE_CHANGED:
-        'Le istruzioni del profilo IA sono cambiate nel frattempo. Guardi di nuovo il suggerimento.',
+        'Le istruzioni del profilo Ora sono cambiate nel frattempo. Guardi di nuovo il suggerimento.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Questo collega non accetta domande tramite Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

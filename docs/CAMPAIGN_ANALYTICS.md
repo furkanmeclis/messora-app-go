@@ -251,7 +251,7 @@ attributed inbound message is a quick reply, its payload (else its text) is
 looked up and the recipient is labelled with source `quick_reply`.
 Changing the mapping relabels earlier taps. Operators can label a recipient
 by hand (`manual`), which the system never overrides. Free-text first
-replies are handed to the `ReplyClassifier`: with **Settings → AI →
+replies are handed to the `ReplyClassifier`: with **Settings → Company Ora settings →
 Classify replies to campaigns** on, the AI classifier enqueues work inside
 the inbound transaction and stores the result with source `ai`
 (docs/AI.md "Campaign reply classification"). An AI label never replaces

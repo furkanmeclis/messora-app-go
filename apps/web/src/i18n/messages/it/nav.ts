@@ -2,7 +2,7 @@ import type { Messages } from '../en';
 
 const nav: Messages['nav'] = {
     workspace: 'Spazio di lavoro',
-    ai: 'IA',
+    ai: 'Ora',
     administration: 'Amministrazione',
     account: 'Account',
     overview: 'Panoramica',
@@ -25,7 +25,7 @@ const nav: Messages['nav'] = {
     failedJobs: 'Job non riusciti',
     settings: 'Impostazioni',
     webhooks: 'Webhook',
-    aiProfiles: 'Profili IA',
+    aiProfiles: 'Profili Ora',
     knowledge: 'Base di conoscenza',
     assistant: 'Ora',
     profile: 'Profilo',

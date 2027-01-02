@@ -2,7 +2,7 @@ import type { Messages } from '../en';
 
 /** The AI's questions to the team (docs/AI.md "Ask the team"). */
 const teamQuestions: Messages['teamQuestions'] = {
-    title: 'Yapay zekâ ekibe soruyor',
+    title: 'Ora ekibe soruyor',
     count: '{count} soru',
     minimize: 'Küçült',
     left: '{time} kaldı',
@@ -14,7 +14,7 @@ const teamQuestions: Messages['teamQuestions'] = {
     extend: '2 dakika daha',
     release: 'Bırakıyorum',
     answer: 'Yanıt',
-    answerHint: 'Müşteriye aynen gider. Konuşma yapay zekâda kalır.',
+    answerHint: 'Müşteriye aynen gider. Konuşma Ora’da kalır.',
     suggestion: 'Bilgi bankasından öneri',
     source: 'Kaynak: {names}',
     edit: 'Düzenle',
@@ -39,7 +39,7 @@ const teamQuestions: Messages['teamQuestions'] = {
     },
     knowledge: {
         title: 'Bilgi bankasına ekleyeyim mi?',
-        hint: 'Yapay zekâ bu soruyu sonra her müşteriye kendisi yanıtlar.',
+        hint: 'Ora bu soruyu sonra her müşteriye kendisi yanıtlar.',
         question: 'Soru',
         add: 'Ekle',
         propose: 'Onaya gönder',
@@ -60,7 +60,7 @@ const teamQuestions: Messages['teamQuestions'] = {
         mine: 'Sizin yanıtladığınız',
         topics: 'En çok zorlanılan konular',
         hours: 'En yoğun saatler',
-        empty: 'Yapay zekâ henüz ekibe soru sormadı.',
+        empty: 'Ora henüz ekibe soru sormadı.',
     },
 };
 export default teamQuestions;

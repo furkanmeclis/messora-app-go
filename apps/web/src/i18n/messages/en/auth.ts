@@ -9,14 +9,14 @@ const auth = {
         'At least 12 characters. Avoid common passwords and your e-mail address.',
     shell: {
         tagline: 'Talking is the shortest way to sell.',
-        intro: 'Sales, support and campaigns on WhatsApp, in one panel. The AI works next to your team and hands over when it is not sure.',
+        intro: 'Sales, support and campaigns on WhatsApp, in one panel. Ora works next to your team and hands over when it is not sure.',
         chatCustomer: 'Hi, do you have the black boots in size 42?',
         chatReply:
             'We do! Order today and it ships tomorrow. Shall I send the link?',
-        aiChip: 'AI replied · 2 s',
+        aiChip: 'Ora replied · 2 s',
         conversation: 'Example WhatsApp conversation',
         value1: 'Every chat, campaign and contact in one place',
-        value2: 'AI that answers, and hands over when unsure',
+        value2: 'Ora answers, and hands over when unsure',
         value3: 'Consent-aware campaigns on the WhatsApp Cloud API',
         privacy: 'Privacy',
         terms: 'Terms',

@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Avvisa la persona responsabile della conversazione. Questo tempo decide anche cosa la posta in arrivo segna in ritardo.',
         untaken: 'Nessuno ha preso la conversazione',
         untakenHint:
-            'Avvisa i membri del reparto o, senza reparto, chiunque possa rispondere. Quando l’IA passa un cliente al team, questa notifica parte subito e viene ripetuta una volta dopo un’ora. Due ore prima che si chiuda la finestra di 24 ore di un cliente in attesa arriva un ultimo avviso.',
+            'Avvisa i membri del reparto o, senza reparto, chiunque possa rispondere. Quando Ora passa un cliente al team, questa notifica parte subito e viene ripetuta una volta dopo un’ora. Due ore prima che si chiuda la finestra di 24 ore di un cliente in attesa arriva un ultimo avviso.',
         after: 'Dopo quanti minuti',
         minutes: 'minuti',
     },
@@ -60,13 +60,14 @@ const notifications: Messages['notifications'] = {
         security: 'Sicurezza',
         approvals: 'Approvazioni',
         templates: 'Modelli',
-        ai: 'IA',
+        ai: 'Ora',
         departments: 'Reparti',
     },
     kinds: {
         'routine.summary': 'Quando il riepilogo di Ora è pronto',
         'routine.result': 'Quando Ora ha finito un’attività',
-        'routine.suggestions': 'Quando Ora ha suggerimenti per i profili IA',
+        'routine.suggestions':
+            'Quando Ora ha un suggerimento per i suoi profili',
         'routine.problem': 'Quando Ora non è riuscita a fare un’attività',
         'iys.opt_out': 'Un’opposizione è da comunicare a İYS',
         'iys.report_due': 'Comunicazioni İYS vicine alla scadenza',
@@ -74,7 +75,7 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'La connessione İYS smette di funzionare',
         'conversation.assigned': 'Mi viene assegnata una conversazione',
         'conversation.waiting': 'Un mio cliente attende da troppo tempo',
-        'conversation.ai_handoff': 'L’IA passa un cliente al team',
+        'conversation.ai_handoff': 'L’assistente Ora passa un cliente al team',
         'conversation.unassigned': 'Nessuno ha preso una conversazione',
         'conversation.bulk_handover':
             'Mi vengono passate le conversazioni di un collega',
@@ -98,7 +99,7 @@ const notifications: Messages['notifications'] = {
         'assistant.colleague_question': 'Un collega mi fa una domanda',
         'assistant.colleague_answer':
             'La mia domanda a un collega ha avuto risposta o è scaduta',
-        'assistant.team_question': 'L’IA fa una domanda al team',
+        'assistant.team_question': 'L’assistente Ora fa una domanda al team',
         'assistant.file_ready':
             'Un file preparato dall’assistente Ora è pronto',
         'assistant.file_failed':
@@ -124,7 +125,7 @@ const notifications: Messages['notifications'] = {
         'template.disabled': 'Meta ha disattivato un modello',
         'template.quality_dropped': 'La qualità di un modello è scesa',
         'template.category_changed': 'Meta cambia la categoria di un modello',
-        'ai.access_lost': 'L’azienda perde l’accesso all’IA',
+        'ai.access_lost': 'L’azienda perde l’accesso a Ora',
         'classifier.unavailable':
             'Il tuo sistema di instradamento smette di rispondere',
         'conversation.transferred_in':

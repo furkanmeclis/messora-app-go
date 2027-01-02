@@ -119,7 +119,7 @@ test('a summary is added, runs and leads to its lists', async () => {
     await page.getByTestId('routine-add-summary').click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByTestId('routine-cost')).toContainText(
-        /About .* AI credits each time/,
+        /About .* Ora credits each time/,
     );
     // Without a day nothing is added.
     for (const d of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'])
@@ -318,7 +318,9 @@ test('a suggestion is compared, applied and taken back', async () => {
     );
     await s.getByRole('button', { name: 'Apply' }).click();
     await expect(
-        page.getByText(/instructions of the AI profile were changed meanwhile/),
+        page.getByText(
+            /instructions of the Ora profile were changed meanwhile/,
+        ),
     ).toBeVisible();
     await expect(s).toContainText('Changed');
     await s.getByRole('button', { name: 'Apply' }).click();

@@ -1,8 +1,8 @@
 import type { Messages } from '../en';
 
 const knowledge: Messages['knowledge'] = {
-    title: 'Base de conocimiento de IA',
-    description: 'Sitios web, archivos y respuestas que tu IA debe conocer.',
+    title: 'Base de conocimiento de Ora',
+    description: 'Sitios web, archivos y respuestas que Ora debe conocer.',
     notInstalled:
         'Instala la Base de conocimiento de IA desde el Market para usarla.',
     usage: { sources: 'Fuentes', pages: 'Páginas web', text: 'Texto' },
@@ -170,27 +170,27 @@ const knowledge: Messages['knowledge'] = {
         sources: 'Fuentes',
         questions: 'Preguntas sin respuesta',
         answers: 'Respuestas dadas',
-        profiles: 'Perfiles de IA',
+        profiles: 'Perfiles de Ora',
         ask: 'Probar una pregunta',
     },
     profiles: {
-        hint: 'Elige qué perfiles de IA responden con este contenido. Un perfil activado busca en él cuando un cliente pregunta por tu negocio.',
+        hint: 'Elige qué perfiles de Ora responden con este contenido. Un perfil activado busca en él cuando un cliente pregunta por tu negocio.',
         on: 'Responde con la base de conocimiento',
         off: 'Solo conoce sus instrucciones',
         paused: 'En pausa',
         sources: 'Fuentes que usa',
         all: 'Todas las fuentes',
         some: 'Solo las elegidas',
-        unused: 'Ningún perfil de IA usa todavía este contenido.',
+        unused: 'Ningún perfil de Ora usa todavía este contenido.',
         choose: 'Elegir un perfil',
-        empty: 'Aún no hay perfiles de IA',
-        emptyHint: 'Crea primero un perfil de IA y elige aquí qué puede usar.',
-        open: 'Abrir los perfiles de IA',
+        empty: 'Aún no hay perfiles de Ora',
+        emptyHint: 'Crea primero un perfil de Ora y elige aquí qué puede usar.',
+        open: 'Abrir los perfiles de Ora',
     },
     unanswered: {
         empty: 'No hay preguntas sin respuesta',
         emptyHint:
-            'Cuando un cliente pregunte algo que tu IA no sepa responder, aparecerá aquí.',
+            'Cuando un cliente pregunte algo que Ora no sepa responder, aparecerá aquí.',
         asked: 'Preguntada',
         times: 'en {count} conversación|en {count} conversaciones',
         last: 'Última vez',
@@ -200,9 +200,9 @@ const knowledge: Messages['knowledge'] = {
         newList: 'Una lista nueva',
         newListName: 'Nombre de la lista nueva',
         listName: 'Preguntas de clientes',
-        hint: 'Lo que preguntaron los clientes y tu IA no supo responder. Añade la respuesta una vez y la sabrá desde entonces. No se envía ningún mensaje a los clientes. Se quitan teléfonos, correos y enlaces; las preguntas se guardan 180 días.',
+        hint: 'Lo que preguntaron los clientes y Ora no supo responder. Añade la respuesta una vez y la sabrá desde entonces. No se envía ningún mensaje a los clientes. Se quitan teléfonos, correos y enlaces; las preguntas se guardan 180 días.',
         wordings: '{count} formulación|{count} formulaciones',
-        profile: 'Perfil de IA',
+        profile: 'Perfil de Ora',
         allProfiles: 'Todos los perfiles',
         show: {
             open: 'Abiertas',
@@ -243,13 +243,13 @@ const knowledge: Messages['knowledge'] = {
         check: 'Comprobar',
         checkTitle: 'Lo que se añadirá',
         checkHint:
-            'Tu IA se lo dirá a cada cliente que pregunte. Ahora no se envía nada.',
+            'Ora se lo dirá a cada cliente que pregunte. Ahora no se envía nada.',
         goesTo: 'Lista: {list}',
         needsApproval:
             'Tu respuesta se añadirá cuando la apruebe alguien que gestiona la base de conocimiento.',
         add: 'Añadir a la base de conocimiento',
         send: 'Enviar para aprobación',
-        added: 'Respuesta añadida. Tu IA ya la sabe.',
+        added: 'Respuesta añadida. Ora ya la sabe.',
         sent: 'La respuesta se envió para aprobación.',
         warnings: {
             title: 'Mira esto antes',
@@ -259,7 +259,7 @@ const knowledge: Messages['knowledge'] = {
                 'Parece que hay datos personales (nombre, teléfono o correo). Quítalos si son de un cliente.',
         },
         unusedBy:
-            'Estos perfiles de IA no buscan en esta lista: {profiles}. Actívala para que usen la respuesta.',
+            'Estos perfiles de Ora no buscan en esta lista: {profiles}. Actívala para que usen la respuesta.',
         reviewHint: 'Escrita por {name}. Puedes cambiarla antes de aprobarla.',
         approve: 'Aprobar y añadir',
         reject: 'Rechazar',
@@ -270,7 +270,7 @@ const knowledge: Messages['knowledge'] = {
         withdrawn: 'Tu respuesta se retiró.',
     },
     answers: {
-        hint: 'Lo que tu equipo respondió a las preguntas sin respuesta. «Usada por la IA» indica en cuántas conversaciones un cliente recibió la respuesta; las conversaciones borradas no cuentan.',
+        hint: 'Lo que tu equipo respondió a las preguntas sin respuesta. «Usada por Ora» indica en cuántas conversaciones un cliente recibió la respuesta; las conversaciones borradas no cuentan.',
         empty: 'Todavía no hay respuestas',
         emptyHint:
             'Cuando respondas una pregunta sin respuesta, aparecerá aquí.',
@@ -283,7 +283,7 @@ const knowledge: Messages['knowledge'] = {
         writer: 'Escrita por',
         approver: 'Aprobada por',
         nobody: 'Antiguo miembro',
-        used: 'Usada por la IA',
+        used: 'Usada por Ora',
         usedIn: 'en {count} conversación|en {count} conversaciones',
         asked: 'Preguntada antes en {count} conversación|Preguntada antes en {count} conversaciones',
         source: 'Procedencia',
@@ -297,19 +297,19 @@ const knowledge: Messages['knowledge'] = {
     },
     ask: {
         noProfile:
-            'Activa primero un perfil de IA para la base de conocimiento:',
+            'Activa primero un perfil de Ora para la base de conocimiento:',
         profile: 'Responde como',
         placeholder: 'Escríbela como lo haría un cliente.',
-        hint: 'No se envía nada a ningún cliente. Cada respuesta gasta créditos de IA.',
+        hint: 'No se envía nada a ningún cliente. Cada respuesta gasta créditos de Ora.',
         submit: 'Preguntar',
         answer: 'Respuesta',
-        noReply: 'La IA no dio ninguna respuesta.',
+        noReply: 'Ora no dio ninguna respuesta.',
         escalate: 'Lo pasaría a una persona',
         passages: 'Lo que encontró',
         nothingFound: 'Nada en las fuentes encaja con esta pregunta.',
-        notSearched: 'La IA no buscó para esta pregunta.',
+        notSearched: 'Ora no buscó para esta pregunta.',
         used: 'Usado en la respuesta',
-        credits: '{count} crédito de IA usado|{count} créditos de IA usados',
+        credits: '{count} crédito de Ora usado|{count} créditos de Ora usados',
     },
 };
 

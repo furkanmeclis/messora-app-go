@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Geht an die zuständige Person. Diese Zeit bestimmt auch, was der Posteingang als überfällig markiert.',
         untaken: 'Niemand hat die Unterhaltung übernommen',
         untakenHint:
-            'Geht an die Mitglieder der Abteilung, ohne Abteilung an alle, die antworten können. Übergibt die KI einen Kunden, geht diese Benachrichtigung sofort hinaus und wird nach einer Stunde einmal wiederholt. Zwei Stunden bevor das 24-Stunden-Fenster eines wartenden Kunden endet, folgt eine letzte Warnung.',
+            'Geht an die Mitglieder der Abteilung, ohne Abteilung an alle, die antworten können. Übergibt Ora einen Kunden, geht diese Benachrichtigung sofort hinaus und wird nach einer Stunde einmal wiederholt. Zwei Stunden bevor das 24-Stunden-Fenster eines wartenden Kunden endet, folgt eine letzte Warnung.',
         after: 'Nach wie vielen Minuten',
         minutes: 'Minuten',
     },
@@ -60,13 +60,13 @@ const notifications: Messages['notifications'] = {
         security: 'Sicherheit',
         approvals: 'Freigaben',
         templates: 'Vorlagen',
-        ai: 'KI',
+        ai: 'Ora',
         departments: 'Abteilungen',
     },
     kinds: {
         'routine.summary': 'Wenn die Zusammenfassung von Ora da ist',
         'routine.result': 'Wenn Ora eine Aufgabe erledigt hat',
-        'routine.suggestions': 'Wenn Ora Vorschläge für die KI-Profile hat',
+        'routine.suggestions': 'Wenn Ora einen Vorschlag für ihre Profile hat',
         'routine.problem': 'Wenn Ora eine Aufgabe nicht erledigen konnte',
         'iys.opt_out': 'Ein Widerspruch ist an İYS zu melden',
         'iys.report_due': 'İYS-Meldungen sind kurz vor der Frist',
@@ -74,7 +74,7 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'Die İYS-Verbindung funktioniert nicht mehr',
         'conversation.assigned': 'Mir wird eine Unterhaltung zugewiesen',
         'conversation.waiting': 'Mein Kunde wartet zu lange',
-        'conversation.ai_handoff': 'Die KI übergibt einen Kunden an das Team',
+        'conversation.ai_handoff': 'Ora übergibt einen Kunden an das Team',
         'conversation.unassigned': 'Niemand hat eine Unterhaltung übernommen',
         'conversation.bulk_handover':
             'Unterhaltungen eines Teammitglieds werden mir übergeben',
@@ -97,7 +97,7 @@ const notifications: Messages['notifications'] = {
         'assistant.colleague_question': 'Jemand aus dem Team fragt mich etwas',
         'assistant.colleague_answer':
             'Meine Frage ans Team wurde beantwortet oder ist abgelaufen',
-        'assistant.team_question': 'Die KI stellt dem Team eine Frage',
+        'assistant.team_question': 'Ora stellt dem Team eine Frage',
         'assistant.file_ready': 'Eine von Ora erstellte Datei ist fertig',
         'assistant.file_failed': 'Ora konnte eine Datei nicht erstellen',
         'import.finished': 'Ein Kontaktimport ist abgeschlossen',
@@ -120,7 +120,7 @@ const notifications: Messages['notifications'] = {
         'template.disabled': 'Meta hat eine Vorlage deaktiviert',
         'template.quality_dropped': 'Die Qualität einer Vorlage ist gesunken',
         'template.category_changed': 'Meta ändert die Kategorie einer Vorlage',
-        'ai.access_lost': 'Das Unternehmen verliert den KI-Zugang',
+        'ai.access_lost': 'Das Unternehmen verliert den Ora-Zugang',
         'classifier.unavailable':
             'Ihr eigenes Routing-System antwortet nicht mehr',
         'conversation.transferred_in':

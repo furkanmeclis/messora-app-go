@@ -154,16 +154,14 @@ test('hand the conversation to the AI, see its reply, escalate and take over', a
     await page.getByTestId('hand-to-ai').click();
     await expect(owner).toHaveAttribute('data-owner', 'ai');
     const activity = page.getByTestId('activity-item');
-    await expect(
-        activity.filter({ hasText: 'handed to the AI assistant' }),
-    ).toBeVisible();
+    await expect(activity.filter({ hasText: 'handed to Ora' })).toBeVisible();
     const aiReply = page.locator('[data-testid="message"][data-ai="true"]');
     await expect(aiReply).toContainText('Fake reply to: Merhaba', {
         timeout: 45_000,
     });
     await expect(aiReply.getByTestId('ai-label')).toBeVisible();
     // The timeline follows without a reload.
-    await expect(activity.filter({ hasText: 'The AI replied' })).toBeVisible();
+    await expect(activity.filter({ hasText: 'Ora replied' })).toBeVisible();
 
     // The customer asks for a person: the AI hands over with a summary.
     inbound(`wamid.handoff-${RUN}-2`, 'Bir temsilci istiyorum lütfen', true);

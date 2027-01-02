@@ -4,7 +4,7 @@ seoTitle: "Messora settings: groups and pages"
 description: "The groups of the Messora settings area, what you can change on each page, locked plan modules, the sticky save bar and the unsaved-changes warning."
 category: "workspace"
 order: 1
-updated: 2026-12-27
+updated: 2027-01-02
 faq:
   - q: "Why can't I see some settings pages?"
     a: "The settings menu only shows the pages your role is allowed to open. For example, Team and roles is open to roles that can manage users, and API keys to roles that can manage API keys."
@@ -40,7 +40,7 @@ The menu lists only the pages your role can open. If you have access to none of 
 | Page | What you do there |
 |---|---|
 | **Plan and usage** | What your plan includes and how much of it is used. |
-| **Billing** | Subscription, payments, proformas, invoices and AI credits. Details: [Billing and plans](/en/help/billing-and-plans). |
+| **Billing** | Subscription, payments, proformas, invoices and Ora credits. Details: [Billing and plans](/en/help/billing-and-plans). |
 | **Referrals** | Your invite link and rewards, when the [referral programme](/en/help/referral-programme) is on in your workspace. |
 
 ### WhatsApp
@@ -63,9 +63,9 @@ The menu lists only the pages your role can open. If you have access to none of 
 | **Approvals** | Template requests waiting for an owner or admin. |
 | **İYS** | Consent checks for Turkish (+90) numbers, with the free İYS extension. See [İYS](/en/help/iys-scope-and-checks). |
 
-### AI
+### Ora
 
-On **AI settings** you switch AI on and set its limits; **Usage** shows the AI credits spent. The AI profiles themselves are in the sidebar. Details: [AI agents](/en/help/ai-agents).
+On **Company Ora settings** you switch Ora on and set its limits; **Usage** shows the Ora credits spent. The Ora profiles themselves are in the sidebar. Details: [Ora profiles](/en/help/ai-agents).
 
 ### Integrations
 
@@ -96,7 +96,7 @@ A module your plan does not include shows a lock icon. Clicking a locked item in
 - **Upgrade plan** (takes you to **Plan and usage**),
 - **Learn more** (the feature page on messora.tech) and **Not now**.
 
-Modules that can be locked include API keys, webhooks, AI agents, the MCP server and Ora.
+Modules that can be locked include API keys, webhooks, Ora profiles, the MCP server and Ora.
 
 > **Note:** If you moved to a lower plan, what you set up earlier (API keys, webhook endpoints, agents) is not deleted. A notice appears at the top of the page; you can review and delete those items, but not change them or add new ones.
 

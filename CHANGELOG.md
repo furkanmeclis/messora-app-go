@@ -864,6 +864,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **The web panel says Ora instead of AI**, in six languages: Ora profiles, Ora
+  credits, "Hand to Ora", the Ora settings of the company, and the help center in
+  Turkish and English. The general word stays for other companies' AI apps, the
+  model's provider, legal notices, the names of Market extensions and ClickFix's own
+  AI. Settings are still found by searching for "AI". API fields, extension keys and
+  addresses did not change; the mobile app keeps its own texts.
 - CI is faster: every app test built the API's routes, tools and documents from the
   OpenAPI spec again, which took most of its time; they are now built once per process.
   The Go tests need six machines instead of ten, and the build cache keeps only what

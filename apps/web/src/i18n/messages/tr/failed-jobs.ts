@@ -9,7 +9,7 @@ const failedJobs: Messages['failedJobs'] = {
     queues: {
         critical: 'Kritik',
         campaigns: 'Kampanyalar',
-        ai: 'Yapay zekâ',
+        ai: 'Ora',
         default: 'Varsayılan',
         bulk: 'Toplu',
         extensions: 'Eklentiler',

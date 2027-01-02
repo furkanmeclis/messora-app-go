@@ -95,9 +95,9 @@ test.afterEach(() => {
 
 test('AI settings pages render', async () => {
     for (const [path, heading] of [
-        ['/settings/ai', 'AI'],
-        ['/settings/ai/usage', 'AI usage'],
-        ['/ai-profiles', 'AI profiles'],
+        ['/settings/ai', 'Ora'],
+        ['/settings/ai/usage', 'Ora usage'],
+        ['/ai-profiles', 'Ora profiles'],
     ] as const) {
         const res = await page.goto(path);
         expect(res?.status(), path).toBeLessThan(400);
@@ -116,7 +116,7 @@ test('the owner chooses who changes the AI settings', async ({ browser }) => {
     // An admin who was not chosen only reads.
     await page.goto('/settings/ai');
     await expect(page.getByTestId('ai-settings-readonly')).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'Use AI' })).toBeDisabled();
+    await expect(page.getByRole('switch', { name: 'Use Ora' })).toBeDisabled();
     await expect(
         page
             .getByTestId('ai-settings-editors')
@@ -142,7 +142,7 @@ test('turn AI on: no provider, model or price to choose', async () => {
     await expect(page.getByRole('combobox', { name: 'Provider' })).toHaveCount(
         0,
     );
-    const on = page.getByRole('switch', { name: 'Use AI' });
+    const on = page.getByRole('switch', { name: 'Use Ora' });
     if ((await on.getAttribute('aria-checked')) !== 'true') {
         await on.click();
         await page
@@ -150,7 +150,7 @@ test('turn AI on: no provider, model or price to choose', async () => {
             .filter({ has: on })
             .getByRole('button', { name: 'Save', exact: true })
             .click();
-        await expect(page.getByText('AI settings saved.')).toBeVisible();
+        await expect(page.getByText('Ora settings saved.')).toBeVisible();
     }
     await expect(page.locator('main')).not.toContainText('fake-small');
 });

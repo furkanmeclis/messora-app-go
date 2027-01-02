@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-29
+updated: 2027-01-02
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -123,7 +123,7 @@ Kampanyanın sayfası gönderimi canlı gösterir: alıcı sayısı; gönderilen
 - Cevabınız ve o anki atamalar kampanyada saklanır. Şablondaki atamayı sonradan değiştirmeniz başlamış ya da zamanlanmış kampanyayı etkilemez.
 - Her buton kişi başına bir kez çalışır. Aynı butona yeniden basılması normal bir mesaj sayılır.
 - Otomasyon kapalıysa ya da silinmişse pencere uyarır; kampanya yine gönderilir, müşterinin mesajı gelen kutusuna düşer.
-- Çalışan otomasyon müşteriye yazıyorsa AI o mesaja ayrıca cevap vermez. **Mesaj alındı** gibi başka tetikleyicilerle çalışan diğer otomasyonlarınız yine çalışır.
+- Çalışan otomasyon müşteriye yazıyorsa Ora o mesaja ayrıca cevap vermez. **Mesaj alındı** gibi başka tetikleyicilerle çalışan diğer otomasyonlarınız yine çalışır.
 - Kampanyanın sayfasındaki **Butonlar** bölümü her butona kaç kişinin bastığını ve kaç otomasyonun çalıştığını gösterir.
 
 ### Meta'nın ertelediği kişiler

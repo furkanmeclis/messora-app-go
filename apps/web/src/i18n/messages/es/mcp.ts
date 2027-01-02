@@ -9,7 +9,7 @@ const mcp: Messages['mcp'] = {
         },
         inbox: {
             name: 'Bandeja de entrada',
-            desc: 'Leer, responder, asignar, traspasar y cerrar conversaciones; enviar los borradores de la IA; notas internas, respuestas rápidas.',
+            desc: 'Leer, responder, asignar, traspasar y cerrar conversaciones; enviar los borradores de Ora; notas internas, respuestas rápidas.',
         },
         messaging: {
             name: 'Mensajes',
@@ -44,8 +44,8 @@ const mcp: Messages['mcp'] = {
             desc: 'Ver las extensiones del Market con su estado, sus conexiones y lo que añadieron, recomendar una extensión con su enlace al Market, ver y cambiar los ajustes no sensibles de una extensión instalada (instalar, comprar y quitar siguen en el Market).',
         },
         ai_profiles: {
-            name: 'Perfiles de IA',
-            desc: 'Ver y cambiar perfiles de IA; pasar una conversación a la IA o recuperarla.',
+            name: 'Perfiles de Ora',
+            desc: 'Ver y cambiar perfiles de Ora; pasar una conversación a Ora o recuperarla.',
         },
         support: {
             name: 'Soporte',
@@ -61,7 +61,7 @@ const mcp: Messages['mcp'] = {
         },
         knowledge: {
             name: 'Base de conocimiento',
-            desc: 'Las fuentes, páginas y respuestas que usa tu IA: leer, añadir y cambiar.',
+            desc: 'Las fuentes, páginas y respuestas que usa Ora: leer, añadir y cambiar.',
         },
         iys: {
             name: 'İYS',
@@ -73,7 +73,7 @@ const mcp: Messages['mcp'] = {
         },
         workspace: {
             name: 'Espacio de trabajo y equipo',
-            desc: 'Ajustes, miembros y roles, uso de la IA y tareas fallidas. Solo lectura, sin direcciones de correo.',
+            desc: 'Ajustes, miembros y roles, uso de Ora y tareas fallidas. Solo lectura, sin direcciones de correo.',
         },
     },
     consent: {

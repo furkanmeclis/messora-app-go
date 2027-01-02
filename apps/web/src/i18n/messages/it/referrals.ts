@@ -77,7 +77,7 @@ const referrals: Messages['referrals'] = {
             'Assegnato non appena il Suo spazio di lavoro può riceverlo (ad esempio un’estensione del periodo, una volta pagato il periodo in corso).',
     },
     summary: {
-        ai_credits: '{credits} crediti IA',
+        ai_credits: '{credits} crediti Ora',
         message_balance: '{amount} di saldo messaggi',
         trial_days: '{days} giorni di prova in più',
         feature: '{feature} per {days} giorni',
@@ -115,7 +115,7 @@ const referrals: Messages['referrals'] = {
             review: 'In revisione',
             rewards: 'Premi assegnati',
             pending: 'Premi in attesa',
-            credits: 'Crediti IA concessi',
+            credits: 'Crediti Ora concessi',
             blocked: 'Rifiutati o annullati',
         },
         filters: {
@@ -223,7 +223,7 @@ const referrals: Messages['referrals'] = {
             monthsUnit: 'Mesi',
             feature: 'Funzionalità',
             kinds: {
-                ai_credits: 'Crediti IA',
+                ai_credits: 'Crediti Ora',
                 trial_days: 'Giorni di prova',
                 feature: 'Funzionalità per alcuni giorni',
                 period_extension: 'Periodo gratuito (estensione)',

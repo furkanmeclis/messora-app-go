@@ -392,6 +392,33 @@ test('a help article always opens in a new tab, a panel page does not', () => {
     );
 });
 
+test('Ora’s settings are still found by the general word for AI', async () => {
+    const word = {
+        tr: 'yapay zeka',
+        en: 'ai',
+        de: 'ki',
+        fr: 'ia',
+        it: 'ia',
+        es: 'ia',
+    };
+    for (const [locale, q] of Object.entries(word)) {
+        const search = (await import(`../i18n/messages/${locale}/search.ts`))
+            .default;
+        const nav = (await import(`../i18n/messages/${locale}/settings-nav.ts`))
+            .default;
+        for (const id of ['ai-settings', 'ai-usage'])
+            for (const words of [q, 'ora'])
+                assert.ok(
+                    matchesQuery(
+                        words,
+                        nav.items[id],
+                        search.keywords.settingsPages[id],
+                    ),
+                    `${locale}: ${words} → ${id}`,
+                );
+    }
+});
+
 test('data requests and referrals are found by the words people use', async () => {
     for (const locale of ['tr', 'en', 'de', 'es', 'fr', 'it']) {
         const search = (await import(`../i18n/messages/${locale}/search.ts`))

@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Prévient la personne responsable de la conversation. Ce délai détermine aussi ce que la boîte de réception marque en retard.',
         untaken: 'Personne n’a pris la conversation',
         untakenHint:
-            'Prévient les membres du département ou, sans département, tous ceux qui peuvent répondre. Quand l’IA transmet un client, cette notification part aussitôt et est répétée une fois après une heure. Un dernier avertissement arrive deux heures avant la fin de la fenêtre de 24 heures d’un client en attente.',
+            'Prévient les membres du département ou, sans département, tous ceux qui peuvent répondre. Quand Ora transmet un client, cette notification part aussitôt et est répétée une fois après une heure. Un dernier avertissement arrive deux heures avant la fin de la fenêtre de 24 heures d’un client en attente.',
         after: 'Après combien de minutes',
         minutes: 'minutes',
     },
@@ -60,14 +60,13 @@ const notifications: Messages['notifications'] = {
         security: 'Sécurité',
         approvals: 'Approbations',
         templates: 'Modèles',
-        ai: 'IA',
+        ai: 'Ora',
         departments: 'Départements',
     },
     kinds: {
         'routine.summary': 'Quand le résumé d’Ora est prêt',
         'routine.result': 'Quand Ora a terminé une tâche',
-        'routine.suggestions':
-            'Quand Ora a des suggestions pour les profils IA',
+        'routine.suggestions': 'Quand Ora a une suggestion pour ses profils',
         'routine.problem': 'Quand Ora n’a pas pu faire une tâche',
         'iys.opt_out': 'Une opposition est à déclarer à l’İYS',
         'iys.report_due': 'Des déclarations İYS arrivent à échéance',
@@ -75,7 +74,7 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'La connexion İYS ne fonctionne plus',
         'conversation.assigned': 'Une conversation m’est attribuée',
         'conversation.waiting': 'Mon client attend depuis trop longtemps',
-        'conversation.ai_handoff': 'L’IA transmet un client à l’équipe',
+        'conversation.ai_handoff': 'Ora transmet un client à l’équipe',
         'conversation.unassigned': 'Personne n’a pris une conversation',
         'conversation.bulk_handover':
             'Les conversations d’un collègue me sont transférées',
@@ -99,7 +98,7 @@ const notifications: Messages['notifications'] = {
         'assistant.colleague_question': 'Un collègue me pose une question',
         'assistant.colleague_answer':
             'Ma question à un collègue a reçu une réponse ou a pris fin',
-        'assistant.team_question': 'L’IA pose une question à l’équipe',
+        'assistant.team_question': 'Ora pose une question à l’équipe',
         'assistant.file_ready': 'Un fichier préparé par Ora est prêt',
         'assistant.file_failed': 'Ora n’a pas pu préparer un fichier',
         'import.finished': 'Un import de contacts se termine',
@@ -122,7 +121,7 @@ const notifications: Messages['notifications'] = {
         'template.disabled': 'Meta a désactivé un modèle',
         'template.quality_dropped': 'La qualité d’un modèle a baissé',
         'template.category_changed': 'Meta change la catégorie d’un modèle',
-        'ai.access_lost': 'L’entreprise perd l’accès à l’IA',
+        'ai.access_lost': 'L’entreprise perd l’accès à Ora',
         'classifier.unavailable':
             'Votre propre système de routage ne répond plus',
         'conversation.transferred_in':

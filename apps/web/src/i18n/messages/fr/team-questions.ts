@@ -2,7 +2,7 @@ import type { Messages } from '../en';
 
 /** The AI's questions to the team (docs/AI.md "Ask the team"). */
 const teamQuestions: Messages['teamQuestions'] = {
-    title: 'L’IA demande à l’équipe',
+    title: 'Ora demande à l’équipe',
     count: '{count} question|{count} questions',
     minimize: 'Réduire',
     left: 'Encore {time}',
@@ -14,7 +14,7 @@ const teamQuestions: Messages['teamQuestions'] = {
     extend: '2 minutes de plus',
     release: 'Je la laisse',
     answer: 'Réponse',
-    answerHint: 'Envoyée telle quelle au client. L’IA garde la conversation.',
+    answerHint: 'Envoyée telle quelle au client. Ora garde la conversation.',
     suggestion: 'Suggestion de la base de connaissances',
     source: 'Source : {names}',
     edit: 'Modifier',
@@ -40,7 +40,7 @@ const teamQuestions: Messages['teamQuestions'] = {
     },
     knowledge: {
         title: 'L’ajouter à la base de connaissances ?',
-        hint: 'L’IA répondra ensuite elle-même à cette question, pour tous les clients.',
+        hint: 'Ora répondra ensuite elle-même à cette question, pour tous les clients.',
         question: 'Question',
         add: 'Ajouter',
         propose: 'Envoyer pour approbation',
@@ -61,7 +61,7 @@ const teamQuestions: Messages['teamQuestions'] = {
         mine: 'Répondues par vous',
         topics: 'Sujets les plus difficiles',
         hours: 'Heures les plus chargées',
-        empty: 'L’IA n’a encore rien demandé à l’équipe.',
+        empty: 'Ora n’a encore rien demandé à l’équipe.',
     },
 };
 export default teamQuestions;

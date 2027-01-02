@@ -48,19 +48,18 @@ const apiKeys: Messages['apiKeys'] = {
     permissions: {
         'answer_reviews.decide':
             'Yanıt değerlendirmelerinin konularını görme ve itirazları sonuçlandırma; yalnızca panelde',
-        'knowledge.read': 'AI bilgi bankasını görüntüleme',
+        'knowledge.read': 'Ora bilgi bankasını görüntüleme',
         'knowledge.answer':
             'Yanıtlanamayan soruları görme ve yanıtlama; bilgi bankasını yönetme yetkisi olmayanın yanıtı onay bekler',
         'knowledge.manage':
-            'AI bilgi bankası kaynaklarını ekleme, yenileme ve silme',
+            'Ora bilgi bankası kaynaklarını ekleme, yenileme ve silme',
         'iys.read':
             'İYS ayarlarını, ret bildirimlerini ve şablon kontrollerini görme',
         'iys.manage':
             'İYS ayarlarını değiştirme ve İYS bildirimlerini onaylama ya da iptal etme',
         'ai.manage':
-            'Yapay zekâ profillerini düzenleme; seçilen kişiler için yapay zekâ ayarlarını değiştirme',
-        'ai.read':
-            'Yapay zekâ ayarlarını, profilleri ve kredi kullanımını görme',
+            'Ora profillerini düzenleme; seçilen kişiler için Ora ayarlarını değiştirme',
+        'ai.read': 'Ora ayarlarını, profilleri ve kredi kullanımını görme',
         'api_keys.manage': 'API anahtarı oluşturma ve iptal etme',
         'audit.read': 'Denetim kaydını görme',
         'automations.manage': 'Otomasyon oluşturma, düzenleme, açma ve kapatma',

@@ -3,11 +3,15 @@
 The team's assistant is called **Ora** in the panel, the notifications and the
 Market ("Ora – Messora's AI assistant"; label "Ora · Experimental"). Only the name
 changed: the extension `ai-assistant`, the feature `ai_assistant`, the API paths,
-`/assistant` and the event names stay. Ora never means the **AI profiles** that
-answer customers; those keep their own names and words. The name is always
-capitalised; in Turkish a suffix takes an apostrophe and sentences avoid "Ora'ya"
-and "Ora'da", in Italian a sentence starts with "L'assistente Ora" ("ora" means
-"now"). `apps/web/src/lib/ora-name.test.ts` keeps the old name out.
+`/assistant` and the event names stay. The web panel and the help center also call
+what answers customers Ora: **Ora profiles**, **Ora credits**, "Hand to Ora". The
+general word for AI stays where something else is meant: other companies' AI apps,
+the model's provider, a legal notice ("this is an AI"), a Market extension by its
+name and ClickFix's own AI. The name is always capitalised; in Turkish a suffix
+takes an apostrophe, in Italian a sentence starts with "L'assistente Ora" ("ora"
+means "now"). `apps/web/src/lib/ora-name.test.ts` lists the exceptions and keeps the
+old words out of everything else. The mobile app follows on its own (its texts are
+its own files).
 
 An assistant inside the panel: a member asks in plain language, the
 assistant looks things up in the workspace and prepares changes, and every

@@ -75,7 +75,7 @@ export async function enableAssistant(browser: Browser) {
         await card.getByLabel('Model').click();
         await page.getByRole('option', { name: 'fake-small' }).click();
         await card.getByRole('button', { name: 'Save' }).click();
-        await expect(page.getByText('AI settings saved.')).toBeVisible();
+        await expect(page.getByText('Ora settings saved.')).toBeVisible();
     } finally {
         await ctx.close();
     }

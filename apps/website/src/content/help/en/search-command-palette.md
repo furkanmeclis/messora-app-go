@@ -4,7 +4,7 @@ seoTitle: "Command palette, search and shortcuts | Messora"
 description: "Search contacts, conversations, messages, campaigns and more with the Messora command palette (⌘K / Ctrl+K); use quick actions and keyboard shortcuts."
 category: "workspace"
 order: 4
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "How to search with the Messora command palette"
   steps:
@@ -44,7 +44,7 @@ Your text is searched in these groups:
 | **Quick replies** | Shortcut and text |
 | **Automations** | Name and description |
 | **Offers** | Title, product, coupon code, description |
-| **AI agents** | AI profile names |
+| **Ora profiles** | Ora profile names |
 | **Phone numbers** | Number and display name |
 | **Webhooks** | Endpoint address, description, events |
 | **Team** | Members' names, e-mail addresses and roles |
@@ -68,7 +68,7 @@ Turkish letters are optional. Search matches ğ, ş, ö, ü, ç and ı/İ withou
 The palette only shows records your role may see; groups you have no permission for do not appear at all:
 
 - Agents who may not see every conversation only find conversations assigned to them or unassigned, and their messages.
-- The **AI agents**, **Webhooks** and **Team** groups need the matching management permission and plan feature.
+- The **Ora profiles**, **Webhooks** and **Team** groups need the matching management permission and plan feature.
 - Library files marked **Only me** appear only in their uploader's searches.
 
 See [Roles and permissions](/en/help/roles-and-permissions).
@@ -78,7 +78,7 @@ See [Roles and permissions](/en/help/roles-and-permissions).
 Type the name of an action to start it directly:
 
 - **New campaign**, **Add a contact**, **Import contacts**, **Upload a file to the library**
-- **Create a template**, **Create an automation**, **Create an offer**, **Create an AI agent**
+- **Create a template**, **Create an automation**, **Create an offer**, **Create an Ora profile**
 - **Create a group**, **Create a segment**, **Contact support**, **Open the market**
 - **Open my customers**, **See the usage report** (partner plans only)
 - **Add a webhook**, **Invite a teammate**, **Go to settings**

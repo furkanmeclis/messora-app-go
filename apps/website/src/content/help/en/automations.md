@@ -1,10 +1,10 @@
 ---
 title: "Automations: automatic replies and follow-ups on a flow canvas"
 seoTitle: "How to set up WhatsApp automations | Messora"
-description: "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, AI steps, ready-made automations and run history."
+description: "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, Ora steps, ready-made automations and run history."
 category: "messaging"
 order: 3
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "How to set up an automation in Messora"
   steps:
@@ -38,7 +38,7 @@ Open **Automations** in the sidebar. The list shows each automation's name, trig
 
 The canvas has three parts:
 
-- **Nodes** (left): every step you can add, grouped into **Message**, **Contact & inbox**, **Flow**, **AI** and **Integration**. Drag a node onto the canvas, or click it to add it after the selected node.
+- **Nodes** (left): every step you can add, grouped into **Message**, **Contact & inbox**, **Flow**, **Ora** and **Integration**. Drag a node onto the canvas, or click it to add it after the selected node.
 - **Canvas** (centre): the trigger is at the top. To connect two nodes, drag from a node's bottom handle to another node's top handle. Each node has exactly one incoming connection.
 - **Inspector** (right): the settings of the selected node, of the trigger, or of the automation itself (name, description, **Active**).
 
@@ -59,7 +59,7 @@ The canvas controls offer **Zoom in**, **Zoom out**, **Fit to screen**, **Overvi
 | **Campaign reply** | A customer replies to a campaign message |
 | **Reaction** | The customer reacts positively or negatively (an emoji or a campaign reaction) |
 | **Template button** | The customer taps the template button this automation is assigned to, in a campaign started with button automations on |
-| **AI escalation** | The AI hands a conversation to a person |
+| **Ora escalation** | Ora hands a conversation to a person |
 
 Every trigger has a **Cooldown per contact**: within that time, at most one run per contact. Runs that only checked a condition and did nothing do not count. A new automation that gives every message the same answer starts with 1 hour, so that customers do not get that answer again with every message they write; you can change it.
 
@@ -82,15 +82,15 @@ The **Insert** menu of a text field lists by name what can go into the text: the
 
 A step that cannot apply (window closed, contact opted out, empty template variable) is logged as **Skipped** and the run continues. A step that errors stops the run as **Failed**.
 
-### AI steps
+### Ora steps
 
-The steps in the **AI** group bring AI into the flow: **AI: write a message**, **AI: analyse message**, **AI: detect intent** (follow it with a **Condition** to branch), **AI: collect details**, **AI: choose segment**, **AI: auto reply**, **AI: route to an agent** and **AI: build customer profile**. **Hand to the AI** gives the conversation to the number's AI profile.
+The steps in the **Ora** group bring Ora into the flow: **Ora: write a message**, **Ora: analyse message**, **Ora: detect intent** (follow it with a **Condition** to branch), **Ora: collect details**, **Ora: choose segment**, **Ora: auto reply**, **Ora: route to an agent** and **Ora: build customer profile**. **Hand to Ora** gives the conversation to the number's Ora profile.
 
-AI steps need AI to be switched on for the workspace; while it is off, the canvas marks these nodes with a warning. AI steps use AI credits. See [AI agents](/en/help/ai-agents).
+Ora steps need Ora to be switched on for the workspace; while it is off, the canvas marks these nodes with a warning. Ora steps use Ora credits. See [Ora profiles](/en/help/ai-agents).
 
 ## Ready-made automations and sector suggestions
 
-Ready-made automations are free content packs in the **Market**, under **Ready automations**: welcoming new customers, an unsubscribe request, handing over to an agent, an answer outside working hours, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, positive and negative customer responses and more. Open **Market** in the sidebar and choose that category. Open one, check what it adds and install it in the language of your choice, accepting its privacy declaration (owners and admins). The automation starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those that answer or read with AI need the AI agents extension installed and active.
+Ready-made automations are free content packs in the **Market**, under **Ready automations**: welcoming new customers, an unsubscribe request, handing over to an agent, an answer outside working hours, a 24-hour window reminder, following up when the customer goes quiet, campaign follow-up, positive and negative customer responses and more. Open **Market** in the sidebar and choose that category. Open one, check what it adds and install it in the language of your choice, accepting its privacy declaration (owners and admins). The automation starts switched off and is fully editable. Some flows have values only you can choose (for example which template); those nodes are marked **Setup needed** and the automation cannot be switched on until they are filled in. Those that answer or read with Ora need the AI agents extension installed and active.
 
 If you chose your sector in the setup wizard or in the **Suggestions for your sector** card on the overview page, **Recommended automations** lists the ready automations that suit it; each opens its Market page.
 
@@ -108,9 +108,9 @@ Click **Try** above the canvas to see what the automation would do before it goe
 2. If the trigger is a message, write what the customer says. Left empty, a message that starts the automation is assumed.
 3. Click **Try it**.
 
-The path is numbered on the canvas, and each step is listed with its result: which way a condition went, which message would be sent and why a step would be skipped. Waits are passed over. **Nothing is sent, no contact changes, no outside address is called and no AI credit is spent.**
+The path is numbered on the canvas, and each step is listed with its result: which way a condition went, which message would be sent and why a step would be skipped. Waits are passed over. **Nothing is sent, no contact changes, no outside address is called and no Ora credit is spent.**
 
-Steps that need the outside world (AI, HTTP request, e-mail) show **Not carried out**, and what depends on their answer is marked as not certain. You can carry out one such step, or really send one message to the chosen contact, with the button under it. A confirmation first says what will happen.
+Steps that need the outside world (Ora, HTTP request, e-mail) show **Not carried out**, and what depends on their answer is marked as not certain. You can carry out one such step, or really send one message to the chosen contact, with the button under it. A confirmation first says what will happen.
 
 ## Run history
 

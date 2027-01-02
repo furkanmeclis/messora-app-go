@@ -9,7 +9,7 @@ const mcp: Messages['mcp'] = {
         },
         inbox: {
             name: 'Posteingang',
-            desc: 'Unterhaltungen lesen, beantworten, zuweisen, übergeben und schließen; Entwürfe der KI senden; interne Notizen, Schnellantworten.',
+            desc: 'Unterhaltungen lesen, beantworten, zuweisen, übergeben und schließen; Entwürfe von Ora senden; interne Notizen, Schnellantworten.',
         },
         messaging: {
             name: 'Nachrichten',
@@ -44,8 +44,8 @@ const mcp: Messages['mcp'] = {
             desc: 'Erweiterungen im Market mit ihrem Status, ihre Verbindungen und was sie hinzugefügt haben; eine Erweiterung mit ihrem Market-Link empfehlen; die nicht sensiblen Einstellungen einer installierten Erweiterung ansehen und ändern (Installieren, Kaufen und Entfernen bleiben im Market).',
         },
         ai_profiles: {
-            name: 'KI-Profile',
-            desc: 'KI-Profile lesen und ändern; ein Gespräch an die KI übergeben oder zurücknehmen.',
+            name: 'Ora-Profile',
+            desc: 'Ora-Profile lesen und ändern; ein Gespräch an Ora übergeben oder zurücknehmen.',
         },
         support: {
             name: 'Support',
@@ -61,7 +61,7 @@ const mcp: Messages['mcp'] = {
         },
         knowledge: {
             name: 'Wissensdatenbank',
-            desc: 'Die Quellen, Seiten und Antworten, aus denen Ihre KI antwortet: lesen, hinzufügen und ändern.',
+            desc: 'Die Quellen, Seiten und Antworten, aus denen Ora antwortet: lesen, hinzufügen und ändern.',
         },
         iys: {
             name: 'İYS',
@@ -73,7 +73,7 @@ const mcp: Messages['mcp'] = {
         },
         workspace: {
             name: 'Arbeitsbereich und Team',
-            desc: 'Einstellungen, Mitglieder und Rollen, KI-Nutzung und fehlgeschlagene Aufgaben. Nur lesen, ohne E-Mail-Adressen.',
+            desc: 'Einstellungen, Mitglieder und Rollen, Ora-Nutzung und fehlgeschlagene Aufgaben. Nur lesen, ohne E-Mail-Adressen.',
         },
     },
     consent: {

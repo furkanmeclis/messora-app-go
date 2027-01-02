@@ -49,7 +49,7 @@ const platform = {
         users: 'Accounts',
         settings: 'Platform settings',
         metaRates: 'Meta rate card',
-        aiPrices: 'AI prices',
+        aiPrices: 'Ora prices',
         audit: 'Audit log',
         signOut: 'Sign out',
         sections: {
@@ -439,9 +439,9 @@ const platform = {
             'One rate card for the whole platform; every company prices its messages with it.',
     },
     aiPrices: {
-        title: 'AI prices',
+        title: 'Ora prices',
         description:
-            'One price table for the whole platform; AI costs of every company are calculated from it.',
+            'One price table for the whole platform; Ora costs of every company are calculated from it.',
     },
     audit: {
         title: 'Audit log',

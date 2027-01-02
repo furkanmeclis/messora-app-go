@@ -21,7 +21,7 @@ const plans = {
     },
     usageTitle: 'Usage',
     usageHint:
-        'API calls and AI credits start again every month (UTC). At a limit nothing you already have is switched off, but you cannot add more. Once the monthly API calls or AI credits are used up, API requests and AI replies pause until the next month.',
+        'API calls and Ora credits start again every month (UTC). At a limit nothing you already have is switched off, but you cannot add more. Once the monthly API calls or Ora credits are used up, API requests and Ora replies pause until the next month.',
     unlimited: 'Unlimited',
     fairUse: 'Unlimited (fair use)',
     of: '{used} of {limit}',
@@ -30,7 +30,7 @@ const plans = {
     resources: {
         users: 'Users',
         phone_numbers: 'WhatsApp numbers',
-        ai_agents: 'AI agents',
+        ai_agents: 'Ora profiles',
         automation_flows: 'Active automation flows',
         storage_bytes: 'Storage',
         knowledge_sources: 'Knowledge base sources',
@@ -42,9 +42,9 @@ const plans = {
     limits: {
         users: 'Users',
         phone_numbers: 'WhatsApp numbers',
-        ai_agents: 'AI agents',
+        ai_agents: 'Ora profiles',
         automation_flows: 'Active automation flows',
-        ai_credits_per_month: 'AI credits / month',
+        ai_credits_per_month: 'Ora credits / month',
         api_calls_per_month: 'API calls / month',
         storage_bytes: 'Storage',
         knowledge_sources: 'Knowledge base sources',
@@ -60,14 +60,14 @@ const plans = {
     apiCalls: 'API calls this month',
     apiCallsNone: 'The public API is not part of this plan.',
     credits: {
-        title: 'AI credits this month',
-        hint: 'Every AI request spends credits; longer conversations spend more. At zero, AI replies stop and conversations go to your team.',
+        title: 'Ora credits this month',
+        hint: 'Every Ora request spends credits; longer conversations spend more. At zero, Ora replies stop and conversations go to your team.',
         remaining: '{remaining} of {granted} credits left',
         usedThisMonth: '{used} credits used this month',
         resets: 'Resets on {date}',
         unlimited: 'Metered, no limit on this plan',
         exhausted:
-            'This month’s AI credits are used up: AI replies and AI steps with Messora’s keys are paused until {date}.',
+            'This month’s Ora credits are used up: Ora replies and Ora steps with Messora’s keys are paused until {date}.',
     },
     featuresTitle: 'Features',
     partnerActive: {
@@ -103,8 +103,8 @@ const plans = {
             hint: 'Signed event notifications to your systems.',
         },
         ai_agents: {
-            name: 'AI agents',
-            hint: 'AI replies, drafts and AI automation steps.',
+            name: 'Ora profiles',
+            hint: 'Ora replies, drafts and Ora automation steps.',
         },
         mcp_server: {
             name: 'MCP server',
@@ -155,8 +155,8 @@ const plans = {
             hint: 'AI apps read the Market; installing stays in the Market and Ora.',
         },
         mcp_ai_profiles: {
-            name: 'MCP: AI profiles',
-            hint: 'AI apps read and change AI profiles (with AI agents in the plan).',
+            name: 'MCP: Ora profiles',
+            hint: 'AI apps read and change Ora profiles (with Ora profiles in the plan).',
         },
         mcp_support: {
             name: 'MCP: support',
@@ -215,7 +215,8 @@ const plans = {
         },
     },
     banner: {
-        credits: 'This month’s AI credits are used up; AI replies are paused.',
+        credits:
+            'This month’s Ora credits are used up; Ora replies are paused.',
         link: 'Plan & usage',
     },
     email: {
@@ -247,9 +248,9 @@ const plans = {
         storedUnused:
             'This workspace still has its own keys stored. They are kept but not used on this plan; you can delete them.',
         ownLocked:
-            'Your own AI keys are part of the Enterprise plan. Until then Messora AI and your plan’s AI credits are used.',
+            'Your own AI keys are part of the Enterprise plan. Until then Messora’s key and your plan’s Ora credits are used.',
         ownFallback:
-            'While none of your own keys is chosen, or the chosen key is switched off, Messora AI is used and AI credits are counted.',
+            'While none of your own keys is chosen, or the chosen key is switched off, Messora’s key is used and Ora credits are counted.',
     },
     gate: {
         apiKeys:
@@ -260,7 +261,7 @@ const plans = {
         nav: {
             plans: 'Plans',
             planRequests: 'Plan requests',
-            aiKeys: 'AI keys',
+            aiKeys: 'Ora keys',
         },
         plans: {
             title: 'Plans',
@@ -296,7 +297,7 @@ const plans = {
         },
         tenant: {
             title: 'Plan',
-            description: 'The company’s plan, its usage and AI credits.',
+            description: 'The company’s plan, its usage and Ora credits.',
             plan: 'Plan',
             assign: 'Save plan',
             assigned: 'Plan saved.',
@@ -311,7 +312,7 @@ const plans = {
             expires: 'Expires',
             never: 'Never',
             note: 'Note',
-            grant: 'Grant AI credits',
+            grant: 'Grant Ora credits',
             grantHint:
                 'Added on top of the plan’s monthly credits; recorded in both audit logs.',
             credits: 'Credits',
@@ -360,10 +361,10 @@ const plans = {
         },
         tenants: { plan: 'Plan' },
         aiKeys: {
-            title: 'AI keys',
+            title: 'Ora keys',
             description:
-                'Messora’s provider keys. The AI of every company always runs on these keys and is paid with AI credits.',
-            alwaysTitle: 'AI always runs on the platform key',
+                'Messora’s provider keys. Ora always runs on these keys, in every company, and is paid with Ora credits.',
+            alwaysTitle: 'Ora always runs on the platform key',
             alwaysHint:
                 'Companies cannot choose a provider, a model or a key, and cannot connect one of their own. The key used is the default key chosen below.',
             add: 'Add key',
@@ -378,17 +379,17 @@ const plans = {
             tested: 'Checked: {status}',
             remove: 'Remove',
             removeConfirm:
-                'Remove Messora’s {name} key? AI running on this key stops until another default key is chosen.',
+                'Remove Messora’s {name} key? Ora stops until another default key is chosen.',
             removed: 'Key removed.',
             saved: 'Key saved.',
             empty: 'No keys yet.',
             lastCheck: 'Last check {date}',
             kindsHint:
                 'DeepSeek is not available: the published list of sub-processors does not allow it for the platform key.',
-            refusedTitle: 'DeepSeek keys do not serve Messora AI',
+            refusedTitle: 'DeepSeek keys do not serve Ora',
             refusedHint:
                 '{name}: the published list of sub-processors does not allow DeepSeek for the platform key, so this key is never used. Remove it, and choose another default key if it was the default.',
-            creditsTitle: 'AI credits and default model',
+            creditsTitle: 'Ora credits and default model',
             creditsHint:
                 'Credits charged per call = cost at the platform price table (USD) × markup ÷ USD per credit, rounded up to 0.001 credit. A model without a price costs the flat amount per successful call.',
             usdPerCredit: 'USD per credit',
@@ -397,12 +398,12 @@ const plans = {
             defaultProvider: 'Default key',
             defaultModel: 'Default model',
             defaultHint:
-                'Every workspace runs on this key and model. Without them AI does not work. Workspaces never see which ones they are.',
+                'Every workspace runs on this key and model. Without them Ora does not work. Workspaces never see which ones they are.',
             none: 'None',
-            settingsSaved: 'AI settings saved.',
+            settingsSaved: 'Ora settings saved.',
             example: 'Example: a call costing $0.002 = {credits} credits.',
             noneWarning:
-                'Without a default provider, AI replies stay off in every workspace.',
+                'Without a default provider, Ora replies stay off in every workspace.',
         },
         email: {
             title: 'E-mail sender',

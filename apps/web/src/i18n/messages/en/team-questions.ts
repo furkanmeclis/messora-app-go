@@ -1,6 +1,6 @@
 /** The AI's questions to the team (docs/AI.md "Ask the team"). */
 const teamQuestions = {
-    title: 'The AI asks the team',
+    title: 'Ora asks the team',
     count: '{count} question|{count} questions',
     minimize: 'Minimize',
     left: '{time} left',
@@ -13,7 +13,7 @@ const teamQuestions = {
     release: 'I’ll leave it',
     answer: 'Answer',
     answerHint:
-        'Goes to the customer word for word. The AI keeps the conversation.',
+        'Goes to the customer word for word. Ora keeps the conversation.',
     suggestion: 'Suggestion from the knowledge base',
     source: 'Source: {names}',
     edit: 'Edit',
@@ -38,7 +38,7 @@ const teamQuestions = {
     },
     knowledge: {
         title: 'Add it to the knowledge base?',
-        hint: 'The AI then answers this question itself, for every customer.',
+        hint: 'Ora then answers this question itself, for every customer.',
         question: 'Question',
         add: 'Add',
         propose: 'Send for approval',
@@ -59,7 +59,7 @@ const teamQuestions = {
         mine: 'Answered by you',
         topics: 'Hardest topics',
         hours: 'Busiest hours',
-        empty: 'The AI has not asked the team yet.',
+        empty: 'Ora has not asked the team yet.',
     },
 };
 export default teamQuestions;

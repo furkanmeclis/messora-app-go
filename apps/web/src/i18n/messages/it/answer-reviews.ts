@@ -112,7 +112,7 @@ const answerReviews: Messages['answerReviews'] = {
             'Messora non ha ancora reso disponibile la valutazione delle risposte.',
         region: 'Nella Sua regione Messora deve prima autorizzarla per la Sua azienda. Scriva all’assistenza.',
         credits:
-            'Le valutazioni usano crediti IA: al massimo 10 risposte per persona e 200 per azienda al giorno.',
+            'Le valutazioni usano crediti Ora: al massimo 10 risposte per persona e 200 per azienda al giorno.',
         confirmOn: 'Attivare e informare il team?',
         confirmManagers:
             'Mostrare gli argomenti ai responsabili e informare il team?',
@@ -123,7 +123,7 @@ const answerReviews: Messages['answerReviews'] = {
     about: {
         title: 'Che cosa viene valutato, perché e per quanto tempo',
         purpose: 'Scopo: migliorare le risposte ai clienti.',
-        scope: 'Ambito: singole risposte di testo che i membri scrivono ai clienti dopo l’attivazione. L’IA guarda se la domanda ha avuto risposta, se il tono è adatto e se la risposta contraddice la base di conoscenza approvata.',
+        scope: 'Ambito: singole risposte di testo che i membri scrivono ai clienti dopo l’attivazione. Ora (IA) guarda se la domanda ha avuto risposta, se il tono è adatto e se la risposta contraddice la base di conoscenza approvata.',
         never: 'Mai: punteggi, stelle, classifiche, confronto tra persone, conclusioni su umore o personalità, avvisi o sanzioni automatici.',
         private:
             'Chi la vede: solo chi ha scritto la risposta. Se non è d’accordo con una valutazione, chi decide vede soltanto quella.',
@@ -138,11 +138,11 @@ const answerReviews: Messages['answerReviews'] = {
         nav: 'Valutazione delle risposte',
         title: 'Valutazione delle risposte',
         description:
-            'Se le aziende possono far valutare all’IA le risposte del loro team ai clienti. Disattivato per impostazione predefinita, qui e in ogni azienda.',
+            'Se le aziende possono far valutare a Ora (IA) le risposte del loro team ai clienti. Disattivato per impostazione predefinita, qui e in ogni azienda.',
         switch: 'Per tutte le aziende',
         on: 'Attivo',
         off: 'Disattivato',
-        hint: 'Attivo: un’azienda fuori dall’Europa può attivare le proprie valutazioni. Disattivato: non si valuta nulla da nessuna parte e l’IA non viene interpellata.',
+        hint: 'Attivo: un’azienda fuori dall’Europa può attivare le proprie valutazioni. Disattivato: non si valuta nulla da nessuna parte e Ora non viene interpellata.',
         legal: 'Chieda prima un parere legale (KVKK, GDPR, legge UE sull’IA). Il testo mostrato ai dipendenti è una bozza.',
         turnOn: 'Attiva',
         turnOff: 'Disattiva',

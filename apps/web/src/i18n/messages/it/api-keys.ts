@@ -49,18 +49,18 @@ const apiKeys: Messages['apiKeys'] = {
     permissions: {
         'answer_reviews.decide':
             'Vedere gli argomenti delle valutazioni delle risposte e decidere le obiezioni; solo nel pannello',
-        'knowledge.read': 'Vedere la base di conoscenza IA',
+        'knowledge.read': 'Vedere la base di conoscenza Ora',
         'knowledge.answer':
             'Vedere le domande senza risposta e rispondere; senza il permesso di gestire la base di conoscenza la risposta attende l’approvazione',
         'knowledge.manage':
-            'Aggiungere, aggiornare ed eliminare fonti della base di conoscenza IA',
+            'Aggiungere, aggiornare ed eliminare fonti della base di conoscenza Ora',
         'iys.read':
             'Vedere impostazioni İYS, comunicazioni di opposizione e controlli dei modelli',
         'iys.manage':
             'Modificare le impostazioni İYS e approvare o annullare le comunicazioni İYS',
         'ai.manage':
-            'Modificare i profili IA e, per le persone scelte dal proprietario, le impostazioni IA',
-        'ai.read': 'Vedere le impostazioni IA, i profili e l’uso dei crediti',
+            'Modificare i profili Ora e, per le persone scelte dal proprietario, le impostazioni Ora',
+        'ai.read': 'Vedere le impostazioni Ora, i profili e l’uso dei crediti',
         'api_keys.manage': 'Creare e revocare chiavi API',
         'audit.read': 'Visualizzare il registro di controllo',
         'automations.manage':

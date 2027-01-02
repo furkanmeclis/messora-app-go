@@ -77,7 +77,7 @@ const clickfix = {
         byClickfix: 'Automatic replies by ClickFix',
         pause: 'Pause automatic replies',
         pauseHint:
-            'The AI and the automations of Messora and ClickFix go silent in this conversation.',
+            'Ora, ClickFix’s AI and the automations of both sides go silent in this conversation.',
         resume: 'Resume automatic replies',
         resumeHint:
             'The automatic replies of both sides stopped because an agent wrote. They also resume by themselves when the conversation is closed and the customer writes again.',

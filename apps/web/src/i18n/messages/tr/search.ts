@@ -18,7 +18,7 @@ const search: Messages['search'] = {
         quick_replies: 'Hazır yanıtlar',
         automations: 'Otomasyonlar',
         offers: 'Teklifler',
-        ai_profiles: 'Yapay zekâ profilleri',
+        ai_profiles: 'Ora profilleri',
         phone_numbers: 'Telefon numaraları',
         webhooks: 'Webhooklar',
         users: 'Ekip',
@@ -40,7 +40,7 @@ const search: Messages['search'] = {
         template_create: 'Şablon oluştur',
         automation_create: 'Otomasyon oluştur',
         offer_create: 'Teklif oluştur',
-        ai_profile_create: 'AI ajanı oluştur',
+        ai_profile_create: 'Ora profili oluştur',
         webhook_create: 'Webhook ekle',
         user_invite: 'Ekip arkadaşı davet et',
         settings_open: 'Ayarlara git',
@@ -60,6 +60,8 @@ const search: Messages['search'] = {
         language: 'dil lisan language',
         logout: 'çıkış oturumu kapat logout sign out',
         settingsPages: {
+            'ai-settings': 'yapay zeka ai asistan model anahtar sağlayıcı',
+            'ai-usage': 'ora yapay zeka ai kullanım kredi maliyet',
             'quick-replies': 'hazır cevap hızlı cevap kayıtlı mesaj kısayol',
             privacy:
                 'kvkk gdpr kişisel veri talebi dışa aktarım aktar indir anonimleştir anonimleştirme verilerimi sil silme gizlilik',

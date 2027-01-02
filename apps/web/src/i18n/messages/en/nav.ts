@@ -1,6 +1,6 @@
 const nav = {
     workspace: 'Workspace',
-    ai: 'AI',
+    ai: 'Ora',
     administration: 'Administration',
     account: 'Account',
     overview: 'Overview',
@@ -23,7 +23,7 @@ const nav = {
     failedJobs: 'Failed jobs',
     settings: 'Settings',
     webhooks: 'Webhooks',
-    aiProfiles: 'AI profiles',
+    aiProfiles: 'Ora profiles',
     knowledge: 'Knowledge base',
     assistant: 'Ora',
     profile: 'Profile',

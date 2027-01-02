@@ -78,7 +78,7 @@ const clickfix: Messages['clickfix'] = {
         byClickfix: 'Respuestas automáticas de ClickFix',
         pause: 'Pausar las respuestas automáticas',
         pauseHint:
-            'La IA y las automatizaciones de Messora y ClickFix guardan silencio en esta conversación.',
+            'Ora, la IA de ClickFix y las automatizaciones de ambos guardan silencio en esta conversación.',
         resume: 'Reanudar las respuestas automáticas',
         resumeHint:
             'Las respuestas automáticas de ambos lados se detuvieron porque escribió un agente. También se reanudan solas cuando la conversación se cierra y el cliente vuelve a escribir.',

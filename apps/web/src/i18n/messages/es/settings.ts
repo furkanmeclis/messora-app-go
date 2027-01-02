@@ -141,7 +141,7 @@ const settings: Messages['settings'] = {
         affected:
             'Una campaña en curso se pausa y se reanuda sola cuando termina la franja. El paso de envío de una automatización se aplaza al final de la franja.',
         notAffected:
-            'No se ven afectados: las respuestas de la bandeja de entrada, las respuestas de la IA en conversaciones, las confirmaciones de consentimiento y los mensajes enviados a través de la API.',
+            'No se ven afectados: las respuestas de la bandeja de entrada, las respuestas de Ora en conversaciones, las confirmaciones de consentimiento y los mensajes enviados a través de la API.',
         saved: 'Horas de silencio guardadas',
     },
     form: {

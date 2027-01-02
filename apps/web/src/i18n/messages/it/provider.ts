@@ -359,7 +359,7 @@ const provider: Messages['provider'] = {
         numbers: {
             title: 'Numeri di notifica',
             description:
-                'Un numero in modalità notifica invia solo notifiche: niente posta in arrivo, IA o automazioni. Le risposte arrivano ai Suoi webhook come reply.received.',
+                'Un numero in modalità notifica invia solo notifiche: niente posta in arrivo, Ora o automazioni. Le risposte arrivano ai Suoi webhook come reply.received.',
             empty: 'Ancora nessun numero WhatsApp.',
             on: 'Modalità notifica',
             off: 'Normale',

@@ -39,11 +39,11 @@ const gates: Messages['gates'] = {
         b3: 'Consegne di prova e payload di esempio per ogni evento',
     },
     ai_agents: {
-        title: 'Agenti IA',
-        body: 'Gli agenti IA rispondono ai clienti 24 ore su 24 con le Sue conoscenze e passano la conversazione al team quando serve.',
+        title: 'Profili Ora',
+        body: 'L’assistente Ora risponde ai clienti 24 ore su 24 con le Sue conoscenze e passa la conversazione al team quando serve.',
         b1: 'Risposte dalla Sua knowledge base e dalle Sue regole',
         b2: 'Passaggio a una persona con un riepilogo',
-        b3: 'Passaggi IA all’interno delle Sue automazioni',
+        b3: 'Passaggi Ora all’interno delle Sue automazioni',
     },
     custom_smtp: {
         title: 'Il Suo server e-mail',

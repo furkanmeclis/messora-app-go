@@ -362,7 +362,7 @@ const provider: Messages['provider'] = {
         numbers: {
             title: 'Benachrichtigungsnummern',
             description:
-                'Eine Nummer im Benachrichtigungsmodus sendet nur Benachrichtigungen: kein Posteingang, keine KI, keine Automatisierungen. Antworten erreichen Ihre Webhooks als reply.received.',
+                'Eine Nummer im Benachrichtigungsmodus sendet nur Benachrichtigungen: kein Posteingang, kein Ora, keine Automatisierungen. Antworten erreichen Ihre Webhooks als reply.received.',
             empty: 'Noch keine WhatsApp-Nummern.',
             on: 'Benachrichtigungsmodus',
             off: 'Normal',

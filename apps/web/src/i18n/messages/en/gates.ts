@@ -37,11 +37,11 @@ const gates = {
         b3: 'Test deliveries and example payloads for every event',
     },
     ai_agents: {
-        title: 'AI agents',
-        body: 'AI agents answer customers around the clock with your own knowledge and hand over to your team when needed.',
+        title: 'Ora profiles',
+        body: 'Ora answers customers around the clock with your own knowledge and hands over to your team when needed.',
         b1: 'Answers from your knowledge base and rules',
         b2: 'Handover to a person with a summary',
-        b3: 'AI steps inside your automations',
+        b3: 'Ora steps inside your automations',
     },
     custom_smtp: {
         title: 'Your own e-mail server',

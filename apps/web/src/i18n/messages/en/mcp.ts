@@ -7,7 +7,7 @@ const mcp = {
         },
         inbox: {
             name: 'Inbox',
-            desc: 'Reading, answering, assigning, handing over and closing conversations; sending the AI’s drafts; internal notes, quick replies.',
+            desc: 'Reading, answering, assigning, handing over and closing conversations; sending Ora’s drafts; internal notes, quick replies.',
         },
         messaging: {
             name: 'Messages',
@@ -42,8 +42,8 @@ const mcp = {
             desc: 'Read the Market’s extensions with their states, their connections and what they added, recommend one with its Market link, and read and change an installed extension’s settings except sensitive ones (installing, buying and removing stay in the Market).',
         },
         ai_profiles: {
-            name: 'AI profiles',
-            desc: 'Read and change AI profiles; hand a conversation to the AI or take it back.',
+            name: 'Ora profiles',
+            desc: 'Read and change Ora profiles; hand a conversation to Ora or take it back.',
         },
         support: {
             name: 'Support',
@@ -59,7 +59,7 @@ const mcp = {
         },
         knowledge: {
             name: 'Knowledge base',
-            desc: 'The sources, pages and answers your AI replies from: reading, adding and changing them.',
+            desc: 'The sources, pages and answers Ora replies from: reading, adding and changing them.',
         },
         iys: {
             name: 'İYS',
@@ -71,7 +71,7 @@ const mcp = {
         },
         workspace: {
             name: 'Workspace and team',
-            desc: 'Workspace settings, members and roles, AI usage and failed jobs. Read only, without e-mail addresses.',
+            desc: 'Workspace settings, members and roles, Ora usage and failed jobs. Read only, without e-mail addresses.',
         },
     },
     consent: {

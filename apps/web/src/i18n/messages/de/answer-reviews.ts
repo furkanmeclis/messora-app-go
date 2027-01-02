@@ -112,7 +112,7 @@ const answerReviews: Messages['answerReviews'] = {
             'Messora hat die Bewertung von Antworten noch nicht freigegeben.',
         region: 'In Ihrer Region muss Messora dies zuerst für Ihr Unternehmen erlauben. Schreiben Sie dem Support.',
         credits:
-            'Bewertungen verbrauchen KI-Guthaben: höchstens 10 Antworten pro Person und 200 pro Unternehmen am Tag.',
+            'Bewertungen verbrauchen Ora-Guthaben: höchstens 10 Antworten pro Person und 200 pro Unternehmen am Tag.',
         confirmOn: 'Einschalten und das Team informieren?',
         confirmManagers:
             'Führungskräften Themen zeigen und das Team informieren?',
@@ -123,7 +123,7 @@ const answerReviews: Messages['answerReviews'] = {
     about: {
         title: 'Was bewertet wird, wozu und wie lange',
         purpose: 'Zweck: Antworten an Kunden verbessern.',
-        scope: 'Umfang: einzelne Textantworten, die Teammitglieder nach dem Einschalten an Kunden schreiben. Die KI prüft, ob die Frage beantwortet ist, ob der Ton passt und ob die Antwort der freigegebenen Wissensdatenbank widerspricht.',
+        scope: 'Umfang: einzelne Textantworten, die Teammitglieder nach dem Einschalten an Kunden schreiben. Ora (KI) prüft, ob die Frage beantwortet ist, ob der Ton passt und ob die Antwort der freigegebenen Wissensdatenbank widerspricht.',
         never: 'Niemals: Punkte, Sterne, Ranglisten, Vergleich von Personen, Schlüsse auf Stimmung oder Persönlichkeit, automatische Warnungen oder Sanktionen.',
         private:
             'Wer sie sieht: nur wer die Antwort geschrieben hat. Widersprechen Sie einer Bewertung, sehen nur diese eine auch die Personen, die entscheiden.',
@@ -138,11 +138,11 @@ const answerReviews: Messages['answerReviews'] = {
         nav: 'Bewertung von Antworten',
         title: 'Bewertung von Antworten',
         description:
-            'Ob Unternehmen die Antworten ihres Teams an Kunden von der KI bewerten lassen dürfen. Standardmäßig aus, hier und in jedem Unternehmen.',
+            'Ob Unternehmen die Antworten ihres Teams an Kunden von Ora (KI) bewerten lassen dürfen. Standardmäßig aus, hier und in jedem Unternehmen.',
         switch: 'Für alle Unternehmen',
         on: 'Ein',
         off: 'Aus',
-        hint: 'Ein: Ein Unternehmen außerhalb Europas kann die eigenen Bewertungen einschalten. Aus: Nirgends wird bewertet und die KI wird nicht gefragt.',
+        hint: 'Ein: Ein Unternehmen außerhalb Europas kann die eigenen Bewertungen einschalten. Aus: Nirgends wird bewertet und Ora wird nicht gefragt.',
         legal: 'Holen Sie zuerst Rechtsrat ein (KVKK, DSGVO, EU-KI-Verordnung). Der Text für die Beschäftigten ist ein Entwurf.',
         turnOn: 'Einschalten',
         turnOff: 'Ausschalten',

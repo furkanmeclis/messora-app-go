@@ -1,10 +1,10 @@
 ---
 title: "Departmanlar: görüşmeleri doğru ekibe yönlendirin"
 seoTitle: "WhatsApp departmanları: yönlendirme ve aktarım | Messora"
-description: "Messora'da satış, destek ve muhasebe departmanları kurun: görüşmeleri numaraya, etikete ya da yapay zekâya göre yönlendirin, ekipler arasında aktarın."
+description: "Messora'da satış, destek ve muhasebe departmanları kurun: görüşmeleri numaraya, etikete ya da Ora’ya göre yönlendirin, ekipler arasında aktarın."
 category: "inbox"
 order: 3
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "Messora'da departmanlar nasıl kurulur"
   steps:
@@ -41,8 +41,8 @@ Kurulum için eklenti yönetme yetkisi gerekir ([Market](/help/market)). Kurmak 
 
 **Departmanlar** sayfasında **Kurulumu aç**'a tıklayın:
 
-1. **Yapay zekâ yanıtı**: yapay zekâ departmanlarda yanıt versin mi, yoksa yalnızca kişiler mi yanıtlasın?
-2. **Departmanlar**: her departmana bir ad ve kısa bir kod verin. Açıklamayı boş bırakmayın; yapay zekâ ile yönlendirme departman seçerken bunu okur.
+1. **Ora yanıtı**: Ora departmanlarda yanıt versin mi, yoksa yalnızca kişiler mi yanıtlasın?
+2. **Departmanlar**: her departmana bir ad ve kısa bir kod verin. Açıklamayı boş bırakmayın; Ora ile yönlendirme departman seçerken bunu okur.
 3. **Üyeler**: her departmanda kimlerin çalıştığını seçin. Her departmanın en az bir **Lider**'i olmalıdır. Bir kişi birden fazla departmanda olabilir.
 4. **Varsayılan**: hiçbir kural eşleşmediğinde görüşmelerin gideceği departman.
 5. **Yönlendirme**: yeni görüşmelerin departmanını nasıl bulacağı.
@@ -56,7 +56,7 @@ Yeni bir görüşme açık yöntemlerden sırayla geçer. İlk eşleşme onu yer
 
 - **Yazılan numaraya göre**: her numaranız bir departmana gidebilir.
 - **Kişinin etiketlerine göre**: listede eşleşen ilk etiket kazanır.
-- **Yapay zekâ ile**: mesaj ve departman açıklamaları okunur. Güven, seçtiğiniz eşiğin altındaysa sıradaki yöntem karar verir.
+- **Ora ile**: mesaj ve departman açıklamaları okunur. Güven, seçtiğiniz eşiğin altındaysa sıradaki yöntem karar verir.
 - **Kendi sisteminizle**: servisiniz bir departman koduyla yanıt verir. Kurulumu [aşağıda](#kendi-sisteminizi-bağlama) anlatılıyor.
 
 Bir kampanyaya gelen yanıtı da doğrudan bir departmana gönderebilirsiniz. Yönlendirme sürerken görüşmede **Yönlendiriliyor…** yazar.

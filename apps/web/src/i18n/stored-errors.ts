@@ -1,6 +1,7 @@
 import { apiTexts } from './api-texts.ts';
 import { byText } from './by-text.ts';
 import { locales, type Locale } from './config.ts';
+import { validationMessages as english } from './messages/en/validation.ts';
 import { isMetaProblem, metaLine, metaProblem } from './meta-texts.gen.ts';
 
 /**
@@ -27,11 +28,17 @@ export const storedErrors: Record<string, string> = {
 const byLocale = Object.fromEntries(
     locales.map((l) => [
         l,
-        byText(l === 'tr' ? storedErrors : (apiTexts[l]?.stored ?? {})),
+        byText(
+            l === 'en'
+                ? english
+                : l === 'tr'
+                  ? storedErrors
+                  : (apiTexts[l]?.stored ?? {}),
+        ),
     ]),
 ) as Record<Locale, (text: string) => string>;
 
 export function storedError(locale: Locale, text: string): string {
     if (isMetaProblem(text)) return metaLine(metaProblem(locale, text));
-    return locale === 'en' ? text : byLocale[locale](text);
+    return byLocale[locale](text);
 }

@@ -77,7 +77,7 @@ const referrals: Messages['referrals'] = {
             'Wird gewährt, sobald Ihr Workspace sie erhalten kann (eine Zeitraumverlängerung z. B., sobald der aktuelle Zeitraum bezahlt ist).',
     },
     summary: {
-        ai_credits: '{credits} KI-Credits',
+        ai_credits: '{credits} Ora-Credits',
         message_balance: '{amount} Nachrichten-Guthaben',
         trial_days: '{days} zusätzliche Testtage',
         feature: '{feature} für {days} Tage',
@@ -114,7 +114,7 @@ const referrals: Messages['referrals'] = {
             review: 'In Prüfung',
             rewards: 'Gewährte Prämien',
             pending: 'Wartende Prämien',
-            credits: 'Vergebene KI-Credits',
+            credits: 'Vergebene Ora-Credits',
             blocked: 'Abgelehnt oder storniert',
         },
         filters: {
@@ -224,7 +224,7 @@ const referrals: Messages['referrals'] = {
             monthsUnit: 'Monate',
             feature: 'Funktion',
             kinds: {
-                ai_credits: 'KI-Credits',
+                ai_credits: 'Ora-Credits',
                 trial_days: 'Testtage',
                 feature: 'Funktion für einige Tage',
                 period_extension: 'Kostenloser Zeitraum (Verlängerung)',

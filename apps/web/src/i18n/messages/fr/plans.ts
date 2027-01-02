@@ -24,7 +24,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Utilisation',
     usageHint:
-        'Les appels API et les crédits IA repartent à zéro chaque mois (UTC). Une fois une limite atteinte, rien de ce qui existe n’est désactivé, mais vous ne pouvez plus rien ajouter. Quand les appels API ou les crédits IA du mois sont épuisés, les requêtes API et les réponses IA s’arrêtent jusqu’au mois suivant.',
+        'Les appels API et les crédits Ora repartent à zéro chaque mois (UTC). Une fois une limite atteinte, rien de ce qui existe n’est désactivé, mais vous ne pouvez plus rien ajouter. Quand les appels API ou les crédits Ora du mois sont épuisés, les requêtes API et les réponses Ora s’arrêtent jusqu’au mois suivant.',
     unlimited: 'Illimité',
     fairUse: 'Illimité (usage raisonnable)',
     of: '{used} sur {limit}',
@@ -33,7 +33,7 @@ const plans: Messages['plans'] = {
     resources: {
         users: 'Utilisateurs',
         phone_numbers: 'Numéros WhatsApp',
-        ai_agents: 'Agents IA',
+        ai_agents: 'Profils Ora',
         automation_flows: 'Flux d’automatisation actifs',
         storage_bytes: 'Stockage',
         knowledge_sources: 'Sources de la base de connaissances',
@@ -45,9 +45,9 @@ const plans: Messages['plans'] = {
     limits: {
         users: 'Utilisateurs',
         phone_numbers: 'Numéros WhatsApp',
-        ai_agents: 'Agents IA',
+        ai_agents: 'Profils Ora',
         automation_flows: 'Flux d’automatisation actifs',
-        ai_credits_per_month: 'Crédits IA / mois',
+        ai_credits_per_month: 'Crédits Ora / mois',
         api_calls_per_month: 'Appels API / mois',
         storage_bytes: 'Stockage',
         knowledge_sources: 'Sources de la base de connaissances',
@@ -63,14 +63,14 @@ const plans: Messages['plans'] = {
     apiCalls: 'Appels API ce mois-ci',
     apiCallsNone: 'L’API publique n’est pas incluse dans ce forfait.',
     credits: {
-        title: 'Crédits IA ce mois-ci',
-        hint: 'Chaque demande à l’IA dépense des crédits, davantage pour les longues conversations. À zéro, les réponses IA s’arrêtent et les conversations passent à votre équipe.',
+        title: 'Crédits Ora ce mois-ci',
+        hint: 'Chaque demande à Ora dépense des crédits, davantage pour les longues conversations. À zéro, les réponses Ora s’arrêtent et les conversations passent à votre équipe.',
         remaining: '{remaining} crédits restants sur {granted}',
         usedThisMonth: '{used} crédits utilisés ce mois-ci',
         resets: 'Remise à zéro le {date}',
         unlimited: 'Mesuré, sans limite sur ce forfait',
         exhausted:
-            'Les crédits IA de ce mois sont épuisés : les réponses IA et les étapes IA utilisant les clés de Messora sont suspendues jusqu’au {date}.',
+            'Les crédits Ora de ce mois sont épuisés : les réponses Ora et les étapes Ora utilisant les clés de Messora sont suspendues jusqu’au {date}.',
     },
     featuresTitle: 'Fonctionnalités',
     partnerActive: {
@@ -106,8 +106,8 @@ const plans: Messages['plans'] = {
             hint: 'Notifications d’événements signées vers vos systèmes.',
         },
         ai_agents: {
-            name: 'Agents IA',
-            hint: 'Réponses IA, brouillons et étapes d’automatisation IA.',
+            name: 'Profils Ora',
+            hint: 'Réponses Ora, brouillons et étapes d’automatisation Ora.',
         },
         mcp_server: {
             name: 'Serveur MCP',
@@ -158,8 +158,8 @@ const plans: Messages['plans'] = {
             hint: 'Les applications IA lisent le Market ; l’installation reste dans le Market et Ora.',
         },
         mcp_ai_profiles: {
-            name: 'MCP : profils IA',
-            hint: 'Les applications IA lisent et modifient les profils IA (avec les agents IA dans le plan).',
+            name: 'MCP : profils Ora',
+            hint: 'Les applications IA lisent et modifient les profils Ora (avec les profils Ora dans le plan).',
         },
         mcp_support: {
             name: 'MCP : support',
@@ -219,7 +219,7 @@ const plans: Messages['plans'] = {
     },
     banner: {
         credits:
-            'Les crédits IA de ce mois sont épuisés ; les réponses IA sont suspendues.',
+            'Les crédits Ora de ce mois sont épuisés ; les réponses Ora sont suspendues.',
         link: 'Forfait et utilisation',
     },
     email: {
@@ -251,9 +251,9 @@ const plans: Messages['plans'] = {
         storedUnused:
             'Cet espace de travail a encore ses propres clés enregistrées. Elles sont conservées mais non utilisées sur ce forfait ; vous pouvez les supprimer.',
         ownLocked:
-            'Les clés IA propres sont incluses dans le forfait Enterprise. D’ici là, Messora AI et les crédits IA de votre forfait sont utilisés.',
+            'Les clés IA propres sont incluses dans le forfait Enterprise. D’ici là, la clé de Messora et les crédits Ora de votre forfait sont utilisés.',
         ownFallback:
-            'Tant qu’aucune de vos clés n’est choisie, ou si la clé choisie est désactivée, Messora AI est utilisée et des crédits IA sont décomptés.',
+            'Tant qu’aucune de vos clés n’est choisie, ou si la clé choisie est désactivée, la clé de Messora est utilisée et des crédits Ora sont décomptés.',
     },
     gate: {
         apiKeys:
@@ -264,7 +264,7 @@ const plans: Messages['plans'] = {
         nav: {
             plans: 'Forfaits',
             planRequests: 'Demandes de forfait',
-            aiKeys: 'Clés IA',
+            aiKeys: 'Clés Ora',
         },
         plans: {
             title: 'Forfaits',
@@ -302,7 +302,7 @@ const plans: Messages['plans'] = {
         tenant: {
             title: 'Forfait',
             description:
-                'Le forfait de l’entreprise, son utilisation et ses crédits IA.',
+                'Le forfait de l’entreprise, son utilisation et ses crédits Ora.',
             plan: 'Forfait',
             assign: 'Enregistrer le forfait',
             assigned: 'Forfait enregistré.',
@@ -321,7 +321,7 @@ const plans: Messages['plans'] = {
             expires: 'Expiration',
             never: 'Jamais',
             note: 'Note',
-            grant: 'Attribuer des crédits IA',
+            grant: 'Attribuer des crédits Ora',
             grantHint:
                 'Ajoutés en plus des crédits mensuels du forfait ; consignés dans les deux journaux d’audit.',
             credits: 'Crédits',
@@ -370,10 +370,10 @@ const plans: Messages['plans'] = {
         },
         tenants: { plan: 'Forfait' },
         aiKeys: {
-            title: 'Clés IA',
+            title: 'Clés Ora',
             description:
-                'Les clés fournisseur de Messora. L’IA de toutes les entreprises fonctionne toujours avec ces clés et se paie en crédits IA.',
-            alwaysTitle: 'L’IA utilise toujours la clé de la plateforme',
+                'Les clés fournisseur de Messora. Ora fonctionne toujours avec ces clés, dans toutes les entreprises, et se paie en crédits Ora.',
+            alwaysTitle: 'Ora utilise toujours la clé de la plateforme',
             alwaysHint:
                 'Les entreprises ne peuvent choisir ni fournisseur, ni modèle, ni clé, et ne peuvent pas connecter la leur. La clé utilisée est la clé par défaut choisie ci-dessous.',
             add: 'Ajouter une clé',
@@ -388,17 +388,17 @@ const plans: Messages['plans'] = {
             tested: 'Vérifiée : {status}',
             remove: 'Retirer',
             removeConfirm:
-                'Retirer la clé {name} de Messora ? L’IA qui utilise cette clé s’arrête jusqu’au choix d’une autre clé par défaut.',
+                'Retirer la clé {name} de Messora ? Ora s’arrête jusqu’au choix d’une autre clé par défaut.',
             removed: 'Clé retirée.',
             saved: 'Clé enregistrée.',
             empty: 'Aucune clé pour le moment.',
             lastCheck: 'Dernière vérification {date}',
             kindsHint:
                 'DeepSeek n’est pas disponible : la liste publiée des sous-traitants ultérieurs ne l’autorise pas pour la clé de la plateforme.',
-            refusedTitle: 'Les clés DeepSeek ne peuvent pas servir Messora AI',
+            refusedTitle: 'Les clés DeepSeek ne peuvent pas servir Ora',
             refusedHint:
                 '{name} : la liste publiée des sous-traitants ultérieurs n’autorise pas DeepSeek pour la clé de la plateforme, cette clé n’est donc jamais utilisée. Supprimez-la et choisissez une autre clé par défaut si c’était elle.',
-            creditsTitle: 'Crédits IA et modèle par défaut',
+            creditsTitle: 'Crédits Ora et modèle par défaut',
             creditsHint:
                 'Crédits facturés par appel = coût selon la table de prix de la plateforme (USD) × majoration ÷ USD par crédit, arrondi au 0,001 crédit supérieur. Un modèle sans prix coûte le montant forfaitaire par appel réussi.',
             usdPerCredit: 'USD par crédit',
@@ -407,12 +407,12 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clé par défaut',
             defaultModel: 'Modèle par défaut',
             defaultHint:
-                'Tous les espaces de travail fonctionnent avec cette clé et ce modèle. Sans eux, l’IA ne fonctionne pas. Les espaces de travail ne voient jamais lesquels sont utilisés.',
+                'Tous les espaces de travail fonctionnent avec cette clé et ce modèle. Sans eux, Ora ne fonctionne pas. Les espaces de travail ne voient jamais lesquels sont utilisés.',
             none: 'Aucun',
-            settingsSaved: 'Paramètres IA enregistrés.',
+            settingsSaved: 'Paramètres Ora enregistrés.',
             example: 'Exemple : un appel coûtant 0,002 $ = {credits} crédits.',
             noneWarning:
-                'Sans fournisseur par défaut, les réponses de l’IA restent désactivées dans tous les espaces.',
+                'Sans fournisseur par défaut, les réponses d’Ora restent désactivées dans tous les espaces.',
         },
         email: {
             title: 'Expéditeur e-mail',

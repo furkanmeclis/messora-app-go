@@ -53,7 +53,7 @@ const platform: Messages['platform'] = {
         users: 'Konten',
         settings: 'Plattformeinstellungen',
         metaRates: 'Meta-Preisliste',
-        aiPrices: 'KI-Preise',
+        aiPrices: 'Ora-Preise',
         audit: 'Audit-Log',
         signOut: 'Abmelden',
         sections: {
@@ -448,9 +448,9 @@ const platform: Messages['platform'] = {
             'Eine Preisliste für die gesamte Plattform; jedes Unternehmen berechnet seine Nachrichten damit.',
     },
     aiPrices: {
-        title: 'KI-Preise',
+        title: 'Ora-Preise',
         description:
-            'Eine Preistabelle für die gesamte Plattform; die KI-Kosten jedes Unternehmens werden daraus berechnet.',
+            'Eine Preistabelle für die gesamte Plattform; die Ora-Kosten jedes Unternehmens werden daraus berechnet.',
     },
     audit: {
         title: 'Audit-Log',

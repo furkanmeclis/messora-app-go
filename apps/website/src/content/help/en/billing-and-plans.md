@@ -1,10 +1,10 @@
 ---
 title: "Billing, plans and payment"
 seoTitle: "Billing, plans and payment | Messora"
-description: "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
+description: "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, Ora credits and Meta fees."
 category: "account"
 order: 2
-updated: 2026-12-27
+updated: 2027-01-02
 howto:
   name: "How to pay for a Messora subscription by card"
   steps:
@@ -31,7 +31,7 @@ You manage your subscription, payments and documents on **Settings** → **Billi
 
 ## Plans and the trial
 
-Messora has four plans: **Starter**, **Growth**, **Pro** and **Enterprise**. They differ in limits such as users, WhatsApp numbers, AI agents, active automations, monthly AI credits, API calls and storage, and in features such as API access or the MCP server. Enterprise is priced per offer (**Ask for an offer**).
+Messora has four plans: **Starter**, **Growth**, **Pro** and **Enterprise**. They differ in limits such as users, WhatsApp numbers, Ora profiles, active automations, monthly Ora credits, API calls and storage, and in features such as API access or the MCP server. Enterprise is priced per offer (**Ask for an offer**).
 
 A new workspace starts with a 14-day trial. It has the limits of the plan you clicked on the Pricing page; if you did not choose one there, those of the Growth plan. In the last 3 days you see a reminder in the panel. If you choose and pay for a plan before the trial ends, the remaining trial days are kept.
 
@@ -73,7 +73,7 @@ The proforma shows the bank account details and a **Payment reference**. Write t
 ## Proformas and invoices
 
 - **Open proformas**: documents waiting for payment, with due date, total including tax and what is left to pay. You can download each proforma's PDF.
-- **Proformas**: the history of subscription, plan upgrade and AI credit pack proformas.
+- **Proformas**: the history of subscription, plan upgrade and Ora credit pack proformas.
 - **Invoices**: once a payment is received your invoice appears here as **Being issued**; when the official invoice is issued it shows **Issued** with its number and you can get it with **Download**.
 
 Proformas, reminders and payment notices go to the billing e-mail and to the workspace's owners.
@@ -84,16 +84,16 @@ Every proforma and invoice is in one currency. Lira prices are calculated from t
 
 A transfer pays only proformas in its own currency: pay a lira proforma to the lira account and a dollar proforma to the dollar account. If support changes your company region, the next proforma uses the new currency; credit in the other currency is shown separately, and support can convert it on request.
 
-## AI credits
+## Ora credits
 
-Every plan includes a monthly amount of AI credits, spent on AI requests made with Messora's keys and renewed every month. If you need more, buy **AI credit packs** in the **AI credits** section; purchased packs are valid for 12 months. The remaining credits are shown under **Balances**.
+Every plan includes a monthly amount of Ora credits, spent as Ora works and renewed every month. If you need more, buy **Ora credit packs** in the **Ora credits** section; purchased packs are valid for 12 months. The remaining credits are shown under **Balances**.
 
 ## Meta's message fees are separate
 
 Meta charges per message for WhatsApp, and these fees are not part of the Messora plan.
 
 - **Meta bills you directly.** The fees go to your WhatsApp Business Account and are paid with the payment method you add in WhatsApp Manager (**Add payment method**).
-- **Messora does not pay or resell Meta's fees.** There is no message balance to top up, and Messora never deducts Meta's fees from your Messora balances; your Messora invoices cover only the plan and AI credits.
+- **Messora does not pay or resell Meta's fees.** There is no message balance to top up, and Messora never deducts Meta's fees from your Messora balances; your Messora invoices cover only the plan and Ora credits.
 - **Without a payment method at Meta**, Meta does not deliver paid messages such as marketing and utility templates. Free replies inside the 24-hour customer service window keep working.
 
 For the fee categories, see our [WhatsApp pricing guide](/en/blog/whatsapp-pricing-2026-guide) and the [Pricing](/en/pricing) page.
@@ -105,7 +105,7 @@ For the fee categories, see our [WhatsApp pricing guide](/en/blog/whatsapp-prici
 3. If it is still unpaid when the period ends, the status becomes **Payment due** and a grace period starts (7 days by default). Everything keeps working during it.
 4. When the grace period ends too, the workspace turns **Read-only**.
 
-In read-only mode you can view and export everything, but sending, campaigns, automations, AI replies and creating new records pause. Messages from your customers are not lost and keep arriving. Once the payment is made, the workspace becomes active again at once. A trial that ends without payment goes straight to read-only; without a paid plan its data is deleted after 30 days, under the [Terms of Service](/en/legal/terms). The same goes for a subscription that ended. Before that, the owners get an e-mail 14 days and again 3 days ahead, and **Settings → Billing** shows the date. Paying for a plan cancels the deletion.
+In read-only mode you can view and export everything, but sending, campaigns, automations, Ora replies and creating new records pause. Messages from your customers are not lost and keep arriving. Once the payment is made, the workspace becomes active again at once. A trial that ends without payment goes straight to read-only; without a paid plan its data is deleted after 30 days, under the [Terms of Service](/en/legal/terms). The same goes for a subscription that ended. Before that, the owners get an e-mail 14 days and again 3 days ahead, and **Settings → Billing** shows the date. Paying for a plan cancels the deletion.
 
 ## Cancelling the subscription
 

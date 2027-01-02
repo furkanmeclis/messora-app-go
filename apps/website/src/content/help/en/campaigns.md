@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-29
+updated: 2027-01-02
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -123,7 +123,7 @@ Each quick reply button of a template can have an automation: [Assigning an auto
 - Your answer and the assignments of that moment are kept with the campaign. Changing an assignment on the template later does not affect a campaign that has started or is scheduled.
 - Each button runs once per person. Tapping the same button again counts as an ordinary message.
 - When an automation is off or deleted, the confirmation warns you; the campaign is still sent and the customer's message arrives in the inbox.
-- When the automation writes to the customer, the AI does not answer that message as well. Your other automations, for example those with the **Message received** trigger, still run.
+- When the automation writes to the customer, Ora does not answer that message as well. Your other automations, for example those with the **Message received** trigger, still run.
 - **Buttons** on the campaign's page shows how many people tapped each button and how many automations started.
 
 ### People Meta puts off

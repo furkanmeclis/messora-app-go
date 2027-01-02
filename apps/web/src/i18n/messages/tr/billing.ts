@@ -55,7 +55,7 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Çalışma alanı salt okunur',
         readOnly:
-            'Her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma açık proforma ödenene kadar duraklatıldı.',
+            'Her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, Ora yanıtları ve yeni kayıt oluşturma açık proforma ödenene kadar duraklatıldı.',
         readOnlyKept: 'Hiçbir veri silinmedi.',
         readOnlyDeletion:
             'Verileriniz {date} tarihinden sonra silinebilir; bir plan seçip öderseniz silinmez.',
@@ -74,14 +74,14 @@ const billing: Messages['billing'] = {
     },
     balances: {
         title: 'Bakiyeler',
-        ai: 'AI kredisi',
+        ai: 'Ora kredisi',
         aiLeft: '{granted} krediden {remaining} kaldı',
         aiUnlimited: 'Sınırsız',
         aiResets:
             'Plan kredisi {date} tarihinde yenilenir; satın alınan paketler 12 ay geçerlidir.',
         metaFees: 'WhatsApp mesaj ücretleri',
         metaFeesHint:
-            'Meta, WhatsApp konuşma ve mesaj ücretlerini doğrudan WhatsApp Business hesabınıza, Meta’da eklediğiniz ödeme yöntemine yansıtır (WhatsApp Manager → Ödeme yöntemi ekle). Messora bu ücretleri tahsil etmez, sizin adınıza ödemez ve size yansıtmaz; burada yalnızca planınız ve AI kredileriniz faturalanır.',
+            'Meta, WhatsApp konuşma ve mesaj ücretlerini doğrudan WhatsApp Business hesabınıza, Meta’da eklediğiniz ödeme yöntemine yansıtır (WhatsApp Manager → Ödeme yöntemi ekle). Messora bu ücretleri tahsil etmez, sizin adınıza ödemez ve size yansıtmaz; burada yalnızca planınız ve Ora kredileriniz faturalanır.',
     },
     choose: {
         title: 'Planlar',
@@ -121,12 +121,12 @@ const billing: Messages['billing'] = {
         buyer: 'Alıcı',
     },
     buy: {
-        packs: 'AI kredi paketleri',
+        packs: 'Ora kredi paketleri',
         hint: 'Plandaki krediler bitince bunlar kullanılır. Satın alınca bir proforma oluşur; ödeme onaylanınca krediler eklenir.',
-        unit: 'AI kredisi',
+        unit: 'Ora kredisi',
         best: 'En avantajlı',
         perThousand: '1.000 kredi {price}',
-        credits: '{credits} AI kredisi',
+        credits: '{credits} Ora kredisi',
         buy: 'Satın al',
         created: '{number} numaralı proforma oluşturuldu.',
     },
@@ -158,7 +158,7 @@ const billing: Messages['billing'] = {
         kind: {
             subscription: 'Abonelik',
             upgrade: 'Plan yükseltme',
-            ai_credits: 'AI kredi paketi',
+            ai_credits: 'Ora kredi paketi',
             message_balance: 'Mesaj bakiyesi (kullanımdan kalktı)',
             extension: 'Eklenti',
         },
@@ -359,7 +359,7 @@ const billing: Messages['billing'] = {
             addBank: 'Hesap ekle',
             remove: 'Kaldır',
             pricing: 'Fiyatlar (USD)',
-            packs: 'AI kredi paketleri',
+            packs: 'Ora kredi paketleri',
             packKey: 'Anahtar',
             packCredits: 'Kredi',
             packPrice: 'Fiyat (USD)',
@@ -368,7 +368,7 @@ const billing: Messages['billing'] = {
             dueDays: 'Ödeme süresi (gün)',
             graceDays: 'Ek süre (gün)',
             deletionDays: 'Silmeye kadar geçen süre (gün, en az 30)',
-            validity: 'Satın alınan AI kredisinin geçerliliği (ay)',
+            validity: 'Satın alınan Ora kredisinin geçerliliği (ay)',
             saved: 'Faturalama ayarları kaydedildi.',
             bankCurrency: 'Para birimi',
             banksHint:

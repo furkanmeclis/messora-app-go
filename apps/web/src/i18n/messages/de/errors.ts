@@ -190,7 +190,7 @@ const errors: Messages['errors'] = {
     TENANT_HOST_NOT_IN_PLAN:
         'Diese Adresse ist für Workspaces im Enterprise-Tarif. Verwenden Sie stattdessen die gemeinsame Adresse.',
     PLAN_REQUEST_OPEN: 'Es ist bereits eine Anfrage zum Tarifwechsel offen.',
-    AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
+    AI_CREDITS_EXHAUSTED: 'Die Ora-Credits dieses Monats sind aufgebraucht.',
     SUBSCRIPTION_ENDING:
         'Das Abonnement ist gekündigt. Nehmen Sie die Kündigung zurück, bevor Sie den Tarif wechseln.',
     CONTRACT_CONSENT_REQUIRED:
@@ -271,12 +271,12 @@ const errors: Messages['errors'] = {
         'Der Zeitraum endet heute; wählen Sie den Tarif für den nächsten Zeitraum.',
     QUOTA_EXCEEDED:
         'Das monatliche API-Kontingent dieses Workspace ist aufgebraucht.',
-    AI_UNAVAILABLE: 'KI ist hier nicht verfügbar: {detail}',
+    AI_UNAVAILABLE: 'Ora ist hier nicht verfügbar: {detail}',
     DRAFT_DECIDED: 'Über diesen Entwurf wurde bereits entschieden.',
     AI_DISABLED:
-        'KI ist für das Unternehmen ausgeschaltet. Schalten Sie sie unter Einstellungen → KI ein.',
+        'Ora ist für das Unternehmen ausgeschaltet. Schalten Sie sie unter Einstellungen → Ora ein.',
     AI_NOT_CONFIGURED:
-        'Messora AI kann gerade nicht antworten. Versuchen Sie es später erneut; hält es an, schreiben Sie dem Support.',
+        'Ora kann gerade nicht antworten. Versuchen Sie es später erneut; hält es an, schreiben Sie dem Support.',
     AI_RATE_LIMITED:
         'Der KI-Anbieter drosselt Anfragen. Versuchen Sie es gleich erneut.',
     AI_QUOTA_EXCEEDED:
@@ -296,7 +296,7 @@ const errors: Messages['errors'] = {
     OWN_META_APP_DISABLED:
         'WhatsApp-Konten werden über Messora verbunden; nutzen Sie „Mit Meta verbinden“.',
     AI_SETTINGS_NOT_EDITOR:
-        'Nur der Inhaber und die von ihm gewählten Personen können die KI-Einstellungen ändern.',
+        'Nur der Inhaber und die von ihm gewählten Personen können die Ora-Einstellungen ändern.',
     AI_SETTINGS_OWNER_ONLY:
         'Nur der Inhaber wählt aus, wer diese Einstellungen ändern darf.',
     ONBOARDING_RUNNING:
@@ -374,7 +374,7 @@ const errors: Messages['errors'] = {
     API_UNREACHABLE:
         'Die Messora-API ist nicht erreichbar. Versuchen Sie es gleich erneut.',
     AI_BUDGET_EXCEEDED:
-        'Das monatliche KI-Budget des Workspace ist aufgebraucht.',
+        'Das monatliche Ora-Budget des Workspace ist aufgebraucht.',
     ASSISTANT_TOO_MANY_FILES:
         'Zu viele Dateien warten auf den Versand. Senden oder entfernen Sie zuerst einige.',
     ASSISTANT_FILE_READING:
@@ -405,7 +405,7 @@ const errors: Messages['errors'] = {
     CARD_PAYMENT_NOT_PAID:
         'Nur eine bezahlte Kartenzahlung kann erstattet werden.',
     CARD_REFUND_FAILED: 'PayTR hat die Erstattung abgelehnt: {detail}',
-    CREDITS_UNAVAILABLE: 'KI-Credits sind nicht verfügbar.',
+    CREDITS_UNAVAILABLE: 'Ora-Credits sind nicht verfügbar.',
     DATA_REQUEST_DECIDED: 'Der Antrag wartet nicht mehr auf eine Entscheidung.',
     DATA_REQUEST_NOT_CANCELLABLE:
         'Der Antrag kann nicht mehr zurückgezogen werden.',
@@ -672,7 +672,7 @@ const errors: Messages['errors'] = {
         'Das wird nicht gemerkt: Kundendaten, Passwörter, Nummern und Adressen einer Person, Gesundheits- und andere sensible Daten werden nicht gespeichert.',
     SUGGESTION_DECIDED: 'Über diesen Vorschlag wurde bereits entschieden.',
     AI_PROFILE_CHANGED:
-        'Die Anweisungen des KI-Profils wurden inzwischen geändert. Sehen Sie sich den Vorschlag noch einmal an.',
+        'Die Anweisungen des Ora-Profils wurden inzwischen geändert. Sehen Sie sich den Vorschlag noch einmal an.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'Diese Person nimmt keine Fragen über Ora an.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

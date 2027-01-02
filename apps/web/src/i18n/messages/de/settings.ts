@@ -143,7 +143,7 @@ const settings: Messages['settings'] = {
         affected:
             'Eine laufende Kampagne pausiert und wird automatisch fortgesetzt, wenn das Zeitfenster endet. Der Sendeschritt einer Automatisierung wird auf das Ende des Zeitfensters verschoben.',
         notAffected:
-            'Nicht betroffen: Antworten im Posteingang, Antworten der KI in Unterhaltungen, Einwilligungsbestätigungen und über die API gesendete Nachrichten.',
+            'Nicht betroffen: Antworten im Posteingang, Antworten von Ora in Unterhaltungen, Einwilligungsbestätigungen und über die API gesendete Nachrichten.',
         saved: 'Ruhezeiten gespeichert',
     },
     form: {

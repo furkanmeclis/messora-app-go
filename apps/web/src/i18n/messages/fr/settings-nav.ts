@@ -8,7 +8,7 @@ const settingsNav: Messages['settingsNav'] = {
         plan: 'Forfait et paiement',
         whatsapp: 'WhatsApp',
         messaging: 'Messagerie',
-        ai: 'IA',
+        ai: 'Ora',
         integrations: 'Intégrations',
         records: 'Journaux et données',
     },
@@ -29,7 +29,7 @@ const settingsNav: Messages['settingsNav'] = {
         'auto-replies': 'Réponses automatiques',
         'template-defaults': 'Valeurs par défaut des modèles',
         'quick-replies': 'Réponses rapides',
-        'ai-settings': 'Paramètres IA',
+        'ai-settings': 'Paramètres Ora de l’entreprise',
         'ai-usage': 'Utilisation',
         'api-keys': 'Clés API',
         webhooks: 'Webhooks',
@@ -112,13 +112,13 @@ const settingsNav: Messages['settingsNav'] = {
                 'Réponses enregistrées que toute l’équipe insère avec "/" dans la boîte de réception.',
         },
         ai: {
-            title: 'IA',
+            title: 'Ora',
             description:
-                'Activez l’IA, fixez ses limites et suivez les crédits utilisés.',
+                'Activez Ora, fixez ses limites et suivez les crédits utilisés.',
         },
         'ai-usage': {
-            title: 'Utilisation de l’IA',
-            description: 'Crédits IA utilisés : par jour, usage et campagne.',
+            title: 'Utilisation d’Ora',
+            description: 'Crédits Ora utilisés : par jour, usage et campagne.',
         },
         email: {
             title: 'E-mail',

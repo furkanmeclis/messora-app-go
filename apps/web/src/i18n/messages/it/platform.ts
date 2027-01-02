@@ -53,7 +53,7 @@ const platform: Messages['platform'] = {
         users: 'Account',
         settings: 'Impostazioni piattaforma',
         metaRates: 'Listino Meta',
-        aiPrices: 'Prezzi IA',
+        aiPrices: 'Prezzi Ora',
         audit: 'Registro di controllo',
         signOut: 'Esci',
         sections: {
@@ -450,9 +450,9 @@ const platform: Messages['platform'] = {
             'Un unico listino per l’intera piattaforma; ogni azienda calcola il prezzo dei propri messaggi con esso.',
     },
     aiPrices: {
-        title: 'Prezzi IA',
+        title: 'Prezzi Ora',
         description:
-            'Un’unica tabella prezzi per l’intera piattaforma; da essa si calcolano i costi IA di ogni azienda.',
+            'Un’unica tabella prezzi per l’intera piattaforma; da essa si calcolano i costi Ora di ogni azienda.',
     },
     audit: {
         title: 'Registro di controllo',

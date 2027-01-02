@@ -53,7 +53,7 @@ const platform: Messages['platform'] = {
         users: 'Cuentas',
         settings: 'Configuración de la plataforma',
         metaRates: 'Tarifas de Meta',
-        aiPrices: 'Precios de IA',
+        aiPrices: 'Precios de Ora',
         audit: 'Registro de auditoría',
         signOut: 'Cerrar sesión',
         sections: {
@@ -450,9 +450,9 @@ const platform: Messages['platform'] = {
             'Una única tabla de tarifas para toda la plataforma; todas las empresas calculan con ella el precio de sus mensajes.',
     },
     aiPrices: {
-        title: 'Precios de IA',
+        title: 'Precios de Ora',
         description:
-            'Una única tabla de precios para toda la plataforma; con ella se calculan los costes de IA de todas las empresas.',
+            'Una única tabla de precios para toda la plataforma; con ella se calculan los costes de Ora de todas las empresas.',
     },
     audit: {
         title: 'Registro de auditoría',
