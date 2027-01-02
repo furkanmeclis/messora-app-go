@@ -614,8 +614,8 @@ func TestIysEvidenceAndTemplates(t *testing.T) {
 	h.seedContacts(2, "+9050")
 	h.optOut(owner, h.contactID("+905000000001"))
 
-	today := time.Now().In(time.FixedZone("TRT", 3*3600)).Format(time.DateOnly)
-	code, raw, _ := h.raw("GET", "/api/v1/iys/evidence?from=2026-01-01&to="+today, owner, "", nil)
+	now := time.Now().In(time.FixedZone("TRT", 3*3600))
+	code, raw, _ := h.raw("GET", "/api/v1/iys/evidence?from="+now.AddDate(0, -1, 0).Format(time.DateOnly)+"&to="+now.Format(time.DateOnly), owner, "", nil)
 	if code != 200 {
 		t.Fatalf("evidence %d: %s", code, raw)
 	}

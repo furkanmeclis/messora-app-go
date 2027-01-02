@@ -188,23 +188,28 @@ test('the platform admin adds a passkey after TOTP and signs in with it', async 
     await expect(card.getByText('Admin key')).toBeVisible();
     await shot(page, '05-admin-passkeys');
 
-    await ctx.clearCookies();
-    await page.goto(PLATFORM.adminUrl + '/login');
-    await shot(page, '06-admin-login-passkey');
     // A successful sign-in never shows the failure message on the way in.
+    // Watched from before the page loads: the e-mail field's autofill may
+    // sign in, and leave the page, as soon as it is there.
     const failures: string[] = [];
     await page.exposeFunction('passkeyFailure', (text: string) => {
         failures.push(text);
     });
-    await page.evaluate(() => {
+    await page.addInitScript(() => {
         const report = (
             window as unknown as { passkeyFailure: (t: string) => void }
         ).passkeyFailure;
         new MutationObserver(() => {
-            const m = /could not be verified/.exec(document.body.innerText);
+            const m = /could not be verified/.exec(
+                document.body?.innerText ?? '',
+            );
             if (m) report(m[0]);
-        }).observe(document.body, { childList: true, subtree: true });
+        }).observe(document, { childList: true, subtree: true });
     });
+
+    await ctx.clearCookies();
+    await page.goto(PLATFORM.adminUrl + '/login');
+    await shot(page, '06-admin-login-passkey');
     await passkeySignIn(page);
     await expect(page.getByTestId('admin-breadcrumbs')).toBeVisible();
     expect(failures).toEqual([]);
