@@ -132,7 +132,7 @@ func clean(r Report, now time.Time) (Report, bool) {
 		r.Name = "Error"
 	}
 	r.Message = clip(strings.TrimSpace(scrub(clip(r.Message, 4*maxMessage))), maxMessage)
-	r.Stack = clip(scrub(clip(r.Stack, 2*maxStack)), maxStack)
+	r.Stack = cleanStack(clip(r.Stack, 2*maxStack))
 	r.Screen = route(r.Screen, maxScreen)
 	crumbs := make([]string, 0, min(len(r.Breadcrumbs), MaxBreadcrumbs))
 	start := max(len(r.Breadcrumbs)-MaxBreadcrumbs, 0) // the last ones
@@ -149,6 +149,15 @@ func clean(r Report, now time.Time) (Report, bool) {
 		r.OccurredAt = now.Add(-maxReportAge)
 	}
 	return r, true
+}
+
+// cleanStack scrubs and shortens a stack. iOS's call stack tree keeps its
+// binaries, their UUIDs and offsets and nothing else, and stays valid JSON.
+func cleanStack(s string) string {
+	if c, ok := parseCallStacks(s); ok {
+		return c.encode(maxStack)
+	}
+	return clip(scrub(s), maxStack)
 }
 
 // installHash identifies an installation without storing its ID.
@@ -233,7 +242,10 @@ func (s *Service) Store(ctx context.Context, r Report) (Stored, error) {
 		}
 	}
 	fp := Fingerprint(r.Kind, r.Name, r.Message, stack)
-	culprit := clip(Culprit(r.Kind, stack), 300)
+	culprit := clip(Culprit(r.Kind, r.Message, stack), 300)
+	if c, ok := parseCallStacks(stack); ok {
+		stack, raw = c.text(maxStack), r.Stack
+	}
 	now := s.now().UTC()
 	hash := installHash(r.InstallID)
 	err := database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
@@ -314,12 +326,16 @@ func (s *Service) Store(ctx context.Context, r Report) (Stored, error) {
 // error_new rule of Monitoring → Alerts).
 func (s *Service) raise(ctx context.Context, st Stored, r Report, culprit string) {
 	title := clip(r.Name+": "+r.Message, 120)
+	titleTR := title
+	if Reason(r.Kind, r.Message) == ReasonBackgroundExit {
+		title, titleTR = "Could not close in the background (ended by iOS)", "Arka planda kapanamadı (sistem sonlandırdı)"
+	}
 	en, tr := "New mobile app error", "Yeni mobil uygulama hatası"
 	if st.Regressed {
 		en, tr = "Mobile app error is back", "Mobil uygulama hatası yeniden görüldü"
 	}
 	_, err := s.o.Alerts.Raise(ctx, alerts.Alert{Kind: alerts.ErrorNew, Key: "mobile-error:" + st.IssueID.String(),
-		Title: en + ": " + title, TitleTR: tr + ": " + title, PanelPath: "/mobile/errors/" + st.IssueID.String(),
+		Title: en + ": " + title, TitleTR: tr + ": " + titleTR, PanelPath: "/mobile/errors/" + st.IssueID.String(),
 		Fields: []alerts.Field{{Label: "Platform", LabelTR: "Platform", Value: r.Platform},
 			{Label: "Kind", LabelTR: "Tür", Value: r.Kind},
 			{Label: "Version", LabelTR: "Sürüm", Value: r.AppVersion, Mono: true},

@@ -59,6 +59,10 @@ const mobileApp: Messages['mobileApp'] = {
             native_crash: 'Plantage natif',
             anr: 'Ne répond pas',
         },
+        reasons: {
+            background_exit:
+                'N’a pas pu se fermer en arrière-plan (arrêtée par iOS)',
+        },
         detail: {
             firstSeen: 'Vue en premier',
             lastSeen: 'Vue en dernier',
@@ -69,6 +73,9 @@ const mobileApp: Messages['mobileApp'] = {
             version: 'Version',
             reports: 'Derniers rapports',
             occurredAt: 'Heure',
+            reportPeriodEnd: 'Fin de la période du rapport',
+            reportPeriodHint:
+                'iOS indique la fin de la période du rapport, pas le moment du plantage : il a eu lieu avant. La mise à jour est celle qui a envoyé le rapport.',
             update: 'Mise à jour',
             device: 'Appareil',
             locale: 'Langue',
@@ -79,6 +86,11 @@ const mobileApp: Messages['mobileApp'] = {
             notSymbolicated: 'Non symbolisée',
             showRaw: 'Afficher tel qu’envoyé',
             showSymbolicated: 'Afficher symbolisée',
+            showReadable: 'Afficher lisible',
+            crashedThreadEmpty:
+                'iOS a envoyé sans aucune trame le thread qui a planté : ce rapport ne montre pas où en était l’application. Les autres threads étaient seulement en cours à ce moment.',
+            crashedThreadMissing:
+                'Le rapport a été coupé avant le thread qui a planté. Les threads ci-dessous étaient seulement en cours à ce moment.',
             breadcrumbs: 'Étapes avant l’erreur',
             noBreadcrumbs: 'Aucune étape enregistrée.',
         },

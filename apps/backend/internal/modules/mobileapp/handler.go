@@ -166,18 +166,27 @@ func platforms(p []string) []api.MobilePlatform {
 	return out
 }
 
+// optional is nil for an empty value.
+func optional[T ~string](s string) *T {
+	if s == "" {
+		return nil
+	}
+	v := T(s)
+	return &v
+}
+
 func issueView(i Issue) api.MobileErrorIssue {
 	return api.MobileErrorIssue{Id: i.ID, Kind: api.MobileErrorKind(i.Kind), Name: i.Name, Message: i.Message, Culprit: i.Culprit,
 		Platforms: platforms(i.Platforms), Status: api.ErrorGroupStatus(i.Status), ResolvedInVersion: i.ResolvedInVersion,
 		ResolvedAt: i.ResolvedAt, Count: i.Count, Installs: i.Installs, FirstVersion: i.FirstVersion, LastVersion: i.LastVersion,
-		FirstSeen: i.FirstSeen.UTC(), LastSeen: i.LastSeen.UTC()}
+		FirstSeen: i.FirstSeen.UTC(), LastSeen: i.LastSeen.UTC(), Reason: optional[api.MobileErrorReason](Reason(i.Kind, i.Message))}
 }
 
 func detailView(d IssueDetail) api.MobileErrorIssueDetail {
 	i := issueView(d.Issue)
 	out := api.MobileErrorIssueDetail{Id: i.Id, Kind: i.Kind, Name: i.Name, Message: i.Message, Culprit: i.Culprit, Platforms: i.Platforms,
 		Status: i.Status, ResolvedInVersion: i.ResolvedInVersion, ResolvedAt: i.ResolvedAt, Count: i.Count, Installs: i.Installs,
-		FirstVersion: i.FirstVersion, LastVersion: i.LastVersion, FirstSeen: i.FirstSeen, LastSeen: i.LastSeen,
+		FirstVersion: i.FirstVersion, LastVersion: i.LastVersion, FirstSeen: i.FirstSeen, LastSeen: i.LastSeen, Reason: i.Reason,
 		Versions: make([]api.MobileErrorIssueVersion, len(d.Versions)), Events: make([]api.MobileErrorEvent, len(d.Events))}
 	for k, v := range d.Versions {
 		out.Versions[k] = api.MobileErrorIssueVersion{Platform: api.MobilePlatform(v.Platform), Version: v.Version, Count: v.Count,
@@ -192,7 +201,8 @@ func detailView(d IssueDetail) api.MobileErrorIssueDetail {
 			Platform: api.MobilePlatform(e.Platform), AppVersion: e.AppVersion, BuildNumber: e.BuildNumber, UpdateId: e.UpdateID,
 			RuntimeVersion: e.RuntimeVersion, OsVersion: e.OSVersion, DeviceModel: e.DeviceModel, Locale: e.Locale,
 			Kind: api.MobileErrorKind(e.Kind), Name: e.Name, Message: e.Message, Stack: e.Stack, RawStack: e.RawStack,
-			Symbolicated: e.Symbolicated, Screen: e.Screen, Breadcrumbs: crumbs, SignedIn: e.SignedIn}
+			Symbolicated: e.Symbolicated, Screen: e.Screen, Breadcrumbs: crumbs, SignedIn: e.SignedIn,
+			CrashedThread: optional[api.MobileErrorCrashedThread](e.CrashedThread)}
 	}
 	return out
 }

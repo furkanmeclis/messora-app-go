@@ -57,6 +57,9 @@ const mobileApp: Messages['mobileApp'] = {
             native_crash: 'Yerel çökme',
             anr: 'Yanıt vermiyor',
         },
+        reasons: {
+            background_exit: 'Arka planda kapanamadı (sistem sonlandırdı)',
+        },
         detail: {
             firstSeen: 'İlk görülme',
             lastSeen: 'Son görülme',
@@ -67,6 +70,9 @@ const mobileApp: Messages['mobileApp'] = {
             version: 'Sürüm',
             reports: 'Son raporlar',
             occurredAt: 'Zaman',
+            reportPeriodEnd: 'Rapor döneminin sonu',
+            reportPeriodHint:
+                'iOS çökmenin anını değil, rapor döneminin sonunu bildirir: çökme bundan önce oldu. Güncelleme de raporu gönderen güncellemedir.',
             update: 'Güncelleme',
             device: 'Cihaz',
             locale: 'Dil',
@@ -77,6 +83,11 @@ const mobileApp: Messages['mobileApp'] = {
             notSymbolicated: 'Çözümlenmedi',
             showRaw: 'Gönderildiği gibi göster',
             showSymbolicated: 'Çözümlenmiş göster',
+            showReadable: 'Okunur göster',
+            crashedThreadEmpty:
+                'iOS, çöken iş parçacığının yığınını boş gönderdi; bu rapor uygulamanın nerede kaldığını göstermiyor. Öteki iş parçacıkları yalnızca o sırada çalışıyordu.',
+            crashedThreadMissing:
+                'Rapor, çöken iş parçacığına gelmeden kesilmiş. Aşağıdaki iş parçacıkları yalnızca o sırada çalışıyordu.',
             breadcrumbs: 'Hatadan önceki adımlar',
             noBreadcrumbs: 'Kaydedilmiş adım yok.',
         },

@@ -39,6 +39,10 @@ func scanIssue(r pgx.Row) (Issue, error) {
 	var i Issue
 	err := r.Scan(&i.ID, &i.Kind, &i.Name, &i.Message, &i.Culprit, &i.Platforms, &i.Status, &i.ResolvedInVersion, &i.ResolvedAt,
 		&i.Count, &i.Installs, &i.FirstVersion, &i.LastVersion, &i.FirstSeen, &i.LastSeen)
+	if strings.HasPrefix(i.Culprit, "{") {
+		// Stored before call stack trees were read: the JSON's first line.
+		i.Culprit = terminationReason(i.Message)
+	}
 	return i, err
 }
 
@@ -90,6 +94,22 @@ type Event struct {
 	Screen                                 string
 	Breadcrumbs                            []string
 	SignedIn                               bool
+	// CrashedThread says whether an iOS crash's own thread is in the
+	// stack (crashedFrames, crashedEmpty, crashedMissing); "" otherwise.
+	CrashedThread string
+}
+
+// readCallStacks turns an iOS crash's call stack tree into the lines people
+// read. Reports stored before trees were read hold the tree as their stack.
+func (e *Event) readCallStacks() {
+	c, ok := parseCallStacks(e.RawStack)
+	if !ok {
+		if c, ok = parseCallStacks(e.Stack); !ok {
+			return
+		}
+		e.Stack, e.RawStack = c.text(maxStack), e.Stack
+	}
+	_, e.CrashedThread = c.crashedThread()
 }
 
 // IssueDetail is an issue with its versions and latest reports.
@@ -135,6 +155,7 @@ func (s *Service) GetIssue(ctx context.Context, id uuid.UUID, events int) (Issue
 		err := r.Scan(&e.ID, &e.ReceivedAt, &e.OccurredAt, &e.Platform, &e.AppVersion, &e.BuildNumber, &e.UpdateID, &e.RuntimeVersion,
 			&e.OSVersion, &e.DeviceModel, &e.Locale, &e.Kind, &e.Name, &e.Message, &e.Stack, &e.RawStack, &e.Symbolicated, &e.Screen,
 			&e.Breadcrumbs, &e.SignedIn)
+		e.readCallStacks()
 		return e, err
 	})
 	return out, err

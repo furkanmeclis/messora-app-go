@@ -58,6 +58,10 @@ const mobileApp: Messages['mobileApp'] = {
             native_crash: 'Arresto nativo',
             anr: 'Non risponde',
         },
+        reasons: {
+            background_exit:
+                'Non è riuscita a chiudersi in background (terminata da iOS)',
+        },
         detail: {
             firstSeen: 'Prima volta',
             lastSeen: 'Ultima volta',
@@ -68,6 +72,9 @@ const mobileApp: Messages['mobileApp'] = {
             version: 'Versione',
             reports: 'Ultimi report',
             occurredAt: 'Ora',
+            reportPeriodEnd: 'Fine del periodo del report',
+            reportPeriodHint:
+                'iOS indica la fine del periodo del report, non il momento dell’arresto: è avvenuto prima. L’aggiornamento è quello che ha inviato il report.',
             update: 'Aggiornamento',
             device: 'Dispositivo',
             locale: 'Lingua',
@@ -78,6 +85,11 @@ const mobileApp: Messages['mobileApp'] = {
             notSymbolicated: 'Non simbolizzato',
             showRaw: 'Mostra come inviato',
             showSymbolicated: 'Mostra simbolizzato',
+            showReadable: 'Mostra leggibile',
+            crashedThreadEmpty:
+                'iOS ha inviato senza frame il thread che si è arrestato, quindi questo report non mostra dove si trovava l’app. Gli altri thread erano solo in esecuzione in quel momento.',
+            crashedThreadMissing:
+                'Il report è stato tagliato prima del thread che si è arrestato. I thread qui sotto erano solo in esecuzione in quel momento.',
             breadcrumbs: 'Passi prima dell’errore',
             noBreadcrumbs: 'Nessun passo registrato.',
         },

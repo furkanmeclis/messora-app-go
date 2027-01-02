@@ -42827,6 +42827,20 @@ components:
         `js_error` a caught or reported JavaScript error, `js_fatal` an
         uncaught one that ended the app, `native_crash` a native crash
         reported at the next launch, `anr` the app did not respond (Android).
+    MobileErrorReason:
+      type: string
+      enum: [background_exit]
+      description: >-
+        `background_exit` iOS asked the app to end while it was in the
+        background and ended it itself when it did not in time (0x8BADF00D,
+        process-exit).
+    MobileErrorCrashedThread:
+      type: string
+      enum: [frames, empty, missing]
+      description: >-
+        iOS crashes only: `frames` the crashed thread's frames are in the
+        stack, `empty` iOS sent the thread without frames, `missing` the
+        report holds no crashed thread (it was cut short).
     MobileErrorReport:
       type: object
       required: [platform, app_version, kind, name, occurred_at, install_id]
@@ -42994,7 +43008,13 @@ components:
         kind: { $ref: "#/components/schemas/MobileErrorKind" }
         name: { type: string }
         message: { type: string }
-        culprit: { type: string, description: "The top frame of the app's own code (or a library's)." }
+        reason: { $ref: "#/components/schemas/MobileErrorReason" }
+        culprit:
+          type: string
+          description: >-
+            The top frame of the app's own code (or a library's). An iOS crash:
+            the crashed thread's top binary and offset, or the reason iOS gave
+            when the thread has no frames.
         platforms: { type: array, items: { $ref: "#/components/schemas/MobilePlatform" } }
         status: { $ref: "#/components/schemas/ErrorGroupStatus" }
         resolved_in_version: { type: string, description: The newest version that had it when it was resolved. }
@@ -43038,9 +43058,19 @@ components:
         kind: { $ref: "#/components/schemas/MobileErrorKind" }
         name: { type: string }
         message: { type: string }
-        stack: { type: string, description: "Symbolicated when a source map matched, else as sent." }
-        raw_stack: { type: string, description: The stack as sent (set only when symbolicated). }
+        stack:
+          type: string
+          description: >-
+            Symbolicated when a source map matched. An iOS crash: a line for
+            each frame (binary and offset), the crashed thread first. Else as
+            sent.
+        raw_stack:
+          type: string
+          description: >-
+            The stack as sent when `stack` differs from it. An iOS crash: the
+            call stack tree as JSON, shortened.
         symbolicated: { type: boolean }
+        crashed_thread: { $ref: "#/components/schemas/MobileErrorCrashedThread" }
         screen: { type: string }
         breadcrumbs: { type: array, items: { type: string } }
         signed_in: { type: boolean }

@@ -38339,6 +38339,16 @@ export interface components {
          * @enum {string}
          */
         MobileErrorKind: 'js_error' | 'js_fatal' | 'native_crash' | 'anr';
+        /**
+         * @description `background_exit` iOS asked the app to end while it was in the background and ended it itself when it did not in time (0x8BADF00D, process-exit).
+         * @enum {string}
+         */
+        MobileErrorReason: 'background_exit';
+        /**
+         * @description iOS crashes only: `frames` the crashed thread's frames are in the stack, `empty` iOS sent the thread without frames, `missing` the report holds no crashed thread (it was cut short).
+         * @enum {string}
+         */
+        MobileErrorCrashedThread: 'frames' | 'empty' | 'missing';
         MobileErrorReport: {
             platform: components['schemas']['MobilePlatform'];
             /** @example 1.0.1 */
@@ -38506,7 +38516,8 @@ export interface components {
             kind: components['schemas']['MobileErrorKind'];
             name: string;
             message: string;
-            /** @description The top frame of the app's own code (or a library's). */
+            reason?: components['schemas']['MobileErrorReason'];
+            /** @description The top frame of the app's own code (or a library's). An iOS crash: the crashed thread's top binary and offset, or the reason iOS gave when the thread has no frames. */
             culprit: string;
             platforms: components['schemas']['MobilePlatform'][];
             status: components['schemas']['ErrorGroupStatus'];
@@ -38559,11 +38570,12 @@ export interface components {
             kind: components['schemas']['MobileErrorKind'];
             name: string;
             message: string;
-            /** @description Symbolicated when a source map matched, else as sent. */
+            /** @description Symbolicated when a source map matched. An iOS crash: a line for each frame (binary and offset), the crashed thread first. Else as sent. */
             stack: string;
-            /** @description The stack as sent (set only when symbolicated). */
+            /** @description The stack as sent when `stack` differs from it. An iOS crash: the call stack tree as JSON, shortened. */
             raw_stack: string;
             symbolicated: boolean;
+            crashed_thread?: components['schemas']['MobileErrorCrashedThread'];
             screen: string;
             breadcrumbs: string[];
             signed_in: boolean;
