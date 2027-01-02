@@ -7,6 +7,7 @@ import {
     Braces,
     Clock,
     Copy,
+    CopyPlus,
     ExternalLink,
     GalleryHorizontal,
     KeyRound,
@@ -53,6 +54,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { MetaExplanation } from '@/components/meta-explanation';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { useCaret } from '@/hooks/use-caret';
 import { useLocale, useT } from '@/i18n/client';
@@ -63,7 +65,17 @@ import { isRejection, variablesOf } from '@/lib/templates';
 import { variablesKey } from '@/lib/template-detail';
 import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
-import type { MediaAsset, Schemas, Template } from '@/lib/types';
+import {
+    forgetTemplateCopy,
+    readTemplateCopy,
+    writeTemplateCopy,
+} from '@/lib/template-copy';
+import type {
+    MediaAsset,
+    MetaErrorExplanation,
+    Schemas,
+    Template,
+} from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { templateSampleFromLibraryAction } from '../../library/actions';
 import {
@@ -78,8 +90,10 @@ import {
     allowedButtons,
     allowedHeaders,
     buildComponents,
+    draftForCopy,
     emptyCard,
     emptyDraft,
+    followTemplate,
     nameTaken,
     nextVariable,
     sameTemplate,
@@ -286,6 +300,7 @@ export function TemplateBuilder({
     initial,
     draftId,
     copiedFrom,
+    edited = false,
     defaults,
     departments = [],
     existing = [],
@@ -304,6 +319,8 @@ export function TemplateBuilder({
     initial?: Draft;
     /** The template `initial` is a copy of (?copy=). */
     copiedFrom?: Template;
+    /** The copy takes what was typed in the template's edit (&edited=1). */
+    edited?: boolean;
     /** Removed once the template is submitted. */
     draftId?: string;
 }) {
@@ -317,11 +334,35 @@ export function TemplateBuilder({
             edit?.draft ??
             emptyDraft(accounts.length === 1 ? accounts[0]!.id : '', defaults),
     );
+    // After a refused edit the template is read again: Meta may have changed it.
+    const [base, setBase] = useState(edit?.draft);
+    if (edit && base && edit.draft !== base) {
+        setBase(edit.draft);
+        setD(
+            followTemplate(
+                d,
+                base,
+                edit.draft,
+                edit.state.category_locked === true,
+            ),
+        );
+    }
+    const copyOf = edited ? copiedFrom?.id : undefined;
+    const [carried, setCarried] = useState(false);
+    useEffect(() => {
+        const typed = copyOf && readTemplateCopy<Partial<Draft>>(copyOf);
+        if (!typed) return;
+        // Not while rendering: the server has no tab storage.
+        setD((p) => ({ ...p, ...typed }));
+        setCarried(true);
+    }, [copyOf]);
     const [departmentIds, setDepartmentIds] = useState<string[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [server, setServer] = useState<{
         message: string;
         fields: [string, string][];
+        /** Meta refused the edit: what that means and what can be done. */
+        explanation?: MetaErrorExplanation;
     } | null>(null);
     // Set anew with every refused submit, once its problems are shown.
     const [problems, setProblems] = useState<string[] | null>(null);
@@ -491,13 +532,30 @@ export function TemplateBuilder({
     const fail = (r: {
         message: string;
         fieldErrors?: Record<string, string>;
+        explanation?: MetaErrorExplanation;
     }) => {
         const own = ([k]: [string, string]) => k.startsWith('components');
         const all = Object.entries(r.fieldErrors ?? {});
         const refused = Object.fromEntries(all.filter((x) => !own(x)));
         setErrors(refused);
         setProblems(Object.keys(refused));
-        setServer({ message: r.message, fields: all.filter(own) });
+        setServer({
+            message: r.message,
+            fields: all.filter(own),
+            explanation:
+                r.explanation?.key === 'template_edit_refused'
+                    ? r.explanation
+                    : undefined,
+        });
+    };
+
+    const sendAsNew = (id: string) => {
+        if (!writeTemplateCopy(id, draftForCopy(d))) {
+            // Going on without the tab's storage would lose what was typed.
+            toast.error(t('common.somethingWentWrong'));
+            return;
+        }
+        router.push(`/templates/new?copy=${id}&edited=1`);
     };
 
     const saveEdit = async (edited: EditedTemplate) => {
@@ -588,6 +646,7 @@ export function TemplateBuilder({
             setIdem(newIdempotencyKey());
             if (r.ok) {
                 notify(r);
+                if (carried) forgetTemplateCopy();
                 if (draftId) await deleteTemplateDraftAction(draftId);
                 router.push('/templates');
                 return;
@@ -657,9 +716,12 @@ export function TemplateBuilder({
                                     </p>
                                 )}
                             <p>
-                                {t('templates.builder.copied', {
-                                    name: copiedFrom.name,
-                                })}
+                                {t(
+                                    carried
+                                        ? 'templates.edit.carried'
+                                        : 'templates.builder.copied',
+                                    { name: copiedFrom.name },
+                                )}
                             </p>
                         </AlertDescription>
                     </Alert>
@@ -673,7 +735,27 @@ export function TemplateBuilder({
                 {server && (
                     <Alert variant="destructive" id="tpl-server" tabIndex={-1}>
                         <AlertCircle />
-                        <AlertTitle>{server.message}</AlertTitle>
+                        {server.explanation ? (
+                            <AlertDescription className="space-y-3">
+                                <MetaExplanation
+                                    explanation={server.explanation}
+                                />
+                                {edit?.canCopy && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => sendAsNew(edit.id)}
+                                        data-testid="template-send-as-new"
+                                    >
+                                        <CopyPlus />{' '}
+                                        {t('templates.edit.sendAsNew')}
+                                    </Button>
+                                )}
+                            </AlertDescription>
+                        ) : (
+                            <AlertTitle>{server.message}</AlertTitle>
+                        )}
                         {server.fields.length > 0 && (
                             <AlertDescription>
                                 <ul className="list-disc pl-4">
@@ -1445,6 +1527,8 @@ export type EditedTemplate = {
     state: Schemas['TemplateEditState'];
     /** What uses it, by name; empty when nothing does. */
     usedBy: string;
+    /** The member can submit its content as a new template. */
+    canCopy: boolean;
 };
 
 /** Whether the template can be edited now, how often, and what follows. */

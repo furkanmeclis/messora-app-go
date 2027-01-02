@@ -89,12 +89,11 @@ type Server struct {
 	pricingQ  []string          // pricing_analytics field expansions requested
 	created   []json.RawMessage // template creation bodies, as received
 	edits     []json.RawMessage // template edit bodies, as received
-	// editRefusal is the error code Meta answers a template edit with.
-	editRefusal     int
-	editRefusalText string
-	subscribed      map[string][]string                      // waba → subscribed app IDs
-	overrides       map[string]string                        // waba + " " + app ID → override_callback_uri
-	webhookCfg      map[string]whatsapp.WebhookConfiguration // phone number ID → webhook_configuration
+	// editRefusal is what Meta answers a template edit with (nil: takes it).
+	editRefusal *whatsapp.APIError
+	subscribed  map[string][]string                      // waba → subscribed app IDs
+	overrides   map[string]string                        // waba + " " + app ID → override_callback_uri
+	webhookCfg  map[string]whatsapp.WebhookConfiguration // phone number ID → webhook_configuration
 	// Embedded Signup (Tech Provider).
 	codes      map[string]signupCode // single-use code → what it grants
 	apps       map[string]string     // app ID → app secret (scripted apps only)
@@ -1150,7 +1149,18 @@ func (s *Server) ChangeTemplate(waba, name, language string, change func(*whatsa
 func (s *Server) RefuseTemplateEdits(code int, message string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.editRefusal, s.editRefusalText = code, message
+	s.editRefusal = nil
+	if code != 0 {
+		s.editRefusal = &whatsapp.APIError{Code: code, Message: message, FBTraceID: "mock"}
+	}
+}
+
+// RefuseTemplateEditsAs is RefuseTemplateEdits with the whole error: the
+// subcode, Meta's words for people and the trace ID.
+func (s *Server) RefuseTemplateEditsAs(e whatsapp.APIError) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.editRefusal = &e
 }
 
 // TemplateEdits are the bodies of the edits Meta took, oldest first.
@@ -1177,8 +1187,10 @@ func (s *Server) templateNode(w http.ResponseWriter, r *http.Request, id string)
 			if r.Method != http.MethodPost {
 				return false
 			}
-			if s.editRefusal != 0 {
-				graphError(w, http.StatusBadRequest, s.editRefusal, s.editRefusalText)
+			if e := s.editRefusal; e != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]any{"error": map[string]any{
+					"message": fmt.Sprintf("(#%d) %s", e.Code, e.Message), "type": "OAuthException", "code": e.Code, "error_subcode": e.Subcode,
+					"error_user_title": e.UserTitle, "error_user_msg": e.UserMsg, "fbtrace_id": e.FBTraceID}})
 				return true
 			}
 			body, _ := io.ReadAll(r.Body)

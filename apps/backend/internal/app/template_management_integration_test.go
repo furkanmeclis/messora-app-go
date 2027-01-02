@@ -3,6 +3,10 @@
 package app
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -10,8 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 )
 
 // templateNamed is the stored template of the first account.
@@ -310,6 +316,100 @@ func TestTemplateEditLimits(t *testing.T) {
 	}
 	if n != 3 {
 		t.Fatalf("timeline shows %d edits: %s", n, tl.raw)
+	}
+}
+
+// Meta refuses an edit: the member's right to edit is not used up, the
+// template is read again, the answer says what can be done, and the log has
+// Meta's numbers but neither the template's text nor the token.
+func TestTemplateEditRefusedByMeta(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	tpl := h.templateNamed(owner, "order_update")
+	id := tpl["id"].(string)
+
+	// Meta moved the template to another category without a webhook.
+	h.meta.ChangeTemplate(testWABA, "order_update", "en", func(t *whatsapp.TemplateInfo) { t.Category = "MARKETING" })
+	refusal := whatsapp.APIError{Code: 100, Subcode: 1234567, Message: "Invalid parameter", FBTraceID: "TraceEdit1",
+		UserTitle: "Not possible", UserMsg: "This template cannot be changed: Secret text"}
+	h.meta.RefuseTemplateEditsAs(refusal)
+	r := h.do(call{method: "PATCH", path: "/api/v1/templates/" + id, token: owner, headers: map[string]string{"Accept-Language": "de"},
+		body: map[string]any{"components": bodyOnly("Secret text")}})
+	h.expect(r, 502, "META_API_ERROR")
+	x, _ := r.body["error"].(map[string]any)["explanation"].(map[string]any)
+	if x["key"] != "template_edit_refused" || x["title"] != "Meta hat diese Änderung nicht angenommen" || x["trace_id"] != "TraceEdit1" ||
+		x["raw"] != refusal.UserMsg {
+		t.Fatalf("explanation: %s", r.raw)
+	}
+	if n := h.count("SELECT count(*) FROM template_edits"); n != 0 {
+		t.Fatalf("%d edits recorded after a refusal", n)
+	}
+	now := h.templateNamed(owner, "order_update")
+	if now["category"] != "MARKETING" || now["status"] != "APPROVED" || !strings.Contains(fmt.Sprint(now["components"]), "Your order shipped.") {
+		t.Fatalf("template after the refusal: %v", now)
+	}
+	u := h.do(call{method: "GET", path: "/api/v1/templates/" + id + "/usage", token: owner})
+	h.expect(u, 200, "")
+	if e := u.data()["edit"].(map[string]any); e["allowed"] != true || e["left_24h"] != float64(1) || e["left_30d"] != float64(10) {
+		t.Fatalf("edit state: %s", u.raw)
+	}
+
+	// The same service with a log that is read: edit, create, delete.
+	var out bytes.Buffer
+	sealer, err := crypto.NewSealer(bytes.Repeat([]byte{7}, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := channels.New(h.pool, sealer, h.svc.channels.Client(), slog.New(slog.NewTextHandler(&out, nil)))
+	logged := func(operation string, want ...string) {
+		t.Helper()
+		line := out.String()
+		out.Reset()
+		for _, w := range append(want, "level=WARN", "operation="+operation, "code=100") {
+			if !strings.Contains(line, w) {
+				t.Errorf("%s: no %q in the log: %s", operation, w, line)
+			}
+		}
+		for _, secret := range []string{"Secret text", "Your order shipped", testToken} {
+			if strings.Contains(line, secret) {
+				t.Errorf("%s: %q is in the log", operation, secret)
+			}
+		}
+	}
+	uid := uuid.MustParse(id)
+	secret := json.RawMessage(`[{"type":"BODY","text":"Secret text"}]`)
+	if _, err := svc.EditTemplate(h.ctx(), uid, channels.TemplateEdit{Components: secret}); err == nil {
+		t.Fatal("edit accepted")
+	}
+	logged("edit", "subcode=1234567", "fbtrace_id=TraceEdit1", "template_id="+id)
+
+	h.meta.FailOnce("POST", "message_templates", 100, "Refused: Secret text")
+	if _, err := svc.CreateTemplate(h.ctx(), channels.TemplateInput{AccountID: h.waAccount(), Name: "news", Language: "en", Category: "MARKETING",
+		Components: secret}); err == nil {
+		t.Fatal("template created")
+	}
+	logged("create", "fbtrace_id=mock")
+
+	h.meta.FailOnce("DELETE", "message_templates", 100, "Refused: Secret text")
+	if err := svc.DeleteTemplate(h.ctx(), uid); err != nil { // 100: gone at Meta already
+		t.Fatal(err)
+	}
+	logged("delete", "fbtrace_id=mock", "template_id="+id)
+}
+
+// A refusal for another reason (the token) keeps its own explanation.
+func TestTemplateEditRefusedForTheToken(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	id := h.templateNamed(owner, "order_update")["id"].(string)
+	h.meta.RefuseTemplateEdits(190, "Session has expired")
+	r := h.editTemplate(owner, id, "New text")
+	h.expect(r, 502, "META_API_ERROR")
+	if x := r.body["error"].(map[string]any)["explanation"].(map[string]any); x["key"] != "token_invalid" {
+		t.Fatalf("explanation: %s", r.raw)
+	}
+	if n := h.count("SELECT count(*) FROM template_edits"); n != 0 {
+		t.Fatalf("%d edits recorded after a refusal", n)
 	}
 }
 

@@ -633,6 +633,46 @@
         "fix": "Disconnect the number there first, then connect again.",
         "where": "Channels"
       }
+    },
+    {
+      "key": "template_edit_refused",
+      "step": "template_edit",
+      "tr": {
+        "title": "Meta bu değişikliği kabul etmedi",
+        "what": "Meta bu şablonu şu an düzenlemeye kapalı tutuyor olabilir. Kesin sebebi her zaman bildirmez; Meta'nın kendi açıklaması Ayrıntılar bölümündedir.",
+        "fix": "Ayrıntılar içerikte bir sorun gösteriyorsa onu düzeltin. Göstermiyorsa daha sonra yeniden deneyin ya da kopyasını yeni bir adla gönderin.",
+        "where": "Şablonlar"
+      },
+      "en": {
+        "title": "Meta did not accept this change",
+        "what": "Meta may be keeping this template closed to edits for now. It does not always give the exact reason; Meta's own words are under Details.",
+        "fix": "If the details name a problem in the content, correct it. If not, try again later or submit a copy under a new name.",
+        "where": "Templates"
+      },
+      "de": {
+        "title": "Meta hat diese Änderung nicht angenommen",
+        "what": "Möglicherweise lässt Meta für diese Vorlage derzeit keine Bearbeitung zu. Den genauen Grund nennt Meta nicht immer; Metas eigene Erklärung steht unter Details.",
+        "fix": "Nennen die Details ein Problem im Inhalt, korrigieren Sie es. Andernfalls versuchen Sie es später erneut oder reichen Sie eine Kopie unter neuem Namen ein.",
+        "where": "Vorlagen"
+      },
+      "fr": {
+        "title": "Meta n’a pas accepté cette modification",
+        "what": "Il se peut que Meta n’autorise pas la modification de ce modèle pour le moment. La raison exacte n’est pas toujours indiquée ; l’explication de Meta figure dans les détails.",
+        "fix": "Si les détails signalent un problème dans le contenu, corrigez-le. Sinon, réessayez plus tard ou soumettez une copie sous un nouveau nom.",
+        "where": "Modèles"
+      },
+      "it": {
+        "title": "Meta non ha accettato questa modifica",
+        "what": "È possibile che per ora Meta non consenta di modificare questo modello. Il motivo esatto non viene sempre indicato; la spiegazione di Meta si trova nei dettagli.",
+        "fix": "Se i dettagli indicano un problema nel contenuto, lo corregga. Altrimenti riprovi più tardi o invii una copia con un nuovo nome.",
+        "where": "Modelli"
+      },
+      "es": {
+        "title": "Meta no ha aceptado este cambio",
+        "what": "Es posible que Meta no permita editar esta plantilla por ahora. No siempre indica el motivo exacto; la explicación de Meta está en los detalles.",
+        "fix": "Si los detalles señalan un problema en el contenido, corríjalo. Si no, inténtelo más tarde o envíe una copia con un nombre nuevo.",
+        "where": "Plantillas"
+      }
     }
   ],
   "generic": {

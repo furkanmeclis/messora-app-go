@@ -5,7 +5,7 @@ import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
-import { requirePermission } from '@/lib/server/auth';
+import { can, requirePermission } from '@/lib/server/auth';
 import { canRebuild } from '@/lib/template-detail';
 import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../../panel-header';
@@ -23,7 +23,7 @@ export default async function EditTemplatePage({
 }: {
     params: Promise<{ templateId: string }>;
 }) {
-    await requirePermission('templates.manage', 'templates.create');
+    const me = await requirePermission('templates.manage', 'templates.create');
     const template = await templateById((await params).templateId);
     if (!template) notFound();
     const usage = (
@@ -59,6 +59,7 @@ export default async function EditTemplatePage({
                         ),
                         state: usage.edit,
                         usedBy: usedBy.join(', '),
+                        canCopy: can(me, 'channels.read'),
                     }}
                 />
             ) : (

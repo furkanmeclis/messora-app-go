@@ -4,7 +4,7 @@ seoTitle: "Creating WhatsApp message templates"
 description: "Build WhatsApp templates in Messora's template builder: categories, components, variable examples, a media header from the library and Meta's approval statuses."
 category: "messaging"
 order: 1
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "How to create a WhatsApp message template in Messora and submit it for approval"
   steps:
@@ -158,6 +158,7 @@ Open the template and click **Edit**. The builder opens with its content; **Save
 - Meta may review the template again. **Until it is approved it cannot be sent**, also not by the automations and offers that use it; Messora lists them before you save.
 - If you change the variables, check everything that uses the template afterwards, or its messages will fail.
 - If you need your company's approval to create templates, you need it for an edit too.
+- Meta can refuse an edit even when it is allowed. What you typed stays on the page and the edit is not counted. Try again later, or click **Submit as a new template**: the same content opens in the builder under a new name. You choose the template's own sample images, videos or documents again.
 
 If a template has parts that Messora cannot edit, edit it in Meta's WhatsApp Manager.
 

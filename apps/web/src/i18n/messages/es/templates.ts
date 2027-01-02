@@ -579,6 +579,9 @@ const templates: Messages['templates'] = {
         confirm: '¿Enviar este cambio a Meta?',
         done: 'El cambio se envió a Meta.',
         unchanged: 'Aún no ha cambiado nada.',
+        sendAsNew: 'Enviar como plantilla nueva',
+        carried:
+            'Esto es lo que escribió para la plantilla «{name}», con un nombre nuevo. Revíselo antes de enviarlo; la plantilla anterior no cambia. Las imágenes, vídeos o documentos de ejemplo de la plantilla deben elegirse de nuevo.',
     },
 };
 export default templates;

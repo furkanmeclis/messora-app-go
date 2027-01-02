@@ -50,7 +50,7 @@ type Attention struct {
 // English; the other languages read the translated reason instead.
 func AttentionReason(locale string, a Attention) string {
 	lang := whatsapp.LangOf(locale)
-	if r := ReasonIn(locale, a.Reason); a.API == nil || lang == "en" && r != a.Reason {
+	if r := ReasonIn(locale, a.Reason); a.API == nil || lang != "tr" && r != a.Reason {
 		return r
 	}
 	l := whatsapp.Explain(a.API, "").In(lang)

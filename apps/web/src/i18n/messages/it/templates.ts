@@ -583,6 +583,9 @@ const templates: Messages['templates'] = {
         confirm: 'Inviare questa modifica a Meta?',
         done: 'La modifica è stata inviata a Meta.',
         unchanged: 'Non ha ancora cambiato nulla.',
+        sendAsNew: 'Invia come nuovo modello',
+        carried:
+            'Questo è ciò che ha scritto per il modello “{name}”, con un nuovo nome. Lo controlli prima dell’invio; il vecchio modello resta invariato. Le immagini, i video o i documenti di esempio del modello vanno scelti di nuovo.',
     },
 };
 export default templates;

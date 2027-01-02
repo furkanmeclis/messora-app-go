@@ -570,6 +570,9 @@ const templates: Messages['templates'] = {
         confirm: 'Bu değişiklik Meta’ya gönderilsin mi?',
         done: 'Değişiklik Meta’ya gönderildi.',
         unchanged: 'Henüz bir şey değiştirmediniz.',
+        sendAsNew: 'Yeni şablon olarak gönder',
+        carried:
+            '“{name}” şablonunda yazdıklarınız burada, yeni bir adla. Göndermeden önce kontrol edin; eski şablon değişmez. Şablonun kendi örnek görsel, video veya belgelerini yeniden seçmeniz gerekir.',
     },
 };
 export default templates;
