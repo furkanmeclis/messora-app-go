@@ -16,7 +16,7 @@ import {
     Users,
     Variable,
 } from 'lucide-react-native';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe } from '@/api/use-api';
@@ -35,6 +35,7 @@ import {
     SheetSection,
     StateView,
     systemType,
+    useConfirm,
     useToast,
 } from '@/ui/kit';
 
@@ -53,7 +54,7 @@ import {
 import { rejectionOf, statusTone } from './draft';
 import { blockedText, editableHere, editsLeft } from './edit';
 import { categoryNews, codeWords, qualityLabel, QUALITIES } from './insight';
-import { categoryIcon, categoryLabel, statusLabel } from './labels';
+import { categoryIcon, categoryLabel, statusIcon, statusLabel } from './labels';
 import { languageName } from './languages';
 import { shapeOf } from './params';
 import { TemplateTagsSection } from './tag-sheets';
@@ -95,6 +96,7 @@ export function TemplateDetail({
     const can = useCan();
     const me = useMe();
     const toast = useToast();
+    const confirm = useConfirm();
     const { colors, spacing } = useTheme();
     const tpl = useTemplate(id);
     const { ws } = useApi();
@@ -124,30 +126,22 @@ export function TemplateDetail({
     const blocked = edit && blockedText(t, edit, when);
     const canCopy = manage && onCopy;
     const hasExamples = Object.keys(shapeOf(x).examples).length > 0;
-    const confirmDelete = () =>
-        Alert.alert(
-            t('templates.delete.title', { name: x.name }),
-            t('templates.delete.body'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('common.delete'),
-                    style: 'destructive',
-                    onPress: () =>
-                        del.mutate(x.id, {
-                            onSuccess: () => {
-                                toast.show(
-                                    t('templates.delete.done'),
-                                    'success',
-                                );
-                                onDeleted();
-                            },
-                            onError: (e) =>
-                                toast.show(errorMessage(t, e), 'error'),
-                        }),
-                },
-            ],
-        );
+    const confirmDelete = async () => {
+        const ok = await confirm({
+            title: t('templates.delete.title', { name: x.name }),
+            body: t('templates.delete.body'),
+            confirmLabel: t('common.delete'),
+            deletes: true,
+        });
+        if (!ok) return;
+        del.mutate(x.id, {
+            onSuccess: () => {
+                toast.show(t('templates.delete.done'), 'success');
+                onDeleted();
+            },
+            onError: (e) => toast.show(errorMessage(t, e), 'error'),
+        });
+    };
 
     return (
         <View testID="template-detail" style={{ flex: 1 }}>
@@ -185,6 +179,7 @@ export function TemplateDetail({
                     )}
                     <Pill
                         testID="template-status"
+                        icon={statusIcon(x.status)}
                         tone={statusTone(x.status)}
                         label={statusLabel(t, x.status)}
                     />
@@ -374,7 +369,7 @@ export function TemplateDetail({
                                 }
                                 destructive
                                 disabled={del.isPending}
-                                onPress={confirmDelete}
+                                onPress={() => void confirmDelete()}
                             />
                         ) : null}
                     </SheetSection>

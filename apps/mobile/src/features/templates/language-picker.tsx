@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react-native';
+import { Languages, Search } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { useT } from '@/i18n/i18n';
@@ -32,6 +32,7 @@ export function LanguagePicker({
             visible={visible}
             onClose={onClose}
             size="full"
+            icon={Languages}
             title={t('templates.builder.languageTitle')}
             testID="language-picker"
         >

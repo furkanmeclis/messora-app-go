@@ -78,6 +78,7 @@ export function CampaignsScreen({ initialId }: { initialId?: string }) {
             }) as never,
         );
     };
+    const create = () => router.push('/campaigns/new' as never);
     const list = (
         <CampaignList
             query={query}
@@ -85,6 +86,7 @@ export function CampaignsScreen({ initialId }: { initialId?: string }) {
             ticked={picked?.map((c) => c.id)}
             onTick={tick}
             onStartSelect={(c) => setPicked([c])}
+            onCreate={can('campaigns.create') ? create : undefined}
             onSelect={(c) =>
                 split
                     ? setSelected(c.id)
@@ -159,11 +161,7 @@ export function CampaignsScreen({ initialId }: { initialId?: string }) {
                                                 testID="campaigns-add"
                                                 icon={Plus}
                                                 label={t('campaigns.create')}
-                                                onPress={() =>
-                                                    router.push(
-                                                        '/campaigns/new' as never,
-                                                    )
-                                                }
+                                                onPress={create}
                                             />
                                         ) : null}
                                     </View>

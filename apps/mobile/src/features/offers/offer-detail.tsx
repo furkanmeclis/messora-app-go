@@ -9,7 +9,7 @@ import {
     Trash2,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -23,6 +23,7 @@ import {
     MAX_FONT_SCALE,
     StateView,
     systemType,
+    useConfirm,
     useToast,
 } from '@/ui/kit';
 
@@ -47,16 +48,7 @@ export function useOfferActions(onDeleted?: () => void) {
     const toast = useToast();
     const end = useEndOffer();
     const del = useDeleteOffer();
-    const confirm = (
-        title: string,
-        body: string,
-        action: string,
-        run: () => void,
-    ) =>
-        Alert.alert(title, body, [
-            { text: t('common.cancel'), style: 'cancel' },
-            { text: action, style: 'destructive', onPress: run },
-        ]);
+    const confirm = useConfirm();
     return {
         ending: end.isPending,
         deleting: del.isPending,
@@ -65,34 +57,36 @@ export function useOfferActions(onDeleted?: () => void) {
                 pathname: '/offers/edit',
                 params: { id: o.id },
             } as never),
-        end: (o: Offer) =>
-            confirm(
-                t('offers.endTitle', { title: o.title }),
-                t('offers.endBody'),
-                t('offers.end'),
-                () =>
-                    end.mutate(o.id, {
-                        onSuccess: () =>
-                            toast.show(t('offers.ended'), 'success'),
-                        onError: (err) =>
-                            toast.show(errorMessage(t, err), 'error'),
-                    }),
-            ),
-        remove: (o: Offer) =>
-            confirm(
-                t('offers.deleteTitle', { title: o.title }),
-                t('offers.deleteBody'),
-                t('common.delete'),
-                () =>
-                    del.mutate(o.id, {
-                        onSuccess: () => {
-                            toast.show(t('offers.deleted'), 'success');
-                            onDeleted?.();
-                        },
-                        onError: (err) =>
-                            toast.show(errorMessage(t, err), 'error'),
-                    }),
-            ),
+        end: async (o: Offer) => {
+            const ok = await confirm({
+                title: t('offers.endTitle', { title: o.title }),
+                body: t('offers.endBody'),
+                confirmLabel: t('offers.end'),
+                icon: Square,
+                destructive: true,
+            });
+            if (!ok) return;
+            end.mutate(o.id, {
+                onSuccess: () => toast.show(t('offers.ended'), 'success'),
+                onError: (err) => toast.show(errorMessage(t, err), 'error'),
+            });
+        },
+        remove: async (o: Offer) => {
+            const ok = await confirm({
+                title: t('offers.deleteTitle', { title: o.title }),
+                body: t('offers.deleteBody'),
+                confirmLabel: t('common.delete'),
+                deletes: true,
+            });
+            if (!ok) return;
+            del.mutate(o.id, {
+                onSuccess: () => {
+                    toast.show(t('offers.deleted'), 'success');
+                    onDeleted?.();
+                },
+                onError: (err) => toast.show(errorMessage(t, err), 'error'),
+            });
+        },
     };
 }
 
@@ -315,7 +309,7 @@ function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
                                 onPress={
                                     actions.ending
                                         ? undefined
-                                        : () => actions.end(o)
+                                        : () => void actions.end(o)
                                 }
                             />
                         ) : null}
@@ -327,7 +321,7 @@ function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
                             onPress={
                                 actions.deleting
                                     ? undefined
-                                    : () => actions.remove(o)
+                                    : () => void actions.remove(o)
                             }
                         />
                     </FormSection>

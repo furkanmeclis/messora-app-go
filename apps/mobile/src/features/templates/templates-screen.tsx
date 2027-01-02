@@ -48,10 +48,12 @@ export function TemplatesScreen({ initialId }: { initialId?: string }) {
         } as never);
     const edit = (id: string) =>
         router.push({ pathname: '/templates/edit', params: { id } } as never);
+    const create = () => router.push('/templates/new' as never);
     const list = (
         <TemplateList
             query={query}
             selectedId={split ? selected : undefined}
+            onCreate={canCreate ? create : undefined}
             onSelect={(x) =>
                 split
                     ? setSelected(x.id)
@@ -82,9 +84,7 @@ export function TemplatesScreen({ initialId }: { initialId?: string }) {
                                       testID="templates-new"
                                       icon={Plus}
                                       label={t('templates.new')}
-                                      onPress={() =>
-                                          router.push('/templates/new' as never)
-                                      }
+                                      onPress={create}
                                   />
                               )
                             : undefined,

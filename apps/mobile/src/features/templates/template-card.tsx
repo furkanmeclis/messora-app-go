@@ -24,7 +24,7 @@ import { WaText } from '@/features/inbox/wa-text';
 import { TagDot } from '@/features/contacts/tag-picker';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
-import { MAX_FONT_SCALE, Pill, systemType } from '@/ui/kit';
+import { IconBox, MAX_FONT_SCALE, Pill, systemType } from '@/ui/kit';
 
 import { exampleText } from './browse';
 import { rejectionOf, statusTone } from './draft';
@@ -32,6 +32,7 @@ import {
     categoryIcon,
     categoryLabel,
     rejectionText,
+    statusIcon,
     statusLabel,
 } from './labels';
 import { languageName } from './languages';
@@ -183,18 +184,7 @@ export const TemplateCard = memo(function TemplateCard({
                     gap: spacing.sm,
                 }}
             >
-                <View
-                    style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 10,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: colors.primarySoft,
-                    }}
-                >
-                    <Category color={colors.onPrimarySoft} size={17} />
-                </View>
+                <IconBox icon={Category} size={32} />
                 <View style={{ flex: 1, gap: 1 }}>
                     <Text
                         numberOfLines={1}
@@ -220,6 +210,7 @@ export const TemplateCard = memo(function TemplateCard({
                 </View>
                 {approved && hideApproved ? null : (
                     <Pill
+                        icon={statusIcon(template.status)}
                         tone={statusTone(template.status)}
                         label={statusLabel(t, template.status)}
                     />

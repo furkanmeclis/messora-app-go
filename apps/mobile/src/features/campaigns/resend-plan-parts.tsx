@@ -2,6 +2,7 @@ import {
     CalendarClock,
     CalendarSync,
     CircleSlash,
+    Save,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -203,6 +204,7 @@ export function ResendPlanBlock({ campaign: c }: { campaign: Campaign }) {
             {can('campaigns.start') && !planReadOnly(me.data) ? (
                 <SheetButton
                     plain
+                    fit
                     icon={CalendarClock}
                     testID="resend-change"
                     label={t('campaigns.resends.plan.change')}
@@ -267,20 +269,20 @@ function PlanSheet({
             size="full"
             icon={CalendarClock}
             title={t('campaigns.resends.plan.dialogTitle')}
+            subtitle={c.name}
             error={set.isError ? errorMessage(t, set.error) : undefined}
-            footer={
-                <SheetButton
-                    testID="resend-save"
-                    label={t(
-                        ends
-                            ? 'campaigns.resends.plan.endNow'
-                            : 'campaigns.resends.plan.save',
-                    )}
-                    destructive={ends}
-                    loading={set.isPending}
-                    onPress={save}
-                />
-            }
+            action={{
+                testID: 'resend-save',
+                icon: ends ? CircleSlash : Save,
+                label: t(
+                    ends
+                        ? 'campaigns.resends.plan.endNow'
+                        : 'campaigns.resends.plan.save',
+                ),
+                destructive: ends,
+                loading: set.isPending,
+                onPress: save,
+            }}
         >
             <ResendPlanFields
                 value={p}

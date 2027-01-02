@@ -8,7 +8,9 @@ import {
     Hash,
     Phone,
     Search,
+    SearchX,
     Tag,
+    Type,
     UserRound,
     type LucideIcon,
 } from 'lucide-react-native';
@@ -118,6 +120,7 @@ export function FieldPicker({
             visible={visible}
             onClose={onClose}
             size="full"
+            icon={UserRound}
             title={t('params.chooseField')}
             subtitle={
                 contact?.name
@@ -162,7 +165,11 @@ export function FieldPicker({
                 </SheetSection>
             ))}
             {shown.every((g) => !g.fields.length) ? (
-                <StateView kind="empty" title={t('params.noField')} />
+                <StateView
+                    kind="empty"
+                    icon={SearchX}
+                    title={t('params.noField')}
+                />
             ) : null}
         </NativeSheet>
     );
@@ -350,6 +357,7 @@ function SlotCard({
                 >
                     <FilterChip
                         testID={`slot-${slot.id}-field`}
+                        icon={UserRound}
                         label={t('params.modes.field')}
                         selected={!text}
                         onPress={() => {
@@ -361,6 +369,7 @@ function SlotCard({
                     />
                     <FilterChip
                         testID={`slot-${slot.id}-text`}
+                        icon={Type}
                         label={t('params.modes.text')}
                         selected={text}
                         onPress={() => {
@@ -424,6 +433,7 @@ function SlotCard({
                                     <FilterChip
                                         key={f}
                                         testID={`slot-${slot.id}-quick-${f}`}
+                                        icon={fieldIcon(f)}
                                         label={fieldLabel(t, f)}
                                         onPress={() => set(fieldToken(f))}
                                     />

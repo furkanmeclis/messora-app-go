@@ -1,4 +1,4 @@
-import { Search, Tags } from 'lucide-react-native';
+import { GitCompareArrows, Megaphone, Search, Tags } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -56,6 +56,7 @@ export function ChooseSheet({
             visible
             onClose={onClose}
             onBack={page === 'within' ? () => setPage('main') : undefined}
+            icon={page === 'within' ? Tags : GitCompareArrows}
             title={
                 page === 'within'
                     ? t('compare.chooseWithin')
@@ -92,6 +93,7 @@ export function ChooseSheet({
                             <FilterChip
                                 key={k}
                                 testID={`compare-kind-${k}`}
+                                icon={k === 'labels' ? Tags : Megaphone}
                                 label={t(
                                     k === 'labels'
                                         ? 'compare.byLabels'

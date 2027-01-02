@@ -9,13 +9,14 @@ import { assetContentUrl } from '@/features/library/api';
 import { useI18n } from '@/i18n/i18n';
 import { formatIn } from '@/ui/date';
 
-import { statusTone, type Offer } from './form';
+import { STATUS_ICON, statusTone, type Offer } from './form';
 import { Pill } from './pill';
 
 export function OfferStatusBadge({ status }: { status: Offer['status'] }) {
     const t = useI18n().t;
     return (
         <Pill
+            icon={STATUS_ICON[status]}
             tone={statusTone(status)}
             label={t(`offers.statuses.${status}`)}
         />

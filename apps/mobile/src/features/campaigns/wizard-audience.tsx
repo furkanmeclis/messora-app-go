@@ -1,5 +1,6 @@
 import {
     Check,
+    ChevronDown,
     Filter,
     Globe,
     History,
@@ -231,6 +232,7 @@ function Options({
             {shown.length < found.length ? (
                 <SheetButton
                     plain
+                    icon={ChevronDown}
                     label={t('campaigns.wizard.showAll', {
                         count: found.length,
                     })}

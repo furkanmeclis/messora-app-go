@@ -1,11 +1,16 @@
 import {
     ChevronRight,
+    CircleSlash,
     GitMerge,
+    Minus,
     Pencil,
     Plus,
     Search,
     Trash2,
+    Tag,
+    Tags,
     X,
+    type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -313,6 +318,7 @@ export function CampaignLabelsSheet({
         <NativeSheet
             visible
             onClose={onClose}
+            icon={Tags}
             title={t('compare.x.labels')}
             subtitle={c.name}
             size="full"
@@ -356,6 +362,7 @@ export function BulkLabelsSheet({
         <NativeSheet
             visible
             onClose={onClose}
+            icon={Tags}
             title={t('compare.x.labels')}
             subtitle={t('compare.app.selected', { count: campaigns.length })}
             size="full"
@@ -386,6 +393,7 @@ export function BulkLabelsSheet({
                     <FilterChip
                         key={m}
                         testID={`bulk-labels-${m}`}
+                        icon={m === 'add' ? Plus : Minus}
                         label={t(`compare.labels.${m}`)}
                         selected={mode === m}
                         onPress={() => {
@@ -414,6 +422,12 @@ export const NO_LABEL_FILTER: LabelFilterValue = { ids: [], match: 'any' };
 export const isFiltered = (f: LabelFilterValue) =>
     f.match === 'none' || f.ids.length > 0;
 
+const MATCH_ICON: Record<LabelFilterValue['match'], LucideIcon> = {
+    any: Tag,
+    all: Tags,
+    none: CircleSlash,
+};
+
 /** The list's label filter: any of them, all of them, or without labels. */
 export function LabelFilterSheet({
     value,
@@ -432,6 +446,7 @@ export function LabelFilterSheet({
         <NativeSheet
             visible
             onClose={onClose}
+            icon={Tags}
             title={t('compare.labels.filter')}
             size="full"
             testID="label-filter-sheet"
@@ -453,6 +468,7 @@ export function LabelFilterSheet({
                     <FilterChip
                         key={m}
                         testID={`label-match-${m}`}
+                        icon={MATCH_ICON[m]}
                         label={t(
                             m === 'none'
                                 ? 'compare.labels.unlabelled'
@@ -471,6 +487,8 @@ export function LabelFilterSheet({
             {isFiltered(value) ? (
                 <SheetButton
                     plain
+                    fit
+                    icon={X}
                     testID="label-filter-clear"
                     label={t('compare.labels.clear')}
                     onPress={() => onChange(NO_LABEL_FILTER)}
@@ -563,12 +581,51 @@ export function ManageLabelsSheet({ onClose }: { onClose: () => void }) {
                           { onSuccess: done },
                       ),
               }
-            : undefined;
+            : page.kind === 'merge'
+              ? {
+                    testID: 'label-merge-confirm',
+                    icon: GitMerge,
+                    label: t('compare.labels.merge'),
+                    destructive: true,
+                    disabled: !into,
+                    loading: remove.isPending,
+                    onPress: () =>
+                        remove.mutate(
+                            { id: page.label.id, into },
+                            { onSuccess: done },
+                        ),
+                }
+              : page.kind === 'delete'
+                ? {
+                      testID: 'label-delete-confirm',
+                      icon: Trash2,
+                      label: t('common.delete'),
+                      destructive: true,
+                      loading: remove.isPending,
+                      onPress: () =>
+                          remove.mutate(
+                              { id: page.label.id },
+                              { onSuccess: done },
+                          ),
+                  }
+                : undefined;
     return (
         <NativeSheet
             visible
             onClose={onClose}
             onBack={page.kind === 'list' ? undefined : back}
+            icon={
+                page.kind === 'merge'
+                    ? GitMerge
+                    : page.kind === 'delete'
+                      ? Trash2
+                      : page.kind === 'edit'
+                        ? own
+                            ? Pencil
+                            : Plus
+                        : Tags
+            }
+            iconTone={page.kind === 'delete' ? 'danger' : undefined}
             title={
                 page.kind === 'list'
                     ? t('compare.labels.title')
@@ -720,40 +777,13 @@ export function ManageLabelsSheet({ onClose }: { onClose: () => void }) {
                                 />
                             ))}
                     </SheetSection>
-                    <SheetButton
-                        testID="label-merge-confirm"
-                        destructive
-                        label={t('compare.labels.merge')}
-                        disabled={!into}
-                        loading={remove.isPending}
-                        onPress={() =>
-                            remove.mutate(
-                                { id: page.label.id, into },
-                                { onSuccess: done },
-                            )
-                        }
-                    />
                 </>
             ) : (
-                <>
-                    <SheetText testID="label-delete-text">
-                        {t('compare.labels.deleteText', {
-                            count: used(page.label),
-                        })}
-                    </SheetText>
-                    <SheetButton
-                        testID="label-delete-confirm"
-                        destructive
-                        label={t('common.delete')}
-                        loading={remove.isPending}
-                        onPress={() =>
-                            remove.mutate(
-                                { id: page.label.id },
-                                { onSuccess: done },
-                            )
-                        }
-                    />
-                </>
+                <SheetText testID="label-delete-text">
+                    {t('compare.labels.deleteText', {
+                        count: used(page.label),
+                    })}
+                </SheetText>
             )}
         </NativeSheet>
     );
@@ -902,6 +932,7 @@ export function WizardLabels({
                 <NativeSheet
                     visible
                     onClose={() => setOpen(false)}
+                    icon={Tags}
                     title={t('compare.x.labels')}
                     size="full"
                     testID="wizard-labels-sheet"

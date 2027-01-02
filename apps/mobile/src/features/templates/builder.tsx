@@ -8,7 +8,7 @@ import {
     Send,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useMe } from '@/api/use-api';
@@ -30,6 +30,7 @@ import {
     SheetRow,
     SheetSection,
     StateView,
+    useConfirm,
     useFormErrors,
     useToast,
 } from '@/ui/kit';
@@ -249,6 +250,7 @@ function BuilderForm({
 }) {
     const { t } = useI18n();
     const toast = useToast();
+    const confirm = useConfirm();
     const { ws } = useApi();
     const headers = useAuthHeaders(ws);
     const me = useMe();
@@ -333,17 +335,19 @@ function BuilderForm({
                 onDone(editing!.template.id);
             },
         });
-    const submit = () => {
+    const submit = async () => {
         if (wrong[0]) return fix(wrong[0]);
-        if (editing)
-            return Alert.alert(
-                t('templates.edit.confirmTitle'),
-                t('templates.edit.reviewBody'),
-                [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('common.save'), onPress: saveEdit },
-                ],
-            );
+        if (editing) {
+            const ok = await confirm({
+                title: t('templates.edit.confirmTitle'),
+                name: editing.template.name,
+                body: t('templates.edit.reviewBody'),
+                confirmLabel: t('common.save'),
+                icon: Save,
+            });
+            if (ok) saveEdit();
+            return;
+        }
         create.mutate(
             { body: createRequest(d), idempotencyKey: idem },
             {
@@ -512,7 +516,7 @@ function BuilderForm({
                         )}
                         loading={sending}
                         disabled={!canSubmit}
-                        onPress={submit}
+                        onPress={() => void submit()}
                     />
                 ) : (
                     <SheetButton
@@ -587,7 +591,7 @@ function BuilderForm({
                                     prominent
                                     loading={sending}
                                     disabled={!canSubmit}
-                                    onPress={submit}
+                                    onPress={() => void submit()}
                                 />
                             ) : (
                                 <HeaderTextButton

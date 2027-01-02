@@ -1,5 +1,6 @@
 import {
     CheckCheck,
+    ChevronDown,
     CircleCheck,
     CircleX,
     Clock,
@@ -223,6 +224,7 @@ export function TemplateUses({ usage: u }: { usage: TemplateUsage }) {
                 <SheetButton
                     plain
                     testID="template-usage-all"
+                    icon={ChevronDown}
                     label={t('templates.timeline.all', { count: rows.length })}
                     onPress={() => setAll(true)}
                 />
@@ -338,6 +340,7 @@ export function TemplateTimeline({ id }: { id: string }) {
                 <SheetButton
                     plain
                     testID="template-timeline-all"
+                    icon={ChevronDown}
                     label={t('templates.timeline.all', { count: rows.length })}
                     onPress={() => setAll(true)}
                 />

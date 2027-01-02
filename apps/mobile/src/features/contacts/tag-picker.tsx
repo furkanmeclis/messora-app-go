@@ -1,4 +1,4 @@
-import { Plus, Search, Tag as TagIcon, X } from 'lucide-react-native';
+import { Minus, Plus, Search, Tag as TagIcon, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import {
     FilterChip,
+    IconBox,
     MAX_FONT_SCALE,
     NativeSheet,
     SheetRow,
@@ -213,25 +214,13 @@ export function TagPicker({
                             count: tag.contact_count,
                         })}
                         leading={
-                            <View
-                                style={{
-                                    width: 34,
-                                    height: 34,
-                                    borderRadius: 17,
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    backgroundColor: colors.surfaceSunken,
-                                }}
-                            >
-                                <TagIcon
-                                    color={tagColor(
-                                        tag.color,
-                                        scheme,
-                                        colors.textMuted,
-                                    )}
-                                    size={18}
-                                />
-                            </View>
+                            <IconBox
+                                icon={TagIcon}
+                                tone="neutral"
+                                color={
+                                    tagColor(tag.color, scheme, '') || undefined
+                                }
+                            />
                         }
                         choice="checkbox"
                         checked={isOn(tag.name)}
@@ -283,6 +272,7 @@ export function TagSheet({
         <NativeSheet
             visible={visible}
             onClose={onClose}
+            icon={TagIcon}
             title={t('contacts.tags')}
             subtitle={subtitle}
             size="half"
@@ -331,6 +321,7 @@ export function BulkTagSheet({
         <NativeSheet
             visible={visible}
             onClose={onClose}
+            icon={TagIcon}
             title={t('contacts.tags')}
             subtitle={subtitle}
             size="half"
@@ -347,12 +338,14 @@ export function BulkTagSheet({
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
                 <FilterChip
                     testID="bulk-tag-mode-add"
+                    icon={Plus}
                     label={t('contacts.bulkAddTag')}
                     selected={!remove}
                     onPress={() => setMode('add')}
                 />
                 <FilterChip
                     testID="bulk-tag-mode-remove"
+                    icon={Minus}
                     label={t('contacts.bulkRemoveTag')}
                     selected={remove}
                     onPress={() => setMode('remove')}

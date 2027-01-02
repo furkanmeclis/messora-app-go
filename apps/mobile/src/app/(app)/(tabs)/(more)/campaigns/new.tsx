@@ -1,4 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Lock } from 'lucide-react-native';
 
 import { useCan } from '@/api/use-api';
 import { CampaignWizard } from '@/features/campaigns/wizard';
@@ -56,6 +57,7 @@ export default function NewCampaign() {
                     />
                     <StateView
                         kind="empty"
+                        icon={Lock}
                         title={t('errors.FORBIDDEN')}
                         body={t('states.noAccess')}
                     />

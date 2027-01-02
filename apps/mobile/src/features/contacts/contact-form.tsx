@@ -2,11 +2,13 @@ import { getLocales } from 'expo-localization';
 import {
     ChevronRight,
     Mail,
+    Pencil,
     Phone,
     Plus,
     SlidersHorizontal,
     Tag as TagIcon,
     Trash2,
+    UserPlus,
     UserRound,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
@@ -163,6 +165,7 @@ export function ContactFormSheet({
             visible={visible}
             onClose={onClose}
             onBack={page === 'tags' ? () => setPage('form') : undefined}
+            icon={page === 'tags' ? TagIcon : isNew ? UserPlus : Pencil}
             size="full"
             testID="contact-form"
             title={
@@ -404,13 +407,8 @@ export function ContactFormSheet({
                                     {unusedKeys.slice(0, 12).map((k) => (
                                         <FilterChip
                                             key={k}
+                                            icon={Plus}
                                             label={k}
-                                            trailing={
-                                                <Plus
-                                                    color={colors.textMuted}
-                                                    size={14}
-                                                />
-                                            }
                                             onPress={() => addAttr(k)}
                                         />
                                     ))}

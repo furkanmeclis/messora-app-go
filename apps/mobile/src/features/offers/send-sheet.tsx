@@ -1,5 +1,12 @@
 import { useRouter } from 'expo-router';
-import { MessageCircle, Search } from 'lucide-react-native';
+import {
+    ChevronDown,
+    Clock,
+    Lock,
+    MessageCircle,
+    Search,
+    Send,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
@@ -113,6 +120,7 @@ export function SendOfferSheet({
             visible={visible}
             onClose={onClose}
             size="full"
+            icon={Send}
             title={t('offers.send.title', { title: offer.title })}
             subtitle={t('offers.send.hint')}
             error={problem}
@@ -154,6 +162,7 @@ export function SendOfferSheet({
                             leading={<Avatar name={name} size={36} />}
                             trailing={
                                 <Pill
+                                    icon={open ? Clock : Lock}
                                     tone={open ? 'success' : 'neutral'}
                                     label={label}
                                 />
@@ -166,6 +175,7 @@ export function SendOfferSheet({
             {list.hasNextPage ? (
                 <SheetButton
                     plain
+                    icon={ChevronDown}
                     label={t('states.loadMore')}
                     loading={list.isFetchingNextPage}
                     onPress={() => void list.fetchNextPage()}

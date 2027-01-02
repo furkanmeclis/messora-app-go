@@ -1,4 +1,12 @@
-import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react-native';
+import {
+    Check,
+    Pencil,
+    Plus,
+    Search,
+    Tag,
+    Trash2,
+    X,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -13,6 +21,7 @@ import {
     FieldFrame,
     NativeSheet,
     Notice,
+    SheetActions,
     SheetButton,
     SheetRow,
     SheetSection,
@@ -149,6 +158,7 @@ export function TemplateTagsSheet({
         <NativeSheet
             visible={visible}
             onClose={onClose}
+            icon={Tag}
             title={t('templates.tags.title')}
             subtitle={template.name}
             size="half"
@@ -273,6 +283,7 @@ export function ManageTagsSheet({
         <NativeSheet
             visible={visible}
             onClose={close}
+            icon={Tag}
             title={t('templates.tags.manage')}
             size="half"
             testID="manage-tags-sheet"
@@ -340,7 +351,9 @@ function TagForm({
             visible={visible}
             onClose={onClose}
             onBack={onBack}
+            icon={Pencil}
             title={t('templates.tags.editTitle')}
+            subtitle={tag.name}
             size="half"
             testID="template-tag-form"
             error={failed ? errorMessage(t, failed) : null}
@@ -435,21 +448,30 @@ function TagForm({
                         })}
                         body={t('templates.tags.deleteBody')}
                     />
-                    <SheetButton
-                        destructive
-                        testID="template-tag-delete-confirm"
-                        icon={Trash2}
-                        label={t('templates.tags.delete')}
-                        loading={del.isPending}
-                        onPress={() =>
-                            del.mutate(tag.id, { onSuccess: onBack })
-                        }
-                    />
+                    <SheetActions>
+                        <SheetButton
+                            plain
+                            icon={X}
+                            label={t('common.cancel')}
+                            onPress={() => setAsking(false)}
+                        />
+                        <SheetButton
+                            destructive
+                            testID="template-tag-delete-confirm"
+                            icon={Trash2}
+                            label={t('templates.tags.delete')}
+                            loading={del.isPending}
+                            onPress={() =>
+                                del.mutate(tag.id, { onSuccess: onBack })
+                            }
+                        />
+                    </SheetActions>
                 </>
             ) : (
                 <SheetButton
                     plain
                     destructive
+                    fit
                     testID="template-tag-delete"
                     icon={Trash2}
                     label={t('templates.tags.delete')}

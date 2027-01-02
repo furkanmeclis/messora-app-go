@@ -1,8 +1,8 @@
 import { RNHostView } from '@expo/ui';
 import { Stack } from 'expo-router';
-import { Copy, ImagePlus, X } from 'lucide-react-native';
+import { Copy, ImagePlus, Send, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
@@ -28,6 +28,7 @@ import {
     FormSwitch,
     FormTextField,
     HeaderTextButton,
+    useConfirm,
     useFormErrors,
     useLeaveForm,
     useToast,
@@ -95,6 +96,7 @@ export function OfferGuideScreen({
 }) {
     const t = useT();
     const toast = useToast();
+    const confirm = useConfirm();
     const { colors } = useTheme();
     const { ws } = useApi();
     const headers = useAuthHeaders(ws);
@@ -164,7 +166,7 @@ export function OfferGuideScreen({
             onError: (err) => errors.fromApi(err, SERVER_FIELDS),
         });
 
-    const submit = () => {
+    const submit = async () => {
         const p = guideProblems(form, new Date(), accountList.length);
         const msg = (k: string) =>
             p[k] ? t(`offers.guide.problems.${p[k]}`) : undefined;
@@ -178,14 +180,14 @@ export function OfferGuideScreen({
             return;
         }
         if (f.mode === 'reuse') return send();
-        Alert.alert(
-            t('offers.guide.confirmTitle'),
-            t('offers.guide.confirmBody'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                { text: t('offers.guide.confirm'), onPress: send },
-            ],
-        );
+        const sure = await confirm({
+            title: t('offers.guide.confirmTitle'),
+            name: f.title,
+            body: t('offers.guide.confirmBody'),
+            confirmLabel: t('offers.guide.confirm'),
+            icon: Send,
+        });
+        if (sure) send();
     };
 
     return (
@@ -212,7 +214,7 @@ export function OfferGuideScreen({
                             }
                             prominent
                             loading={create.isPending}
-                            onPress={submit}
+                            onPress={() => void submit()}
                         />
                     ),
                 }}

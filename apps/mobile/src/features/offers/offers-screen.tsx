@@ -1,5 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { Gift, Plus } from 'lucide-react-native';
+import { Gift, ListFilter, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -44,6 +44,7 @@ export function OffersScreen({ initialId }: { initialId?: string }) {
             <ChipBar label={t('offers.statusFilter')}>
                 <MenuChip
                     testID="offers-status"
+                    icon={ListFilter}
                     label={t('offers.statusFilter')}
                     value={status === 'all' ? '-' : status}
                     options={[
@@ -63,12 +64,14 @@ export function OffersScreen({ initialId }: { initialId?: string }) {
             <OfflineBanner />
         </View>
     );
+    const create = () => router.push('/offers/new' as never);
     const list = (
         <OfferList
             selectedId={split ? selected : undefined}
             query={query}
             status={status}
             header={header}
+            onCreate={can('templates.manage') ? create : undefined}
             onSelect={(o) =>
                 split
                     ? setSelected(o.id)
@@ -93,9 +96,7 @@ export function OffersScreen({ initialId }: { initialId?: string }) {
                                   testID="offers-add"
                                   icon={Plus}
                                   label={t('offers.new')}
-                                  onPress={() =>
-                                      router.push('/offers/new' as never)
-                                  }
+                                  onPress={create}
                               />
                           )
                         : undefined,

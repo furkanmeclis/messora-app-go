@@ -9,7 +9,7 @@ import {
     Users,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe } from '@/api/use-api';
@@ -52,6 +52,7 @@ import {
     SheetButton,
     StateView,
     TextField,
+    useConfirm,
     useFormErrors,
     useToast,
 } from '@/ui/kit';
@@ -135,6 +136,7 @@ export function CampaignWizard({
     const { t, intl } = useI18n();
     const { spacing } = useTheme();
     const toast = useToast();
+    const confirm = useConfirm();
     const can = useCan();
     const me = useMe();
     const { ws } = useApi();
@@ -267,49 +269,40 @@ export function CampaignWizard({
                     );
                     onDone(c);
                 },
-                onError: (err) => {
+                onError: async (err) => {
                     if (gateFor(err)) iysGate(preflight.data?.iys);
                     const moved = categoryRefusal(err);
-                    if (moved)
-                        Alert.alert(
-                            t('campaigns.category.title'),
-                            refusalText(t, moved, intl),
-                            [
-                                { text: t('common.cancel'), style: 'cancel' },
-                                {
-                                    text: t('campaigns.category.confirm', {
-                                        category: categoryLabel(
-                                            t,
-                                            moved.current,
-                                        ),
-                                    }),
-                                    onPress: () => save(true, moved.current),
-                                },
-                            ],
-                        );
+                    if (!moved) return;
+                    const ok = await confirm({
+                        title: t('campaigns.category.title'),
+                        name: s.name,
+                        body: refusalText(t, moved, intl),
+                        confirmLabel: t('campaigns.category.confirm', {
+                            category: categoryLabel(t, moved.current),
+                        }),
+                        icon: Send,
+                    });
+                    if (ok) save(true, moved.current);
                 },
             },
         );
-    const submit = (start: boolean) => {
+    const submit = async (start: boolean) => {
         if (problems.length) return showProblem();
         if (start && runButtons === null && asksToRun(buttons.data?.buttons))
             return setAsked(true);
         if (!start || scheduledAt) return save(start);
-        Alert.alert(
-            t('campaigns.confirm.startTitle'),
-            preflight.data
+        const ok = await confirm({
+            title: t('campaigns.confirm.startTitle'),
+            name: s.name,
+            body: preflight.data
                 ? t('campaigns.confirm.startBody', {
                       count: count(preflight.data.eligible, intl),
                   })
                 : t('campaigns.confirm.startBodyAll'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('campaigns.actions.start'),
-                    onPress: () => save(true),
-                },
-            ],
-        );
+            confirmLabel: t('campaigns.actions.start'),
+            icon: Send,
+        });
+        if (ok) save(true);
     };
     const starting = create.isPending && create.variables?.start === true;
     const submitLabel = later
@@ -384,7 +377,7 @@ export function CampaignWizard({
                                 prominent
                                 loading={starting}
                                 disabled={create.isPending}
-                                onPress={() => submit(true)}
+                                onPress={() => void submit(true)}
                             />
                         ) : null,
                 }}
@@ -717,7 +710,7 @@ export function CampaignWizard({
                                         )}
                                         loading={starting}
                                         disabled={create.isPending}
-                                        onPress={() => submit(true)}
+                                        onPress={() => void submit(true)}
                                     />
                                 ) : null}
                                 <SheetButton
@@ -727,7 +720,7 @@ export function CampaignWizard({
                                     label={t('campaigns.wizard.saveDraft')}
                                     loading={create.isPending && !starting}
                                     disabled={create.isPending}
-                                    onPress={() => submit(false)}
+                                    onPress={() => void submit(false)}
                                 />
                             </>
                         )}

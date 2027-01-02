@@ -52,6 +52,9 @@ export function LibraryScreen({ initialId }: { initialId?: string }) {
         <LibraryGrid
             selectedId={split ? selected : undefined}
             query={query}
+            onUpload={
+                can('library.upload') ? () => setUploading(true) : undefined
+            }
             onSelect={(a) =>
                 split
                     ? setSelected(a.id)

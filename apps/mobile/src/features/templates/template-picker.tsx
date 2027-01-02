@@ -1,6 +1,6 @@
 import {
     Building2,
-    Check,
+    ChevronDown,
     Languages as LanguagesIcon,
     LayoutTemplate,
     Search,
@@ -38,7 +38,13 @@ import { useLastUsed, useTemplateDates } from './dates';
 import { STATUSES, statusTone } from './draft';
 import { statusLines } from './insight';
 import { SortChips, TagChips, tagsOf } from './filter-chips';
-import { CATEGORIES, categoryIcon, categoryLabel, statusLabel } from './labels';
+import {
+    CATEGORIES,
+    categoryIcon,
+    categoryLabel,
+    statusIcon,
+    statusLabel,
+} from './labels';
 import { languageName } from './languages';
 import { TemplatePreviewBubble } from './preview';
 import { useRecentTemplates } from './recent';
@@ -186,6 +192,7 @@ export function TemplateBrowser({
                                   <FilterChip
                                       key={s}
                                       testID={`template-status-${s}`}
+                                      icon={statusIcon(s)}
                                       label={statusLabel(t, s)}
                                       selected={status === s}
                                       onPress={() => setStatus(s)}
@@ -197,6 +204,7 @@ export function TemplateBrowser({
                                   <FilterChip
                                       key={c}
                                       testID={`template-category-${c}`}
+                                      icon={categoryIcon(c)}
                                       label={categoryLabel(t, c)}
                                       selected={category === c}
                                       onPress={() =>
@@ -215,6 +223,7 @@ export function TemplateBrowser({
                             <FilterChip
                                 key={l}
                                 testID={`template-language-${l}`}
+                                icon={LanguagesIcon}
                                 label={languageName(l)}
                                 selected={language === l}
                                 onPress={() =>
@@ -246,6 +255,7 @@ export function TemplateBrowser({
                         <SheetButton
                             plain
                             testID="template-more"
+                            icon={ChevronDown}
                             label={t('templates.picker.more', {
                                 count: rest.length - shown,
                             })}
@@ -351,21 +361,21 @@ export function TemplatePicker({
             onClose={close}
             onBack={open ? () => setOpen(null) : undefined}
             size="full"
+            icon={LayoutTemplate}
             title={open ? open.name : (title ?? t('templates.picker.title'))}
             testID="template-picker"
-            footer={
-                usable ? (
-                    <SheetButton
-                        testID="template-use"
-                        icon={Check}
-                        label={t('templates.picker.use')}
-                        onPress={() => {
-                            remember(open);
-                            onPick(open);
-                            close();
-                        }}
-                    />
-                ) : undefined
+            action={
+                usable
+                    ? {
+                          testID: 'template-use',
+                          label: t('templates.picker.use'),
+                          onPress: () => {
+                              remember(open);
+                              onPick(open);
+                              close();
+                          },
+                      }
+                    : undefined
             }
         >
             {open ? (

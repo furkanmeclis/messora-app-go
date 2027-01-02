@@ -3,6 +3,7 @@ import {
     StickyNote,
     Trash2,
     UserRound,
+    X,
 } from 'lucide-react-native';
 import { useState } from 'react';
 
@@ -11,6 +12,7 @@ import { errorMessage } from '@/api/error-message';
 import { useT } from '@/i18n/i18n';
 import {
     NativeSheet,
+    SheetActions,
     SheetButton,
     SheetInfo,
     SheetSection,
@@ -109,6 +111,7 @@ export function NoteSheet({
         <NativeSheet
             visible={visible}
             onClose={onClose}
+            icon={StickyNote}
             title={t('contacts.note')}
             testID="note-view"
             footer={
@@ -118,17 +121,21 @@ export function NoteSheet({
                             <SheetText kind="note">
                                 {t('contacts.deleteNoteConfirm')}
                             </SheetText>
-                            <SheetButton
-                                testID="note-delete-confirm"
-                                label={t('common.delete')}
-                                destructive
-                                onPress={() => onDelete(note.id)}
-                            />
-                            <SheetButton
-                                label={t('common.cancel')}
-                                plain
-                                onPress={() => setAsking(false)}
-                            />
+                            <SheetActions>
+                                <SheetButton
+                                    icon={X}
+                                    label={t('common.cancel')}
+                                    plain
+                                    onPress={() => setAsking(false)}
+                                />
+                                <SheetButton
+                                    testID="note-delete-confirm"
+                                    icon={Trash2}
+                                    label={t('common.delete')}
+                                    destructive
+                                    onPress={() => onDelete(note.id)}
+                                />
+                            </SheetActions>
                         </>
                     ) : (
                         <SheetButton
@@ -136,6 +143,7 @@ export function NoteSheet({
                             icon={Trash2}
                             label={t('contacts.deleteNote')}
                             plain
+                            fit
                             destructive
                             onPress={() => setAsking(true)}
                         />

@@ -367,6 +367,7 @@ test('the file screen shows its details, renames, copies a link and deletes', as
         'Delete winter.jpg?',
         expect.any(String),
         expect.any(Array),
+        expect.any(Object),
     );
     const buttons = alert.mock.calls[0]![2]!;
     await act(async () => buttons[1]!.onPress?.());

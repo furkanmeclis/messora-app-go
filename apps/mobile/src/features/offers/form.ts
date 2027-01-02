@@ -1,3 +1,11 @@
+import {
+    CalendarClock,
+    CircleCheck,
+    Hourglass,
+    PencilLine,
+    type LucideIcon,
+} from 'lucide-react-native';
+
 import type { Schemas } from '@/api/client';
 
 export type Offer = Schemas['Offer'];
@@ -111,6 +119,13 @@ export function formProblems(f: OfferForm): FormProblem[] {
 }
 
 /** The status badge's tone. */
+export const STATUS_ICON: Record<Offer['status'], LucideIcon> = {
+    active: CircleCheck,
+    scheduled: CalendarClock,
+    draft: PencilLine,
+    expired: Hourglass,
+};
+
 export function statusTone(
     s: Offer['status'],
 ): 'success' | 'primary' | 'neutral' | 'warning' {
