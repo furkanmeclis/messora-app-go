@@ -418,6 +418,76 @@ func (q *Queries) CountHandedOverConversations(ctx context.Context, arg CountHan
 	return count, err
 }
 
+const countInboxTab = `-- name: CountInboxTab :one
+SELECT count(*) FROM (
+    SELECT 1 FROM (
+        SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at FROM conversations WHERE $1::bool
+        UNION ALL
+        SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at FROM conversations WHERE NOT $1::bool AND assignee_id = $2::uuid
+        UNION ALL
+        SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at FROM conversations WHERE NOT $1::bool AND NOT $3::bool AND assignee_id IS NULL
+        UNION ALL
+        SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at FROM conversations WHERE NOT $1::bool AND $3::bool AND routing_state <> 'pending'
+            AND assignee_id IS DISTINCT FROM $2::uuid AND department_id = ANY ($4::uuid[])
+        UNION ALL
+        SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at FROM conversations WHERE NOT $1::bool AND $3::bool AND routing_state <> 'pending'
+            AND cardinality($4::uuid[]) = 0 AND assignee_id IS NULL AND department_id IS NULL
+        UNION ALL
+        -- conversation_granted, from the grants.
+        SELECT id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at, waiting_since, trashed_at, no_reply_at, no_reply_from, wait_alerted_for, pool_alerted_for, ai_asked_back, automatic_replies_paused_at FROM conversations WHERE NOT $1::bool AND $3::bool AND routing_state <> 'pending'
+            AND assignee_id IS DISTINCT FROM $2::uuid AND (department_id = ANY ($4::uuid[])) IS NOT TRUE
+            AND NOT (cardinality($4::uuid[]) = 0 AND assignee_id IS NULL AND department_id IS NULL)
+            AND id IN (SELECT g.conversation_id FROM conversation_access_grants g
+                WHERE g.revoked_at IS NULL AND (g.user_id = $2::uuid OR g.department_id = ANY ($4::uuid[])))
+    ) c
+    WHERE c.status = 'open'
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND (NOT $5::bool OR c.assignee_id IS NULL)
+      AND ($6::uuid IS NULL OR c.assignee_id = $6::uuid)
+      AND ($7::uuid[] IS NULL OR c.phone_number_id = ANY ($7::uuid[]))
+      AND (($8::bool AND c.last_inbound_at IS NOT NULL)
+           OR (NOT $8::bool AND c.last_inbound_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.id = c.last_message_id AND m.campaign_id IS NOT NULL)))
+    LIMIT $9
+) tab
+`
+
+type CountInboxTabParams struct {
+	SeeAll         bool
+	ViewerID       uuid.UUID
+	DeptMode       bool
+	MyDepartments  []uuid.UUID
+	OnlyUnassigned bool
+	AssigneeID     *uuid.UUID
+	Numbers        []uuid.UUID
+	Written        bool
+	Lim            int32
+}
+
+// How many open conversations one tab of the inbox holds for the viewer, up
+// to lim: the rows of ListConversations with status open and, for the other
+// tabs, assignee_id or only_unassigned. Each branch is one way to see a
+// conversation and reads an index; together they are the visibility rule of
+// ListConversations, and no conversation is in two of them. Called once for
+// threads the customer wrote in (written) and, if lim is not reached, once
+// for the others, where a campaign's own message is no conversation yet.
+func (q *Queries) CountInboxTab(ctx context.Context, arg CountInboxTabParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countInboxTab,
+		arg.SeeAll,
+		arg.ViewerID,
+		arg.DeptMode,
+		arg.MyDepartments,
+		arg.OnlyUnassigned,
+		arg.AssigneeID,
+		arg.Numbers,
+		arg.Written,
+		arg.Lim,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUnreadConversations = `-- name: CountUnreadConversations :one
 SELECT count(*) FROM (
     SELECT 1 FROM conversations c
@@ -1518,7 +1588,7 @@ type ListConversationsRow struct {
 
 // What the viewer may read: the one visibility rule (migration 00183).
 // ListWaitingConversations, ListHandedOverConversations and
-// ListUnreadConversationIDs repeat its filters:
+// ListUnreadConversationIDs repeat its filters, CountInboxTab its rule:
 // change them together.
 func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error) {
 	rows, err := q.db.Query(ctx, listConversations,

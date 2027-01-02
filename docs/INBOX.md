@@ -34,6 +34,18 @@ events is one read, at most every 3 seconds and every 10 in a hidden tab
 When the request limit is used up, the number stays and is read again after
 `Retry-After`.
 
+## How many conversations each tab holds
+
+`GET /conversations/counts` says how many open conversations the tabs **All**,
+**Mine** and **Unassigned** hold (`all`, `mine`, `unassigned`): the rows of the
+list with `status=open`, by its own visibility rules, Departments mode and
+read-only grants included. Other filters do not change the numbers. Counting
+stops at 100, shown as "99+". `CountInboxTab` reads each way to see a
+conversation from an index, mostly `conversations_open_assignee_idx` (migration
+`00510`), and threads that only a campaign started are looked at only when the
+others are fewer than 100. All numbers together may take one second; one that is
+not ready by then is left out, and whoever shows it shows no number.
+
 ## A message the connection lost
 
 A reply, a template, a file or a note whose answer never came back (the

@@ -8928,6 +8928,34 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
+  /conversations/counts:
+    get:
+      operationId: countInboxTabs
+      tags: [conversations]
+      summary: How many open conversations the inbox's tabs hold
+      description: >-
+        The open conversations the caller may see, by the same rules as `GET /conversations?status=open`:
+        all of them, those assigned to the caller (`assignee=me`) and those of nobody
+        (`assignee=unassigned`). Counting stops at 100: read 100 as "100 or more". Other filters are not
+        applied. A number that would take too long to count is left out; show none then.
+      security:
+        - { session: [conversations.read] }
+        - { session: [conversations.read_all] }
+        - { apiKey: [conversations.read] }
+        - { apiKey: [conversations.read_all] }
+      responses:
+        "200":
+          description: The numbers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InboxCountsResponse" }
+              example:
+                data: { all: 24, mine: 6, unassigned: 9 }
+                meta: { request_id: 0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
   /conversations/requests:
     get:
       operationId: getCustomerRequests
@@ -42103,6 +42131,16 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/UnreadConversations" }, meta: { $ref: "#/components/schemas/Meta" } }
+    InboxCounts:
+      type: object
+      properties:
+        all: { type: integer, minimum: 0, maximum: 100, description: Open conversations the caller may see; 100 means 100 or more. }
+        mine: { type: integer, minimum: 0, maximum: 100, description: Those assigned to the caller; 100 means 100 or more. }
+        unassigned: { type: integer, minimum: 0, maximum: 100, description: Those assigned to nobody; 100 means 100 or more. }
+    InboxCountsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/InboxCounts" }, meta: { $ref: "#/components/schemas/Meta" } }
     NotificationList:
       type: object
       required: [items, unread_count, has_more]

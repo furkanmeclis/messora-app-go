@@ -91,7 +91,7 @@ WHERE c.id = @id;
 -- name: ListConversations :many
 -- What the viewer may read: the one visibility rule (migration 00183).
 -- ListWaitingConversations, ListHandedOverConversations and
--- ListUnreadConversationIDs repeat its filters:
+-- ListUnreadConversationIDs repeat its filters, CountInboxTab its rule:
 -- change them together.
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
@@ -352,6 +352,46 @@ SELECT count(*) FROM (
       AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
     LIMIT @lim
 ) handed_over;
+
+-- name: CountInboxTab :one
+-- How many open conversations one tab of the inbox holds for the viewer, up
+-- to lim: the rows of ListConversations with status open and, for the other
+-- tabs, assignee_id or only_unassigned. Each branch is one way to see a
+-- conversation and reads an index; together they are the visibility rule of
+-- ListConversations, and no conversation is in two of them. Called once for
+-- threads the customer wrote in (written) and, if lim is not reached, once
+-- for the others, where a campaign's own message is no conversation yet.
+SELECT count(*) FROM (
+    SELECT 1 FROM (
+        SELECT * FROM conversations WHERE @see_all::bool
+        UNION ALL
+        SELECT * FROM conversations WHERE NOT @see_all::bool AND assignee_id = @viewer_id::uuid
+        UNION ALL
+        SELECT * FROM conversations WHERE NOT @see_all::bool AND NOT @dept_mode::bool AND assignee_id IS NULL
+        UNION ALL
+        SELECT * FROM conversations WHERE NOT @see_all::bool AND @dept_mode::bool AND routing_state <> 'pending'
+            AND assignee_id IS DISTINCT FROM @viewer_id::uuid AND department_id = ANY (@my_departments::uuid[])
+        UNION ALL
+        SELECT * FROM conversations WHERE NOT @see_all::bool AND @dept_mode::bool AND routing_state <> 'pending'
+            AND cardinality(@my_departments::uuid[]) = 0 AND assignee_id IS NULL AND department_id IS NULL
+        UNION ALL
+        -- conversation_granted, from the grants.
+        SELECT * FROM conversations WHERE NOT @see_all::bool AND @dept_mode::bool AND routing_state <> 'pending'
+            AND assignee_id IS DISTINCT FROM @viewer_id::uuid AND (department_id = ANY (@my_departments::uuid[])) IS NOT TRUE
+            AND NOT (cardinality(@my_departments::uuid[]) = 0 AND assignee_id IS NULL AND department_id IS NULL)
+            AND id IN (SELECT g.conversation_id FROM conversation_access_grants g
+                WHERE g.revoked_at IS NULL AND (g.user_id = @viewer_id::uuid OR g.department_id = ANY (@my_departments::uuid[])))
+    ) c
+    WHERE c.status = 'open'
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers pn WHERE pn.id = c.phone_number_id AND pn.notification_only)
+      AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
+      AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
+      AND (sqlc.narg(numbers)::uuid[] IS NULL OR c.phone_number_id = ANY (sqlc.narg(numbers)::uuid[]))
+      AND ((@written::bool AND c.last_inbound_at IS NOT NULL)
+           OR (NOT @written::bool AND c.last_inbound_at IS NULL
+               AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.id = c.last_message_id AND m.campaign_id IS NOT NULL)))
+    LIMIT @lim
+) tab;
 
 -- name: SetConversationAssignee :one
 UPDATE conversations SET assignee_id = sqlc.narg(assignee_id), updated_at = now()

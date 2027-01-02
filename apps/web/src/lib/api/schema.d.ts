@@ -5515,6 +5515,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/conversations/counts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many open conversations the inbox's tabs hold
+         * @description The open conversations the caller may see, by the same rules as `GET /conversations?status=open`: all of them, those assigned to the caller (`assignee=me`) and those of nobody (`assignee=unassigned`). Counting stops at 100: read 100 as "100 or more". Other filters are not applied. A number that would take too long to count is left out; show none then.
+         */
+        get: operations['countInboxTabs'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/conversations/requests': {
         parameters: {
             query?: never;
@@ -37657,6 +37677,18 @@ export interface components {
             data: components['schemas']['UnreadConversations'];
             meta: components['schemas']['Meta'];
         };
+        InboxCounts: {
+            /** @description Open conversations the caller may see; 100 means 100 or more. */
+            all?: number;
+            /** @description Those assigned to the caller; 100 means 100 or more. */
+            mine?: number;
+            /** @description Those assigned to nobody; 100 means 100 or more. */
+            unassigned?: number;
+        };
+        InboxCountsResponse: {
+            data: components['schemas']['InboxCounts'];
+            meta: components['schemas']['Meta'];
+        };
         NotificationList: {
             items: components['schemas']['Notification'][];
             /** Format: int64 */
@@ -50503,6 +50535,42 @@ export interface operations {
                      *     }
                      */
                     'application/json': components['schemas']['UnreadConversationsResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    countInboxTabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "all": 24,
+                     *         "mine": 6,
+                     *         "unassigned": 9
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "0193f1c2-5d6e-7a8b-9c0d-1e2f3a4b5c6d"
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['InboxCountsResponse'];
                 };
             };
             401: components['responses']['Unauthorized'];

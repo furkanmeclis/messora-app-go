@@ -605,6 +605,14 @@ type Querier interface {
 	CountHandedOverConversations(ctx context.Context, arg CountHandedOverConversationsParams) (int64, error)
 	CountHeld(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountInFlight(ctx context.Context, campaignID *uuid.UUID) (int64, error)
+	// How many open conversations one tab of the inbox holds for the viewer, up
+	// to lim: the rows of ListConversations with status open and, for the other
+	// tabs, assignee_id or only_unassigned. Each branch is one way to see a
+	// conversation and reads an index; together they are the visibility rule of
+	// ListConversations, and no conversation is in two of them. Called once for
+	// threads the customer wrote in (written) and, if lim is not reached, once
+	// for the others, where a campaign's own message is no conversation yet.
+	CountInboxTab(ctx context.Context, arg CountInboxTabParams) (int64, error)
 	CountIysExemptions(ctx context.Context) (int64, error)
 	CountIysReportsByState(ctx context.Context) ([]CountIysReportsByStateRow, error)
 	CountKnowledgeTopicConversations(ctx context.Context, topicID uuid.UUID) (int64, error)
@@ -2198,7 +2206,7 @@ type Querier interface {
 	ListConversationTransfersNamed(ctx context.Context, conversationID uuid.UUID) ([]ListConversationTransfersNamedRow, error)
 	// What the viewer may read: the one visibility rule (migration 00183).
 	// ListWaitingConversations, ListHandedOverConversations and
-	// ListUnreadConversationIDs repeat its filters:
+	// ListUnreadConversationIDs repeat its filters, CountInboxTab its rule:
 	// change them together.
 	ListConversations(ctx context.Context, arg ListConversationsParams) ([]ListConversationsRow, error)
 	// Realtime re-sync after missed events: conversations changed at or after
