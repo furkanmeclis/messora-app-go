@@ -143,13 +143,13 @@ export function EscalationBanner({
             data-testid="escalation-banner"
             data-reason={handoff.reason}
         >
-            <div className="flex items-center gap-3 bg-amber-500/10 px-3 py-2.5 sm:px-4">
+            <div className="flex items-center gap-3 bg-warning/10 px-3 py-2.5 sm:px-4">
                 {from ? (
                     <OraLive state={from} className="size-7" />
                 ) : (
                     <Hand
                         aria-hidden
-                        className="size-5 shrink-0 text-amber-700 dark:text-amber-400"
+                        className="size-5 shrink-0 text-warning-ink"
                     />
                 )}
                 <div className="min-w-0 flex-1">

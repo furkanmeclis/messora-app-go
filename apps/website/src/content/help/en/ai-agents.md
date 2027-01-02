@@ -4,7 +4,7 @@ seoTitle: "How to set up a WhatsApp AI agent | Messora"
 description: "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
 category: "ai"
 order: 1
-updated: 2027-01-02
+updated: 2026-12-31
 howto:
   name: "How to set up an AI agent for a WhatsApp number in Messora"
   steps:
@@ -118,7 +118,7 @@ Try the saved profile with sample messages in the **Test console**. You see the 
 
 ## AI in the inbox
 
-A conversation's header shows who is answering and the **Ora mode**: **Off**, **Suggest**, **Auto reply** or **Replies need your approval** (Ora writes, and the reply is sent once an agent approves it). **Hand to Ora** gives the conversation to Ora; **Take over** gives it to you, and an agent writing a reply takes it over too. With **Ora for this contact** switched off in the customer panel, Ora never answers that contact. Because Ora sends free text, it only answers inside the 24-hour customer service window. See [Team inbox](/en/help/team-inbox).
+A conversation's header shows who is answering and the **AI mode**: **Off**, **Suggest**, **Auto reply** or **Awaiting approval** (the AI writes, and the reply is sent once an agent approves it). **Hand to AI** gives the conversation to the AI; **Take over** gives it to you, and an agent writing a reply takes it over too. With **AI for this contact** switched off in the customer panel, the AI never answers that contact. Because the AI sends free text, it only answers inside the 24-hour customer service window. See [Team inbox](/en/help/team-inbox).
 
 You can also use AI in automations (steps such as **AI: auto reply** and **AI: detect intent**): [Automations](/en/help/automations).
 

@@ -1,6 +1,5 @@
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { PersonAvatar as Initials } from '@/components/ui/avatar';
 import { statusTone } from '@/lib/inbox-departments';
-import { initials } from '@/lib/people';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -18,18 +17,7 @@ export function PersonAvatar({
 }) {
     return (
         <span className={cn('relative inline-flex shrink-0', className)}>
-            <Avatar size={size} aria-hidden>
-                <AvatarFallback
-                    className={cn(
-                        'font-medium',
-                        size === 'sm'
-                            ? 'group-data-[size=sm]/avatar:text-[10px]'
-                            : 'text-xs',
-                    )}
-                >
-                    {initials(name)}
-                </AvatarFallback>
-            </Avatar>
+            <Initials name={name} size={size} aria-hidden />
             {status && (
                 <span
                     aria-hidden

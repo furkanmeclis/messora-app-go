@@ -33,7 +33,7 @@ const emptyMediaVariants = cva(
         variants: {
             variant: {
                 default: 'bg-transparent',
-                icon: "flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg:not([class*='size-'])]:size-5",
+                icon: "flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary [&_svg:not([class*='size-'])]:size-6",
             },
         },
         defaultVariants: {

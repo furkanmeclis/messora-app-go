@@ -237,6 +237,9 @@ scale (`systemType`).
 | `ContextMenu` | Long-press menu: SwiftUI context menu (lifted preview) / M3 dropdown | Rows and bubbles. Children are a render function: pass `onLongPress` to your own pressable (Android). Items: `{ id, title, icon (SF Symbol), destructive, disabled, checked, hidden, children, inline }`. |
 | `ActionMenu` | Tap menu: SwiftUI `Menu` / M3 dropdown | Header "more" buttons, filter pickers, the composer's "+". Give it a `label`; the trigger must not be a pressable. |
 | `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Every sheet of the app, see [Sheets, forms and errors](#sheets-forms-and-errors). |
+| `SheetButton`, `SheetActions` | The app's button in React Native: filled for the main action, outlined with `plain`, red with `destructive`; 44, 40 (`plain` or `size="card"`) or 38 (`size="compact"`) high with a full touch area; `SheetActions` puts two side by side and stacks them when the words are long | Every button in React Native content. Give it an `icon`; a screen never sets a height of its own. A single secondary action takes `fit`. Cancel stands left, the main action right. |
+| `useConfirm` | `await confirm({ title, name, confirmLabel, deletes })`: a sheet with the bin and the name of what goes; the system's dialog over an open sheet | Every question before deleting or stopping something, instead of `Alert.alert`. |
+| `IconBox` | The tinted rounded square an icon stands in: `tone` carries a meaning (green good, orange waits, red problem), `hue` only tells things apart | Rows, cards and headers. Never the only sign: words say the same. |
 | `NativeButton` | SwiftUI / M3 button (`filled`, `outlined`, `text`; `block`, `loading`) | Primary and secondary actions. |
 | `Segmented` | SwiftUI segmented picker / M3 segmented buttons (a chip row for four or more on Android) | Two to four exclusive views. |
 | `Cell`, `CellSeparator`, `CountBadge` | A list cell for FlashList: leading view, title, meta (time), subtitle, accessories, pressed state, long press | Conversations, contacts, notifications and other live lists. |
@@ -248,9 +251,9 @@ scale (`systemType`).
 | `FormTextField` (stage B) | A native text field row (SwiftUI `TextField`/`SecureField`, M3 text field) with a label and an inline error or hint | Edit forms. The field keeps its text natively: `value` is the starting text; remount with a `key` to reset it. |
 | `NativeList` (stage B) | FlashList with the header's insets, pull to refresh, the next page, loading/error/empty `StateView`s and room under the floating tab bar | Every live list (pass the TanStack query). |
 | `ScrollBody`, `GroupBox` (stage B) | A scroll view with the native header's insets, the bottom space and a readable width (`READABLE_WIDTH`, centred on tablets); an inset-grouped box for React Native content | Dashboards, charts, the automation canvas, previews. |
-| `FilterChip`, `MenuChip`, `ChipBar` (stage B) | The inbox's filter pills, a chip that opens a menu of choices, and their scrolling row | Filters above lists. |
-| `SheetSection`, `SheetRow`, `SheetInfo`, `SheetText`, `SheetButton`, `TextField` | React Native rows, facts, texts, buttons and fields in the platform's metrics | The inside of a `NativeSheet`. |
-| `Pill`, `Notice` (stage B) | A status capsule; an attention box with an icon and an optional action | Statuses in cells and headers; warnings and errors above content. |
+| `FilterChip`, `MenuChip`, `ChipBar` (stage B) | The inbox's filter pills (`icon`, name, `count`), a chip that opens a menu of choices, and their scrolling row | Filters above lists. |
+| `SheetSection`, `SheetRow`, `SheetInfo`, `SheetText`, `TextField` | React Native rows, facts, texts and fields in the platform's metrics | The inside of a `NativeSheet`. |
+| `Pill`, `Notice` (stage B) | A status capsule (`icon` and a short word); a tinted attention box with an icon, a title and an optional action | Statuses in cells and headers; warnings and errors above content. |
 | `useBottomSpace` (stage B) | The home indicator plus air | Custom scroll views. |
 
 ### Sheets, forms and errors
@@ -261,8 +264,9 @@ theme (`sheet`, `sheetCard`, `field`, `fieldBorder`, `placeholder`,
 `dangerSoft` …), never from the system, so a phone in dark mode with the app
 on Light looks right.
 
-**Sheets.** `NativeSheet` has the header (close, title, confirming `action`),
-the scrolling, the side padding, the keyboard and the safe areas. Do not build
+**Sheets.** `NativeSheet` has the header (`icon` in its coloured box, title,
+`subtitle`, close), the foot with the confirming `action` (and a
+`secondaryAction` on its left), which stays above the keyboard, the scrolling, the side padding, the keyboard and the safe areas. Do not build
 a header or a scroll view inside it.
 
 ```tsx
@@ -270,6 +274,7 @@ a header or a scroll view inside it.
     visible={open}
     onClose={close}
     title={t('contacts.note')}
+    icon={StickyNote}
     action={{ label: t('common.save'), onPress: save, loading: add.isPending }}
     error={add.isError ? errorMessage(t, add.error) : null}
 >
@@ -278,8 +283,8 @@ a header or a scroll view inside it.
 ```
 
 - `size`: `auto` (the content's height), `half` (can be dragged up) or `full`
-  (long forms and lists). `footer` stays under the content. `onBack` turns the
-  close button into a back button on a second page. A list with its own
+  (long forms and lists). `footer` stays under the content. `onBack` adds a
+  back button on a second page; close stays. A list with its own
   scroll view needs `scroll={false}`.
 - A toast is drawn under an open sheet and cannot be seen: pass a failure as
   `error`.
@@ -630,7 +635,9 @@ at a later launch; on Android the uncaught exception handler and
 pattern (never ids), the last 30 breadcrumbs (screens, app state), versions,
 OS and device model, a random installation id of its own and whether someone
 is signed in; texts are scrubbed of e-mail addresses, numbers, tokens and ids
-before they leave the phone. Stacks become readable with the source maps
+before they leave the phone. Of an iOS crash's call stack tree the binaries'
+UUIDs and offsets stay (`scrubStack`): they name the app's build, and a dSYM
+needs them. Stacks become readable with the source maps
 described under [Secrets and variables](#secrets-and-variables).
 
 ### Widgets

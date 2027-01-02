@@ -4,7 +4,7 @@ seoTitle: "Ora nasıl kullanılır: paneldeki AI asistanı | Messora"
 description: "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
 category: "ai"
 order: 2
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "Ora nasıl kullanılır"
   steps:
@@ -152,7 +152,7 @@ Onaylanan her değişiklik denetim kaydına sizin adınıza ve "Ora üzerinden" 
 
 Ora belirli saatlerde kendiliğinden de çalışabilir. **Siz eklemeden hiçbiri açık değildir** ve eklediklerinizi başka kimse görmez. Ora sayfasındaki **Ora’nın kendi işleri** bağlantısını açın ya da sohbette yazın: "Hafta içi her gün 10'da özet geç."
 
-- **Gece özeti**: yapay zekâ kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Her rakam verinizden sayılır ve arkasındaki listeyi açar. Sakin günlerde özet gelmez. Sahip, yönetici ve müdür rolleri içindir.
+- **Gece özeti**: yapay zekâ kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Her rakam verinizden sayılır ve arkasındaki listeyi açar. Yanında son özetlerin küçük çubukları ve bir öncekine göre farkı görünür; ilk özette karşılaştırma olmaz. En üstte Ora'nın kısa yorumu durur: **Yanıtı ekle** cevapsız kalan soruyu bilgi bankasında açar, **Ora’ya sor** özeti sohbette konuşmanızı sağlar. Sakin günlerde özet gelmez. Sahip, yönetici ve müdür rolleri içindir.
 - **AI profilleri için öneriler**: aşağıda anlatılıyor. AI profillerini yönetenler içindir.
 - **Kendi işiniz**: Ora'nın her seferinde ne yapacağını yazın, örneğin "Açık talepleri listele, acil olanları söyle." Sonuç kendi sohbetinde durur.
 
@@ -168,8 +168,8 @@ Ora, yapay zekânın cevaplayamadığı sorulara ve ekibinizin verdiği yanıtla
 
 İkisi de **Ora ayarları** sayfasında siz açana kadar kapalıdır:
 
-- **Tercihlerimi hatırla**: Ora "kısa cevap ver" gibi tercihlerinizi sohbetler arasında hatırlar. Hatırlamadan önce onayınızı ister. Müşteri bilgisi, parola, sağlık gibi hassas veriler tutulmaz. Her kaydı düzeltebilir ya da silebilirsiniz; yöneticileriniz dahil başka kimse göremez.
-- **Aradan sonra beni karşıla**: 30 dakika ara verip döndüğünüzde Ora açık işlerinizi sayar: meslektaş soruları, onayınızı bekleyen değişiklikler, hazır olan dosyalar. Her biri günde bir kez söylenir; açık iş yoksa hiçbir şey çıkmaz.
+- **Tercihlerimi hatırla**: Ora "kısa cevap ver" gibi tercihlerinizi sohbetler arasında hatırlar. Hatırlamadan önce onayınızı ister. Müşteri bilgisi, parola, sağlık gibi hassas veriler tutulmaz. Her tercihin altında nereden geldiği yazar: sohbette söylediniz ya da siz eklediniz. Kalem simgesiyle düzeltir, çöp kutusu simgesiyle unutturursunuz; yöneticileriniz dahil başka kimse göremez.
+- **Aradan sonra beni karşıla**: 30 dakika ara verip döndüğünüzde küçük bir kart açık işlerinizi gösterir: hangi meslektaşınız ne sordu, hangi kampanya ya da değişiklik onayınızı bekliyor, hangi dosya hazır. **Yanıtla**, **İncele** ve **Aç** sizi doğrudan oraya götürür. Yalnızca görmeye yetkili olduğunuz işlerin ayrıntısı yazar. Her biri günde bir kez söylenir; açık iş yoksa hiçbir şey çıkmaz.
 
 ## Ora'nın yapamadıkları
 

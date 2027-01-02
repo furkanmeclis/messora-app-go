@@ -2,14 +2,17 @@ import {
     CircleAlert,
     CircleCheck,
     Info,
+    RotateCw,
+    Wrench,
     TriangleAlert,
     type LucideIcon,
 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
+import { mix } from '@/design/color';
 import { useTheme } from '@/design/theme';
-import type { Palette } from '@/design/tokens';
+import { touchSlop, type Palette } from '@/design/tokens';
 import { useT } from '@/i18n/i18n';
 
 import { MAX_FONT_SCALE, systemType } from './type';
@@ -54,7 +57,7 @@ const TONES: Record<
 /**
  * A box above or between content, tinted by its tone: `info` explains,
  * `success` confirms, `warning` wants attention, `danger` is a problem that
- * stops the person (it also has an outline). The icon follows the tone
+ * stops the person. Each has a thin outline in its colour. The icon follows the tone
  * unless given. For React Native content (`ScrollBody`, a sheet); in a
  * `Form` use `FormNotice`.
  */
@@ -91,12 +94,12 @@ export function Notice({
                 gap: spacing.md,
                 padding: spacing.md,
                 borderRadius: Platform.OS === 'ios' ? 14 : 16,
-                borderWidth: tone === 'danger' ? 1.5 : 0,
-                borderColor: colors.danger,
+                borderWidth: 1,
+                borderColor: mix(colors[tones.bg], colors[tones.icon], 0.28),
                 backgroundColor: colors[tones.bg],
             }}
         >
-            <Icon color={colors[tones.icon]} size={22} strokeWidth={2.25} />
+            <Icon color={colors[tones.icon]} size={19} strokeWidth={2.25} />
             <View style={{ flex: 1, gap: 2, paddingTop: 1 }}>
                 <Text
                     maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -136,11 +139,13 @@ export function Notice({
 /** A small button inside a `Notice`, in the notice's own colour. */
 export function NoticeAction({
     label,
+    icon: Icon,
     onPress,
     tone = 'info',
     testID,
 }: {
     label: string;
+    icon?: LucideIcon;
     onPress: () => void;
     tone?: NoticeTone;
     testID?: string;
@@ -152,18 +157,22 @@ export function NoticeAction({
             testID={testID}
             role="button"
             accessibilityLabel={label}
-            hitSlop={8}
+            hitSlop={touchSlop(34)}
             onPress={onPress}
             style={({ pressed }) => ({
-                minHeight: 34,
+                flexDirection: 'row',
+                alignItems: 'center',
                 justifyContent: 'center',
+                gap: 6,
+                minHeight: 34,
                 paddingHorizontal: 12,
-                borderRadius: 17,
+                borderRadius: 11,
                 borderWidth: 1,
                 borderColor: fg,
                 opacity: pressed ? 0.6 : 1,
             })}
         >
+            {Icon ? <Icon color={fg} size={15} /> : null}
             <Text
                 maxFontSizeMultiplier={1.4}
                 style={[systemType.footnote, { color: fg, fontWeight: '600' }]}
@@ -206,6 +215,7 @@ export function ErrorNotice({
                     <NoticeAction
                         testID={testID ? `${testID}-action` : undefined}
                         tone="danger"
+                        icon={onFix ? Wrench : RotateCw}
                         label={onFix ? t('ui.fix') : t('common.retry')}
                         onPress={press}
                     />

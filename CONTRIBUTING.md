@@ -68,6 +68,22 @@ Components in `apps/web/src/components/ui` are generated with the shadcn CLI
 that way over hand-writing new primitives, and keep styling on the theme
 tokens in `apps/web/src/app/globals.css`.
 
+These are the same on every page, so use them instead of drawing your own:
+
+- `Button` with an icon and a word. Cancel stands left, the main action right.
+- `DialogHeader`, `AlertDialogHeader` and `SheetHeader` with `icon` (and
+  `tone`); buttons in the matching footer.
+- `useConfirm()` before deleting (`deletes: true`, the name of the thing in
+  `title`) or stopping something (`destructive: true`).
+- `Badge` with `success`, `warning`, `danger`, `info`, `neutral` or `ai` for a
+  status, with an icon and a short word; `IconBox` for an icon in its tinted
+  box. Green is good, orange waits, red is a problem. Colour is never the only
+  sign.
+- `Alert` for a notice, `Empty` for a list without content, `ListRow` for a
+  row, `FilterChip` for a filter with a count, `PersonAvatar` for a person.
+
+The mobile app's counterparts are in [docs/MOBILE.md](docs/MOBILE.md#ui-kit).
+
 ## Code of conduct
 
 Participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).

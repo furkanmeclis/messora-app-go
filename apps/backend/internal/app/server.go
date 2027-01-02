@@ -1089,6 +1089,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		Tenants: svc.tenants, Limiter: ratelimit.New(rdb, "messora:rl"), Colleagues: svc.colleagues,
 		Routines: svc.routines, Memory: svc.memory, Logger: log})
 	svc.routines.SetRunner(svc.assistant)
+	svc.memory.SetMayUse(svc.assistant.MayUse)
 	srv.assistantHandler = assistant.NewHandler(svc.assistant, log)
 	// The platform's system health page shows the object store, the
 	// monitor's probes and the public status next to the live checks.

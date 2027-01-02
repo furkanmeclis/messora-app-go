@@ -1,19 +1,26 @@
-import { ChevronDown } from 'lucide-react-native';
+import { ChevronDown, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { HUES, softColors, type Hue } from '@/design/color';
 import { useTheme } from '@/design/theme';
+import { touchSlop } from '@/design/tokens';
 
 import { ActionMenu, type MenuItem } from './menu';
-import { useBackdrop } from './page';
 import { systemType } from './type';
 
+const CHIP_HEIGHT = 36;
+
 /**
- * A filter pill (the inbox's chips): soft accent when selected. Without
+ * A filter above a list: an icon, its name and how many it holds ("All 24"),
+ * on a soft accent when selected, outlined otherwise. Without
  * `onPress` it is a plain view, for use as an `ActionMenu` trigger.
  */
 export function FilterChip({
     label,
+    icon: Icon,
+    hue,
+    count,
     selected,
     onPress,
     testID,
@@ -21,48 +28,79 @@ export function FilterChip({
     trailing,
 }: {
     label: string;
+    icon?: LucideIcon;
+    /** The icon's own colour; the accent or grey without it. */
+    hue?: Hue;
+    /** Left out while unknown (an older server does not send it). */
+    count?: number | null;
     selected?: boolean;
     onPress?: () => void;
     testID?: string;
     leading?: ReactNode;
     trailing?: ReactNode;
 }) {
-    const { colors } = useTheme();
-    const grouped = useBackdrop() === 'grouped';
+    const { colors, scheme } = useTheme();
+    const number =
+        count == null ? undefined : count > 999 ? '999+' : String(count);
     const body = (
         <View
             style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 4,
+                gap: 6,
                 // Grows with large text (Android scales fonts up to 200%).
-                minHeight: 32,
+                minHeight: CHIP_HEIGHT,
                 paddingVertical: 4,
-                paddingHorizontal: 14,
-                borderRadius: 16,
-                backgroundColor: selected
-                    ? colors.primarySoft
-                    : grouped
-                      ? colors.surface
-                      : colors.surfaceSunken,
+                paddingLeft: Icon || leading ? 10 : 13,
+                paddingRight: trailing ? 10 : 13,
+                borderRadius: CHIP_HEIGHT / 2,
+                borderWidth: 1,
+                borderColor: selected ? colors.primarySoft : colors.border,
+                backgroundColor: selected ? colors.primarySoft : colors.surface,
             }}
         >
-            {leading}
+            {leading ??
+                (Icon ? (
+                    <Icon
+                        size={16}
+                        color={
+                            hue
+                                ? softColors(HUES[hue], scheme).fg
+                                : selected
+                                  ? colors.onPrimarySoft
+                                  : colors.textMuted
+                        }
+                    />
+                ) : null)}
             <Text
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.4}
                 style={[
                     systemType.subhead,
                     {
-                        color: selected
-                            ? colors.onPrimarySoft
-                            : colors.textMuted,
-                        fontWeight: selected ? '600' : '500',
+                        color: selected ? colors.onPrimarySoft : colors.text,
+                        fontWeight: '600',
                     },
                 ]}
             >
                 {label}
             </Text>
+            {number ? (
+                <Text
+                    maxFontSizeMultiplier={1.4}
+                    style={[
+                        systemType.footnote,
+                        {
+                            color: selected
+                                ? colors.onPrimarySoft
+                                : colors.textMuted,
+                            fontVariant: ['tabular-nums'],
+                        },
+                    ]}
+                >
+                    {number}
+                </Text>
+            ) : null}
             {trailing}
         </View>
     );
@@ -71,10 +109,10 @@ export function FilterChip({
         <Pressable
             testID={testID}
             role="button"
-            accessibilityLabel={label}
+            accessibilityLabel={number ? `${label}, ${number}` : label}
             accessibilityState={{ selected }}
             onPress={onPress}
-            hitSlop={{ top: 6, bottom: 6 }}
+            hitSlop={touchSlop(CHIP_HEIGHT)}
         >
             {body}
         </Pressable>
@@ -87,6 +125,7 @@ export function FilterChip({
  */
 export function MenuChip({
     label,
+    icon,
     value,
     options,
     onChange,
@@ -94,6 +133,7 @@ export function MenuChip({
     testID,
 }: {
     label: string;
+    icon?: LucideIcon;
     /** The picked option's id, or `allId`. */
     value: string;
     options: readonly MenuItem[];
@@ -114,6 +154,7 @@ export function MenuChip({
         >
             <FilterChip
                 label={picked && title ? title : label}
+                icon={icon}
                 selected={picked}
                 trailing={
                     <ChevronDown

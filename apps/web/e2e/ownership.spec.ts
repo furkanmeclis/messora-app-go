@@ -161,8 +161,8 @@ test('the tabs show how many they hold, and letters act on the open one', async 
     await page.goto(`/inbox?q=${RUN}&c=${id}`);
     const tab = (name: RegExp) => page.getByRole('radio', { name });
     const number = async (name: RegExp) =>
-        Number(await tab(name).getByTestId('tab-count').innerText());
-    await expect(page.getByTestId('tab-count')).toHaveCount(3);
+        Number(await tab(name).locator('[data-slot=count]').innerText());
+    await expect(page.locator('[data-slot=count]')).toHaveCount(3);
     const mine = await number(/^Mine/);
     const free = await number(/^Unassigned/);
     await expect(tab(/^All/)).toHaveAccessibleName(/^All \d+$/);
@@ -202,7 +202,7 @@ test('the tabs show how many they hold, and letters act on the open one', async 
     // Closed conversations are not what the numbers are of.
     await page.goto('/inbox?status=closed');
     await expect(row(page, 'Letters')).toBeVisible();
-    await expect(page.getByTestId('tab-count')).toHaveCount(0);
+    await expect(page.locator('[data-slot=count]')).toHaveCount(0);
     sql(`UPDATE conversations SET status = 'closed' WHERE id = '${closed}'`);
 });
 

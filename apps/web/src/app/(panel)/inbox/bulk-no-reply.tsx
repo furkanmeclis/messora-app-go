@@ -67,7 +67,7 @@ export function useBulkNoReply(setBusy: (busy: boolean) => void) {
                 />
             ),
             confirmLabel: t('inbox.noReply.set'),
-            icon: MailCheck,
+            icon: <MailCheck />,
         });
         return ok ? handedOver : null;
     };

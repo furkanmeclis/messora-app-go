@@ -427,7 +427,8 @@ const ConversationRow = memo(function ConversationRow({
                             <RoutingBadge c={c} />
                             {c.owner_type === 'ai' && (
                                 <Badge
-                                    className="h-4 gap-0.5 bg-violet-500/15 px-1.5 text-[10px] text-violet-700 dark:text-violet-300"
+                                    variant="ai"
+                                    className="h-4 gap-0.5 px-1.5 text-[10px]"
                                     data-testid="list-ai"
                                 >
                                     <OraLogo className="size-3!" />
@@ -436,8 +437,8 @@ const ConversationRow = memo(function ConversationRow({
                             )}
                             {c.pending_handoff_id && (
                                 <Badge
-                                    variant="outline"
-                                    className="h-4 border-amber-500 px-1.5 text-[10px] text-amber-700 dark:text-amber-300"
+                                    variant="warning"
+                                    className="h-4 px-1.5 text-[10px]"
                                     data-testid="list-waiting"
                                 >
                                     {t('inbox.ai.waiting')}

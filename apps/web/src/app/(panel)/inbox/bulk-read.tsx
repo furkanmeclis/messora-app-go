@@ -95,7 +95,7 @@ export function BulkReadBar({
                     : 'inbox.bulk.confirmAll',
             ),
             confirmLabel: t('inbox.bulk.confirm', { count }),
-            icon: MailOpen,
+            icon: <MailOpen />,
         });
         return ok ? { query, asOf, count } : null;
     };

@@ -8,6 +8,8 @@ export type SegmentedOption<T extends string> = {
     value: T;
     label: React.ReactNode;
     icon?: React.ReactNode;
+    /** How many the choice holds: a number, or a text such as "99+". */
+    count?: React.ReactNode;
     /** Accessible name (and tooltip) of an icon-only option. */
     title?: string;
     /** This option alone cannot be chosen. */
@@ -69,6 +71,14 @@ function Segmented<T extends string>({
                 >
                     {o.icon}
                     {o.label}
+                    {o.count !== undefined && (
+                        <span
+                            data-slot="count"
+                            className="text-xs font-normal tabular-nums opacity-80"
+                        >
+                            {o.count}
+                        </span>
+                    )}
                 </RadioGroupPrimitive.Item>
             ))}
         </RadioGroupPrimitive.Root>

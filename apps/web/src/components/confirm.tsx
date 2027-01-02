@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { CircleHelp, Trash2, TriangleAlert, X } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -10,7 +10,6 @@ import {
     AlertDialogDescription,
     AlertDialogFooter,
     AlertDialogHeader,
-    AlertDialogMedia,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useT } from '@/i18n/client';
@@ -21,9 +20,12 @@ type Options = {
     confirmLabel?: string;
     /** For questions where a plain "Cancel" could mean either answer. */
     cancelLabel?: string;
+    /** Stops or undoes something: red, with a warning sign. */
     destructive?: boolean;
-    /** What it is about: beside the title and on the button. */
-    icon?: LucideIcon;
+    /** Takes something away for good: red, with a bin. Name it in `title`. */
+    deletes?: boolean;
+    /** In place of those signs. */
+    icon?: React.ReactNode;
 };
 
 const ConfirmContext = React.createContext<
@@ -46,11 +48,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             }),
         [],
     );
-    const Icon = state?.icon;
     const close = (ok: boolean) => {
         state?.resolve(ok);
         setState(null);
     };
+    const red = state?.destructive || state?.deletes;
+    const icon =
+        state?.icon ??
+        (state?.deletes ? <Trash2 /> : red ? <TriangleAlert /> : null);
     return (
         <ConfirmContext.Provider value={confirm}>
             {children}
@@ -59,12 +64,10 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 onOpenChange={(o) => !o && close(false)}
             >
                 <AlertDialogContent>
-                    <AlertDialogHeader>
-                        {Icon && (
-                            <AlertDialogMedia className="bg-primary/10 text-primary">
-                                <Icon aria-hidden className="size-5" />
-                            </AlertDialogMedia>
-                        )}
+                    <AlertDialogHeader
+                        icon={icon ?? <CircleHelp />}
+                        tone={red ? 'danger' : 'primary'}
+                    >
                         <AlertDialogTitle>
                             {state?.title ?? t('common.areYouSure')}
                         </AlertDialogTitle>
@@ -74,15 +77,14 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={() => close(false)}>
+                            <X />
                             {state?.cancelLabel ?? t('common.cancel')}
                         </AlertDialogCancel>
                         <AlertDialogAction
-                            variant={
-                                state?.destructive ? 'destructive' : 'default'
-                            }
+                            variant={red ? 'destructive' : 'default'}
                             onClick={() => close(true)}
                         >
-                            {Icon && <Icon aria-hidden />}
+                            {state?.deletes ? <Trash2 /> : state?.icon}
                             {state?.confirmLabel ?? t('common.confirm')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
