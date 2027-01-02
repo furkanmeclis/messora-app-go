@@ -20,6 +20,7 @@ import {
     addedPart,
     creditsText,
     daysLabel,
+    firstName,
     greetingLines,
     parseTime,
     runText,
@@ -46,6 +47,7 @@ jest.mock('expo-router', () => ({
     useRouter: () => ({ push: mockPush }),
     Stack: { Screen: () => null },
 }));
+jest.mock('@/features/inbox/media', () => ({ downloadAndShare: jest.fn() }));
 
 const t = createTranslator(dictionaries.en, 'en');
 const WS = 'app.messora.tech~t1';
@@ -252,7 +254,7 @@ describe('the words', () => {
             Array(4).fill(null),
         );
         expect(creditsText(t, 2, 5, 'en')).toBe(
-            'Uses about 2 AI credits each time, about 43 a month.',
+            'Uses about 2 Ora credits each time, about 43 a month.',
         );
         expect(creditsText(t, null, 5, 'en')).toMatch(/not known/);
     });
@@ -267,7 +269,7 @@ describe('the words', () => {
                 t,
                 run({ status: 'skipped', error_code: 'AI_CREDITS_LOW' }),
             ),
-        ).toMatch(/^Skipped. AI credits are low/);
+        ).toMatch(/^Skipped. Ora credits are low/);
         expect(
             runText(t, run({ status: 'failed', error_code: 'NEW_ONE' })),
         ).toBe('Failed. It did not work this time.');
@@ -301,15 +303,58 @@ describe('the words', () => {
         ).toEqual([
             {
                 kind: 'question',
-                text: '2 colleagues’ questions wait for you',
+                title: '2 colleagues’ questions wait for you',
+                note: '',
+                person: undefined,
+                campaign: false,
                 href: '/assistant',
+                count: 2,
             },
             {
                 kind: 'approval',
-                text: '1 change waits for your approval',
+                title: '1 change waits for your approval',
+                note: '',
+                person: undefined,
+                campaign: false,
                 href: `/assistant/${ID}`,
+                count: 1,
             },
         ]);
+    });
+
+    test('a newer server says who asked and what waits', () => {
+        const lines = greetingLines(t, [
+            {
+                kind: 'question',
+                count: 2,
+                link: '/assistant?question=x',
+                person: 'Sam Sample',
+                text: 'When do we meet?',
+            },
+            {
+                kind: 'approval',
+                count: 1,
+                link: `/assistant?chat=${ID}`,
+                tool: 'schedule_campaign',
+                text: 'New Year',
+                people: 128,
+            },
+        ]);
+        expect(lines.map((l) => [l.title, l.note, l.campaign])).toEqual([
+            [
+                'Sam Sample asked you',
+                'When do we meet? · 1 more question',
+                false,
+            ],
+            [
+                'A campaign is waiting for your approval',
+                'New Year · 128 people',
+                true,
+            ],
+        ]);
+        expect(lines[0]!.person).toBe('Sam Sample');
+        expect(firstName(' Sam  Sample ')).toBe('Sam');
+        expect(firstName(undefined)).toBe('');
     });
 
     test('the approval card and the notifications name everything', () => {
@@ -331,7 +376,7 @@ describe('the words', () => {
         );
         expect(facts).toEqual([
             {
-                label: 'AI credits',
+                label: 'Ora credits',
                 value: 'About 2 each time, about 43 a month',
             },
             { label: 'Type', value: 'Summary of the night' },
@@ -369,6 +414,64 @@ describe('Ora’s own work', () => {
                 timezone: 'Europe/Istanbul',
             }),
         );
+    });
+
+    test('a ready job opens filled in; a file needs the export right', async () => {
+        answers['GET /assistant/info'] = {
+            available: true,
+            tools: ['contacts', 'templates'].map((category) => ({
+                name: category,
+                title: category,
+                category,
+                write: false,
+            })),
+        };
+        await render(wrap(<RoutinesScreen />));
+        await fireEvent.press(
+            await screen.findByTestId('routine-add-templates'),
+        );
+        expect(screen.queryByTestId('routine-add-newContacts')).toBeNull();
+        expect(screen.queryByTestId('routine-add-campaigns')).toBeNull();
+        expect(
+            (await screen.findByTestId('routine-instructions')).props.value ??
+                screen.getByDisplayValue(/Summarise our message templates/),
+        ).toBeTruthy();
+    });
+
+    test('what is asked for on the screen goes to the editor', async () => {
+        await render(wrap(<RoutinesScreen />));
+        await fireEvent.changeText(
+            await screen.findByTestId('routine-ask'),
+            'Tell me who waits',
+        );
+        await fireEvent.press(screen.getByTestId('routine-add-task'));
+        expect(
+            await screen.findByDisplayValue('Tell me who waits'),
+        ).toBeTruthy();
+    });
+
+    test('the switch pauses one; a waiting approval opens its chat', async () => {
+        answers['GET /assistant/routines'] = [
+            routine({
+                last_run: run({ waits_for_approval: true, thread_id: 't9' }),
+            }),
+        ];
+        answers['PATCH /assistant/routines/r1'] = routine();
+        await render(wrap(<RoutinesScreen />));
+        await act(async () =>
+            fireEvent(
+                await screen.findByTestId('routine-switch-r1'),
+                'valueChange',
+                false,
+            ),
+        );
+        await waitFor(() =>
+            expect(did('PATCH /assistant/routines/r1')[0]?.body).toEqual({
+                active: false,
+            }),
+        );
+        await fireEvent.press(screen.getByTestId('routine-waiting-r1'));
+        expect(mockPush).toHaveBeenCalledWith('/assistant/t9');
     });
 
     test('a kind the role does not allow, or that is there, is not offered', async () => {
@@ -425,7 +528,7 @@ describe('Ora’s own work', () => {
     test('a notification opens its run; figures lead to their lists', async () => {
         answers[`GET /assistant/routine-runs/${ID}`] = run({ summary });
         await render(wrap(<RoutinesScreen runId={ID} />));
-        await screen.findByText('Customers waiting for an answer: 3');
+        await screen.findByLabelText(/^Waiting for an answer: 3/);
         await screen.findByText('Look at the waiting customers first.');
         await screen.findByText('Is there a warranty?');
         expect(screen.queryByText(/from_the_future|: 9/)).toBeNull();
@@ -510,7 +613,7 @@ describe('suggestions for the AI profiles', () => {
             'Be polite.',
         );
         expect(screen.getByTestId('suggestion-added').props.children).toBe(
-            '+ We offer 3 instalments.',
+            'We offer 3 instalments.',
         );
         expect(sent.some((c) => c.method === 'POST')).toBe(false);
         await tap(screen.getByTestId('suggestion-apply'));

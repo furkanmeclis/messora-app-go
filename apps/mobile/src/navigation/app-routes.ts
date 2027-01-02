@@ -53,6 +53,7 @@ export const COVER_ROUTES = [
     'inbox/info',
     'inbox/new',
     'assistant/[id]',
+    'assistant/file/[id]',
     'assistant/routines',
     'assistant/settings',
     'support/[id]',

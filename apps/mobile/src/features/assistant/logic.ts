@@ -298,6 +298,21 @@ export function suggestionsFor(
     return SUGGESTIONS.filter((k) => cats.has(SUGGESTION_CATEGORY[k]));
 }
 
+/** The six a new chat shows: one of each topic first. */
+const FIRST: readonly SuggestionKey[] = [
+    'unread',
+    'campaigns',
+    'contacts',
+    'templates',
+    'supportTickets',
+    'aiProfiles',
+];
+export const firstSix = (keys: readonly SuggestionKey[]): SuggestionKey[] =>
+    [
+        ...FIRST.filter((k) => keys.includes(k)),
+        ...keys.filter((k) => !FIRST.includes(k)),
+    ].slice(0, 6);
+
 /** Error codes the screen explains in its own words. */
 export const KNOWN_ERRORS = new Set([
     'AI_CREDITS_EXHAUSTED',

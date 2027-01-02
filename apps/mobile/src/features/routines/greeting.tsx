@@ -1,15 +1,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { usePathname, useRouter } from 'expo-router';
-import { ChevronRight, X } from 'lucide-react-native';
+import {
+    BellOff,
+    CircleHelp,
+    Eye,
+    FileSpreadsheet,
+    FolderOpen,
+    Megaphone,
+    PencilLine,
+    Reply,
+    X,
+} from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useApi } from '@/api/use-api';
+import { useApi, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
-import { OraMono } from '@/features/assistant/ora-icon';
+import { touchSlop } from '@/design/tokens';
+import { OraLive } from '@/features/assistant/ora-icon';
+import { HueBox } from '@/features/assistant/parts';
 import { calm } from '@/features/feedback/logic';
 import { useT } from '@/i18n/i18n';
+import { Avatar } from '@/ui/avatar';
 import {
     IconTap,
     MAX_FONT_SCALE,
@@ -19,7 +32,13 @@ import {
 } from '@/ui/kit';
 
 import { useChangePersonal, useGreet } from './api';
-import { greetingLines, wasAway, type GreetingItem } from './logic';
+import {
+    firstName,
+    greetingLines,
+    wasAway,
+    type GreetingItem,
+    type GreetingLine,
+} from './logic';
 
 /** When the workspace was last in front of its member. */
 export const lastActiveKey = (ws: string) => `messora.last-active.v1:${ws}`;
@@ -82,6 +101,7 @@ export function Greeting() {
         };
     }, [ws.id]);
 
+    const name = firstName(useMe().data?.user.name);
     const lines = greetingLines(t, items);
     if (lines.length === 0 || !calm(path)) return null;
     const close = () => setItems([]);
@@ -115,19 +135,43 @@ export function Greeting() {
                     style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        gap: spacing.sm,
+                        gap: spacing.md,
                     }}
                 >
-                    <OraMono size={22} color={colors.primary} />
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.headline,
-                            { color: colors.text, flex: 1 },
-                        ]}
-                    >
-                        {t('routines.greeting.title')}
-                    </Text>
+                    <OraLive
+                        state={
+                            lines.some((l) => l.kind === 'question')
+                                ? 'question'
+                                : lines.some((l) => l.kind === 'approval')
+                                  ? 'approval'
+                                  : 'news'
+                        }
+                        size={30}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.headline,
+                                { color: colors.text },
+                            ]}
+                        >
+                            {name
+                                ? t('routines.greeting.titleName', { name })
+                                : t('routines.greeting.title')}
+                        </Text>
+                        <Text
+                            maxFontSizeMultiplier={MAX_FONT_SCALE}
+                            style={[
+                                systemType.footnote,
+                                { color: colors.textMuted },
+                            ]}
+                        >
+                            {t('routines.greeting.total', {
+                                count: lines.reduce((n, l) => n + l.count, 0),
+                            })}
+                        </Text>
+                    </View>
                     <IconTap
                         testID="greeting-close"
                         icon={X}
@@ -135,38 +179,22 @@ export function Greeting() {
                         onPress={close}
                     />
                 </View>
-                {lines.map((l) => (
-                    <Pressable
+                {lines.map((l, i) => (
+                    <Line
                         key={l.kind}
-                        testID={`greeting-${l.kind}`}
-                        accessibilityRole="button"
+                        line={l}
+                        first={i === 0}
                         onPress={() => {
                             close();
                             router.push(l.href as never);
                         }}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            minHeight: 44,
-                            gap: spacing.sm,
-                        }}
-                    >
-                        <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.body,
-                                { color: colors.text, flex: 1 },
-                            ]}
-                        >
-                            {l.text}
-                        </Text>
-                        <ChevronRight color={colors.textMuted} size={16} />
-                    </Pressable>
+                    />
                 ))}
-                <SheetButton
-                    plain
+                <Pressable
                     testID="greeting-off"
-                    label={t('routines.greeting.off')}
+                    role="button"
+                    accessibilityLabel={t('routines.greeting.off')}
+                    hitSlop={touchSlop(36)}
                     onPress={() => {
                         close();
                         personal.mutate(
@@ -177,8 +205,104 @@ export function Greeting() {
                             },
                         );
                     }}
-                />
+                    style={({ pressed }) => ({
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        alignSelf: 'center',
+                        gap: 6,
+                        minHeight: 36,
+                        opacity: pressed ? 0.6 : 1,
+                    })}
+                >
+                    <BellOff color={colors.textMuted} size={15} />
+                    <Text
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.subhead,
+                            { color: colors.textMuted, fontWeight: '600' },
+                        ]}
+                    >
+                        {t('routines.greeting.off')}
+                    </Text>
+                </Pressable>
             </View>
+        </View>
+    );
+}
+
+const OPEN_ICON = { question: Reply, approval: Eye, file: FolderOpen } as const;
+
+/** One thing that waits: who or what it is, and the button that opens it. */
+function Line({
+    line: l,
+    first,
+    onPress,
+}: {
+    line: GreetingLine;
+    first: boolean;
+    onPress: () => void;
+}) {
+    const t = useT();
+    const { colors, spacing } = useTheme();
+    const act = t(`assistant.waiting.open.${l.kind}`);
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: spacing.md,
+                paddingVertical: 6,
+            }}
+        >
+            {l.person ? (
+                <Avatar name={l.person} size={42} />
+            ) : (
+                <HueBox
+                    size={42}
+                    {...(l.kind === 'question'
+                        ? { icon: CircleHelp, hue: 'violet' }
+                        : l.kind === 'file'
+                          ? { icon: FileSpreadsheet, hue: 'teal' }
+                          : l.campaign
+                            ? { icon: Megaphone, hue: 'orange' }
+                            : { icon: PencilLine, hue: 'orange' })}
+                />
+            )}
+            <View style={{ flex: 1, minWidth: 120, gap: 1 }}>
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.subhead,
+                        { color: colors.text, fontWeight: '600' },
+                    ]}
+                >
+                    {l.title}
+                </Text>
+                {l.note ? (
+                    <Text
+                        numberOfLines={2}
+                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        style={[
+                            systemType.footnote,
+                            { color: colors.textMuted },
+                        ]}
+                    >
+                        {l.note}
+                    </Text>
+                ) : null}
+            </View>
+            <SheetButton
+                testID={`greeting-${l.kind}`}
+                plain={!first}
+                size="card"
+                fit
+                style={{ alignSelf: 'center' }}
+                icon={OPEN_ICON[l.kind]}
+                label={act}
+                accessibilityLabel={`${act}: ${l.title}`}
+                onPress={onPress}
+            />
         </View>
     );
 }

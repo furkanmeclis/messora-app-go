@@ -1,5 +1,6 @@
 import type { Schemas } from '@/api/client';
 import { valueWord } from '@/features/assistant/facts';
+import type { OpenItem } from '@/features/assistant/newer';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import { routeForPath } from '@/navigation/deep-links';
 
@@ -158,17 +159,73 @@ export type GreetingItem = Schemas['AssistantGreetingItem'];
 
 const GREETED = ['question', 'approval', 'file'] as const;
 
-/** What is open as lines; kinds of a newer server are left out. */
-export const greetingLines = (t: Translate, items: readonly GreetingItem[]) =>
+export type GreetingLine = {
+    kind: (typeof GREETED)[number];
+    /** Who asked, or what waits. */
+    title: string;
+    /** The question, the campaign, the file; how many more there are. */
+    note: string;
+    /** Who asked, for their picture. */
+    person?: string;
+    campaign: boolean;
+    href: string;
+    count: number;
+};
+
+/**
+ * What is open as lines: the newest of a kind by what it is, the others as
+ * a number. An older server tells only how many there are. Kinds of a newer
+ * server are left out.
+ */
+export const greetingLines = (
+    t: Translate,
+    items: readonly OpenItem[],
+): GreetingLine[] =>
     items.flatMap((x) => {
         const kind = GREETED.find((k) => k === x.kind);
-        return kind && x.count > 0
-            ? [
-                  {
-                      kind,
-                      text: t(`routines.greeting.${kind}`, { count: x.count }),
-                      href: screenOf(x.link) ?? '/assistant',
-                  },
-              ]
-            : [];
+        if (!kind || x.count <= 0) return [];
+        const { count } = x;
+        const campaign = /(^|_)campaign(_|$)/.test(x.tool ?? '');
+        const named =
+            kind === 'question'
+                ? x.person && t('routines.greeting.asked', { name: x.person })
+                : kind === 'approval'
+                  ? x.tool &&
+                    t(
+                        campaign
+                            ? 'routines.greeting.campaign'
+                            : 'routines.greeting.change',
+                    )
+                  : x.text && t('routines.greeting.fileReady');
+        return [
+            {
+                kind,
+                title: named || t(`routines.greeting.${kind}`, { count }),
+                note: named
+                    ? [
+                          x.text,
+                          x.people
+                              ? t('routines.greeting.people', {
+                                    count: x.people,
+                                })
+                              : '',
+                          count > 1
+                              ? t(`routines.greeting.more.${kind}`, {
+                                    count: count - 1,
+                                })
+                              : '',
+                      ]
+                          .filter(Boolean)
+                          .join(' · ')
+                    : '',
+                person: named && kind === 'question' ? x.person : undefined,
+                campaign,
+                href: screenOf(x.link) ?? '/assistant',
+                count,
+            },
+        ];
     });
+
+/** What a greeting calls somebody. */
+export const firstName = (name: string | undefined) =>
+    name?.trim().split(/\s+/)[0] ?? '';

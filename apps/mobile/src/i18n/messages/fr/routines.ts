@@ -2,18 +2,17 @@ import type { Messages } from '../en';
 
 /** What Ora does by itself, its memory and its suggestions (docs/ASSISTANT.md). */
 const routines: Messages['routines'] = {
-    title: 'Ce qu’Ora fait d’elle-même',
+    title: 'Le travail d’Ora',
     hint: 'Ora s’en charge aux heures que vous choisissez. Elle ne fait que lire et préparer : un message ou une modification attend toujours votre approbation.',
-    none: 'Rien pour l’instant.',
     menu: 'Travail et réglages d’Ora',
     kinds: {
         summary: 'Résumé de la nuit',
-        suggestions: 'Suggestions pour les profils IA',
+        suggestions: 'Suggestions pour les profils Ora',
         task: 'Tâche planifiée',
     },
     about: {
         summary:
-            'Ce que l’IA a répondu, où elle a eu du mal et qui attend encore.',
+            'Ce que Ora a répondu, où elle a eu du mal et qui attend encore.',
         suggestions:
             'Transforme les questions sans réponse en suggestions fondées sur les réponses de l’équipe. Rien ne change sans vous.',
         task: 'Décrivez avec vos mots ce qu’il faut faire.',
@@ -30,8 +29,8 @@ const routines: Messages['routines'] = {
     timeHint: 'Par exemple 10:00',
     timezone: 'Fuseau horaire',
     credits:
-        'Utilise environ {run} crédits IA à chaque fois, environ {month} par mois.',
-    creditsUnknown: 'Le nombre de crédits IA utilisés n’est pas connu.',
+        'Utilise environ {run} crédits Ora à chaque fois, environ {month} par mois.',
+    creditsUnknown: 'Le nombre de crédits Ora utilisés n’est pas connu.',
     saved: 'Enregistré.',
     next: 'Prochaine fois : {when}',
     status: {
@@ -63,12 +62,12 @@ const routines: Messages['routines'] = {
         failed: 'Échec',
     },
     waits: 'Une modification attend votre approbation',
-    used: '{credits} crédits IA',
+    used: '{credits} crédits Ora',
     openChat: 'Ouvrir la discussion',
     gone: 'Cette exécution n’existe plus.',
     problems: {
         AI_CREDITS_LOW:
-            'Les crédits IA sont bas ; le reste est réservé aux profils qui répondent aux clients.',
+            'Les crédits Ora sont bas ; le reste est réservé aux profils qui répondent aux clients.',
         NO_ACCESS: 'Votre rôle ne le permet pas.',
         LOST: 'Elle a été interrompue.',
         READ_ONLY: 'L’espace de travail est en lecture seule.',
@@ -79,21 +78,19 @@ const routines: Messages['routines'] = {
     },
     summary: {
         period: '{from} – {to}',
-        ai_replies: 'Réponses de l’IA',
-        handovers: 'Conversations transférées',
-        waiting: 'Clients en attente de réponse',
+        ai_replies: 'Réponses d’Ora',
+        handovers: 'Confiées à l’équipe',
+        waiting: 'En attente de réponse',
         unanswered: 'Questions sans réponse',
-        team_silent: 'Questions restées sans réponse de l’équipe à temps',
+        team_silent: 'En retard côté équipe',
         conversations: 'dans {count} conversation|dans {count} conversations',
         since: 'La plus longue depuis {when}',
-        reasons: 'Pourquoi elle a transféré',
-        questions: 'Ce à quoi elle n’a pas su répondre',
-        comment: 'Le commentaire d’Ora',
+        questions: 'Questions sans réponse',
     },
     reasons: {
         manual: 'À la main',
         ai_budget: 'Le budget mensuel était épuisé',
-        ai_credits: 'Les crédits IA étaient épuisés',
+        ai_credits: 'Les crédits Ora étaient épuisés',
         profile_complete: 'Les informations étaient complètes',
         extension_inactive: 'L’extension n’était pas active',
         other: 'Autre',
@@ -117,7 +114,9 @@ const routines: Messages['routines'] = {
         greeting: 'Accueil',
         greetingOn: 'Me dire ce qui reste ouvert à mon retour',
         greetingHint:
-            'Après une demi-heure d’absence, questions en attente, approbations et fichiers prêts sont cités brièvement. Aucun crédit IA n’est utilisé.',
+            'Après une demi-heure d’absence, questions en attente, approbations et fichiers prêts sont cités brièvement. Aucun crédit Ora n’est utilisé.',
+        fromChat: 'Dit dans une discussion · {when}',
+        fromYou: 'Ajouté par vous · {when}',
     },
     greeting: {
         title: 'Bon retour',
@@ -126,12 +125,24 @@ const routines: Messages['routines'] = {
         approval:
             '{count} modification attend votre approbation|{count} modifications attendent votre approbation',
         file: '{count} fichier est prêt|{count} fichiers sont prêts',
-        off: 'Ne plus m’accueillir',
+        off: 'Ne plus afficher',
         offDone:
             'L’accueil est désactivé. Vous pouvez le réactiver dans les réglages d’Ora.',
+        titleName: 'Bon retour, {name}',
+        total: '{count} chose vous attend|{count} choses vous attendent',
+        asked: '{name} vous a posé une question',
+        campaign: 'Une campagne attend votre approbation',
+        change: 'Une modification attend votre approbation',
+        fileReady: 'Votre fichier est prêt',
+        people: '{count} personne|{count} personnes',
+        more: {
+            question: 'encore {count} question|encore {count} questions',
+            approval: 'encore {count} approbation|encore {count} approbations',
+            file: 'encore {count} fichier|encore {count} fichiers',
+        },
     },
     suggestions: {
-        title: 'Suggestions pour les profils IA',
+        title: 'Suggestions pour les profils Ora',
         none: 'Aucune suggestion.',
         noneBody:
             'Elles viennent des questions sans réponse et des réponses de l’équipe.',
@@ -141,21 +152,79 @@ const routines: Messages['routines'] = {
         new: 'Nouveau texte',
         added: 'Ajouté : {text}',
         empty: 'Vide',
-        sources: 'Conversations sur lesquelles elle s’appuie',
-        edit: 'Modifier le texte',
+        sources:
+            'Demandé par des clients dans {count} conversation|Demandé par des clients dans {count} conversations',
         apply: 'Appliquer',
-        dismiss: 'Pas nécessaire',
+        dismiss: 'Refuser',
         undo: 'Annuler',
         applied: 'Appliquée au profil.',
-        dismissed: 'Suggestion fermée.',
+        dismissed: 'Suggestion refusée.',
         undone: 'Annulée.',
         changed:
             'Le texte du profil a changé entre-temps. La suggestion a été relue : vérifiez-la de nouveau.',
         status: {
             open: 'En attente',
             applied: 'Appliquée',
-            dismissed: 'Fermée',
+            dismissed: 'Refusée',
             undone: 'Annulée',
+        },
+        waiting: 'En attente',
+        earlier: 'Précédentes',
+        hint: 'Ora propose des textes d’après les réponses de l’équipe. Rien ne change sans vous.',
+        toAdd: 'Ajouté au texte du profil',
+    },
+    ready: 'Tâches prêtes',
+    ask: 'Que doit faire Ora régulièrement ?',
+    skipped: 'Cette exécution a été ignorée',
+    reviewInChat: 'Examiner dans la discussion',
+    figures: 'Chiffres',
+    last: 'Dernier résumé|{count} derniers résumés',
+    sinceYesterday: 'depuis hier',
+    sincePrevious: 'depuis le précédent',
+    same: 'pareil',
+    more: '{count} de plus',
+    less: '{count} de moins',
+    uneven: 'Les derniers résumés ne couvrent pas tous la même durée.',
+    counted: '{messora} compte les chiffres, {ora} ajoute le commentaire.',
+    addAnswer: 'Ajouter la réponse',
+    addOne: 'Ajouter une réponse',
+    askOra: 'Demander à Ora',
+    askText:
+        'Parlons de ce résumé de la nuit : qu’est-ce qui compte le plus, et par quoi commencer ?',
+    short: {
+        summary: 'Qui attend, et ce qui est resté sans réponse',
+        suggestions: 'Propose des textes d’après les questions sans réponse',
+    },
+    jobs: {
+        tickets: {
+            name: 'Tickets ouverts',
+            about: 'Liste les tickets ouverts, les urgents d’abord',
+            text: 'Liste nos tickets encore ouverts auprès du support Messora. Mets d’abord les urgents et ceux qui attendent notre réponse.',
+        },
+        endOfDay: {
+            name: 'En attente en fin de journée',
+            about: 'Les clients qui attendent avant la fermeture',
+            text: 'Liste les conversations qui attendent une réponse, la plus ancienne d’abord, avec une phrase sur ce que chacune demande.',
+        },
+        campaigns: {
+            name: 'Résultats des campagnes',
+            about: 'Lectures, réponses et dépenses',
+            text: 'Montre dans un tableau les lectures, réponses et dépenses des campagnes de la semaine dernière. Compare-les aux précédentes.',
+        },
+        newContacts: {
+            name: 'Nouveaux contacts en Excel',
+            about: 'Les ajouts de la semaine, en fichier Excel',
+            text: 'Prépare un fichier Excel des contacts ajoutés ces 7 derniers jours.',
+        },
+        templates: {
+            name: 'État des modèles',
+            about: 'Modèles approuvés, en attente et refusés',
+            text: 'Résume l’état de nos modèles de message : lesquels sont approuvés, en attente ou refusés, et pourquoi.',
+        },
+        weekly: {
+            name: 'Rapport de la semaine',
+            about: 'Conversations et campagnes en une page',
+            text: 'Résume la semaine dernière : combien de conversations, combien attendent une réponse, les résultats des campagnes. Mets les chiffres dans un tableau.',
         },
     },
 };

@@ -37,6 +37,12 @@ test('the screens above the tabs are declared', () => {
     expect([...COVER_ROUTES].sort()).toEqual(
         covers
             .flatMap((d) => routes(join(app, d)).map((r) => `${d}/${r}`))
+            // A file of a chat has a folder of its own.
+            .flatMap((r) =>
+                r === 'assistant/file'
+                    ? routes(join(app, r)).map((x) => `${r}/${x}`)
+                    : [r],
+            )
             .sort(),
     );
 });

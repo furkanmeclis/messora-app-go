@@ -44,6 +44,10 @@ function Shell() {
                 {/* The assistant's and support's chats cover it too. */}
                 <Stack.Screen name="assistant/[id]" options={{ title: '' }} />
                 <Stack.Screen
+                    name="assistant/file/[id]"
+                    options={{ title: '' }}
+                />
+                <Stack.Screen
                     name="assistant/routines"
                     options={{ title: t('routines.title') }}
                 />

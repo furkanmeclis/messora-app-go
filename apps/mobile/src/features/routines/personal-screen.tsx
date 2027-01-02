@@ -1,12 +1,14 @@
 import { Stack } from 'expo-router';
+import { Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useI18n } from '@/i18n/i18n';
+import { formatIn, useTimeZone } from '@/ui/date';
 import {
     Form,
     FormItem,
+    FormNotice,
     FormSection,
     FormSwitch,
     NativeSheet,
@@ -14,6 +16,7 @@ import {
     SheetButton,
     StateView,
     TextField,
+    useConfirm,
     useToast,
 } from '@/ui/kit';
 
@@ -23,7 +26,9 @@ type Editing = { id?: string; text: string };
 
 /** What Ora remembers of the member, and whether it greets them. */
 export function PersonalScreen() {
-    const { t } = useI18n();
+    const { t, intl } = useI18n();
+    const { zone } = useTimeZone();
+    const confirm = useConfirm();
     const toast = useToast();
     const personal = usePersonal();
     const change = useChangePersonal();
@@ -46,19 +51,35 @@ export function PersonalScreen() {
         change.isPending && change.variables.do === 'set'
             ? { ...p, ...change.variables.body }
             : p;
-    const clear = () =>
-        Alert.alert(
-            t('routines.personal.clearTitle'),
-            t('routines.personal.clearBody'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('routines.personal.clear'),
-                    style: 'destructive',
-                    onPress: () => act({ do: 'clear' }),
-                },
-            ],
-        );
+    const clear = async () => {
+        const sure = await confirm({
+            title: t('routines.personal.clearTitle'),
+            body: t('routines.personal.clearBody'),
+            confirmLabel: t('routines.personal.clear'),
+            deletes: true,
+        });
+        if (sure) act({ do: 'clear' });
+    };
+    /** Where a preference comes from; an older server does not say. */
+    const cameFrom = (m: {
+        id: string;
+        source?: string;
+        created_at?: string;
+    }): string | undefined => {
+        const key =
+            m.source === 'chat'
+                ? 'routines.personal.fromChat'
+                : m.source === 'member'
+                  ? 'routines.personal.fromYou'
+                  : null;
+        return key && m.created_at
+            ? t(key, {
+                  when: formatIn(m.created_at, zone, intl, {
+                      dateStyle: 'medium',
+                  }),
+              })
+            : undefined;
+    };
     const close = () => {
         change.reset();
         setEditing(null);
@@ -80,9 +101,13 @@ export function PersonalScreen() {
                 </ScrollBody>
             ) : (
                 <Form testID="ora-settings">
+                    <FormNotice
+                        testID="ora-settings-private"
+                        title={t('routines.personal.private')}
+                    />
                     <FormSection
                         title={t('routines.personal.memory')}
-                        footer={`${t('routines.personal.memoryHint')} ${t('routines.personal.private')}`}
+                        footer={t('routines.personal.memoryHint')}
                     >
                         <FormSwitch
                             testID="ora-memory"
@@ -104,6 +129,7 @@ export function PersonalScreen() {
                                     key={m.id}
                                     testID={`memory-${m.id}`}
                                     title={m.text}
+                                    subtitle={cameFrom(m)}
                                     chevron
                                     onPress={() =>
                                         setEditing({ id: m.id, text: m.text })
@@ -123,7 +149,7 @@ export function PersonalScreen() {
                                     testID="memory-clear"
                                     tone="destructive"
                                     title={t('routines.personal.clear')}
-                                    onPress={clear}
+                                    onPress={() => void clear()}
                                 />
                             ) : null}
                         </FormSection>
@@ -154,6 +180,7 @@ export function PersonalScreen() {
                             ? 'routines.personal.edit'
                             : 'routines.personal.add',
                     )}
+                    icon={editing.id ? Pencil : Plus}
                     error={
                         change.isError ? errorMessage(t, change.error) : null
                     }
@@ -185,7 +212,9 @@ export function PersonalScreen() {
                         <SheetButton
                             testID="memory-delete"
                             plain
+                            fit
                             destructive
+                            icon={Trash2}
                             label={t('common.delete')}
                             disabled={change.isPending}
                             onPress={() =>
