@@ -218,6 +218,16 @@ func (s *Service) ToolSet(p *principal.Principal, plan *entitlements.Plan) []*mc
 	return out
 }
 
+// MayUse reports whether the member may use a tool of the assistant now.
+func (s *Service) MayUse(ctx context.Context, p *principal.Principal, name string) bool {
+	plan, err := s.plan(ctx)
+	if err != nil {
+		return false
+	}
+	t, ok := s.o.Tools.Catalogue().Tool(name)
+	return ok && !t.NotForAssistant && t.Usable(p, plan)
+}
+
 // ── Threads ────────────────────────────────────────────────────────────────
 
 // ErrNotFound is an unknown thread (or another member's).

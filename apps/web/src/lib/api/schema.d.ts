@@ -19280,6 +19280,22 @@ export interface components {
             questions: components['schemas']['AssistantSummaryQuestion'][];
             /** @description Empty without one */
             comment: string;
+            /** @description The routine's summaries before this one, oldest first, at most six; only where one run is read. Left out when there is none. */
+            before?: components['schemas']['AssistantSummaryBefore'][];
+        };
+        AssistantSummaryBefore: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @description Only those above 0: one that is not there was 0 */
+            items: components['schemas']['AssistantSummaryCount'][];
+        };
+        AssistantSummaryCount: {
+            /** @description As in AssistantSummaryItem */
+            key: string;
+            /** Format: int64 */
+            count: number;
         };
         AssistantSummaryItem: {
             /** @description ai_replies, handovers, waiting (customers who waited then), unanswered (questions the AI could not answer), team_silent (its questions to the team nobody answered in time). Skip one you do not know. */
@@ -19300,6 +19316,11 @@ export interface components {
             link: string;
         };
         AssistantSummaryQuestion: {
+            /**
+             * Format: uuid
+             * @description The unanswered question, while it is open and the member may answer it; only where one run is read
+             */
+            id?: string;
             question: string;
             /**
              * Format: int64
@@ -19342,6 +19363,13 @@ export interface components {
             text: string;
             /** Format: date-time */
             updated_at: string;
+            /** Format: date-time */
+            created_at?: string;
+            /**
+             * @description chat: said in a chat with Ora; member: added in Ora's settings. Left out when it is not known
+             * @enum {string}
+             */
+            source?: 'chat' | 'member';
         };
         AssistantMemoryInput: {
             text: string;
@@ -19361,6 +19389,17 @@ export interface components {
             thread_id?: string;
             /** @description The panel's page */
             link: string;
+            /** @description Who asked the newest question */
+            person?: string;
+            /** @description The newest one: the question, the record the change is about, or the file's name. Left out when the member may not see it */
+            text?: string;
+            /** @description The tool of the newest change that waits for approval, while the member may use it */
+            tool?: string;
+            /**
+             * Format: int64
+             * @description How many people that change reaches, when it is known
+             */
+            people?: number;
         };
         AIProfileSuggestion: {
             /** Format: uuid */

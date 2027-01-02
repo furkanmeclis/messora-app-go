@@ -7,7 +7,7 @@ import {
     type PlatformRules,
 } from '@/app-update/version';
 import { reconcileLocale, systemTagFor } from '@/i18n/system-language';
-import { routePattern, scrubText } from '@/reporting/scrub';
+import { routePattern, scrubStack, scrubText } from '@/reporting/scrub';
 import { emptyState, mayAsk, RULES, withLaunch } from '@/review/review';
 import { chooseSplashMode } from '@/ui/animated-splash';
 import { nextRestOffset, pullDistance } from '@/ui/kit/brand-refresh';
@@ -177,6 +177,62 @@ describe('error report privacy', () => {
         expect(out).toContain('<email>');
         expect(out).toContain('<number>');
         expect(scrubText('x'.repeat(50), 10)).toHaveLength(10);
+    });
+
+    // Made-up identities in MetricKit's form.
+    const BINARY = '11111111-2222-3333-4444-555555555555';
+    const PERSON = '0b5c1e2a-1111-4222-8333-444455556666';
+    const tree = JSON.stringify({
+        callStacks: [
+            { threadAttributed: true, callStackRootFrames: [] },
+            {
+                threadAttributed: false,
+                callStackRootFrames: [
+                    {
+                        binaryUUID: BINARY,
+                        offsetIntoBinaryTextSegment: 123456789,
+                        sampleCount: 1,
+                        binaryName: 'libsystem_kernel.dylib',
+                        address: 6442450944,
+                    },
+                ],
+            },
+        ],
+        callStackPerThread: true,
+    });
+
+    it('keeps the binaries of an iOS crash, and its JSON', () => {
+        for (const text of [
+            tree,
+            JSON.stringify(JSON.parse(tree), null, 2).replace(/":/g, '" :'),
+        ]) {
+            const out = JSON.parse(scrubStack(text, 32_000));
+            const frame = out.callStacks[1].callStackRootFrames[0];
+            expect(frame).toEqual({
+                binaryUUID: BINARY,
+                offsetIntoBinaryTextSegment: 123456789,
+                sampleCount: 1,
+                binaryName: 'libsystem_kernel.dylib',
+                address: '<number>',
+            });
+        }
+        expect(scrubStack(tree, 100)).toHaveLength(100);
+        expect(() => scrubStack(tree.slice(0, 200), 32_000)).not.toThrow();
+    });
+
+    it('loosens no other rule for an iOS crash', () => {
+        const out = scrubStack(
+            `{"callStacks":[{"user":"${PERSON}","mail":"ayse@example.com","auth":"Bearer abc.def",` +
+                `"binaryUUID":"ayse@example.com","offsetIntoBinaryTextSegment":905321234567,` +
+                `"offsetIntoBinaryTextSegment":"+90 532 123 45 67","binaryName":"${PERSON}",` +
+                `"note":"msa_secret123 https://x.test/a?token=1"}]}`,
+            32_000,
+        );
+        expect(out).not.toMatch(/ayse|532|abc\.def|secret123|token=1|0b5c1e2a/);
+        // The same fields in any other text are scrubbed as before.
+        const text = `Error: {"callStacks":1,"binaryUUID":"${BINARY}","offsetIntoBinaryTextSegment":123456789}`;
+        expect(scrubStack(text, 32_000)).toBe(scrubText(text, 32_000));
+        expect(scrubText(text, 32_000)).not.toContain(BINARY);
     });
 });
 

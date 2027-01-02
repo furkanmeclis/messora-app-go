@@ -4,6 +4,18 @@ import * as React from 'react';
 import { cn } from 'cn';
 import { Avatar as AvatarPrimitive } from 'radix-ui';
 
+import { HUES } from '@/components/ui/icon-box';
+import { firstInitials } from '@/lib/people';
+
+const FILLS = Object.values(HUES);
+
+/** A stable colour per name: the mobile app picks the same one. */
+export function personHue(name: string): string {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+    return FILLS[h % FILLS.length]!;
+}
+
 function Avatar({
     className,
     size = 'default',
@@ -53,6 +65,35 @@ function AvatarFallback({
             )}
             {...props}
         />
+    );
+}
+
+/**
+ * A person: their photo, or their initials on a soft fill of their own
+ * colour, the same on every page. A phone number in place of a name is `#`.
+ */
+function PersonAvatar({
+    name,
+    src,
+    className,
+    ...props
+}: Omit<React.ComponentProps<typeof Avatar>, 'children'> & {
+    name: string;
+    src?: string | null;
+}) {
+    const phone = /^\+?\s*\d/.test(name.trim());
+    return (
+        <Avatar className={className} {...props}>
+            {src && <AvatarImage src={src} alt="" />}
+            <AvatarFallback
+                className={cn(
+                    'text-xs font-semibold group-data-[size=sm]/avatar:text-[10px]',
+                    personHue(name),
+                )}
+            >
+                {phone ? '#' : firstInitials(name)}
+            </AvatarFallback>
+        </Avatar>
     );
 }
 
@@ -108,4 +149,5 @@ export {
     AvatarGroup,
     AvatarGroupCount,
     AvatarBadge,
+    PersonAvatar,
 };

@@ -16,12 +16,6 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocale, useT } from '@/i18n/client';
 import { formatCredits } from '@/lib/plan';
@@ -38,12 +32,13 @@ import {
 import type { Schemas } from '@/lib/types';
 import {
     deleteRoutineAction,
+    routineRunAction,
     routineRunsAction,
     runRoutineAction,
     updateRoutineAction,
 } from './actions';
 import { RoutineForm } from './routine-form';
-import { NightSummary } from './summary';
+import { SummaryDialog } from './summary';
 
 type Form = { kind: RoutineKind; routine?: Routine };
 
@@ -52,9 +47,12 @@ export function RoutinesClient({
     routines,
     options,
     run,
+    canAsk,
 }: {
     routines: Routine[];
     options: Schemas['AssistantRoutineOptions'];
+    /** Whether the member has Ora to talk to. */
+    canAsk: boolean;
     /** The run a notification points at. */
     run: RoutineRun | null;
 }) {
@@ -62,6 +60,11 @@ export function RoutinesClient({
     const router = useRouter();
     const [form, setForm] = useState<Form | null>(null);
     const [shown, setShown] = useState<RoutineRun | null>(run);
+    // The list's run has no summaries before it: it is read alone.
+    const open = async (r: RoutineRun) => {
+        const res = await routineRunAction(r.id).catch(() => null);
+        setShown((res?.ok && res.data) || r);
+    };
     const close = () => {
         setShown(null);
         if (run) router.replace('/assistant/routines', { scroll: false });
@@ -90,7 +93,7 @@ export function RoutinesClient({
                                 onEdit={() =>
                                     setForm({ kind: r.kind, routine: r })
                                 }
-                                onSummary={setShown}
+                                onSummary={open}
                             />
                         </li>
                     ))}
@@ -136,17 +139,7 @@ export function RoutinesClient({
                     onClose={() => setForm(null)}
                 />
             )}
-            <Dialog open={!!shown?.summary} onOpenChange={(o) => !o && close()}>
-                <DialogContent
-                    aria-describedby={undefined}
-                    className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"
-                >
-                    <DialogHeader>
-                        <DialogTitle>{t('routines.summary.title')}</DialogTitle>
-                    </DialogHeader>
-                    {shown?.summary && <NightSummary s={shown.summary} />}
-                </DialogContent>
-            </Dialog>
+            <SummaryDialog s={shown?.summary} canAsk={canAsk} onClose={close} />
         </div>
     );
 }

@@ -6,6 +6,7 @@ import { cn } from 'cn';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
+import { IconHead, type Tone } from '@/components/ui/icon-box';
 import { RememberOpener, returnFocus } from '@/components/ui/return-focus';
 import { XIcon } from 'lucide-react';
 
@@ -93,16 +94,38 @@ function DialogContent({
     );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
+/**
+ * The head of a window: the `icon` in its tinted box, the title with a short
+ * description under it, and room for the close button.
+ */
+function DialogHeader({
+    className,
+    icon,
+    tone,
+    children,
+    ...props
+}: React.ComponentProps<'div'> & { icon?: React.ReactNode; tone?: Tone }) {
     return (
         <div
             data-slot="dialog-header"
-            className={cn('flex flex-col gap-2', className)}
+            className={cn(
+                icon ? 'flex items-start gap-3 pr-8' : 'flex flex-col gap-2',
+                className,
+            )}
             {...props}
-        />
+        >
+            {icon ? (
+                <IconHead icon={icon} tone={tone}>
+                    {children}
+                </IconHead>
+            ) : (
+                children
+            )}
+        </div>
     );
 }
 
+/** What gives up first, the main action last: at the right, or on top in a narrow window. */
 function DialogFooter({
     className,
     showCloseButton = false,
@@ -116,7 +139,7 @@ function DialogFooter({
         <div
             data-slot="dialog-footer"
             className={cn(
-                '-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end',
+                '-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:flex-wrap sm:justify-end',
                 className,
             )}
             {...props}

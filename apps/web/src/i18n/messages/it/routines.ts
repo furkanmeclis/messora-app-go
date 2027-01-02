@@ -97,16 +97,31 @@ const routines: Messages['routines'] = {
         other: 'Qualcosa è andato storto.',
     },
     summary: {
-        title: 'Riepilogo',
         period: '{from} – {to}',
         comment: 'Commento di Ora',
-        counted: 'Le cifre le conta Messora, il commento lo scrive l’IA.',
-        reasons: 'Perché l’IA ha passato la mano',
-        questions: 'A che cosa non ha saputo rispondere',
+        counted: '{messora} conta le cifre, {ora} aggiunge il commento.',
+        questions: 'Domande rimaste senza risposta',
         asked: '{count} conversazione|{count} conversazioni',
         conversations: 'in {count} conversazione|in {count} conversazioni',
         since: 'la più lunga dal {when}',
-        close: 'Chiudi',
+        figures: 'Cifre',
+        last: 'Ultimi {count} riepiloghi',
+        lastOf: 'Ultimi {count} riepiloghi: {list}',
+        sinceYesterday: 'Rispetto a ieri',
+        sincePrevious: 'Rispetto al precedente',
+        same: 'uguale',
+        more: '{count} in più',
+        less: '{count} in meno',
+        lengths:
+            'I periodi sono diversi: questo riepilogo copre {now}, il precedente {before}.',
+        olderLengths:
+            'Gli ultimi riepiloghi non coprono tutti lo stesso tempo.',
+        addAnswer: 'Aggiungi la risposta',
+        addOne: 'Aggiungi risposta',
+        ask: 'Chiedi a Ora',
+        askText:
+            'Parliamo di questo riepilogo della notte: che cosa conta di più e da dove comincio?',
+        askBefore: '{count} nel riepilogo precedente',
     },
     items: {
         waiting: 'Clienti in attesa di risposta',
@@ -118,14 +133,14 @@ const routines: Messages['routines'] = {
     personal: {
         title: 'Impostazioni di Ora',
         subtitle:
-            'Solo lei vede questa pagina. Nessun altro la legge, nemmeno gli amministratori del suo spazio di lavoro.',
+            'Solo lei vede questa pagina. Nemmeno gli amministratori possono leggerla.',
         memoryTitle: 'Memoria',
         memoryHint:
-            'L’assistente Ora ricorda da una chat all’altra come preferisce lavorare, per esempio «rispondi in breve». Prima di ricordare qualcosa glielo chiede. Dati dei clienti, password, salute e altri dati sensibili non vengono conservati.',
+            'L’assistente Ora ricorda le sue preferenze in tutte le chat. Dati dei clienti, password e dati sulla salute non vengono conservati.',
         memoryLabel: 'Ricorda le mie preferenze',
         memoryOff:
-            'Finché è disattivata, non si aggiunge nulla e nulla di quanto segue viene usato.',
-        empty: 'Non viene ricordato nulla.',
+            'Disattivata: non si aggiungono preferenze e quelle qui sotto non vengono usate.',
+        empty: 'Ancora nessuna preferenza',
         add: 'Aggiungi una preferenza',
         placeholder: 'Per esempio: Dammi gli elenchi come tabelle',
         edit: 'Correggi',
@@ -136,20 +151,52 @@ const routines: Messages['routines'] = {
         removed: 'Dimenticato.',
         greetingTitle: 'Saluto',
         greetingHint:
-            'Quando torna dopo 30 minuti, l’assistente Ora elenca ciò che è aperto per lei: domande dei colleghi, modifiche in attesa della sua approvazione, file pronti. Ogni cosa una volta al giorno, e nulla se non c’è nulla di aperto.',
+            'Quando torna alla scrivania, l’assistente Ora dice in breve che cosa la aspetta.',
         greetingLabel: 'Salutami dopo una pausa',
+        memoryOn:
+            'L’assistente Ora le chiede conferma prima di aggiungere una preferenza.',
+        memoryNone:
+            'Disattivata: l’assistente Ora non ricorda le sue preferenze.',
+        emptyHint:
+            'Scriva in chat «d’ora in poi rispondi in breve» oppure ne scelga una.',
+        idea1: 'Rispondi in breve',
+        idea2: 'Dammi gli elenchi come tabelle',
+        idea3: 'Mostra gli importi IVA inclusa',
+        fromChat: 'Detto in una chat · {when}',
+        fromYou: 'Aggiunta da lei · {when}',
+        showAll: 'Mostra tutto',
+        showLess: 'Mostra meno',
+        length: '{count} / {max}',
+        lengthLabel: '{count} caratteri usati su {max}',
+        greetingWhen: 'Mostra che cosa la aspetta quando torna dopo 30 minuti.',
+        sample: 'Esempio',
+        sampleText: '1 domanda, 1 approvazione e 1 file la aspettano',
+        greetingOnce:
+            'Ogni cosa viene detta una volta al giorno. Se nulla è in attesa, non appare nulla.',
     },
     greeting: {
         title: 'Bentornato',
         question:
             'Un collega attende la sua risposta|{count} domande dei colleghi attendono la sua risposta',
-        approval:
-            'Una modifica attende la sua approvazione|{count} modifiche attendono la sua approvazione',
-        file: 'Un file è pronto|{count} file sono pronti',
         close: 'Chiudi',
-        off: 'Non salutarmi',
+        off: 'Non mostrare più',
         offDone:
             'L’assistente Ora non la saluta più. Può riattivarlo nelle impostazioni di Ora.',
+        titleName: 'Salve di nuovo, {name}',
+        total: '{count} cosa la aspetta|{count} cose la aspettano',
+        asked: '{name} le ha fatto una domanda',
+        moreQuestions: 'ancora {count} domanda|ancora {count} domande',
+        moreApprovals:
+            'ancora {count} approvazione|ancora {count} approvazioni',
+        moreFiles: 'ancora {count} file|ancora {count} file',
+        campaign: 'Una campagna attende la sua approvazione',
+        change: 'Una modifica attende la sua approvazione',
+        fileReady: 'Il suo file è pronto',
+        people: '{count} persona|{count} persone',
+        answer: 'Rispondi',
+        review: 'Esamina',
+        openFile: 'Apri',
+        openOra: 'Apri l’assistente Ora',
     },
     suggestions: {
         title: 'Suggerimenti per i profili IA',

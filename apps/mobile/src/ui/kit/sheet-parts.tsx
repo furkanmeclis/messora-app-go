@@ -7,20 +7,11 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { Fragment, type ReactNode } from 'react';
-import {
-    ActivityIndicator,
-    Platform,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
-    type StyleProp,
-    type ViewStyle,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
-import type { Palette } from '@/design/tokens';
 
+import { IconBox, type IconTone } from './icon-box';
 import { rowKey, rowsOf } from './sections';
 import { MAX_FONT_SCALE, systemType } from './type';
 
@@ -180,21 +171,9 @@ export function SheetInfo({
     );
 }
 
-export type IconTone =
-    'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'ai';
-
-const ICON_TONES: Record<IconTone, { bg: keyof Palette; fg: keyof Palette }> = {
-    primary: { bg: 'primarySoft', fg: 'onPrimarySoft' },
-    success: { bg: 'successSoft', fg: 'onSuccessSoft' },
-    warning: { bg: 'warningSoft', fg: 'onWarningSoft' },
-    danger: { bg: 'dangerSoft', fg: 'danger' },
-    neutral: { bg: 'surfaceSunken', fg: 'textMuted' },
-    ai: { bg: 'ai', fg: 'onAi' },
-};
-
-/** The tinted round icon of a sheet's rows, and of a `BoxRow`. */
+/** The icon of a sheet's rows, and of a `BoxRow`: an `IconBox` of 34. */
 export function SheetIcon({
-    icon: Icon,
+    icon,
     destructive,
     tone = destructive ? 'danger' : 'primary',
 }: {
@@ -202,22 +181,7 @@ export function SheetIcon({
     destructive?: boolean;
     tone?: IconTone;
 }) {
-    const { colors } = useTheme();
-    const c = ICON_TONES[tone];
-    return (
-        <View
-            style={{
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors[c.bg],
-            }}
-        >
-            <Icon color={colors[c.fg]} size={18} />
-        </View>
-    );
+    return <IconBox icon={icon} tone={tone} />;
 }
 
 /**
@@ -234,6 +198,7 @@ export function SheetRow({
     choice,
     chevron,
     destructive,
+    tone,
     disabled,
     onPress,
     testID,
@@ -254,6 +219,8 @@ export function SheetRow({
     choice?: 'checkbox' | 'radio';
     chevron?: boolean;
     destructive?: boolean;
+    /** What the icon's colour says. */
+    tone?: IconTone;
     disabled?: boolean;
     onPress?: () => void;
     testID?: string;
@@ -294,7 +261,11 @@ export function SheetRow({
         >
             {leading ??
                 (icon ? (
-                    <SheetIcon icon={icon} destructive={destructive} />
+                    <SheetIcon
+                        icon={icon}
+                        destructive={destructive}
+                        tone={tone}
+                    />
                 ) : null)}
             <View style={{ flex: 1, gap: 2 }}>
                 <Text
@@ -348,81 +319,5 @@ export function ChoiceMark({
         <CircleDot color={colors.primary} size={24} strokeWidth={2.5} />
     ) : (
         <CircleCheck color={colors.onPrimary} fill={colors.primary} size={24} />
-    );
-}
-
-/**
- * A full-width button for a sheet's main action, in React Native: filled
- * in the brand colour, or `plain` (tinted text). `loading` shows a spinner.
- */
-export function SheetButton({
-    label,
-    icon: Icon,
-    onPress,
-    plain,
-    destructive,
-    disabled,
-    loading,
-    testID,
-    style,
-}: {
-    label: string;
-    icon?: LucideIcon;
-    onPress: () => void;
-    plain?: boolean;
-    destructive?: boolean;
-    disabled?: boolean;
-    loading?: boolean;
-    testID?: string;
-    style?: StyleProp<ViewStyle>;
-}) {
-    const { colors } = useTheme();
-    const tint = destructive ? colors.danger : colors.primary;
-    const on = destructive ? colors.onDanger : colors.onPrimary;
-    const off = disabled || loading;
-    return (
-        <Pressable
-            testID={testID}
-            role="button"
-            accessibilityLabel={label}
-            accessibilityState={{ disabled: Boolean(off), busy: loading }}
-            disabled={off}
-            onPress={onPress}
-            style={({ pressed }) => [
-                {
-                    flexDirection: 'row',
-                    gap: 8,
-                    minHeight: 50,
-                    borderRadius: Platform.OS === 'ios' ? 12 : 25,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingHorizontal: 16,
-                    backgroundColor: plain ? 'transparent' : tint,
-                    opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-                },
-                style,
-            ]}
-        >
-            {loading ? (
-                <ActivityIndicator color={plain ? tint : on} />
-            ) : (
-                <>
-                    {Icon ? <Icon color={plain ? tint : on} size={18} /> : null}
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.bodyStrong,
-                            {
-                                color: plain ? tint : on,
-                                textAlign: 'center',
-                                flexShrink: 1,
-                            },
-                        ]}
-                    >
-                        {label}
-                    </Text>
-                </>
-            )}
-        </Pressable>
     );
 }

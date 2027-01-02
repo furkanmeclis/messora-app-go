@@ -42,6 +42,21 @@ func TestAssistantMemory(t *testing.T) {
 	if r.data()["text"] != "Kısa cevap ver" || o.remember(o.agent, "kısa cevap ver").data()["id"] != id {
 		t.Fatalf("kept: %s", r.raw)
 	}
+	if r.data()["source"] != "member" || r.data()["created_at"] == nil {
+		t.Errorf("where it came from: %s", r.raw)
+	}
+	// Lines stay, and hide nothing.
+	r = o.remember(o.agent, " Önce özet yaz.\r\n\n  Sonra   tabloyu ver. ")
+	o.expect(r, 201, "")
+	if r.data()["text"] != "Önce özet yaz.\nSonra tabloyu ver." {
+		t.Errorf("lines: %s", r.raw)
+	}
+	o.expect(o.do(call{method: "DELETE", path: "/api/v1/assistant/memories/" + r.data()["id"].(string), token: o.agent}), 204, "")
+	o.expect(o.remember(o.agent, "Ara: 0532\n000\n00 00"), 422, "MEMORY_SENSITIVE")
+	o.ownerExec("UPDATE assistant_memories SET source = NULL WHERE id = $1", id)
+	if m := o.personal(o.agent, nil)["memories"].([]any)[0].(map[string]any); m["source"] != nil {
+		t.Errorf("one of before: %v", m)
+	}
 	o.inbound(testCustomer, "wamid.mm1", "Merhaba", time.Now())
 	o.ownerExec("UPDATE contacts SET name = 'Işıl Örnek'")
 	for _, bad := range []string{"Parolam ornek", "Şifresi mavi", "ali@example.com adresine yaz", "+90 532 000 00 00 numarasını ara", "Kart 4111 1111 1111 1111",
@@ -107,9 +122,15 @@ func TestAssistantGreeting(t *testing.T) {
 	}
 	o.personal(o.agent, map[string]any{"greeting": true})
 	thread := chat(o.agent)
+	waits := func(tool string) {
+		o.ownerExec(`UPDATE assistant_messages SET parts = jsonb_build_array(jsonb_build_object('type', 'text', 'text', 'Hazır'), jsonb_build_object('type', 'tool', 'state', 'pending',
+			'name', $2::text, 'records', jsonb_build_array(jsonb_build_object('id', 'x', 'name', 'Ocak indirimi')), 'people', jsonb_build_object('count', 240)))
+			WHERE thread_id = $1`, thread, tool)
+	}
 	o.ownerExec(`INSERT INTO assistant_messages (tenant_id, thread_id, role, status) VALUES ($1, $2, 'assistant', 'pending_approval')`, o.tenantID, thread)
-	o.ownerExec(`INSERT INTO assistant_files (tenant_id, user_id, thread_id, kind, status, name, mime_type, size_bytes, expires_at, notify)
-		VALUES ($1, $2, $3, 'export', 'ready', 'rapor.xlsx', 'application/x', 1, now() + interval '7 days', true)`, o.tenantID, o.agentID, thread)
+	waits("close_conversation")
+	o.ownerExec(`INSERT INTO assistant_files (tenant_id, user_id, thread_id, kind, status, name, mime_type, size_bytes, expires_at, notify, permission)
+		VALUES ($1, $2, $3, 'export', 'ready', 'rapor.xlsx', 'application/x', 1, now() + interval '7 days', true, 'conversations.read')`, o.tenantID, o.agentID, thread)
 	got := greet(o.agent)
 	if len(got) != 3 {
 		t.Fatalf("open: %v", got)
@@ -120,6 +141,11 @@ func TestAssistantGreeting(t *testing.T) {
 			t.Errorf("%s: %v", kind, x)
 		}
 	}
+	q, a, f := got[0].(map[string]any), got[1].(map[string]any), got[2].(map[string]any)
+	if q["person"] == nil || q["text"] != "Depoda kaç vitrin var?" || a["tool"] != "close_conversation" || a["text"] != "Ocak indirimi" ||
+		a["people"] != float64(240) || f["text"] != "rapor.xlsx" {
+		t.Errorf("the newest ones: %v", got)
+	}
 	if x := greet(o.agent); len(x) != 0 {
 		t.Fatalf("told twice a day: %v", x)
 	}
@@ -127,9 +153,20 @@ func TestAssistantGreeting(t *testing.T) {
 	if x := greet(o.agent); len(x) != 1 || x[0].(map[string]any)["count"] != float64(1) {
 		t.Fatalf("only the new one: %v", x)
 	}
+	// What the member may not do or see any more is counted, not named.
+	waits("schedule_campaign")
+	o.ownerExec("UPDATE assistant_files SET permission = 'contacts.export'")
 	o.svc.memory.SetClock(func() time.Time { return time.Now().Add(24 * time.Hour) })
-	if x := greet(o.agent); len(x) != 3 || x[0].(map[string]any)["count"] != float64(2) {
+	x := greet(o.agent)
+	if len(x) != 3 || x[0].(map[string]any)["count"] != float64(2) || x[0].(map[string]any)["text"] != "Yeni vitrin ne zaman gelir?" {
 		t.Fatalf("the next day: %v", x)
+	}
+	for _, y := range x[1:] {
+		for _, k := range []string{"tool", "text", "people", "person"} {
+			if v := y.(map[string]any)[k]; v != nil {
+				t.Errorf("%s: %v", k, v)
+			}
+		}
 	}
 	o.personal(o.agent, map[string]any{"greeting": false})
 	o.svc.memory.SetClock(func() time.Time { return time.Now().Add(48 * time.Hour) })

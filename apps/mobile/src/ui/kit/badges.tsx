@@ -1,56 +1,59 @@
+import type { LucideIcon } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
-import type { Palette } from '@/design/tokens';
 
+import { SOFT_TONES, type IconTone } from './icon-box';
 import { systemType } from './type';
 
-export type PillTone =
-    'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'ai';
-
-const tones: Record<PillTone, { bg: keyof Palette; fg: keyof Palette }> = {
-    neutral: { bg: 'surfaceSunken', fg: 'textMuted' },
-    primary: { bg: 'primarySoft', fg: 'onPrimarySoft' },
-    success: { bg: 'success', fg: 'onSuccess' },
-    warning: { bg: 'warning', fg: 'onWarning' },
-    danger: { bg: 'danger', fg: 'onDanger' },
-    ai: { bg: 'ai', fg: 'onAi' },
-};
+export type PillTone = IconTone;
 
 /**
- * A short status label in a capsule (a campaign's or ticket's status, a
- * role), beside a cell's title or in a header. Every tone pairs a fill
- * with its "on" colour from the palette, so it keeps 4.5:1 in both themes.
+ * A short status in a capsule (a campaign's or ticket's status, a role),
+ * beside a cell's title or in a header: an icon and one or two words on a
+ * soft fill. Every tone pairs a fill with its "on" colour from the palette,
+ * so it keeps 4.5:1 in both themes.
  */
 export function Pill({
     label,
+    icon: Icon,
     tone = 'neutral',
     testID,
 }: {
     label: string;
+    icon?: LucideIcon;
     tone?: PillTone;
     testID?: string;
 }) {
     const { colors } = useTheme();
-    const c = tones[tone];
+    const c = SOFT_TONES[tone];
     return (
         <View
             testID={testID}
             style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
                 backgroundColor: colors[c.bg],
                 borderRadius: 999,
-                paddingHorizontal: 8,
-                minHeight: 20,
-                justifyContent: 'center',
+                paddingLeft: Icon ? 7 : 9,
+                paddingRight: 9,
+                minHeight: 24,
                 alignSelf: 'flex-start',
+                maxWidth: '100%',
             }}
         >
+            {Icon ? <Icon color={colors[c.fg]} size={13} /> : null}
             <Text
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.3}
                 style={[
                     systemType.caption,
-                    { color: colors[c.fg], fontWeight: '600' },
+                    {
+                        color: colors[c.fg],
+                        fontWeight: '600',
+                        flexShrink: 1,
+                    },
                 ]}
             >
                 {label}

@@ -23,11 +23,12 @@ import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
 
+import { SheetButton } from '../kit/button';
 import { FilterChip } from '../kit/chips';
 import type { FieldHandle } from '../kit/form-errors';
 import { useReveal } from '../kit/reveal';
 import { NativeSheet } from '../kit/sheet';
-import { SheetButton, SheetText } from '../kit/sheet-parts';
+import { SheetText } from '../kit/sheet-parts';
 import { FieldError, FieldFrame, fieldBox } from '../kit/text-field';
 import { MAX_FONT_SCALE, systemType } from '../kit/type';
 

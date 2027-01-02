@@ -35,7 +35,10 @@ const (
 type Options struct {
 	Pool *pgxpool.Pool
 	// Zone is a member's time zone, else the workspace's.
-	Zone   func(ctx context.Context, id uuid.UUID) string
+	Zone func(ctx context.Context, id uuid.UUID) string
+	// MayUse says whether p may use a tool of the assistant now: only then
+	// the greeting names the change that waits for their approval.
+	MayUse func(ctx context.Context, p *principal.Principal, tool string) bool
 	Logger *slog.Logger
 }
 
@@ -52,6 +55,11 @@ func New(o Options) *Service {
 		o.Logger = slog.Default()
 	}
 	return &Service{o: o, q: db.New(o.Pool), now: time.Now}
+}
+
+// SetMayUse says later who may use a tool (Options.MayUse).
+func (s *Service) SetMayUse(f func(ctx context.Context, p *principal.Principal, tool string) bool) {
+	s.o.MayUse = f
 }
 
 // SetClock replaces the clock (tests).
@@ -136,13 +144,27 @@ func (s *Service) Set(ctx context.Context, p *principal.Principal, memory, greet
 	return s.Get(ctx, p)
 }
 
+// flat is a text on one line, with single spaces.
+func flat(text string) string { return strings.Join(strings.Fields(text), " ") }
+
+// tidy keeps a text's lines and takes the spaces nobody needs.
+func tidy(text string) string {
+	var out []string
+	for line := range strings.Lines(strings.ReplaceAll(text, "\r", "\n")) {
+		if line = flat(line); line != "" {
+			out = append(out, line)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
 // clean is a text as it may be kept.
 func (s *Service) clean(ctx context.Context, text string) (string, error) {
-	text = strings.Join(strings.Fields(text), " ")
+	text = tidy(text)
 	if n := utf8.RuneCountInString(text); n == 0 || n > maxText {
 		return "", apperr.Validation("text", "One thing to remember has 1 to 300 characters.")
 	}
-	if Sensitive(text) {
+	if Sensitive(flat(text)) { // a line break hides nothing
 		return "", errSensitive
 	}
 	named, err := s.q.NamesContact(ctx, " "+strings.Join(fold.Words(text), " ")+" ")
@@ -169,6 +191,12 @@ func (s *Service) Check(ctx context.Context, p *principal.Principal, text string
 	return err
 }
 
+// Where a memory came from (assistant_memories.source).
+const (
+	sourceChat   = "chat"
+	sourceMember = "member"
+)
+
 // Add remembers a text of p. The same one is not kept twice.
 func (s *Service) Add(ctx context.Context, p *principal.Principal, text string) (db.AssistantMemory, error) {
 	if err := s.Check(ctx, p, text); err != nil {
@@ -183,11 +211,15 @@ func (s *Service) Add(ctx context.Context, p *principal.Principal, text string) 
 		return db.AssistantMemory{}, err
 	}
 	for _, r := range rows {
-		if fold.Equal(r.Text, text) {
+		if fold.Equal(flat(r.Text), flat(text)) {
 			return r, nil
 		}
 	}
-	return s.q.InsertAssistantMemory(ctx, db.InsertAssistantMemoryParams{UserID: p.ID, Text: text})
+	source := sourceMember
+	if p.Assistant != nil {
+		source = sourceChat
+	}
+	return s.q.InsertAssistantMemory(ctx, db.InsertAssistantMemoryParams{UserID: p.ID, Text: text, Source: &source})
 }
 
 // Update corrects a memory of p, also while the memory is off.
@@ -250,12 +282,18 @@ func (s *Service) Note(ctx context.Context, p *principal.Principal) (string, err
 
 // ── The greeting ───────────────────────────────────────────────────────────
 
-// Item is what is open of a kind.
+// Item is what is open of a kind, with its newest one.
 type Item struct {
 	Kind   string
 	Count  int64
 	Thread *uuid.UUID
 	Link   string
+	newest uuid.UUID
+	// What the newest one is, as far as the member may see it: a question
+	// with who asked it, the tool that waits for approval with the record it
+	// changes and the people it reaches, or a file's name.
+	Person, Text, Tool string
+	People             *int64
 }
 
 // Greet returns what is open for p and was not named today, and notes that it
@@ -293,9 +331,70 @@ func (s *Service) Greet(ctx context.Context, p *principal.Principal) ([]Item, er
 			return err // another device was greeted at the same moment
 		}
 		out = itemsOf(rows)
+		for i := range out {
+			if err := s.detail(ctx, q, p, &out[i]); err != nil {
+				return err
+			}
+		}
 		return q.DeleteOldGreeted(ctx, db.DeleteOldGreetedParams{UserID: p.ID, Before: day(now.AddDate(0, 0, -7))})
 	})
 	return out, err
+}
+
+// detail says what the newest one of x is. What is gone by now, or what p may
+// not see any more, stays without words.
+func (s *Service) detail(ctx context.Context, q *db.Queries, p *principal.Principal, x *Item) error {
+	var err error
+	switch x.Kind {
+	case "question":
+		var r db.GreetingQuestionRow
+		if r, err = q.GreetingQuestion(ctx, db.GreetingQuestionParams{ID: x.newest, UserID: p.ID}); err == nil {
+			x.Person, x.Text = r.Asker, r.Question
+		}
+	case "approval":
+		var parts []byte
+		if parts, err = q.GreetingApproval(ctx, db.GreetingApprovalParams{ID: x.newest, UserID: p.ID}); err == nil {
+			s.waiting(ctx, p, parts, x)
+		}
+	case "file":
+		var f db.GreetingFileRow
+		if f, err = q.GreetingFile(ctx, db.GreetingFileParams{ID: x.newest, UserID: &p.ID}); err == nil && (f.Permission == nil || p.Has(*f.Permission)) {
+			x.Text = f.Name
+		}
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return err
+}
+
+// waiting reads the call that waits for approval among a message's parts
+// (assistant.Part).
+func (s *Service) waiting(ctx context.Context, p *principal.Principal, raw []byte, x *Item) {
+	var parts []struct {
+		State, Name string
+		Records     []struct{ Name string }
+		People      *struct{ Count *int64 }
+	}
+	if json.Unmarshal(raw, &parts) != nil {
+		return
+	}
+	for _, c := range parts {
+		if c.State != "pending" {
+			continue
+		}
+		if s.o.MayUse == nil || !s.o.MayUse(ctx, p, c.Name) {
+			return
+		}
+		x.Tool = c.Name
+		if len(c.Records) > 0 {
+			x.Text = c.Records[0].Name
+		}
+		if c.People != nil {
+			x.People = c.People.Count
+		}
+		return
+	}
 }
 
 // itemsOf counts the rows by kind; each names its newest one.
@@ -310,6 +409,7 @@ func itemsOf(rows []db.GreetingItemsRow) []Item {
 			if x.Count++; x.Count > 1 {
 				continue
 			}
+			x.newest = r.ID
 			if kind == "question" {
 				x.Link = "/assistant?question=" + r.ID.String()
 			} else {
