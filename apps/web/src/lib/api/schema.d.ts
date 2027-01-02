@@ -14102,6 +14102,26 @@ export interface paths {
         patch: operations['renameAssistantThread'];
         trace?: never;
     };
+    '/assistant/threads/{threadId}/suggestions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Names, an icon and a colour for a chat
+         * @description Ora reads the chat and suggests four names, an icon and a colour. The first time costs no credits and is answered from what is stored afterwards; `again: true` asks anew and uses AI credits. An icon or a colour the member chose stays. 409 `ASSISTANT_NOTHING_TO_NAME` before the first answer.
+         */
+        post: operations['suggestAssistantThreadLook'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/assistant/threads/{threadId}/messages': {
         parameters: {
             query?: never;
@@ -19156,9 +19176,49 @@ export interface components {
             last_message_at: string | null;
             /** @description In the list: its last turn waits for the member, for an approval or an answer. */
             waiting?: boolean;
+            icon?: components['schemas']['AssistantThreadIcon'];
+            /**
+             * @description The member's colour, else the one Ora chose; absent until either did.
+             * @example #0f766e
+             */
+            color?: string;
+            /** @description The member chose the icon or the colour: Ora does not change them. */
+            look_manual?: boolean;
+            /** @description What Ora suggests from the chat; absent until asked for. */
+            suggestion?: {
+                names: string[];
+                icon: components['schemas']['AssistantThreadIcon'];
+                color: string;
+            };
         };
+        /**
+         * @description What a chat is about, as an icon.
+         * @enum {string}
+         */
+        AssistantThreadIcon:
+            | 'inbox'
+            | 'bag'
+            | 'megaphone'
+            | 'file'
+            | 'person'
+            | 'tag'
+            | 'truck'
+            | 'chart'
+            | 'star'
+            | 'heart'
+            | 'calendar'
+            | 'card'
+            | 'box'
+            | 'phone'
+            | 'pin'
+            | 'idea';
         AssistantThreadInput: {
             title?: string;
+            icon?: components['schemas']['AssistantThreadIcon'];
+            /** @description With icon and auto_look: only when a chat is changed. */
+            color?: string;
+            /** @description true: Ora chooses the icon and the colour again. Not together with icon or color. */
+            auto_look?: boolean;
         };
         AssistantThreadResponse: {
             data: components['schemas']['AssistantThread'];
@@ -19510,6 +19570,8 @@ export interface components {
              * @description How long a finished tool call took.
              */
             duration_ms?: number;
+            /** @description What a change is about (a contact's or a campaign's name), for its card and for the line it becomes. */
+            subject?: string;
             extension?: components['schemas']['AssistantExtensionNotice'];
             chart?: components['schemas']['AssistantChart'];
             table?: components['schemas']['AssistantTable'];
@@ -19648,6 +19710,7 @@ export interface components {
                 id: string;
                 label: string;
                 description?: string;
+                icon?: components['schemas']['AssistantThreadIcon'];
             }[];
             allow_other: boolean;
             /**
@@ -64360,6 +64423,40 @@ export interface operations {
             };
             404: components['responses']['NotFound'];
             422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    suggestAssistantThreadLook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threadId: components['parameters']['ThreadId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': {
+                    again?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The chat with its suggestions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AssistantThreadResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-    createContext,
     useCallback,
     useContext,
     useEffect,
@@ -28,39 +27,25 @@ import remarkGfm from 'remark-gfm';
 import {
     ArrowUp,
     CalendarClock,
-    Check,
     Copy,
     Lock,
     MessageSquarePlus,
     Paperclip,
     Pencil,
-    ShieldAlert,
-    ShieldCheck,
     SlidersHorizontal,
     Square,
     TriangleAlert,
-    X,
 } from 'lucide-react';
 import { useCopy } from '@/components/code-block';
-import { useConfirm } from '@/components/confirm';
-import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { Spinner } from '@/components/ui/spinner';
 import { OraLogo } from '@/components/ora/ora-icon';
 import { oraDone, tellOra } from '@/components/ora/ora-live';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
     applyEvent,
@@ -69,7 +54,6 @@ import {
     safeHref,
     suggestionsFor,
     threadTitle,
-    type AssistantExtensionNotice,
     type AssistantInfo,
     type AssistantMessage,
     type AssistantPart,
@@ -77,7 +61,6 @@ import {
     type LiveState,
 } from '@/lib/assistant';
 import type { AssistantFile } from '@/lib/assistant-files';
-import { approvalFacts, toolTitle } from '@/lib/assistant-facts';
 import { groupSteps, isGroup, type StepGroup } from '@/lib/assistant-steps';
 import { chatFacts } from '@/lib/ora-state';
 import { formatCredits } from '@/lib/plan';
@@ -88,7 +71,7 @@ import {
     deleteAssistantThreadAction,
     getAssistantThreadAction,
     listAssistantThreadsAction,
-    renameAssistantThreadAction,
+    suggestAssistantLookAction,
 } from './actions';
 import { assistantWorked, FeedbackPlace } from '@/components/feedback/in-chat';
 import { finishedWork } from '@/lib/feedback';
@@ -96,8 +79,11 @@ import {
     QuestionsInChat,
     useQuestionsOfChat,
 } from '@/components/colleague-questions/colleague-questions';
+import { ApprovalCard, DecidedLine } from './approval-card';
+import { ChatContext } from './chat-context';
 import { ThreadGroups, ThreadIcon, ThreadMenu } from './chat-list';
 import { ChartPart } from './chart-part';
+import { DeleteDialog, EditDialog } from './edit-dialog';
 import { OPEN_EVENT, type OpenDetail } from './events';
 import {
     chooseFiles,
@@ -112,20 +98,8 @@ import { Examples, StartScreen, useStart } from './start-screen';
 import { Step, Steps } from './steps';
 import { TablePart } from './table-part';
 import { contentLocale } from '@/i18n/config';
-import { stepLabel, triggerLabel } from '@/app/(panel)/automations/model';
 
 // ── Context for the tool cards ─────────────────────────────────────────────
-
-type ChatCtx = {
-    decide: (callId: string, approve: boolean) => void;
-    answer: (questionId: string, optionIds: string[], other: string) => void;
-    running: boolean;
-};
-const Ctx = createContext<ChatCtx>({
-    decide: () => {},
-    answer: () => {},
-    running: false,
-});
 
 /** A part that is not text, or the steps that follow each other. */
 type PartArtifact = { part?: AssistantPart; group?: StepGroup };
@@ -276,7 +250,7 @@ function MarkdownText() {
 // ── Tool cards ────────────────────────────────────────────────────────────
 
 function PartView(props: ToolCallMessagePartProps) {
-    const { answer, running } = useContext(Ctx);
+    const { answer, running } = useContext(ChatContext);
     const { part, group } = (props.artifact as PartArtifact | undefined) ?? {};
     if (group) return <Steps group={group} />;
     if (!part) return null;
@@ -287,6 +261,7 @@ function PartView(props: ToolCallMessagePartProps) {
     if (part.type === 'question')
         return part.question ? (
             <QuestionPart
+                id={part.id ?? ''}
                 question={part.question}
                 disabled={running}
                 onAnswer={(ids, other) => answer(part.id ?? '', ids, other)}
@@ -295,197 +270,11 @@ function PartView(props: ToolCallMessagePartProps) {
     if (part.type === 'file')
         return part.file ? <PreparedFile file={part.file} /> : null;
     if (part.type !== 'tool') return null;
-    return part.state === 'pending' ? (
-        <ApprovalCard part={part} />
+    if (part.state === 'pending') return <ApprovalCard part={part} />;
+    return part.write && part.state !== 'running' && part.state !== 'error' ? (
+        <DecidedLine part={part} />
     ) : (
         <Step part={part} className="my-2" />
-    );
-}
-
-/**
- * A change waits here, with everything it would do, until the member decides.
- */
-function ApprovalCard({ part }: { part: AssistantPart }) {
-    const t = useT();
-    const { decide, running } = useContext(Ctx);
-    const formatDateTime = useFormatDateTime();
-    const numbers = useNumbers();
-    const title = toolTitle(t, part);
-    const callId = part.id ?? '';
-    const facts = approvalFacts(
-        {
-            t,
-            date: formatDateTime,
-            step: (type) => stepLabel(type, t),
-            trigger: (type) => triggerLabel(type, t),
-            records: part.records,
-            people: part.people,
-            cost: part.cost,
-            credits: part.credits,
-            money: numbers.amount,
-        },
-        part.name ?? '',
-        part.args,
-    );
-    return (
-        <div
-            data-testid="assistant-tool"
-            data-tool={part.name}
-            data-state="pending"
-            className="my-2 overflow-hidden rounded-xl border border-warning/60 bg-warning/5 text-card-foreground"
-        >
-            <div className="flex w-full items-center gap-2 px-3 py-2 text-xs">
-                <span
-                    aria-hidden
-                    className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-muted"
-                >
-                    <ShieldAlert className="size-3.5 text-warning" />
-                </span>
-                <span className="min-w-0 flex-1 font-medium break-words">
-                    {title}
-                </span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {t('assistant.tool.pending')}
-                </span>
-            </div>
-            <div
-                className="grid gap-2 border-t border-warning/40 px-3 py-3"
-                data-testid="assistant-approval"
-            >
-                <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                    {t('assistant.approval.title')}
-                    {part.write && (
-                        <Badge
-                            variant="outline"
-                            className="h-4 px-1 text-[10px]"
-                        >
-                            {t('assistant.tool.write')}
-                        </Badge>
-                    )}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    {t('assistant.approval.body', { tool: title })}
-                </p>
-                {facts.length > 0 && (
-                    <dl
-                        className="grid gap-2 rounded-lg border bg-background p-2.5 text-xs"
-                        data-testid="assistant-approval-facts"
-                    >
-                        {facts.map((f, i) => (
-                            <div key={i} className="min-w-0">
-                                <dt className="text-muted-foreground">
-                                    {f.label}
-                                </dt>
-                                <dd className="text-sm break-words whitespace-pre-wrap">
-                                    {f.value}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                )}
-                {part.extension && <PrivacyNotice ext={part.extension} />}
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        size="sm"
-                        disabled={running}
-                        onClick={() => decide(callId, true)}
-                        data-testid="assistant-approve"
-                    >
-                        <Check /> {t('assistant.approval.approve')}
-                    </Button>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={running}
-                        onClick={() => decide(callId, false)}
-                        data-testid="assistant-deny"
-                    >
-                        <X /> {t('assistant.approval.deny')}
-                    </Button>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-/**
- * The privacy declaration of an extension a call installs: approving the
- * call accepts it for the workspace, as the Market's install button does.
- */
-function PrivacyNotice({ ext }: { ext: AssistantExtensionNotice }) {
-    const t = useT();
-    const p = ext.privacy;
-    return (
-        <div
-            className="grid gap-1.5 rounded-lg border bg-background p-2.5 text-xs"
-            data-testid="assistant-extension-privacy"
-        >
-            <p className="flex items-center gap-1.5 font-medium">
-                <ShieldCheck className="size-3.5 text-primary" />
-                {t('assistant.approval.privacy', {
-                    name: ext.name,
-                    version: p.version,
-                })}
-            </p>
-            <p>
-                <span className="font-medium">{t('market.privacy.role')}:</span>{' '}
-                {p.role}
-            </p>
-            <p>
-                <span className="font-medium">
-                    {t('market.privacy.flows')}:
-                </span>{' '}
-                {p.flows.length === 0
-                    ? t('market.privacy.noFlows')
-                    : p.flows
-                          .map(
-                              (f) =>
-                                  `${f.purpose} (${f.data.join(', ')}${f.destination ? ` → ${f.destination}` : ''})`,
-                          )
-                          .join('; ')}
-            </p>
-            {p.stored.length > 0 && (
-                <p>
-                    <span className="font-medium">
-                        {t('market.privacy.stored')}:
-                    </span>{' '}
-                    {p.stored
-                        .map(
-                            (s) =>
-                                `${s.purpose ?? s.data.join(', ')} (${t(`market.privacy.forms.${s.form}` as MessageKey)}, ${t(`market.privacy.retention.${s.retention}` as MessageKey)})`,
-                        )
-                        .join('; ')}
-                </p>
-            )}
-            {p.not_done.length > 0 && (
-                <p>
-                    <span className="font-medium">
-                        {t('market.privacy.notDone')}:
-                    </span>{' '}
-                    {p.not_done.join('; ')}
-                </p>
-            )}
-            <p>
-                <span className="font-medium">
-                    {t('market.privacy.responsibility')}:
-                </span>{' '}
-                {p.responsibility}
-            </p>
-            <p className="text-muted-foreground">
-                {p.subprocessor
-                    ? t('market.privacy.subprocessor')
-                    : t('market.privacy.noSubprocessor')}{' '}
-                {t('assistant.approval.privacyAccept')}
-            </p>
-            <Link
-                href={`/market/${encodeURIComponent(ext.key)}`}
-                target="_blank"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-                data-testid="assistant-extension-privacy-link"
-            >
-                {t('assistant.approval.privacyFull')}
-            </Link>
-        </div>
     );
 }
 
@@ -701,7 +490,6 @@ export function AssistantChat({
     const locale = useLocale();
     const pathname = usePathname();
     const narrow = useIsMobile();
-    const ask = useConfirm();
     const [info, setInfo] = useState<AssistantInfo | null>(null);
     const [threads, setThreads] = useState<AssistantThread[]>([]);
     const [threadId, setThreadId] = useState<string | null>(null);
@@ -713,7 +501,8 @@ export function AssistantChat({
     const [running, setRunning] = useState(false);
     // The open chat is being read: nothing can be sent into it yet.
     const [loading, setLoading] = useState(false);
-    const [renaming, setRenaming] = useState<AssistantThread | null>(null);
+    const [editing, setEditing] = useState<AssistantThread | null>(null);
+    const [removing, setRemoving] = useState<AssistantThread | null>(null);
     // The colleagues' questions on an empty chat: opened from their row, or by
     // a link that names one.
     const [questions, setQuestions] = useState(false);
@@ -748,7 +537,31 @@ export function AssistantChat({
     const loadThreads = useCallback(async () => {
         const r = await listAssistantThreadsAction();
         if (r.ok) setThreads(r.data);
+        return r.ok ? r.data : [];
     }, []);
+
+    /** A chat with its new name, icon or suggestions. */
+    const changed = useCallback((th: AssistantThread) => {
+        setThreads((all) =>
+            all.map((x) =>
+                x.id === th.id ? { ...th, waiting: x.waiting } : x,
+            ),
+        );
+    }, []);
+
+    // After its first answer a chat gets an icon and names to choose from,
+    // once and without credits. When that fails it keeps the plain icon.
+    const looked = useRef(new Set<string>());
+    const settle = useCallback(
+        async (id: string) => {
+            const th = (await loadThreads()).find((x) => x.id === id);
+            if (!th || th.suggestion || looked.current.has(id)) return;
+            looked.current.add(id);
+            const r = await suggestAssistantLookAction(id, false);
+            if (r.ok) changed(r.data);
+        },
+        [loadThreads, changed],
+    );
 
     useEffect(() => {
         let alive = true;
@@ -946,7 +759,7 @@ export function AssistantChat({
                 file_locale: locale,
                 page: pathname,
             });
-            void loadThreads();
+            void settle(id);
         },
         [
             running,
@@ -956,7 +769,7 @@ export function AssistantChat({
             stream,
             locale,
             pathname,
-            loadThreads,
+            settle,
             given,
         ],
     );
@@ -1039,18 +852,23 @@ export function AssistantChat({
     });
 
     const remove = async (th: AssistantThread) => {
-        const ok = await ask({
-            title: t('assistant.removeTitle'),
-            description: t('assistant.removeBody'),
-            confirmLabel: t('assistant.remove'),
-            destructive: true,
-        });
-        if (!ok) return;
+        setRemoving(null);
         if (notify(await deleteAssistantThreadAction(th.id))) {
             if (th.id === threadId) void openThread(null);
             void loadThreads();
         }
     };
+
+    // The shortcuts belong to the first card that waits in the newest answer.
+    const waiting =
+        live.messages
+            .at(-1)
+            ?.parts.find(
+                (p) => p.state === 'pending' || p.question?.state === 'open',
+            )?.id ?? null;
+    const writing = () =>
+        runtime.thread.composer.getState().text.trim() !== '' ||
+        given.files.length > 0;
 
     const suggestions = info?.available ? suggestionsFor(info.tools) : [];
     const current = threads.find((x) => x.id === threadId);
@@ -1100,8 +918,8 @@ export function AssistantChat({
                     current={threadId}
                     onOpen={(id) => void openThread(id)}
                     actions={{
-                        edit: setRenaming,
-                        remove: (th) => void remove(th),
+                        edit: setEditing,
+                        remove: setRemoving,
                     }}
                 />
             </div>
@@ -1116,7 +934,7 @@ export function AssistantChat({
             </div>
             <div className="hidden min-w-0 flex-1 items-center gap-2.5 lg:flex">
                 {threadId ? (
-                    <ThreadIcon />
+                    <ThreadIcon thread={current} />
                 ) : (
                     <OraLogo className="size-6 shrink-0" />
                 )}
@@ -1131,9 +949,9 @@ export function AssistantChat({
                         variant="ghost"
                         size="icon"
                         className="size-8 text-muted-foreground"
-                        aria-label={t('assistant.rename')}
-                        title={t('assistant.rename')}
-                        onClick={() => setRenaming(current)}
+                        aria-label={t('assistant.look.open')}
+                        title={t('assistant.look.open')}
+                        onClick={() => setEditing(current)}
                     >
                         <Pencil />
                     </Button>
@@ -1183,7 +1001,9 @@ export function AssistantChat({
         .find((m) => m.role === 'assistant');
 
     return (
-        <Ctx.Provider value={{ decide, answer, running }}>
+        <ChatContext.Provider
+            value={{ decide, answer, running, waiting, writing }}
+        >
             <AssistantRuntimeProvider runtime={runtime}>
                 <DropArea
                     enabled={takesFiles}
@@ -1414,16 +1234,21 @@ export function AssistantChat({
                         </ThreadPrimitive.Viewport>
                     </ThreadPrimitive.Root>
                 </DropArea>
-                <RenameDialog
-                    thread={renaming}
-                    onClose={() => setRenaming(null)}
-                    onDone={() => {
-                        setRenaming(null);
-                        void loadThreads();
-                    }}
+                {editing && (
+                    <EditDialog
+                        key={editing.id}
+                        thread={editing}
+                        onClose={() => setEditing(null)}
+                        onChange={changed}
+                    />
+                )}
+                <DeleteDialog
+                    thread={removing}
+                    onClose={() => setRemoving(null)}
+                    onDelete={remove}
                 />
             </AssistantRuntimeProvider>
-        </Ctx.Provider>
+        </ChatContext.Provider>
     );
 }
 
@@ -1448,65 +1273,5 @@ function ComposerNote() {
                 </p>
             </div>
         </div>
-    );
-}
-
-function RenameDialog({
-    thread,
-    onClose,
-    onDone,
-}: {
-    thread: AssistantThread | null;
-    onClose: () => void;
-    onDone: () => void;
-}) {
-    const t = useT();
-    const [title, setTitle] = useState('');
-    const [last, setLast] = useState<string | null>(null);
-    if (thread && thread.id !== last) {
-        setLast(thread.id);
-        setTitle(thread.title);
-    }
-    return (
-        <Dialog open={!!thread} onOpenChange={(o) => !o && onClose()}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>{t('assistant.renameTitle')}</DialogTitle>
-                </DialogHeader>
-                <form
-                    className="grid gap-4"
-                    onSubmit={async (e) => {
-                        e.preventDefault();
-                        if (!thread) return;
-                        if (
-                            notify(
-                                await renameAssistantThreadAction(
-                                    thread.id,
-                                    title,
-                                ),
-                            )
-                        )
-                            onDone();
-                    }}
-                >
-                    <Input
-                        aria-label={t('assistant.renameLabel')}
-                        value={title}
-                        maxLength={200}
-                        onChange={(e) => setTitle(e.target.value)}
-                    />
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={onClose}
-                        >
-                            {t('common.cancel')}
-                        </Button>
-                        <Button type="submit">{t('common.save')}</Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
     );
 }

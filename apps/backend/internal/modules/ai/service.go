@@ -544,7 +544,9 @@ func (s *Service) record(ctx context.Context, c Call, model string, at time.Time
 	// Calls with Messora's keys are paid with AI credits, booked in the
 	// transaction that records the call.
 	if res.KeySource == KeySourcePlatform && s.meter != nil {
-		res.Credits = s.meter.Charge(ctx, deref(res.Cost), callErr == nil)
+		if !isIncluded(ctx) {
+			res.Credits = s.meter.Charge(ctx, deref(res.Cost), callErr == nil)
+		}
 		credits := res.Credits
 		params.Credits = &credits
 	}

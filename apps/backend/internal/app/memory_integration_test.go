@@ -306,3 +306,35 @@ func TestAIProfileSuggestions(t *testing.T) {
 		t.Fatal("it outlives the questions")
 	}
 }
+
+// The icon and colour of a chat are the member's own once chosen, and a chat
+// belongs to one member.
+func TestAssistantThreadLook(t *testing.T) {
+	o := openOwn(t)
+	do := func(method, token, path string, body map[string]any, status int, code string) map[string]any {
+		t.Helper()
+		r := o.do(call{method: method, path: "/api/v1/assistant/threads" + path, token: token, body: body})
+		o.expect(r, status, code)
+		if status >= 300 {
+			return nil
+		}
+		return r.data()
+	}
+	id := do("POST", o.agent, "", map[string]any{"title": "Siparişler"}, 201, "")["id"].(string)
+	do("POST", o.agent, "/"+id+"/suggestions", map[string]any{}, 409, "ASSISTANT_NOTHING_TO_NAME")
+	o.ownerExec(`UPDATE assistant_threads SET look = '{"icon":"bag","color":"#0f766e","names":["Aralık siparişleri"]}' WHERE id = $1`, id)
+	look := func(d map[string]any, icon, color string, manual bool) {
+		t.Helper()
+		if d["icon"] != icon || d["color"] != color || d["look_manual"] != manual || d["title"] != "Siparişler" {
+			t.Errorf("look: %v", d)
+		}
+	}
+	look(do("POST", o.agent, "/"+id+"/suggestions", map[string]any{}, 200, ""), "bag", "#0f766e", false)
+	look(do("PATCH", o.agent, "/"+id, map[string]any{"icon": "star", "color": "#8A5A2B"}, 200, ""), "star", "#8a5a2b", true)
+	look(do("PATCH", o.agent, "/"+id, map[string]any{"title": "Siparişler"}, 200, ""), "star", "#8a5a2b", true)
+	look(do("PATCH", o.agent, "/"+id, map[string]any{"auto_look": true}, 200, ""), "bag", "#0f766e", false)
+	do("PATCH", o.agent, "/"+id, map[string]any{"color": "red"}, 422, "")
+	do("PATCH", o.agent, "/"+id, map[string]any{"auto_look": true, "icon": "star"}, 422, "")
+	do("PATCH", o.manager, "/"+id, map[string]any{"icon": "star"}, 404, "")
+	do("POST", o.manager, "/"+id+"/suggestions", map[string]any{}, 404, "")
+}

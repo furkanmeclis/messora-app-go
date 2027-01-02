@@ -131,6 +131,8 @@ type QuestionOption struct {
 	ID          string `json:"id"`
 	Label       string `json:"label"`
 	Description string `json:"description,omitempty"`
+	// Icon is one of Icons; empty when the model named none.
+	Icon string `json:"icon,omitempty"`
 }
 
 // displayError is what the model reads when it asked for something that
@@ -1028,6 +1030,7 @@ type questionArgs struct {
 	Options []struct {
 		Label       string `json:"label"`
 		Description string `json:"description"`
+		Icon        string `json:"icon"`
 	} `json:"options"`
 	AllowOther bool `json:"allow_other"`
 }
@@ -1061,6 +1064,9 @@ func buildQuestion(raw json.RawMessage) (*Question, error) {
 			return nil, refuse("VALIDATION_ERROR", "Two options are called %s", quote(opt.Label))
 		}
 		seen[opt.Label] = true
+		if slices.Contains(Icons, o.Icon) {
+			opt.Icon = o.Icon
+		}
 		q.Options = append(q.Options, opt)
 	}
 	return q, nil
@@ -1095,7 +1101,8 @@ func displayTools(withData bool) []ai.Tool {
 			"kind":     enum("single: one of a few; multiple: any number; buttons: short answers, sent with one tap", "single", "multiple", "buttons"),
 			"question": str("The question, in the member's language."),
 			"options": map[string]any{"type": "array", "minItems": minOptions, "maxItems": maxOptions,
-				"items": obj([]string{"label"}, map[string]any{"label": str("Short choice."), "description": str("One line that explains it.")})},
+				"items": obj([]string{"label"}, map[string]any{"label": str("Short choice."), "description": str("One line that explains it."),
+					"icon": enum("Icon that fits the choice.", Icons...)})},
 			"allow_other": map[string]any{"type": "boolean", "description": "Also let them write something else."},
 		})}
 	if !withData {

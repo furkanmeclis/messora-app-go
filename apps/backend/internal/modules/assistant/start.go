@@ -86,18 +86,39 @@ func waitsFor(parts []Part, title string) (tool, about string) {
 	if i < 0 {
 		return "", title
 	}
-	p := parts[i]
+	if about = subjectOf(parts[i]); about == "" {
+		about = title
+	}
+	return parts[i].Name, about
+}
+
+// subjectOf is the one record a change is about: the name of what it creates,
+// else the record it names. Empty for a change of several at once.
+func subjectOf(p Part) string {
 	var args map[string]any
 	_ = json.Unmarshal(p.Args, &args)
-	for _, key := range []string{"name", "title"} {
-		if v, ok := args[key].(string); ok && strings.TrimSpace(v) != "" {
-			return p.Name, short(v)
+	named := func(keys ...string) string {
+		for _, k := range keys {
+			if v, ok := args[k].(string); ok && strings.TrimSpace(v) != "" {
+				return short(v)
+			}
+		}
+		return ""
+	}
+	if strings.HasPrefix(p.Name, "create_") || len(p.Records) == 0 {
+		if n := named("name", "title", "subject", "to"); n != "" {
+			return n
 		}
 	}
-	if len(p.Records) > 0 && p.Records[0].Name != "" {
-		return p.Name, short(p.Records[0].Name)
+	for _, key := range []string{"ids", "contact_ids"} {
+		if l, ok := args[key].([]any); ok && len(l) != 1 {
+			return ""
+		}
 	}
-	return p.Name, title
+	if len(p.Records) > 0 {
+		return short(p.Records[0].Name)
+	}
+	return ""
 }
 
 // short is a name for one line.

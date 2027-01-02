@@ -12,10 +12,10 @@ howto:
     - "Type your question or the task you want done and send it."
     - "Read the answer; steps show what Ora did, and charts and tables show the figures it found."
     - "When a change is proposed, check what it would do on the approval card."
-    - "Click Approve and run if it is right, or Decline if it is not."
+    - "Click the button that starts with Approve if it is right, or Decline if it is not."
 faq:
   - q: "Can Ora change anything without my approval?"
-    a: "No. Tools that read run at once, but every action that changes data is first shown as an approval card and only runs when you click Approve and run."
+    a: "No. Tools that read run at once, but every action that changes data is first shown as an approval card and only runs when you approve it."
   - q: "Which plans include Ora?"
     a: "Ora comes with the Growth, Pro and Enterprise plans; the Starter plan does not include it. On Growth the campaign, automation and webhook tools are not available."
   - q: "Can admins read my chats?"
@@ -64,7 +64,9 @@ With reduced motion set on your device the icon does not move.
 
 ## Chats
 
-Each chat is yours alone; not even the workspace's admins can see another member's chats. Start a new topic with **New chat**; your first message becomes the chat's title. You can **Rename** and **Delete** chats. The list is grouped by day; a chat with a red dot waits for your answer or approval. In the side panel and on a phone the chats are in the menu at the top, where you can search them too. Up to 200 chats are kept per member; beyond that the oldest are removed.
+Each chat is yours alone; not even the workspace's admins can see another member's chats. Start a new topic with **New chat**; your first message becomes the chat's title. The list is grouped by day; a chat with a red dot waits for your answer or approval. In the side panel and on a phone the chats are in the menu at the top, where you can search them too. Up to 200 chats are kept per member; beyond that the oldest are removed.
+
+**Name, icon and colour**: Ora gives each chat an icon and a colour by its topic. To change them, click the pencil beside the chat's name or the menu of its row in the list. There you can take one of four names Ora suggests from the chat or write your own, and choose one of 16 icons and 8 ready colours, or a colour of your own with **Own colour**. Ora never changes what you chose by hand; **Let Ora choose the icon** gives it back. The first suggestions use no extra AI credits, only **New ideas** does.
 
 While Ora is working you can cut the answer short with **Stop**; what it wrote so far is kept. The button under each answer copies it.
 
@@ -98,7 +100,7 @@ Ask for a chart or a table ("Show the read rates of the last campaigns as a char
 
 - **Charts**: line, bar, stacked bar and donut. Point at the chart, or tap it on a phone, to read a value; **Show as a table** gives the same numbers as a table.
 - **Tables**: click a heading to sort, search in long tables and turn the pages. A linked row opens its record.
-- **Questions**: when your answer decides what comes next, Ora asks with choices: one, several, or buttons, sometimes with **Write something else**. Your choice appears as your message and the question locks. You can also ignore it and write on; the question then closes.
+- **Questions**: when your answer decides what comes next, Ora asks with choices: one, several, or buttons, sometimes with **Write something else**. Your choice appears as your message and the question folds into one line. You can also ignore it and write on; the question then closes.
 
 The figures come straight from your workspace's data, not from Ora's own words. When there are more records than shown, the chart or table says so. A choice never approves a change: every change still waits on its own approval card.
 
@@ -143,9 +145,11 @@ Ask for a file: "Prepare an Excel file of the contacts added this month." Ora ch
 
 Tools that read (listing, searching, fetching details) run at once. While Ora works its steps are open; once done they fold into one line such as "Looked in 2 steps". Click the line to open them. When a step failed they stay open and say why. Every tool that changes data is shown as an **approval card** before it runs:
 
-1. The card shows **Approve this action?** and everything the action would do, field by field: who it is for, which text, which record.
+1. The card's title asks the thing itself, such as "Add Ayşe Örnek to the contacts?". Below it stand who is affected, what happens once you approve, and everything the action would do, field by field. For a campaign the number of people, the estimated cost and the time are shown large; an action that cannot be undone carries a red warning.
 2. Check the fields. A value shown as **Will be cleared** is emptied.
-3. **Approve and run** runs the action as you; **Decline** cancels it and tells Ora you declined.
+3. The approve button names what it does, such as **Approve and add**, and runs the action as you; **Decline** cancels it and tells Ora you declined. A decided card folds into one line.
+
+With the keyboard: **⌘⏎** approves, **⌘⌫** declines, and in a question **⌘⏎** answers (Ctrl instead of ⌘ on Windows and Linux). The approval shortcuts do nothing while the message box has text in it. An action that cannot be undone asks for **⌘⏎** twice; if you do not press again within a few seconds, nothing happens.
 
 When Ora offers to install an extension, the card also shows the extension's privacy declaration: approving installs it and accepts the declaration for the workspace, as the Market's install button does. The card links to the full declaration in the Market. Ora installs free extensions only; for a paid one it gives you the Market's link instead of a card. The mobile app approves installs from version 1.0.2; older versions ask you to update or to install in the Market.
 

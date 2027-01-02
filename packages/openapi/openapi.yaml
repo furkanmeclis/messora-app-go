@@ -20783,6 +20783,40 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Error" }
 
+  /assistant/threads/{threadId}/suggestions:
+    post:
+      operationId: suggestAssistantThreadLook
+      tags: [assistant]
+      summary: "Names, an icon and a colour for a chat"
+      description: >-
+        Ora reads the chat and suggests four names, an icon and a colour. The first time costs no credits and is
+        answered from what is stored afterwards; `again: true` asks anew and uses AI credits. An icon or a colour the
+        member chose stays. 409 `ASSISTANT_NOTHING_TO_NAME` before the first answer.
+      security: [{ session: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ThreadId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                again: { type: boolean }
+      responses:
+        "200":
+          description: The chat with its suggestions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantThreadResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /assistant/threads/{threadId}/messages:
     post:
       operationId: sendAssistantMessage
@@ -26430,11 +26464,30 @@ components:
         updated_at: { type: string, format: date-time }
         last_message_at: { type: [string, "null"], format: date-time }
         waiting: { type: boolean, x-mobile: false, description: "In the list: its last turn waits for the member, for an approval or an answer." }
+        icon: { $ref: "#/components/schemas/AssistantThreadIcon", x-mobile: false }
+        color: { type: string, x-mobile: false, pattern: "^#[0-9a-f]{6}$", description: "The member's colour, else the one Ora chose; absent until either did.", example: "#0f766e" }
+        look_manual: { type: boolean, x-mobile: false, description: "The member chose the icon or the colour: Ora does not change them." }
+        suggestion:
+          x-mobile: false
+          type: object
+          description: "What Ora suggests from the chat; absent until asked for."
+          required: [names, icon, color]
+          properties:
+            names: { type: array, maxItems: 4, items: { type: string } }
+            icon: { $ref: "#/components/schemas/AssistantThreadIcon" }
+            color: { type: string, pattern: "^#[0-9a-f]{6}$" }
+    AssistantThreadIcon:
+      type: string
+      description: "What a chat is about, as an icon."
+      enum: [inbox, bag, megaphone, file, person, tag, truck, chart, star, heart, calendar, card, box, phone, pin, idea]
     AssistantThreadInput:
       type: object
       additionalProperties: false
       properties:
         title: { type: string, maxLength: 200 }
+        icon: { $ref: "#/components/schemas/AssistantThreadIcon", x-mobile: false }
+        color: { type: string, x-mobile: false, pattern: "^#[0-9a-fA-F]{6}$", description: "With icon and auto_look: only when a chat is changed." }
+        auto_look: { type: boolean, x-mobile: false, description: "true: Ora chooses the icon and the colour again. Not together with icon or color." }
     AssistantThreadResponse:
       type: object
       required: [data, meta]
@@ -26718,6 +26771,7 @@ components:
         result: { deprecated: true, description: Never sent any more; see summary. }
         summary: { $ref: "#/components/schemas/AssistantStepSummary" }
         duration_ms: { type: integer, format: int64, x-mobile: false, description: How long a finished tool call took. }
+        subject: { type: string, x-mobile: false, description: "What a change is about (a contact's or a campaign's name), for its card and for the line it becomes." }
         extension:
           $ref: "#/components/schemas/AssistantExtensionNotice"
         chart: { $ref: "#/components/schemas/AssistantChart" }
@@ -26848,6 +26902,7 @@ components:
               id: { type: string }
               label: { type: string }
               description: { type: string }
+              icon: { $ref: "#/components/schemas/AssistantThreadIcon", x-mobile: false }
         allow_other: { type: boolean }
         state: { type: string, enum: [open, answered, closed], description: "closed: the member wrote on without answering." }
         selected: { type: array, items: { type: string }, description: The chosen options' ids. }

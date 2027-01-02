@@ -37,7 +37,28 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 // ── Conversions ────────────────────────────────────────────────────────────
 
 func threadToAPI(t db.AssistantThread) api.AssistantThread {
-	return api.AssistantThread{Id: t.ID, Title: t.Title, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, LastMessageAt: t.LastMessageAt}
+	manual := t.Icon != nil || t.Color != nil
+	out := api.AssistantThread{Id: t.ID, Title: t.Title, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, LastMessageAt: t.LastMessageAt,
+		Color: t.Color, LookManual: &manual}
+	icon := t.Icon
+	if l := lookOf(t); l != nil {
+		out.Suggestion = &struct {
+			Color string                  `json:"color"`
+			Icon  api.AssistantThreadIcon `json:"icon"`
+			Names []string                `json:"names"`
+		}{l.Color, api.AssistantThreadIcon(l.Icon), l.Names}
+		if icon == nil {
+			icon = &l.Icon
+		}
+		if out.Color == nil {
+			out.Color = &l.Color
+		}
+	}
+	if icon != nil {
+		i := api.AssistantThreadIcon(*icon)
+		out.Icon = &i
+	}
+	return out
 }
 
 // partToAPI is a part as the member's apps get it. What a tool was given and
@@ -93,6 +114,9 @@ func partToAPI(p Part) (out api.AssistantPart, ok bool) {
 			if json.Unmarshal(p.Extension, &ext) == nil {
 				out.Extension = &ext
 			}
+		}
+		if p.Write {
+			out.Subject = nonEmpty(subjectOf(p))
 		}
 		out.Summary = summaryOf(p)
 		if p.Millis > 0 {
@@ -308,11 +332,23 @@ func (h *Handler) RenameAssistantThread(w http.ResponseWriter, r *http.Request, 
 		h.fail(w, r, err)
 		return
 	}
-	title := ""
-	if in.Title != nil {
-		title = *in.Title
+	e := Edit{Title: in.Title, Icon: (*string)(in.Icon), Color: in.Color, Release: in.AutoLook != nil && *in.AutoLook}
+	t, err := h.svc.EditThread(r.Context(), principal.From(r.Context()), id, e)
+	if err != nil {
+		h.fail(w, r, err)
+		return
 	}
-	t, err := h.svc.RenameThread(r.Context(), principal.From(r.Context()), id, title)
+	httpx.JSON(w, r, http.StatusOK, threadToAPI(t))
+}
+
+// SuggestAssistantThreadLook implements api.ServerInterface.
+func (h *Handler) SuggestAssistantThreadLook(w http.ResponseWriter, r *http.Request, id api.ThreadId) {
+	var in api.SuggestAssistantThreadLookJSONRequestBody
+	if err := httpx.Decode(r, &in); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	t, err := h.svc.SuggestLook(r.Context(), principal.From(r.Context()), id, in.Again != nil && *in.Again)
 	if err != nil {
 		h.fail(w, r, err)
 		return

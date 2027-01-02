@@ -154,6 +154,30 @@ func (q *Queries) AssistantUsageSince(ctx context.Context, arg AssistantUsageSin
 	return i, err
 }
 
+const claimAssistantLook = `-- name: ClaimAssistantLook :one
+WITH claimed AS (
+    UPDATE assistant_threads SET look_at = now()
+    WHERE id = $1 AND user_id = $2 AND look IS NULL
+      AND (look_at IS NULL OR look_at < now() - interval '1 minute')
+    RETURNING 1
+)
+SELECT EXISTS (SELECT 1 FROM claimed)
+`
+
+type ClaimAssistantLookParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+// Marks that Ora suggests for the chat now: false when it already did, or does
+// at this moment in another request.
+func (q *Queries) ClaimAssistantLook(ctx context.Context, arg ClaimAssistantLookParams) (bool, error) {
+	row := q.db.QueryRow(ctx, claimAssistantLook, arg.ID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const countAssistantFilesInWork = `-- name: CountAssistantFilesInWork :one
 SELECT count(*) FROM assistant_files
 WHERE user_id = $1 AND kind = $2 AND status IN ('reading', 'preparing') AND created_at > now() - interval '15 minutes'
@@ -251,6 +275,53 @@ func (q *Queries) DeleteUnsentAssistantFile(ctx context.Context, arg DeleteUnsen
 	var storage_key *string
 	err := row.Scan(&storage_key)
 	return storage_key, err
+}
+
+const editAssistantThread = `-- name: EditAssistantThread :one
+UPDATE assistant_threads SET
+    title = coalesce($1, title),
+    icon = CASE WHEN $2::boolean THEN NULL ELSE coalesce($3, icon) END,
+    color = CASE WHEN $2::boolean THEN NULL ELSE coalesce($4, color) END,
+    updated_at = CASE WHEN $1::text IS NULL THEN updated_at ELSE now() END
+WHERE id = $5 AND user_id = $6
+RETURNING id, tenant_id, user_id, title, created_at, updated_at, last_message_at, icon, color, look, look_at
+`
+
+type EditAssistantThreadParams struct {
+	Title   *string
+	Release bool
+	Icon    *string
+	Color   *string
+	ID      uuid.UUID
+	UserID  uuid.UUID
+}
+
+// Name, icon and colour; what is null stays. A released chat (@release) takes
+// Ora's icon and colour again. Only a new name counts as a use of the chat.
+func (q *Queries) EditAssistantThread(ctx context.Context, arg EditAssistantThreadParams) (AssistantThread, error) {
+	row := q.db.QueryRow(ctx, editAssistantThread,
+		arg.Title,
+		arg.Release,
+		arg.Icon,
+		arg.Color,
+		arg.ID,
+		arg.UserID,
+	)
+	var i AssistantThread
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+		&i.Title,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LastMessageAt,
+		&i.Icon,
+		&i.Color,
+		&i.Look,
+		&i.LookAt,
+	)
+	return i, err
 }
 
 const expireAssistantExport = `-- name: ExpireAssistantExport :exec
@@ -440,7 +511,7 @@ func (q *Queries) GetAssistantMessage(ctx context.Context, arg GetAssistantMessa
 }
 
 const getAssistantThread = `-- name: GetAssistantThread :one
-SELECT id, tenant_id, user_id, title, created_at, updated_at, last_message_at FROM assistant_threads WHERE id = $1 AND user_id = $2
+SELECT id, tenant_id, user_id, title, created_at, updated_at, last_message_at, icon, color, look, look_at FROM assistant_threads WHERE id = $1 AND user_id = $2
 `
 
 type GetAssistantThreadParams struct {
@@ -459,6 +530,10 @@ func (q *Queries) GetAssistantThread(ctx context.Context, arg GetAssistantThread
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LastMessageAt,
+		&i.Icon,
+		&i.Color,
+		&i.Look,
+		&i.LookAt,
 	)
 	return i, err
 }
@@ -589,7 +664,7 @@ func (q *Queries) InsertAssistantMessage(ctx context.Context, arg InsertAssistan
 const insertAssistantThread = `-- name: InsertAssistantThread :one
 
 INSERT INTO assistant_threads (user_id, title) VALUES ($1, $2)
-RETURNING id, tenant_id, user_id, title, created_at, updated_at, last_message_at
+RETURNING id, tenant_id, user_id, title, created_at, updated_at, last_message_at, icon, color, look, look_at
 `
 
 type InsertAssistantThreadParams struct {
@@ -611,6 +686,10 @@ func (q *Queries) InsertAssistantThread(ctx context.Context, arg InsertAssistant
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LastMessageAt,
+		&i.Icon,
+		&i.Color,
+		&i.Look,
+		&i.LookAt,
 	)
 	return i, err
 }
@@ -757,7 +836,7 @@ func (q *Queries) ListAssistantMessages(ctx context.Context, arg ListAssistantMe
 }
 
 const listAssistantThreads = `-- name: ListAssistantThreads :many
-SELECT id, tenant_id, user_id, title, created_at, updated_at, last_message_at FROM assistant_threads
+SELECT id, tenant_id, user_id, title, created_at, updated_at, last_message_at, icon, color, look, look_at FROM assistant_threads
 WHERE user_id = $1
   AND ($2::timestamptz IS NULL
        OR (updated_at, id) < ($2::timestamptz, $3::uuid))
@@ -795,6 +874,10 @@ func (q *Queries) ListAssistantThreads(ctx context.Context, arg ListAssistantThr
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.LastMessageAt,
+			&i.Icon,
+			&i.Color,
+			&i.Look,
+			&i.LookAt,
 		); err != nil {
 			return nil, err
 		}
@@ -911,33 +994,6 @@ func (q *Queries) PlatformAssistantUsage(ctx context.Context, since time.Time) (
 	return items, nil
 }
 
-const renameAssistantThread = `-- name: RenameAssistantThread :one
-UPDATE assistant_threads SET title = $1, updated_at = now()
-WHERE id = $2 AND user_id = $3
-RETURNING id, tenant_id, user_id, title, created_at, updated_at, last_message_at
-`
-
-type RenameAssistantThreadParams struct {
-	Title  string
-	ID     uuid.UUID
-	UserID uuid.UUID
-}
-
-func (q *Queries) RenameAssistantThread(ctx context.Context, arg RenameAssistantThreadParams) (AssistantThread, error) {
-	row := q.db.QueryRow(ctx, renameAssistantThread, arg.Title, arg.ID, arg.UserID)
-	var i AssistantThread
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.UserID,
-		&i.Title,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.LastMessageAt,
-	)
-	return i, err
-}
-
 const sendAssistantFiles = `-- name: SendAssistantFiles :execrows
 UPDATE assistant_files SET thread_id = $1, expires_at = NULL, updated_at = now()
 WHERE user_id = $2 AND kind = 'upload' AND status IN ('ready', 'failed') AND thread_id IS NULL AND id = ANY ($3::uuid[])
@@ -956,6 +1012,36 @@ func (q *Queries) SendAssistantFiles(ctx context.Context, arg SendAssistantFiles
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setAssistantLook = `-- name: SetAssistantLook :one
+UPDATE assistant_threads SET look = $1, look_at = now() WHERE id = $2 AND user_id = $3
+RETURNING id, tenant_id, user_id, title, created_at, updated_at, last_message_at, icon, color, look, look_at
+`
+
+type SetAssistantLookParams struct {
+	Look   []byte
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) SetAssistantLook(ctx context.Context, arg SetAssistantLookParams) (AssistantThread, error) {
+	row := q.db.QueryRow(ctx, setAssistantLook, arg.Look, arg.ID, arg.UserID)
+	var i AssistantThread
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.UserID,
+		&i.Title,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LastMessageAt,
+		&i.Icon,
+		&i.Color,
+		&i.Look,
+		&i.LookAt,
+	)
+	return i, err
 }
 
 const staleAssistantFiles = `-- name: StaleAssistantFiles :many

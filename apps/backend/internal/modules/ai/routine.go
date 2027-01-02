@@ -28,6 +28,17 @@ func Unattended(ctx context.Context) context.Context {
 // IsUnattended reports whether nobody waits for the calls of ctx.
 func IsUnattended(ctx context.Context) bool { return ctx.Value(unattendedKey{}) != nil }
 
+type includedKey struct{}
+
+// Included marks the calls made with the context as part of something the
+// workspace has already paid for (the first name of a chat): they are recorded
+// with their cost, but use no credits.
+func Included(ctx context.Context) context.Context {
+	return context.WithValue(ctx, includedKey{}, true)
+}
+
+func isIncluded(ctx context.Context) bool { return ctx.Value(includedKey{}) != nil }
+
 func assistPurpose(ctx context.Context) string {
 	if IsUnattended(ctx) {
 		return PurposeRoutine

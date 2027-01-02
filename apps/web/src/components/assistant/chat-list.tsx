@@ -4,7 +4,6 @@ import { useId, useState } from 'react';
 import {
     ChevronDown,
     History,
-    MessageCircle,
     MoreHorizontal,
     Pencil,
     Plus,
@@ -33,19 +32,22 @@ import {
     threadTime,
 } from '@/lib/assistant-threads';
 import { cn } from '@/lib/utils';
+import { LookTile } from './look-tile';
 
 /** The icon of a chat on its tile. */
-export function ThreadIcon({ className }: { className?: string }) {
+export function ThreadIcon({
+    thread,
+    className,
+}: {
+    thread?: AssistantThread;
+    className?: string;
+}) {
     return (
-        <span
-            aria-hidden
-            className={cn(
-                'flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary',
-                className,
-            )}
-        >
-            <MessageCircle className="size-4" />
-        </span>
+        <LookTile
+            icon={thread?.icon}
+            color={thread?.color}
+            className={className}
+        />
     );
 }
 
@@ -122,7 +124,7 @@ export function ThreadGroups({
                                         'font-medium',
                                 )}
                             >
-                                <ThreadIcon />
+                                <ThreadIcon thread={th} />
                                 <span className="min-w-0 flex-1 truncate">
                                     {name}
                                 </span>
@@ -152,7 +154,8 @@ export function ThreadGroups({
                                         <DropdownMenuItem
                                             onSelect={() => actions.edit(th)}
                                         >
-                                            <Pencil /> {t('assistant.rename')}
+                                            <Pencil />{' '}
+                                            {t('assistant.look.open')}
                                         </DropdownMenuItem>
                                         <DropdownMenuItem
                                             variant="destructive"

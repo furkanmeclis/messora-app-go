@@ -319,19 +319,6 @@ func (s *Service) Thread(ctx context.Context, p *principal.Principal, id uuid.UU
 	return t, msgs, err
 }
 
-// RenameThread changes a thread's title.
-func (s *Service) RenameThread(ctx context.Context, p *principal.Principal, id uuid.UUID, title string) (db.AssistantThread, error) {
-	title, err := cleanTitle(title)
-	if err != nil {
-		return db.AssistantThread{}, err
-	}
-	t, err := s.q.RenameAssistantThread(ctx, db.RenameAssistantThreadParams{ID: id, UserID: p.ID, Title: title})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return t, ErrNotFound
-	}
-	return t, err
-}
-
 // DeleteThread removes a thread, its messages and its files.
 func (s *Service) DeleteThread(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
 	return s.txWith(ctx, func(tx pgx.Tx, q *db.Queries) error {
