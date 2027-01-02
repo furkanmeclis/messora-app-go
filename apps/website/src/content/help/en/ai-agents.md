@@ -1,7 +1,7 @@
 ---
 title: "Ora profiles: let Ora answer your customers on WhatsApp"
 seoTitle: "How to set up a WhatsApp AI agent | Messora"
-description: "Set up profiles for Ora, Messora's AI: instructions per number, auto reply or suggestions, handoff rules, information collection, Ora credits and what your plan includes."
+description: "Set up profiles for Ora, Messora's AI: instructions per number, auto reply or suggestions, handoff rules, information collection and Ora credits."
 category: "ai"
 order: 1
 updated: 2027-01-02

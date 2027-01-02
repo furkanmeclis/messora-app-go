@@ -14,18 +14,18 @@
     "slug": "ai-agents",
     "tr": {
       "title": "Ora profilleri: müşterilerinizi WhatsApp'ta Ora yanıtlasın",
-      "description": "Messora'nın yapay zekâsı Ora için profil kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, Ora kredisi ve plan bağımlılığı."
+      "description": "Messora'nın yapay zekâsı Ora için profil kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir, bilgi toplama ve Ora kredisi."
     },
     "en": {
       "title": "Ora profiles: let Ora answer your customers on WhatsApp",
-      "description": "Set up profiles for Ora, Messora's AI: instructions per number, auto reply or suggestions, handoff rules, information collection, Ora credits and what your plan includes."
+      "description": "Set up profiles for Ora, Messora's AI: instructions per number, auto reply or suggestions, handoff rules, information collection and Ora credits."
     }
   },
   {
     "slug": "ai-assistant",
     "tr": {
       "title": "Ora, Messora'nın AI asistanı: çalışma alanınıza doğal dille sorun",
-      "description": "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve Ora kredisi kuralları."
+      "description": "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve kredi kuralları."
     },
     "en": {
       "title": "Ora, Messora’s AI assistant: ask your workspace in plain language",

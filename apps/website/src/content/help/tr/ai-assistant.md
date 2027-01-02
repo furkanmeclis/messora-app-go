@@ -1,7 +1,7 @@
 ---
 title: "Ora, Messora'nın AI asistanı: çalışma alanınıza doğal dille sorun"
 seoTitle: "Ora nasıl kullanılır: paneldeki AI asistanı | Messora"
-description: "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve Ora kredisi kuralları."
+description: "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve kredi kuralları."
 category: "ai"
 order: 2
 updated: 2027-01-02

@@ -1,7 +1,7 @@
 ---
 title: "Ora profilleri: müşterilerinizi WhatsApp'ta Ora yanıtlasın"
 seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
-description: "Messora'nın yapay zekâsı Ora için profil kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, Ora kredisi ve plan bağımlılığı."
+description: "Messora'nın yapay zekâsı Ora için profil kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir, bilgi toplama ve Ora kredisi."
 category: "ai"
 order: 1
 updated: 2027-01-02
