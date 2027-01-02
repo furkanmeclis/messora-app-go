@@ -29,12 +29,22 @@ assistant card of Platform settings → AI keys.
   palette (**⌘K → Ask Ora**; with a query typed, the query is
   asked right away). Full width on phones.
 - **Page** `/assistant` (sidebar: Ora, `G` then `J`): the member's
-  chats beside the conversation.
+  chats beside the conversation, edge to edge. On this page alone the panel's
+  menu has no frame and touches the list. A bar above the chat names it and
+  leads to Ora's own work and settings.
 - Chats are the member's own (nobody else sees them, not even the
   workspace's admins): new chat, rename, delete; at most 200 per member
   (the oldest are removed). The first message names a chat.
-- Suggested first questions follow the member's tools (waiting
-  conversations, new contacts, approved templates, campaign results).
+- The list (`chat-list.tsx`, rules in `lib/assistant-threads.ts`) groups them by
+  the day of the last message, in the member's time zone. `waiting` marks one
+  whose last turn waits for an approval or an answer: a red dot and a bold name.
+  The side panel and narrow screens have the same list with a search in a menu.
+- **The start of a chat** (`start-screen.tsx`) reads `GET /assistant/start`: what
+  is open for the member (colleagues' questions, approvals, files; the kinds of
+  the greeting, without marking anything as named) and the summary of the
+  last 24 hours. It costs no credits. A part with nothing to show is not there. The
+  example questions follow the member's tools, six at most; they are open
+  until the member has a chat, then as they left them (kept in the browser).
 
 ## The live icon
 
@@ -43,7 +53,8 @@ The top bar's button shows one of eight states. The drawings are the owner's
 the logo in colour and in one colour; the Market's square is
 `extensions/ai-assistant/assets/icon.svg`. The rules are in
 `apps/web/src/lib/ora-state.ts`, the words in `assistant.state.*` (tooltip and
-screen readers).
+screen readers). The menu's entry shows the same icon with a short word
+(`assistant.menu.*`; none when idle, only the icon when the menu is folded).
 
 | State | When |
 | --- | --- |
@@ -154,7 +165,12 @@ Chat Completions `tool_calls`/`tool` messages).
 
 - **A step** is an icon, the tool's name in the member's language and how it
   went (running, done with the number of items, failed with a reason in
-  words, waiting, declined, not run). There is nothing to open.
+  words, waiting, declined, not run). Steps that only read and follow each
+  other are one line (`steps.tsx`, `lib/assistant-steps.ts`): open while Ora
+  works, folded to "Looked in 2 steps · 3 sec" when done, open when one failed.
+  `duration_ms` of a part is how long its call ran. A step that changed something
+  stands for itself.
+- **Under an answer** stand a copy button and the credits it used.
 - **What a tool was given and what it answered stay on the server**, in the
   stream and in a stored chat alike (`partToAPI` in `handler.go`): a part
   carries `summary` (`count`, or the error's `code`), never `result`, and
@@ -554,6 +570,7 @@ operation to the API means adding its row**, under its tag.
 | `deleteAssistantRoutine`, `deleteAssistantMemory`, `deleteAssistantMemories` | outside | deleting stays with a person in the panel |
 | `getAssistantRoutineOptions`, `listAssistantRoutineRuns`, `getAssistantRoutineRun`, `runAssistantRoutine` | outside | the page of Ora's own work; `list_routines` has the last run |
 | `getAssistantPersonal`, `setAssistantPersonal`, `updateAssistantMemory`, `greetAssistantMember` | outside | the member's own memory and greeting: they switch, read and correct them themselves |
+| `getAssistantStart` | outside | the start of a chat on the screen; the same is in the lists of questions and routines |
 | `listColleagues` | has a tool | `find_colleagues` |
 | `askColleague` | has a tool | `ask_colleague` |
 | `listColleagueQuestions` | has a tool | `list_colleague_questions` |
@@ -1344,6 +1361,7 @@ nothing is open, nothing shows. It uses no AI and no credits.
 | `GET/PUT /assistant/personal` | memory and greeting on or off, what is remembered |
 | `POST/DELETE /assistant/memories`, `PATCH/DELETE …/{id}` | add, correct, delete |
 | `POST /assistant/greeting` | what is open, each once a day |
+| `GET /assistant/start` | what is open now and the newest summary, for the start of a chat (panel only) |
 | `GET /ai/profile-suggestions`, `POST …/{id}/apply`, `/dismiss`, `/undo` | suggestions for the AI profiles (`ai.manage`) |
 | `GET /platform/assistant/usage` | the admin summary |
 
@@ -1362,7 +1380,8 @@ Panel only (session), not in the public API reference.
   refused, limits, answers to questions, what leaves the server, the records
   on the card.
   Frontend `src/lib/assistant.test.ts` (event parsing and folding, safe
-  links, suggestions), `assistant-facts.test.ts` (the approval card, tool
+  links, suggestions), `assistant-threads.test.ts` (days, times, search),
+  `assistant-steps.test.ts` (which steps fold together), `assistant-facts.test.ts` (the approval card, tool
   names in six languages for panel and app), `assistant-view.test.ts`
   (formats, sorting, searching, choices).
 - Integration `TestAssistant` (fake provider): availability reasons, the

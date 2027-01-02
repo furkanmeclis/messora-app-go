@@ -466,6 +466,25 @@ func (s *Service) GetRun(ctx context.Context, p *principal.Principal, id uuid.UU
 	return Run{r.AssistantRoutineRun, r.AssistantRoutine.Kind, r.AssistantRoutine.Title}, err
 }
 
+// LastSummary returns p's newest summary since then that has figures (nil:
+// none, or the role no longer sees summaries).
+func (s *Service) LastSummary(ctx context.Context, p *principal.Principal, since time.Time) (*Run, error) {
+	if err := member(p); err != nil {
+		return nil, err
+	}
+	if !Allowed(p, Summary) {
+		return nil, nil
+	}
+	r, err := s.q.LastSummaryRun(ctx, db.LastSummaryRunParams{UserID: p.ID, Since: since})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &Run{r.AssistantRoutineRun, r.AssistantRoutine.Kind, r.AssistantRoutine.Title}, nil
+}
+
 // RunNow starts one more run, beside the routine's times.
 func (s *Service) RunNow(ctx context.Context, p *principal.Principal, id uuid.UUID) (Run, error) {
 	if err := member(p); err != nil {

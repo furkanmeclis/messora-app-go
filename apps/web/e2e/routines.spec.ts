@@ -113,7 +113,7 @@ const card = (kind: string) =>
 
 test('a summary is added, runs and leads to its lists', async () => {
     await page.goto('/assistant');
-    await page.getByRole('link', { name: 'Ora’s own work' }).click();
+    await page.getByRole('link', { name: 'Ora’s work' }).click();
     await expect(page.getByTestId('routines-empty')).toBeVisible();
     await shot('routines-empty');
     await page.getByTestId('routine-add-summary').click();

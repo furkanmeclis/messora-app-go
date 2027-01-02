@@ -4,7 +4,7 @@ seoTitle: "Ora nasıl kullanılır: paneldeki AI asistanı | Messora"
 description: "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
 category: "ai"
 order: 2
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "Ora nasıl kullanılır"
   steps:
@@ -39,11 +39,15 @@ Mobil uygulamada Ora'nın alt barda kendi yeri vardır. Bildirimler o zaman **Ge
 
 {{shot:assistant|Ora yan paneli: bir soru, Ora'nın kullandığı araçlar ve tablo halinde yanıt.}}
 
-İlk açılışta, rolünüzün kullanabildiği araçlara göre önerilen sorular görünür: **Bekleyen konuşmalar**, **Yeni kişiler**, **Onaylı şablonlar**, **Kampanya sonuçları**, **Eklentiler**, **AI profilleri**, **Destek talepleri** gibi.
+Yeni bir sohbette Ora önce işinize yarayacak olanları gösterir:
+
+- **Sizi bekleyenler**: bir meslektaşınızın sorusu, onayınızı bekleyen bir değişiklik, hazır olan bir dosya. Satıra tıklayınca ilgili yere gidersiniz. Bekleyen bir şey yoksa bu bölüm çıkmaz.
+- **Gece özeti**: açtıysanız son özetin dört rakamı; **Özeti aç** tamamını gösterir. Yalnızca tam sayfadadır.
+- **Örnek sorular**: rolünüzün kullanabildiği araçlara göre, "Yanıt bekleyen konuşmalar hangileri?" gibi. İlk sorunuzdan sonra kapalı durur; **Göster** ile açar, **Daralt** ile kapatırsınız ve seçiminiz hatırlanır.
 
 ## Simge ne gösterir?
 
-Üst çubuktaki Ora simgesi o anda ne olduğunu gösterir; üzerine gelince yazıyla da okursunuz. Aynı anda birden çok durum varsa en önemlisi görünür.
+Üst çubuktaki Ora simgesi o anda ne olduğunu gösterir; üzerine gelince yazıyla da okursunuz. Aynı anda birden çok durum varsa en önemlisi görünür. Soldaki menüde Ora'nın yanında aynı simge ve kısa bir kelime durur: **Çalışıyor**, **Onay bekliyor**, **Hazır** gibi.
 
 | Simge | Anlamı |
 |---|---|
@@ -60,9 +64,9 @@ Cihazınızda hareketi azaltma ayarı açıksa simge hareket etmez.
 
 ## Sohbetler
 
-Her sohbet yalnızca size aittir; çalışma alanının yöneticileri de başkasının sohbetini göremez. **Yeni sohbet** ile yeni bir konu açın; ilk mesajınız sohbetin başlığı olur. Sohbetleri **Yeniden adlandır** ve **Sil** ile düzenleyebilirsiniz. Kişi başına en fazla 200 sohbet saklanır; daha fazlası olunca en eskiler silinir.
+Her sohbet yalnızca size aittir; çalışma alanının yöneticileri de başkasının sohbetini göremez. **Yeni sohbet** ile yeni bir konu açın; ilk mesajınız sohbetin başlığı olur. Sohbetleri **Yeniden adlandır** ve **Sil** ile düzenleyebilirsiniz. Liste günlere ayrılır; kırmızı noktalı sohbet sizden bir yanıt ya da onay bekler. Yan panelde ve telefonda sohbetler üstteki menüdedir, orada arama da yapabilirsiniz. Kişi başına en fazla 200 sohbet saklanır; daha fazlası olunca en eskiler silinir.
 
-Ora çalışırken **Durdur** ile yanıtı kesebilirsiniz; o ana kadar yazılan kısım saklanır.
+Ora çalışırken **Durdur** ile yanıtı kesebilirsiniz; o ana kadar yazılan kısım saklanır. Her yanıtın altındaki düğme yanıtı kopyalar.
 
 ## Ora neler yapabilir?
 
@@ -121,6 +125,7 @@ Dosyayı ataç düğmesiyle ekleyin, sohbetin üzerine sürükleyin ya da ekran 
 - Yanıt, bilginin hangi sayfada ya da satırda olduğunu söyler.
 - Çok uzun bir dosyanın yalnızca baş tarafı okunur; dosyada **Yalnızca baş tarafı okundu** yazar.
 - Bozuk, parolalı ya da yazısı olmayan taranmış dosya okunamaz. Nedeni dosyanın üzerinde görünür. Taranmış bir belge için sayfanın fotoğrafını ekleyin.
+- Eklediğiniz resim hemen küçük olarak görünür. Tıklayınca büyür; oklarla diğer resimlere geçebilir, oradan da kaldırabilirsiniz.
 - Kullanılan AI modeli resimleri göremiyorsa göndermeden önce uyarılırsınız.
 
 Eklediğiniz dosyaları yalnızca siz açabilirsiniz. Sohbetle birlikte silinirler.
@@ -136,7 +141,7 @@ Dosya isteyin: "Bu ay eklenen kişileri Excel olarak hazırla." Başlığı, sü
 
 ## Değişiklikler için onay kartı
 
-Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır; her biri adı ve durumuyla kısa bir adım olarak görünür. Veri değiştiren her araç ise çalıştırılmadan önce bir **onay kartı** olarak gösterilir:
+Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır; Ora çalışırken adımları açık görünür, bitince "2 adımda baktı" gibi tek satıra iner. Satıra tıklayınca adımlar açılır. Yapılamayan bir adım varsa nedeniyle açık kalır. Veri değiştiren her araç ise çalıştırılmadan önce bir **onay kartı** olarak gösterilir:
 
 1. Kartta **Bu işlem onaylansın mı?** başlığı ve işlemin yapacağı her şey alan alan yer alır: kime, hangi metin, hangi kayıt.
 2. Alanları kontrol edin. **Boşaltılacak** yazan değer silinir.
@@ -150,7 +155,7 @@ Onaylanan her değişiklik denetim kaydına sizin adınıza ve "Ora üzerinden" 
 
 ## Ora'nın kendiliğinden yaptıkları
 
-Ora belirli saatlerde kendiliğinden de çalışabilir. **Siz eklemeden hiçbiri açık değildir** ve eklediklerinizi başka kimse görmez. Ora sayfasındaki **Ora’nın kendi işleri** bağlantısını açın ya da sohbette yazın: "Hafta içi her gün 10'da özet geç."
+Ora belirli saatlerde kendiliğinden de çalışabilir. **Siz eklemeden hiçbiri açık değildir** ve eklediklerinizi başka kimse görmez. Ora sayfasında üstteki **Ora’nın işleri** bağlantısını açın ya da sohbette yazın: "Hafta içi her gün 10'da özet geç."
 
 - **Gece özeti**: yapay zekâ kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Her rakam verinizden sayılır ve arkasındaki listeyi açar. Sakin günlerde özet gelmez. Sahip, yönetici ve müdür rolleri içindir.
 - **AI profilleri için öneriler**: aşağıda anlatılıyor. AI profillerini yönetenler içindir.
@@ -166,7 +171,7 @@ Ora, yapay zekânın cevaplayamadığı sorulara ve ekibinizin verdiği yanıtla
 
 ## Hafıza ve karşılama
 
-İkisi de **Ora ayarları** sayfasında siz açana kadar kapalıdır:
+İkisi de siz açana kadar kapalıdır. Ora sayfasında üstteki **Ayarlar** bağlantısından açarsınız:
 
 - **Tercihlerimi hatırla**: Ora "kısa cevap ver" gibi tercihlerinizi sohbetler arasında hatırlar. Hatırlamadan önce onayınızı ister. Müşteri bilgisi, parola, sağlık gibi hassas veriler tutulmaz. Her kaydı düzeltebilir ya da silebilirsiniz; yöneticileriniz dahil başka kimse göremez.
 - **Aradan sonra beni karşıla**: 30 dakika ara verip döndüğünüzde Ora açık işlerinizi sayar: meslektaş soruları, onayınızı bekleyen değişiklikler, hazır olan dosyalar. Her biri günde bir kez söylenir; açık iş yoksa hiçbir şey çıkmaz.

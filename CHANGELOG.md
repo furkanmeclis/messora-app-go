@@ -864,6 +864,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Ora's chat looks new in the panel** (docs/ASSISTANT.md "Where it is"): the page goes
+  edge to edge, with the chats by day and a red dot where one waits for the member. A
+  new chat starts with what waits for them, the last night's summary and example
+  questions that fold (`GET /assistant/start`). Ora's steps fold into one line when
+  done, answers can be copied, pictures show at once and open large, and the menu
+  says what Ora is doing. Panel only; the mobile app is unchanged.
 - CI is faster: every app test built the API's routes, tools and documents from the
   OpenAPI spec again, which took most of its time; they are now built once per process.
   The Go tests need six machines instead of ten, and the build cache keeps only what

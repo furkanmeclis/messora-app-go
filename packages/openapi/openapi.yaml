@@ -20010,6 +20010,29 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
+  /assistant/start:
+    get:
+      operationId: getAssistantStart
+      tags: [assistant]
+      summary: "What the start of a chat shows me"
+      description: >-
+        What waits for the member now (questions of colleagues, changes that wait for approval, files that are ready)
+        and their newest summary of the last 24 hours. Nothing is marked as seen and it costs no credits.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantStartResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /assistant/greeting:
     post:
       operationId: greetAssistantMember
@@ -26406,6 +26429,7 @@ components:
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         last_message_at: { type: [string, "null"], format: date-time }
+        waiting: { type: boolean, x-mobile: false, description: "In the list: its last turn waits for the member, for an approval or an answer." }
     AssistantThreadInput:
       type: object
       additionalProperties: false
@@ -26571,6 +26595,22 @@ components:
         count: { type: integer, format: int64 }
         thread_id: { type: string, format: uuid, description: "The newest one's chat" }
         link: { type: string, description: "The panel's page" }
+    AssistantStart:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AssistantStartItem" }, description: "Only kinds of which something is open." }
+        summary: { $ref: "#/components/schemas/AssistantRoutineRun" }
+    AssistantStartItem:
+      type: object
+      required: [kind, count, link]
+      properties:
+        kind: { type: string, description: "question (of a colleague), approval or file. Skip one you do not know." }
+        count: { type: integer, format: int64 }
+        name: { type: string, description: "Of the newest one: who asks, what the change is about, or the file's name." }
+        tool: { type: string, description: "Of an approval: the newest one's tool; show your own name of it." }
+        thread_id: { type: string, format: uuid, description: "The newest one's chat" }
+        link: { type: string, description: "The panel's page" }
     AIProfileSuggestion:
       type: object
       required: [id, profile_id, profile_name, question, asked, addition, status, current_text, new_text, sources, can_undo, created_at]
@@ -26634,6 +26674,10 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/AssistantGreeting" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AssistantStartResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AssistantStart" }, meta: { $ref: "#/components/schemas/Meta" } }
     AIProfileSuggestionResponse:
       type: object
       required: [data, meta]
@@ -26673,6 +26717,7 @@ components:
         state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
         result: { deprecated: true, description: Never sent any more; see summary. }
         summary: { $ref: "#/components/schemas/AssistantStepSummary" }
+        duration_ms: { type: integer, format: int64, x-mobile: false, description: How long a finished tool call took. }
         extension:
           $ref: "#/components/schemas/AssistantExtensionNotice"
         chart: { $ref: "#/components/schemas/AssistantChart" }

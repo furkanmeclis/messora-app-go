@@ -109,6 +109,11 @@ export default async function PanelLayout({
     if (me.permissions.includes('campaigns.read')) {
         channels.push('campaign:all');
     }
+    // What the page knows of Ora without its chat.
+    const oraOff =
+        lockOf(me, 'ai-assistant') !== null ||
+        !!me.tenant?.plan?.ai_credits_exhausted ||
+        !!me.support;
     // A workspace switch at the shared app host keeps this layout mounted
     // (same URL, new session): keyed by workspace and user, the realtime
     // connection and every live counter below start over for the new
@@ -149,6 +154,7 @@ export default async function PanelLayout({
                                 NAV.map((i) => i.id),
                             )}
                             extensionStates={me.tenant?.plan?.extensions}
+                            oraOff={oraOff}
                         />
                         <SidebarInset>
                             <Shortcuts
@@ -163,11 +169,7 @@ export default async function PanelLayout({
                                 restricted={me.mfa_required}
                                 features={features}
                                 extensions={me.tenant?.plan?.extensions}
-                                oraOff={
-                                    lockOf(me, 'ai-assistant') !== null ||
-                                    !!me.tenant?.plan?.ai_credits_exhausted ||
-                                    !!me.support
-                                }
+                                oraOff={oraOff}
                             />
                             <MemberProvider id={me.user.id}>
                                 <ReauthProvider

@@ -33,6 +33,7 @@ const (
 type Routines interface {
 	Check(ctx context.Context, p *principal.Principal, in routines.Input) (perRun, perMonth *float64, err error)
 	Zone(ctx context.Context, p *principal.Principal) string
+	LastSummary(ctx context.Context, p *principal.Principal, since time.Time) (*routines.Run, error)
 }
 
 // Memory is what Ora remembers of a member (memory.Service).

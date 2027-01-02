@@ -4,7 +4,7 @@ seoTitle: "How to use Ora, the AI assistant in the panel | Messora"
 description: "Open Ora, Messora’s AI assistant, from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
 category: "ai"
 order: 2
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "How to use Ora in Messora"
   steps:
@@ -39,11 +39,15 @@ In the mobile app Ora has its own place in the bottom bar. The notifications the
 
 {{shot:assistant|Ora’s side panel: a question, the tools Ora used and an answer as a table.}}
 
-The first time, suggested questions appear based on the tools your role can use, such as **Waiting conversations**, **New contacts**, **Approved templates**, **Campaign results**, **Extensions**, **AI profiles** and **Support tickets**.
+A new chat starts with what is useful to you now:
+
+- **Waiting for you**: a colleague's question, a change to approve, a file that is ready. Click a row to go there. When nothing waits, this part is not there.
+- **Night summary**: if you added it, four figures of the newest one; **Open the summary** shows all of it. Only on the full page.
+- **Example questions**: based on the tools your role can use, such as "Which conversations wait for a reply?". After your first question they stay folded; **Show** opens them, **Collapse** folds them, and your choice is remembered.
 
 ## What the icon shows
 
-Ora's icon in the top bar shows what Ora is doing; point at it to read it in words. If several things are true at once, the most important one shows.
+Ora's icon in the top bar shows what Ora is doing; point at it to read it in words. If several things are true at once, the most important one shows. In the menu on the left the same icon stands beside Ora with a short word, such as **Working**, **To approve** or **Ready**.
 
 | The icon | Means |
 |---|---|
@@ -60,9 +64,9 @@ With reduced motion set on your device the icon does not move.
 
 ## Chats
 
-Each chat is yours alone; not even the workspace's admins can see another member's chats. Start a new topic with **New chat**; your first message becomes the chat's title. You can **Rename** and **Delete** chats. Up to 200 chats are kept per member; beyond that the oldest are removed.
+Each chat is yours alone; not even the workspace's admins can see another member's chats. Start a new topic with **New chat**; your first message becomes the chat's title. You can **Rename** and **Delete** chats. The list is grouped by day; a chat with a red dot waits for your answer or approval. In the side panel and on a phone the chats are in the menu at the top, where you can search them too. Up to 200 chats are kept per member; beyond that the oldest are removed.
 
-While Ora is working you can cut the answer short with **Stop**; what it wrote so far is kept.
+While Ora is working you can cut the answer short with **Stop**; what it wrote so far is kept. The button under each answer copies it.
 
 ## What Ora can do
 
@@ -121,6 +125,7 @@ Add files with the paperclip, drag them onto the chat or paste a screenshot (in 
 - The answer names the page or the row it comes from.
 - Of a very long file only the beginning is read; the file says **Only its beginning was read**.
 - A damaged file, one with a password or a scan without text cannot be read. You see the reason on the file. For a scan, add a photo of the page.
+- A picture you add shows at once as a small preview. Click it to enlarge it; the arrows go to the other pictures, and you can take it out there too.
 - If the AI model in use cannot see pictures, you are told before you send.
 
 Only you can open the files you add. They are deleted with the chat.
@@ -136,7 +141,7 @@ Ask for a file: "Prepare an Excel file of the contacts added this month." Ora ch
 
 ## Approval cards for changes
 
-Tools that read (listing, searching, fetching details) run at once; each appears as a short step with its name and how it went. Every tool that changes data is shown as an **approval card** before it runs:
+Tools that read (listing, searching, fetching details) run at once. While Ora works its steps are open; once done they fold into one line such as "Looked in 2 steps". Click the line to open them. When a step failed they stay open and say why. Every tool that changes data is shown as an **approval card** before it runs:
 
 1. The card shows **Approve this action?** and everything the action would do, field by field: who it is for, which text, which record.
 2. Check the fields. A value shown as **Will be cleared** is emptied.
@@ -150,7 +155,7 @@ Every approved change is written to the audit log in your name, marked "via Ora"
 
 ## What Ora does by itself
 
-Ora can also work at set times. **Nothing is on until you add it**, and nobody else sees what you add. Open **Ora’s own work** on the Ora page, or write in the chat: "Every weekday at 10 give me a summary."
+Ora can also work at set times. **Nothing is on until you add it**, and nobody else sees what you add. Open **Ora’s work** at the top of the Ora page, or write in the chat: "Every weekday at 10 give me a summary."
 
 - **Summary of the night**: what the AI answered, where it struggled, who still waits and which questions stayed open. Each figure is counted from your data and opens the list behind it. On a quiet day there is no summary. For owners, admins and managers.
 - **Suggestions for the AI profiles**: see below. For those who manage AI profiles.
@@ -166,7 +171,7 @@ Ora looks at questions the AI could not answer and at what your team replied, an
 
 ## Memory and greeting
 
-Both are off until you switch them on in **Ora’s settings**:
+Both are off until you switch them on. Open **Settings** at the top of the Ora page:
 
 - **Remember my preferences**: Ora remembers how you like to work across chats, such as "keep answers short". It asks before it remembers something. Customers' data, passwords, health and other sensitive data are not kept. You can correct or delete each entry; nobody else sees them, not even your admins.
 - **Greet me after a break**: when you come back after 30 minutes, Ora names what is open for you: colleagues' questions, changes waiting for your approval and files that are ready. Each once a day, and nothing when nothing is open.

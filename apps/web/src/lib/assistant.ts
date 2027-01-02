@@ -207,47 +207,41 @@ export function internalHref(href: string): boolean {
     return href.startsWith('/') && !href.startsWith('//');
 }
 
-/** Suggested first questions (keys of assistant.suggestions.*). */
+/** Example questions (keys of assistant.suggestions.*), most useful first. */
 export const SUGGESTIONS = [
     'unread',
     'contacts',
     'templates',
     'campaigns',
-    'extensions',
-    'installedExtensions',
     'aiProfiles',
-    'aiProfileHandoff',
     'supportTickets',
-    'supportWaiting',
+    'extensions',
 ] as const;
 export type SuggestionKey = (typeof SUGGESTIONS)[number];
 
-/** The categories a suggestion needs among the member's tools. */
+/** The category a question needs among the member's tools. */
 export const SUGGESTION_CATEGORY: Record<SuggestionKey, string> = {
     unread: 'inbox',
     contacts: 'contacts',
     templates: 'templates',
     campaigns: 'campaigns',
-    extensions: 'market',
-    installedExtensions: 'market',
     aiProfiles: 'ai_profiles',
-    aiProfileHandoff: 'ai_profiles',
     supportTickets: 'support',
-    supportWaiting: 'support',
+    extensions: 'market',
 };
 
-/** The suggestions the member's tools can answer; short: one per category. */
+/** At most this many questions are offered. */
+const SUGGESTED = 6;
+
+/** The example questions the member's tools can answer. */
 export function suggestionsFor(
     tools: readonly { category: string }[],
-    short = false,
 ): SuggestionKey[] {
     const cats = new Set(tools.map((t) => t.category));
-    return SUGGESTIONS.filter((k) => {
-        const c = SUGGESTION_CATEGORY[k];
-        const shown = cats.has(c);
-        if (short) cats.delete(c);
-        return shown;
-    });
+    return SUGGESTIONS.filter((k) => cats.has(SUGGESTION_CATEGORY[k])).slice(
+        0,
+        SUGGESTED,
+    );
 }
 
 /** The thread's title, or a fallback for a new one. */

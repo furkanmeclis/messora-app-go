@@ -95,6 +95,9 @@ func partToAPI(p Part) (out api.AssistantPart, ok bool) {
 			}
 		}
 		out.Summary = summaryOf(p)
+		if p.Millis > 0 {
+			out.DurationMs = &p.Millis
+		}
 	}
 	return out, true
 }
@@ -242,8 +245,15 @@ func (h *Handler) ListAssistantThreads(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	out := make([]api.AssistantThread, 0, len(rows))
+	waits, err := h.svc.waiting(r.Context(), principal.From(r.Context()), rows)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	for _, t := range rows {
-		out = append(out, threadToAPI(t))
+		x := threadToAPI(t)
+		x.Waiting = ptr(waits[t.ID])
+		out = append(out, x)
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
