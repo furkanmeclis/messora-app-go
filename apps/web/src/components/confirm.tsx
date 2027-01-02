@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import type { LucideIcon } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -9,6 +10,7 @@ import {
     AlertDialogDescription,
     AlertDialogFooter,
     AlertDialogHeader,
+    AlertDialogMedia,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useT } from '@/i18n/client';
@@ -20,6 +22,8 @@ type Options = {
     /** For questions where a plain "Cancel" could mean either answer. */
     cancelLabel?: string;
     destructive?: boolean;
+    /** What it is about: beside the title and on the button. */
+    icon?: LucideIcon;
 };
 
 const ConfirmContext = React.createContext<
@@ -42,6 +46,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             }),
         [],
     );
+    const Icon = state?.icon;
     const close = (ok: boolean) => {
         state?.resolve(ok);
         setState(null);
@@ -55,6 +60,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
+                        {Icon && (
+                            <AlertDialogMedia className="bg-primary/10 text-primary">
+                                <Icon aria-hidden className="size-5" />
+                            </AlertDialogMedia>
+                        )}
                         <AlertDialogTitle>
                             {state?.title ?? t('common.areYouSure')}
                         </AlertDialogTitle>
@@ -72,6 +82,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                             }
                             onClick={() => close(true)}
                         >
+                            {Icon && <Icon aria-hidden />}
                             {state?.confirmLabel ?? t('common.confirm')}
                         </AlertDialogAction>
                     </AlertDialogFooter>

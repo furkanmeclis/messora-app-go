@@ -23,6 +23,10 @@ test('the first event is read soon, a stream of them now and then', () => {
     assert.equal(readIn(100_000, 0, false), SOON);
     assert.equal(readIn(100_000, 99_000, false), EVERY - 1_000);
     assert.equal(readIn(100_000, 99_000, true), EVERY_HIDDEN - 1_000);
+    const slow = { every: 5_000, everyHidden: 60_000 };
+    assert.equal(readIn(100_000, 99_000, false, slow), 4_000);
+    assert.equal(readIn(100_000, 99_000, true, slow), 59_000);
+    assert.equal(readIn(100_000, 0, false, slow), SOON);
 });
 
 test('only changed conversations and gaps count', () => {

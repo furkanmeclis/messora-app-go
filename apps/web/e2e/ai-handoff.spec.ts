@@ -205,7 +205,11 @@ test('hand the conversation to the AI, see its reply, escalate and take over', a
     await page.getByTestId('tab-activity').click();
 
     // The agent takes over: the banner goes, the conversation is theirs.
-    await banner.getByTestId('banner-take-over').click();
+    // D does what its button says; the header has no second one.
+    await expect(page.getByTestId('take-over')).toHaveCount(0);
+    await expect(banner).toContainText('Ora handed the conversation');
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+    await page.keyboard.press('d');
     await expect(banner).toHaveCount(0);
     await expect(
         activity.filter({ hasText: 'The handover was taken.' }),

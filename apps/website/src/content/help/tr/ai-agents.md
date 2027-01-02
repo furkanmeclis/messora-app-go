@@ -4,7 +4,7 @@ seoTitle: "WhatsApp AI ajanı nasıl kurulur | Messora"
 description: "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
 category: "ai"
 order: 1
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "Messora'da bir WhatsApp numarası için AI ajanı nasıl kurulur"
   steps:
@@ -118,7 +118,7 @@ Kaydettiğiniz profili **Test konsolu**'nda örnek mesajlarla deneyin. Yanıtı,
 
 ## Gelen kutusunda AI
 
-Bir görüşmenin başlığında kimin yanıt verdiği ve **AI modu** görünür: **Kapalı**, **Öneri**, **Otomatik yanıt** ya da **Onay bekleyen** (AI yazar, bir temsilci onaylayınca gönderilir). **AI’a devret** görüşmeyi AI'a verir; **Devral** ile siz devralırsınız ve bir temsilcinin yanıt yazması da görüşmeyi devralır. Müşteri panelindeki **Bu kişi için AI** anahtarı kapalıyken AI o kişiye hiç yanıt vermez. AI serbest metin gönderdiği için yalnızca 24 saatlik müşteri hizmeti penceresi içinde yanıt verir. Ayrıntılar için [Ekip gelen kutusu](/help/team-inbox).
+Bir görüşmenin başlığında kimin yanıt verdiği ve **Ora modu** görünür: **Kapalı**, **Öneri**, **Otomatik yanıt** ya da **Yanıtları siz onaylayın** (Ora yazar, bir temsilci onaylayınca gönderilir). **Ora’ya devret** görüşmeyi Ora'ya verir; **Devral** ile siz devralırsınız ve bir temsilcinin yanıt yazması da görüşmeyi devralır. Müşteri panelindeki **Bu kişi için Ora** anahtarı kapalıyken Ora o kişiye hiç yanıt vermez. Ora serbest metin gönderdiği için yalnızca 24 saatlik müşteri hizmeti penceresi içinde yanıt verir. Ayrıntılar için [Ekip gelen kutusu](/help/team-inbox).
 
 AI'ı otomasyonlarda da kullanabilirsiniz (**AI: otomatik cevap**, **AI: niyet tespit et** gibi adımlar): [Otomasyonlar](/help/automations).
 

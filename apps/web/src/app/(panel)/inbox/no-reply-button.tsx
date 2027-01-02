@@ -31,7 +31,7 @@ export function NoReplyButton({ c }: { c: Conversation }) {
             size="sm"
             disabled={busy}
             title={needed ? undefined : t('inbox.noReply.setHint')}
-            data-shortcut="w"
+            shortcut="y"
             data-shortcut-label={t(
                 needed ? 'inbox.noReply.undo' : 'inbox.noReply.set',
             )}

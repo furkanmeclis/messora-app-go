@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { TYPING_MS } from '../src/lib/single-keys';
 import { totp } from './totp';
 
 /**
@@ -140,15 +141,69 @@ test('"no reply needed" takes a conversation out of the waiting list', async () 
     // In the conversation, with the keyboard, and back.
     await page.goto(`/inbox?assignee=me&c=${opened}`);
     const button = page.getByTestId('no-reply');
-    await expect(button).toHaveText('No reply needed');
+    await expect(button).toContainText('No reply needed');
     await page.getByTestId('thread-title').click();
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
-    await page.keyboard.press('w');
-    await expect(button).toHaveText('Reply needed after all');
+    await page.keyboard.press('y');
+    await expect(button).toContainText('Reply needed after all');
     expect(waits(opened)).toBe('f');
     await button.click();
-    await expect(button).toHaveText('No reply needed');
+    await expect(button).toContainText('No reply needed');
     expect(waits(opened)).toBe('t');
+});
+
+test('the tabs show how many they hold, and letters act on the open one', async () => {
+    const id = customer(9, 'Letters', 4);
+    const closed = customer(0, 'Above', 2);
+    const state = () =>
+        sql(`SELECT c.status || '/' || coalesce(u.email, '') FROM conversations c
+             LEFT JOIN users u ON u.id = c.assignee_id WHERE c.id = '${id}'`);
+    await page.goto(`/inbox?q=${RUN}&c=${id}`);
+    const tab = (name: RegExp) => page.getByRole('radio', { name });
+    const number = async (name: RegExp) =>
+        Number(await tab(name).getByTestId('tab-count').innerText());
+    await expect(page.getByTestId('tab-count')).toHaveCount(3);
+    const mine = await number(/^Mine/);
+    const free = await number(/^Unassigned/);
+    await expect(tab(/^All/)).toHaveAccessibleName(/^All \d+$/);
+
+    const press = async (key: string) => {
+        await page.evaluate(() =>
+            (document.activeElement as HTMLElement)?.blur(),
+        );
+        // Letters right after one another are text, not shortcuts.
+        await page.waitForTimeout(TYPING_MS + 50);
+        await page.keyboard.press(key);
+    };
+    // Letters typed into a field are text.
+    const reply = page.getByLabel('Reply', { exact: true });
+    await reply.pressSequentially('dk', { delay: 400 });
+    await expect(reply).toHaveValue('dk');
+    expect(state()).toBe('open/');
+    await reply.fill('');
+
+    await press('d');
+    await expect.poll(state).toBe(`open/${ADMIN.email}`);
+    await expect.poll(() => number(/^Mine/)).toBe(mine + 1);
+    await expect.poll(() => number(/^Unassigned/)).toBe(free - 1);
+    await press('t');
+    await expect(page.getByTestId('tab-tickets')).toHaveAttribute(
+        'aria-selected',
+        'true',
+    );
+    // J and P walk through the list; K closes instead of walking.
+    await press('p');
+    await expect(page.getByTestId('thread-title')).toHaveText(`Above ${RUN}`);
+    await press('j');
+    await expect(page.getByTestId('thread-title')).toHaveText(`Letters ${RUN}`);
+    await press('k');
+    await expect.poll(state).toBe(`closed/${ADMIN.email}`);
+    await expect.poll(() => number(/^Mine/)).toBe(mine);
+    // Closed conversations are not what the numbers are of.
+    await page.goto('/inbox?status=closed');
+    await expect(row(page, 'Letters')).toBeVisible();
+    await expect(page.getByTestId('tab-count')).toHaveCount(0);
+    sql(`UPDATE conversations SET status = 'closed' WHERE id = '${closed}'`);
 });
 
 test('what waits too long is marked and filtered', async () => {
@@ -263,6 +318,7 @@ test('"no reply needed" for many at once, and taking it back', async () => {
     // Every waiting one that matches: the number first; the one the team
     // was asked for stays unless it is ticked.
     await page.getByTestId('bulk-button').click();
+    await page.getByTestId('bulk-more').click();
     await page.getByTestId('bulk-no-reply-all').click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('2 conversations leave');

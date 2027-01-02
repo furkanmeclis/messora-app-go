@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
     AlertCircle,
     ArrowLeft,
-    Bot,
     Check,
     ChevronDown,
     Clock,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
+import { OraLive, OraLogo } from '@/components/ora/ora-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -25,7 +25,6 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
-import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import { contactAddress, contactLabel } from '@/lib/contact-label';
 import type { Conversation, ConversationAIMode, Schemas } from '@/lib/types';
@@ -54,6 +53,7 @@ export function ConversationHeader({
     c,
     sla,
     openTickets,
+    handedOver,
     me,
     users,
     readAll,
@@ -68,6 +68,8 @@ export function ConversationHeader({
     sla: Schemas['SLAStatus'] | null;
     /** Tickets not closed yet; null without the tickets extension. */
     openTickets: number | null;
+    /** The box below says so and has the button to take it. */
+    handedOver: boolean;
     me: string;
     users: Assignee[];
     /** Still sees the conversation once it is someone else's. */
@@ -166,7 +168,7 @@ export function ConversationHeader({
                     <Button
                         variant={open ? 'outline' : 'default'}
                         size="sm"
-                        data-shortcut="e"
+                        shortcut="k"
                         data-shortcut-label={t(
                             open
                                 ? 'inbox.thread.closeLabel'
@@ -203,7 +205,11 @@ export function ConversationHeader({
                 </Button>
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-2.5 sm:px-4">
-                <OwnerPicker c={c} canReply={canReply} />
+                <OwnerPicker
+                    c={c}
+                    canReply={canReply}
+                    handedOver={handedOver}
+                />
                 <AutomaticReplies c={c} canReply={canReply} />
                 {canAssign &&
                     open &&
@@ -214,7 +220,7 @@ export function ConversationHeader({
                             size="sm"
                             disabled={pending}
                             onClick={() => assign(me)}
-                            data-shortcut="a"
+                            shortcut="d"
                             data-testid="assign-me"
                         >
                             <Hand /> {t('inbox.thread.takeIt')}
@@ -257,6 +263,8 @@ export function ConversationHeader({
                         variant="outline"
                         size="sm"
                         onClick={onTickets}
+                        shortcut="t"
+                        data-shortcut-label={t('tickets.new')}
                         data-testid="ticket-open"
                     >
                         <TicketIcon />
@@ -337,7 +345,15 @@ const MODES: ConversationAIMode[] = [
 ];
 
 /** Who answers (a person or the AI) and how far the AI may go. */
-function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
+function OwnerPicker({
+    c,
+    canReply,
+    handedOver,
+}: {
+    c: Conversation;
+    canReply: boolean;
+    handedOver: boolean;
+}) {
     const t = useT();
     const { store } = useInbox();
     const [open, setOpen] = useState(false);
@@ -355,7 +371,7 @@ function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
     const ai = c.owner_type === 'ai';
     const badge = (
         <>
-            <Bot className={ai ? 'text-violet-600' : undefined} />
+            <OraLogo />
             {ai
                 ? t('inbox.ai.answers')
                 : t('inbox.ai.modeIs', {
@@ -424,7 +440,7 @@ function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
                                 }}
                                 data-testid="hand-to-ai"
                             >
-                                <Bot /> {t('inbox.ai.handToAI')}
+                                <OraLogo /> {t('inbox.ai.handToAI')}
                             </Button>
                         )}
                     </PopoverContent>
@@ -438,11 +454,12 @@ function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
                     {badge}
                 </Badge>
             )}
-            {canReply && (ai || c.pending_handoff_id) && (
+            {canReply && (ai || (c.pending_handoff_id && !handedOver)) && (
                 <Button
                     size="sm"
                     disabled={pending}
                     onClick={() => run(() => takeOverAction(c.id))}
+                    shortcut="d"
                     data-testid="take-over"
                 >
                     <Hand /> {t('inbox.ai.takeOver')}
@@ -454,7 +471,8 @@ function OwnerPicker({ c, canReply }: { c: Conversation; canReply: boolean }) {
                     data-testid="ai-status"
                     data-status="thinking"
                 >
-                    <Spinner className="size-3" /> {t('inbox.ai.thinking')}
+                    <OraLive state="working" className="size-4" />{' '}
+                    {t('inbox.ai.thinking')}
                 </span>
             )}
             {c.ai_status === 'error' && (

@@ -15,7 +15,7 @@ export function goToReply() {
 
 /**
  * A click on a conversation in the list. Enter takes the keyboard into the
- * conversation once it is there. The mouse, J and K (which click the link by
+ * conversation once it is there. The mouse, J and P (which click the link by
  * themselves) and narrow screens leave it alone.
  */
 export function openedFromList(

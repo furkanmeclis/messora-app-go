@@ -2,22 +2,25 @@
 
 import { useRef, useState, useTransition } from 'react';
 import {
+    ArrowRight,
     Bot,
     Check,
     ChevronDown,
     Hand,
+    MessagesSquare,
     Pencil,
+    ScrollText,
     Send,
-    Sparkles,
     StickyNote,
+    Target,
     UserRound,
     Workflow,
     X,
 } from 'lucide-react';
 import { groupActivity } from '@/lib/activity-groups';
 import { notify } from '@/components/notify';
+import { OraLive, OraLogo } from '@/components/ora/ora-icon';
 import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -76,6 +79,28 @@ function tr(
 // ── Thread header ──────────────────────────────────────────────────────────
 
 /** Owner badge, AI status, AI mode and the handoff buttons. */
+/** Ora's state when it was Ora that handed over; null: a person, an
+ * automation or a finished form did. */
+function handoffFrom(
+    reason: ConversationHandoff['reason'],
+): 'question' | 'problem' | 'off' | null {
+    switch (reason) {
+        case 'manual':
+        case 'automation':
+        case 'profile_complete':
+            return null;
+        case 'no_answer':
+        case 'ai_error':
+            return 'problem';
+        case 'ai_budget':
+        case 'ai_credits':
+        case 'extension_inactive':
+            return 'off';
+        default:
+            return 'question';
+    }
+}
+
 // ── Escalation banner ──────────────────────────────────────────────────────
 
 export function EscalationBanner({
@@ -91,18 +116,56 @@ export function EscalationBanner({
     const { store } = useInbox();
     const [pending, start] = useTransition();
     const fields = Object.entries(handoff.collected_fields ?? {});
+    const from = handoffFrom(handoff.reason);
+    const facts = [
+        {
+            icon: <ScrollText className="text-blue-600 dark:text-blue-400" />,
+            label: t('inbox.ai.banner.summary'),
+            text: handoff.summary,
+        },
+        {
+            icon: <Target className="text-orange-600 dark:text-orange-400" />,
+            label: t('inbox.ai.banner.need'),
+            text: handoff.detected_need,
+        },
+        {
+            icon: <ArrowRight className="text-teal-600 dark:text-teal-400" />,
+            label: t('inbox.ai.banner.next'),
+            text: handoff.suggested_next_action,
+        },
+    ].filter((f) => f.text);
+    const summarized = handoff.summary_source !== 'none';
     return (
-        <Alert
-            className="rounded-none border-x-0 border-t-0 border-amber-500/50 bg-amber-500/10"
+        <section
+            role="status"
+            aria-label={t('inbox.ai.banner.title')}
+            className="max-h-[45%] shrink-0 overflow-y-auto border-b text-sm"
             data-testid="escalation-banner"
             data-reason={handoff.reason}
         >
-            <Hand />
-            <AlertTitle className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                    {t('inbox.ai.banner.title')} —{' '}
-                    {t(`inbox.ai.reasons.${handoff.reason}`)}
-                </span>
+            <div className="flex items-center gap-3 bg-amber-500/10 px-3 py-2.5 sm:px-4">
+                {from ? (
+                    <OraLive state={from} className="size-7" />
+                ) : (
+                    <Hand
+                        aria-hidden
+                        className="size-5 shrink-0 text-amber-700 dark:text-amber-400"
+                    />
+                )}
+                <div className="min-w-0 flex-1">
+                    <p className="font-semibold">
+                        {t(`inbox.ai.reasons.${handoff.reason}`)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                        {t(
+                            from === 'off'
+                                ? 'inbox.ai.banner.teamAnswers'
+                                : from
+                                  ? 'inbox.ai.banner.byOra'
+                                  : 'inbox.ai.banner.title',
+                        )}
+                    </p>
+                </div>
                 {canReply && (
                     <Button
                         size="sm"
@@ -118,70 +181,77 @@ export function EscalationBanner({
                                 ]);
                             })
                         }
+                        shortcut="d"
                         data-testid="banner-take-over"
                     >
                         <Hand /> {t('inbox.ai.takeOver')}
                     </Button>
                 )}
-            </AlertTitle>
-            <AlertDescription className="space-y-1 text-sm">
-                {handoff.reason_detail && (
-                    <p
-                        className="text-xs text-muted-foreground"
-                        data-testid="escalation-detail"
-                    >
-                        {aiDetail(t, handoff.reason_detail)}
-                    </p>
-                )}
-                {handoff.summary && (
-                    <p>
-                        <span className="font-medium">
-                            {t('inbox.ai.banner.summary')}:
-                        </span>{' '}
-                        {handoff.summary}
-                    </p>
-                )}
-                {handoff.detected_need && (
-                    <p>
-                        <span className="font-medium">
-                            {t('inbox.ai.banner.need')}:
-                        </span>{' '}
-                        {handoff.detected_need}
-                    </p>
-                )}
-                {handoff.suggested_next_action && (
-                    <p>
-                        <span className="font-medium">
-                            {t('inbox.ai.banner.next')}:
-                        </span>{' '}
-                        {handoff.suggested_next_action}
-                    </p>
-                )}
-                {fields.length > 0 && (
-                    <div>
-                        <span className="font-medium">
-                            {t('inbox.ai.banner.fields')}:
-                        </span>
-                        <ul className="mt-0.5 flex flex-wrap gap-1">
-                            {fields.map(([k, v]) => (
-                                <li key={k}>
-                                    <Badge variant="outline">
-                                        {k}: {v}
-                                    </Badge>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-                {handoff.summary_source !== 'none' && (
-                    <p className="text-[11px] text-muted-foreground">
-                        {handoff.summary_source === 'ai'
-                            ? t('inbox.ai.banner.aiSummary')
-                            : t('inbox.ai.banner.fallback')}
-                    </p>
-                )}
-            </AlertDescription>
-        </Alert>
+            </div>
+            {(facts.length > 0 ||
+                fields.length > 0 ||
+                handoff.reason_detail ||
+                summarized) && (
+                <div className="space-y-1.5 px-3 py-2.5 sm:px-4">
+                    {handoff.reason_detail && (
+                        <p
+                            className="text-xs text-muted-foreground"
+                            data-testid="escalation-detail"
+                        >
+                            {aiDetail(t, handoff.reason_detail)}
+                        </p>
+                    )}
+                    {facts.map((f) => (
+                        <p
+                            key={f.label}
+                            className="flex gap-2 [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0"
+                        >
+                            {f.icon}
+                            <span className="min-w-0 break-words">
+                                <span className="font-semibold">
+                                    {f.label}:
+                                </span>{' '}
+                                {f.text}
+                            </span>
+                        </p>
+                    ))}
+                    {fields.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs text-muted-foreground">
+                                {t('inbox.ai.banner.fields')}
+                            </span>
+                            <ul className="contents">
+                                {fields.map(([k, v]) => (
+                                    <li key={k} className="max-w-full">
+                                        <Badge
+                                            variant="outline"
+                                            className="h-auto max-w-full whitespace-normal"
+                                        >
+                                            {k}: {v}
+                                        </Badge>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                    {summarized && (
+                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            {handoff.summary_source === 'ai' ? (
+                                <OraLogo className="size-4" />
+                            ) : (
+                                <MessagesSquare
+                                    aria-hidden
+                                    className="size-3.5"
+                                />
+                            )}
+                            {handoff.summary_source === 'ai'
+                                ? t('inbox.ai.banner.aiSummary')
+                                : t('inbox.ai.banner.fallback')}
+                        </p>
+                    )}
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -216,15 +286,17 @@ export function DraftCard({
         });
     return (
         <div
-            className="space-y-2 rounded-lg border border-violet-500/40 bg-violet-500/5 p-3"
+            className="space-y-2 rounded-xl border border-violet-300 bg-violet-500/5 p-3 dark:border-violet-800"
             data-testid="ai-draft"
             data-kind={draft.kind}
         >
             <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Badge className="gap-1 bg-violet-600 text-white">
-                    <Sparkles />
+                <span className="flex items-center gap-1.5 text-sm font-semibold">
+                    <OraLive
+                        state={draft.kind === 'approval' ? 'approval' : 'news'}
+                    />
                     {t(`inbox.ai.draft.${draft.kind}`)}
-                </Badge>
+                </span>
                 <span className="text-muted-foreground">
                     {t('inbox.ai.draft.confidence', {
                         value: Math.round(draft.confidence * 100),
@@ -243,6 +315,8 @@ export function DraftCard({
                     </Label>
                     <Textarea
                         id="draft-body"
+                        // Opened by "Edit": what is typed next goes here.
+                        autoFocus
                         rows={3}
                         maxLength={4096}
                         value={body}
@@ -267,7 +341,7 @@ export function DraftCard({
                                 disabled={pending || !body.trim()}
                                 onClick={() => decide('accept', body.trim())}
                             >
-                                <Check /> {t('inbox.ai.draft.send')}
+                                <Send /> {t('inbox.ai.draft.send')}
                             </Button>
                             <Button
                                 size="sm"
@@ -278,7 +352,7 @@ export function DraftCard({
                                     setBody(draft.body);
                                 }}
                             >
-                                {t('inbox.ai.draft.cancel')}
+                                <X /> {t('inbox.ai.draft.cancel')}
                             </Button>
                         </>
                     ) : (
@@ -296,6 +370,8 @@ export function DraftCard({
                                 variant="outline"
                                 disabled={pending || !c.window_open}
                                 onClick={() => setEditing(true)}
+                                shortcut="e"
+                                data-testid="ai-draft-edit"
                             >
                                 <Pencil /> {t('inbox.ai.draft.edit')}
                             </Button>
@@ -338,7 +414,7 @@ export function NoteBubble({ n }: { n: ConversationNote }) {
                             variant="outline"
                             className="h-4 gap-0.5 px-1 text-[10px]"
                         >
-                            <Bot className="size-2.5" />
+                            <OraLogo className="size-3" />
                             {t('inbox.ai.note.forAI')}
                         </Badge>
                     )}

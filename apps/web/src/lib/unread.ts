@@ -16,8 +16,16 @@ export const EVERY = 3_000;
 export const EVERY_HIDDEN = 10_000;
 
 /** How long to wait before the count is read again (ms). */
-export function readIn(now: number, last: number, hidden: boolean): number {
-    return Math.max(SOON, last + (hidden ? EVERY_HIDDEN : EVERY) - now);
+export function readIn(
+    now: number,
+    last: number,
+    hidden: boolean,
+    pace = { every: EVERY, everyHidden: EVERY_HIDDEN },
+): number {
+    return Math.max(
+        SOON,
+        last + (hidden ? pace.everyHidden : pace.every) - now,
+    );
 }
 
 /** Whether an event can change how many conversations are unread. */

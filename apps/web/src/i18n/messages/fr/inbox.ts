@@ -149,6 +149,7 @@ const inbox: Messages['inbox'] = {
         },
     },
     bulk: {
+        more: 'Plus d’options',
         button: 'Choisir des conversations',
         chosen: '{count} choisie|{count} choisies',
         shown: 'Choisir toutes celles affichées',
@@ -389,21 +390,21 @@ const inbox: Messages['inbox'] = {
         tagsSaved: 'Étiquettes enregistrées.',
     },
     ai: {
-        owner: { none: 'Aucun responsable', human: 'Personne', ai: 'IA' },
+        owner: { none: 'Aucun responsable', human: 'Personne', ai: 'Ora' },
         ownerLabel: 'Répondu par',
-        answers: 'L’IA répond',
-        modeIs: 'IA : {mode}',
+        answers: 'Ora répond',
+        modeIs: 'Ora : {mode}',
         mode: {
-            label: 'Mode IA',
+            label: 'Mode d’Ora',
             off: 'Désactivé',
             suggest: 'Suggestion',
             auto_reply: 'Réponse automatique',
             awaiting_approval: 'Réponses soumises à votre accord',
         },
-        handToAI: 'Confier à l’IA',
+        handToAI: 'Confier à Ora',
         takeOver: 'Reprendre la main',
-        thinking: 'L’IA réfléchit…',
-        error: 'Erreur de l’IA : {detail}',
+        thinking: 'Ora réfléchit…',
+        error: 'Erreur d’Ora : {detail}',
         extension: {
             not_installed:
                 'L’extension IA n’est pas installée. Installez-la depuis le Market.',
@@ -416,36 +417,38 @@ const inbox: Messages['inbox'] = {
         sources: '{count} source|{count} sources',
         sourcesHint:
             'Ce sur quoi repose cette réponse. Seule votre équipe le voit.',
-        aiLabel: 'IA',
+        aiLabel: 'Ora',
         filters: {
-            label: 'IA',
-            ai: 'Avec l’IA',
+            label: 'Ora',
+            ai: 'Avec Ora',
             waiting: 'En attente d’une personne',
             waitingHint:
-                'Conversations ouvertes transmises par l’IA ou un collègue que personne n’a encore prises, la plus longue attente d’abord',
+                'Conversations ouvertes transmises par Ora ou un collègue que personne n’a encore prises, la plus longue attente d’abord',
         },
         waiting: 'en attente',
         banner: {
+            byOra: 'Ora a transmis la conversation à l’équipe',
+            teamAnswers: 'L’équipe répond aux nouveaux messages',
             title: 'Transférée à une personne',
             reason: 'Motif',
             summary: 'Résumé',
             need: 'Besoin du client',
             next: 'Prochaine action suggérée',
-            fields: 'Collecté par l’IA (non vérifié)',
-            aiSummary: 'Résumé rédigé par l’IA',
+            fields: 'Ce qu’Ora a appris, non vérifié',
+            aiSummary: 'Résumé rédigé par Ora',
             fallback: 'Résumé établi à partir des derniers messages',
         },
         reasons: {
             customer_request: 'Le client a demandé une personne',
-            no_answer: 'L’IA n’a pas pu répondre',
-            low_confidence: 'L’IA n’était pas sûre',
+            no_answer: 'Ora n’a pas pu répondre',
+            low_confidence: 'Ora n’était pas sûre',
             critical_intent: 'Sujet critique',
             unauthorized_action:
-                'Une action que l’IA n’est pas autorisée à effectuer',
+                'Une action qu’Ora n’est pas autorisée à effectuer',
             window_closed: 'La fenêtre de 24 heures est fermée',
-            ai_error: 'L’IA a échoué',
+            ai_error: 'Ora a rencontré une erreur',
             manual: 'Transférée par une personne',
-            ai_budget: 'Le budget IA mensuel est épuisé',
+            ai_budget: 'Le budget mensuel d’Ora est épuisé',
             ai_credits: 'Crédits IA épuisés',
             profile_complete:
                 'Les informations du nouveau client sont collectées',
@@ -453,8 +456,8 @@ const inbox: Messages['inbox'] = {
             automation: 'Transférée par une automatisation',
         },
         draft: {
-            suggestion: 'Suggestion de l’IA',
-            approval: 'Réponse de l’IA en attente d’approbation',
+            suggestion: 'Suggestion d’Ora',
+            approval: 'Réponse d’Ora en attente d’approbation',
             confidence: 'Confiance {value} %',
             intent: 'Intention : {intent}',
             accept: 'Accepter',
@@ -466,15 +469,15 @@ const inbox: Messages['inbox'] = {
         composer: {
             message: 'Message',
             note: 'Note',
-            forAI: 'Note pour l’IA',
+            forAI: 'Note pour Ora',
             forAIHint:
-                'L’IA la lit comme une instruction ; elle n’est jamais citée.',
+                'Ora la lit comme une instruction ; elle n’est jamais citée.',
             placeholder:
                 'Note interne, jamais envoyée au client. Tapez @ pour prévenir un collègue.',
             mention: 'Choisir un collègue',
             add: 'Ajouter la note',
         },
-        note: { label: 'Note interne', forAI: 'Pour l’IA' },
+        note: { label: 'Note interne', forAI: 'Pour Ora' },
         panel: {
             customer: 'Client',
             activity: 'Activité',
@@ -482,9 +485,9 @@ const inbox: Messages['inbox'] = {
             noActivity: 'Aucune activité pour le moment.',
             noRuns: 'Aucune exécution d’automatisation pour cette conversation.',
             older: 'Plus anciennes',
-            contactAI: 'IA pour ce contact',
+            contactAI: 'Ora pour ce contact',
             contactAIHint:
-                'Désactivée, l’IA ne répond jamais et ne rédige jamais de brouillon pour ce contact.',
+                'Si l’option est désactivée, Ora ne répond jamais et ne rédige jamais de brouillon pour ce contact.',
         },
         activity: {
             no_reply_needed: 'Marquée comme ne nécessitant pas de réponse.',
