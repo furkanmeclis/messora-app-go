@@ -11,6 +11,7 @@ package routines
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -438,7 +439,14 @@ func (s *Service) Delete(ctx context.Context, p *principal.Principal, id uuid.UU
 type Run struct {
 	db.AssistantRoutineRun
 	Kind, Title string
+	// Before are the summaries before this one, oldest first, and Answerable
+	// the questions of this one p may still answer (GetRun only).
+	Before     []Report
+	Answerable []uuid.UUID
 }
+
+// comparedRuns is how many earlier summaries a summary is shown with.
+const comparedRuns = 6
 
 // Runs returns the last runs of a routine of p, newest first.
 func (s *Service) Runs(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]Run, error) {
@@ -449,7 +457,7 @@ func (s *Service) Runs(ctx context.Context, p *principal.Principal, id uuid.UUID
 	rows, err := s.q.ListRoutineRuns(ctx, db.ListRoutineRunsParams{RoutineID: id, Lim: shownRuns})
 	out := make([]Run, len(rows))
 	for i, x := range rows {
-		out[i] = Run{x, r.Kind, r.Title}
+		out[i] = Run{AssistantRoutineRun: x, Kind: r.Kind, Title: r.Title}
 	}
 	return out, err
 }
@@ -463,7 +471,34 @@ func (s *Service) GetRun(ctx context.Context, p *principal.Principal, id uuid.UU
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Run{}, apperr.NotFound("Run not found")
 	}
-	return Run{r.AssistantRoutineRun, r.AssistantRoutine.Kind, r.AssistantRoutine.Title}, err
+	if err != nil {
+		return Run{}, err
+	}
+	out := Run{AssistantRoutineRun: r.AssistantRoutineRun, Kind: r.AssistantRoutine.Kind, Title: r.AssistantRoutine.Title}
+	var rep Report
+	if out.Kind != Summary || len(out.Result) == 0 || json.Unmarshal(out.Result, &rep) != nil {
+		return out, nil
+	}
+	rows, err := s.q.RoutineSummariesBefore(ctx, db.RoutineSummariesBeforeParams{RoutineID: out.RoutineID, DueAt: out.DueAt, Lim: comparedRuns})
+	if err != nil {
+		return Run{}, err
+	}
+	for _, raw := range slices.Backward(rows) {
+		var b Report
+		if json.Unmarshal(raw, &b) == nil {
+			out.Before = append(out.Before, b)
+		}
+	}
+	var ids []uuid.UUID
+	for _, q := range rep.Questions {
+		if q.ID != nil {
+			ids = append(ids, *q.ID)
+		}
+	}
+	if len(ids) > 0 && (p.Has("knowledge.manage") || p.Has("knowledge.answer")) {
+		out.Answerable, err = s.q.AnswerableQuestions(ctx, ids)
+	}
+	return out, err
 }
 
 // RunNow starts one more run, beside the routine's times.
@@ -497,7 +532,7 @@ func (s *Service) RunNow(ctx context.Context, p *principal.Principal, id uuid.UU
 		if len(runs) == 0 {
 			return apperr.Conflict("ROUTINE_RUNNING", "This is running already.")
 		}
-		out = Run{runs[0], r.Kind, r.Title}
+		out = Run{AssistantRoutineRun: runs[0], Kind: r.Kind, Title: r.Title}
 		return enqueue(ctx, tx, runs[0].ID)
 	})
 	return out, err

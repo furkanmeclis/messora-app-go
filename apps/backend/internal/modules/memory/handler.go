@@ -20,7 +20,12 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func toAPI(m db.AssistantMemory) api.AssistantMemory {
-	return api.AssistantMemory{Id: m.ID, Text: m.Text, UpdatedAt: m.UpdatedAt}
+	out := api.AssistantMemory{Id: m.ID, Text: m.Text, UpdatedAt: m.UpdatedAt, CreatedAt: &m.CreatedAt}
+	if m.Source != nil {
+		from := api.AssistantMemorySource(*m.Source)
+		out.Source = &from
+	}
+	return out
 }
 
 func (h *Handler) personal(w http.ResponseWriter, r *http.Request, x Personal, err error) {
@@ -98,6 +103,14 @@ func (h *Handler) DeleteAssistantMemories(w http.ResponseWriter, r *http.Request
 	h.gone(w, r, h.svc.Clear(r.Context(), principal.From(r.Context())))
 }
 
+// known is a text, nil when there is none.
+func known(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
 // GreetAssistantMember implements api.ServerInterface.
 func (h *Handler) GreetAssistantMember(w http.ResponseWriter, r *http.Request) {
 	items, err := h.svc.Greet(r.Context(), principal.From(r.Context()))
@@ -107,7 +120,8 @@ func (h *Handler) GreetAssistantMember(w http.ResponseWriter, r *http.Request) {
 	}
 	out := api.AssistantGreeting{Items: make([]api.AssistantGreetingItem, len(items))}
 	for i, x := range items {
-		out.Items[i] = api.AssistantGreetingItem{Kind: x.Kind, Count: x.Count, ThreadId: x.Thread, Link: x.Link}
+		out.Items[i] = api.AssistantGreetingItem{Kind: x.Kind, Count: x.Count, ThreadId: x.Thread, Link: x.Link,
+			Person: known(x.Person), Text: known(x.Text), Tool: known(x.Tool), People: x.People}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

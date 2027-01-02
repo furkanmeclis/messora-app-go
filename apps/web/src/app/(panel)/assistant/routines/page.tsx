@@ -71,6 +71,7 @@ export default async function RoutinesPage({
                 routines={routines.data}
                 options={options.data}
                 run={shown}
+                canAsk={planHas(me, 'ai_assistant')}
             />
         </>
     );

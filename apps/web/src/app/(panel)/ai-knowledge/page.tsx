@@ -22,12 +22,14 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('knowledge.title') };
 }
 
+const UUID = /^[0-9a-f-]{36}$/i;
+
 /** The AI knowledge base: its sources, the questions without an answer,
  * the AI profiles that use it and a place to try it. */
 export default async function KnowledgePage({
     searchParams,
 }: {
-    searchParams: Promise<{ tab?: string; show?: string }>;
+    searchParams: Promise<{ tab?: string; show?: string; answer?: string }>;
 }) {
     const me = await requirePermission('knowledge.read', 'knowledge.answer');
     const t = await getT();
@@ -44,25 +46,44 @@ export default async function KnowledgePage({
     let suggestions: Schemas['QuestionSuggestion'][] = [];
     let answers: Schemas['QuestionAnswer'][] = [];
     let profiles: Schemas['KnowledgeProfile'][];
+    let answering: Schemas['UnansweredQuestion'] | null = null;
     const get = <T,>(path: string, on = true, none = [] as T) =>
         on ? api<T>(`/knowledge/${path}`).then((r) => r.data) : none;
     try {
-        [sources, usage, questions, profiles, shown, suggestions, answers] =
-            await Promise.all([
-                get<Schemas['KnowledgeSource'][]>('sources', canRead),
-                get<Schemas['KnowledgeUsage'] | null>('usage', canRead, null),
-                get<Schemas['UnansweredQuestion'][]>('questions'),
-                get<Schemas['KnowledgeProfile'][]>('profiles', canRead),
-                get<Schemas['UnansweredQuestion'][]>(
-                    `questions?status=${show}`,
-                    tab === 'questions' && show !== 'open',
-                ),
-                get<Schemas['QuestionSuggestion'][]>(
-                    'question-suggestions',
-                    tab === 'questions' && show === 'open' && canManage,
-                ),
-                get<Schemas['QuestionAnswer'][]>('answers', tab === 'answers'),
-            ]);
+        [
+            sources,
+            usage,
+            questions,
+            profiles,
+            shown,
+            suggestions,
+            answers,
+            answering,
+        ] = await Promise.all([
+            get<Schemas['KnowledgeSource'][]>('sources', canRead),
+            get<Schemas['KnowledgeUsage'] | null>('usage', canRead, null),
+            get<Schemas['UnansweredQuestion'][]>('questions'),
+            get<Schemas['KnowledgeProfile'][]>('profiles', canRead),
+            get<Schemas['UnansweredQuestion'][]>(
+                `questions?status=${show}`,
+                tab === 'questions' && show !== 'open',
+            ),
+            get<Schemas['QuestionSuggestion'][]>(
+                'question-suggestions',
+                tab === 'questions' && show === 'open' && canManage,
+            ),
+            get<Schemas['QuestionAnswer'][]>('answers', tab === 'answers'),
+            // ?answer= opens a question (a link of Ora's summary); one
+            // that is gone by now opens nothing.
+            tab === 'questions' && params.answer && UUID.test(params.answer)
+                ? api<Schemas['UnansweredQuestionDetail']>(
+                      `/knowledge/questions/${params.answer}`,
+                  ).then(
+                      (r) => r.data.question,
+                      () => null,
+                  )
+                : null,
+        ]);
     } catch (err) {
         if (notActive(err)) return <NotInstalled />;
         throw err;
@@ -107,8 +128,9 @@ export default async function KnowledgePage({
             )}
             {tab === 'questions' && (
                 <QuestionsTable
-                    key={show}
+                    key={`${show} ${answering?.id ?? ''}`}
                     show={show}
+                    answering={answering}
                     questions={show === 'open' ? questions : shown}
                     suggestions={suggestions}
                     lists={sources.filter((s) => s.kind === 'faq')}

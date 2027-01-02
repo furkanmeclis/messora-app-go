@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Ora's memory of the member and the greeting: theirs alone. */
 export default async function OraSettingsPage() {
-    await requireMe();
+    const me = await requireMe();
     const [t, personal] = await Promise.all([
         getT(),
         api<Schemas['AssistantPersonal']>('/assistant/personal'),
@@ -27,7 +27,6 @@ export default async function OraSettingsPage() {
             <PageHeading
                 icon={<OraLogo />}
                 title={t('routines.personal.title')}
-                description={t('routines.personal.subtitle')}
                 actions={
                     <Button asChild variant="outline">
                         <Link href="/assistant">
@@ -36,7 +35,7 @@ export default async function OraSettingsPage() {
                     </Button>
                 }
             />
-            <PersonalClient personal={personal.data} />
+            <PersonalClient personal={personal.data} name={me.user.name} />
         </>
     );
 }

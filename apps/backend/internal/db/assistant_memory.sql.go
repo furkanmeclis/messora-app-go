@@ -72,6 +72,44 @@ func (q *Queries) GetAssistantMemberSettings(ctx context.Context, userID uuid.UU
 	return i, err
 }
 
+const greetingApproval = `-- name: GreetingApproval :one
+SELECT m.parts FROM assistant_messages m JOIN assistant_threads t ON t.id = m.thread_id WHERE m.id = $1 AND t.user_id = $2
+`
+
+type GreetingApprovalParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+// The message whose change waits for the member's approval.
+func (q *Queries) GreetingApproval(ctx context.Context, arg GreetingApprovalParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, greetingApproval, arg.ID, arg.UserID)
+	var parts []byte
+	err := row.Scan(&parts)
+	return parts, err
+}
+
+const greetingFile = `-- name: GreetingFile :one
+SELECT name, permission FROM assistant_files WHERE id = $1 AND user_id = $2
+`
+
+type GreetingFileParams struct {
+	ID     uuid.UUID
+	UserID *uuid.UUID
+}
+
+type GreetingFileRow struct {
+	Name       string
+	Permission *string
+}
+
+func (q *Queries) GreetingFile(ctx context.Context, arg GreetingFileParams) (GreetingFileRow, error) {
+	row := q.db.QueryRow(ctx, greetingFile, arg.ID, arg.UserID)
+	var i GreetingFileRow
+	err := row.Scan(&i.Name, &i.Permission)
+	return i, err
+}
+
 const greetingItems = `-- name: GreetingItems :many
 SELECT i.kind::text AS kind, i.id::uuid AS id, i.thread_id::uuid AS thread_id FROM (
     SELECT 'question' AS kind, q.id, '00000000-0000-0000-0000-000000000000'::uuid AS thread_id, q.created_at AS at
@@ -123,17 +161,41 @@ func (q *Queries) GreetingItems(ctx context.Context, arg GreetingItemsParams) ([
 	return items, nil
 }
 
+const greetingQuestion = `-- name: GreetingQuestion :one
+SELECT u.name AS asker, q.question FROM colleague_questions q JOIN users u ON u.id = q.asker_id
+WHERE q.id = $1 AND q.colleague_id = $2
+`
+
+type GreetingQuestionParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type GreetingQuestionRow struct {
+	Asker    string
+	Question string
+}
+
+// Who asked the member what.
+func (q *Queries) GreetingQuestion(ctx context.Context, arg GreetingQuestionParams) (GreetingQuestionRow, error) {
+	row := q.db.QueryRow(ctx, greetingQuestion, arg.ID, arg.UserID)
+	var i GreetingQuestionRow
+	err := row.Scan(&i.Asker, &i.Question)
+	return i, err
+}
+
 const insertAssistantMemory = `-- name: InsertAssistantMemory :one
-INSERT INTO assistant_memories (user_id, text) VALUES ($1, $2) RETURNING id, tenant_id, user_id, text, created_at, updated_at
+INSERT INTO assistant_memories (user_id, text, source) VALUES ($1, $2, $3) RETURNING id, tenant_id, user_id, text, created_at, updated_at, source
 `
 
 type InsertAssistantMemoryParams struct {
 	UserID uuid.UUID
 	Text   string
+	Source *string
 }
 
 func (q *Queries) InsertAssistantMemory(ctx context.Context, arg InsertAssistantMemoryParams) (AssistantMemory, error) {
-	row := q.db.QueryRow(ctx, insertAssistantMemory, arg.UserID, arg.Text)
+	row := q.db.QueryRow(ctx, insertAssistantMemory, arg.UserID, arg.Text, arg.Source)
 	var i AssistantMemory
 	err := row.Scan(
 		&i.ID,
@@ -142,6 +204,7 @@ func (q *Queries) InsertAssistantMemory(ctx context.Context, arg InsertAssistant
 		&i.Text,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Source,
 	)
 	return i, err
 }
@@ -165,7 +228,7 @@ func (q *Queries) InsertGreeted(ctx context.Context, arg InsertGreetedParams) (i
 }
 
 const listAssistantMemories = `-- name: ListAssistantMemories :many
-SELECT id, tenant_id, user_id, text, created_at, updated_at FROM assistant_memories WHERE user_id = $1 ORDER BY id
+SELECT id, tenant_id, user_id, text, created_at, updated_at, source FROM assistant_memories WHERE user_id = $1 ORDER BY id
 `
 
 func (q *Queries) ListAssistantMemories(ctx context.Context, userID uuid.UUID) ([]AssistantMemory, error) {
@@ -184,6 +247,7 @@ func (q *Queries) ListAssistantMemories(ctx context.Context, userID uuid.UUID) (
 			&i.Text,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Source,
 		); err != nil {
 			return nil, err
 		}
@@ -236,7 +300,7 @@ func (q *Queries) SetAssistantMemberSettings(ctx context.Context, arg SetAssista
 }
 
 const updateAssistantMemory = `-- name: UpdateAssistantMemory :one
-UPDATE assistant_memories SET text = $1, updated_at = now() WHERE id = $2 AND user_id = $3 RETURNING id, tenant_id, user_id, text, created_at, updated_at
+UPDATE assistant_memories SET text = $1, updated_at = now() WHERE id = $2 AND user_id = $3 RETURNING id, tenant_id, user_id, text, created_at, updated_at, source
 `
 
 type UpdateAssistantMemoryParams struct {
@@ -255,6 +319,7 @@ func (q *Queries) UpdateAssistantMemory(ctx context.Context, arg UpdateAssistant
 		&i.Text,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Source,
 	)
 	return i, err
 }

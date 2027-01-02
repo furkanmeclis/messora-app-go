@@ -332,6 +332,7 @@ type AssistantMemory struct {
 	Text      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Source    *string
 }
 
 type AssistantMessage struct {

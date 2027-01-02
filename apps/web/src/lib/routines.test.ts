@@ -1,16 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+    aboutCampaign,
     addedLines,
     cameBack,
+    comparedWith,
     dayName,
     daysKey,
+    firstName,
     goingOn,
     inOrder,
     itemKey,
+    lengthOf,
     monthly,
     runReason,
+    sinceYesterday,
+    spanWords,
+    splitComment,
     timesWith,
+    unevenPeriods,
 } from './routines.ts';
 
 test('days in words, in every language', () => {
@@ -90,4 +98,89 @@ test('a break is half an hour, and a first visit is none', () => {
     assert.ok(!cameBack(null, 1e12));
     assert.ok(!cameBack(1e12, 1e12 + 29 * 60_000));
     assert.ok(cameBack(1e12, 1e12 + 30 * 60_000));
+});
+
+/** A summary that ends on a day of January at 08:00 and covers hours. */
+function summary(day: number, hours: number, waiting: number | null) {
+    const to = Date.UTC(2027, 0, day, 8);
+    return {
+        from: new Date(to - hours * 3_600_000).toISOString(),
+        to: new Date(to).toISOString(),
+        items:
+            waiting === null
+                ? []
+                : [{ key: 'waiting', count: waiting, link: '/inbox' }],
+        reasons: [],
+        questions: [],
+        comment: '',
+    };
+}
+
+test('a figure is compared with the summaries before it', () => {
+    const s = {
+        ...summary(8, 24, 4),
+        before: [summary(6, 24, 2), summary(7, 24, null)],
+    };
+    // What a summary does not name was 0.
+    assert.deepEqual(comparedWith(s, 'waiting'), {
+        counts: [2, 0, 4],
+        change: 4,
+    });
+    assert.deepEqual(comparedWith(s, 'handovers'), {
+        counts: [0, 0, 0],
+        change: 0,
+    });
+    assert.equal(comparedWith(summary(8, 24, 4), 'waiting'), null);
+});
+
+test('only a daily summary is compared with yesterday', () => {
+    const after = (last: ReturnType<typeof summary>) =>
+        sinceYesterday({ ...summary(8, 24, 1), before: [last] });
+    assert.ok(after(summary(7, 24, 1)));
+    // The clocks changed.
+    assert.ok(after(summary(7, 23, 1)));
+    assert.ok(!after(summary(5, 24, 1)));
+    assert.ok(!after(summary(7, 72, 1)));
+    assert.ok(!sinceYesterday(summary(8, 24, 1)));
+});
+
+test('periods of another length are told', () => {
+    const now = summary(8, 72, 1);
+    assert.equal(unevenPeriods(now), null);
+    const a = summary(4, 72, 1);
+    const b = summary(5, 24, 1);
+    assert.equal(unevenPeriods({ ...now, before: [a, b] }), 'last');
+    assert.equal(unevenPeriods({ ...now, before: [b, a] }), 'older');
+    assert.equal(unevenPeriods({ ...now, before: [a, a] }), null);
+    assert.equal(spanWords(now, 'tr'), '3 gün');
+    assert.equal(spanWords(b, 'en'), '24 hours');
+});
+
+test('a comment is its first sentence and what follows', () => {
+    assert.deepEqual(
+        splitComment('Gece sakindi. Önce iadelere bakın. Sonra?'),
+        ['Gece sakindi.', 'Önce iadelere bakın. Sonra?'],
+    );
+    assert.deepEqual(splitComment(' Gece sakindi '), ['Gece sakindi', '']);
+    assert.deepEqual(splitComment('ornek.com yavaştı! Bakın.'), [
+        'ornek.com yavaştı!',
+        'Bakın.',
+    ]);
+    assert.deepEqual(splitComment(''), ['', '']);
+});
+
+test('characters are counted as the server counts them', () => {
+    assert.equal(lengthOf('Ağ 🙂'), 4);
+});
+
+test('a greeting calls people by their first name', () => {
+    assert.equal(firstName('  Deniz Örnek '), 'Deniz');
+    assert.equal(firstName(''), '');
+});
+
+test('a campaign that waits is told from other changes', () => {
+    assert.ok(aboutCampaign('schedule_campaign'));
+    assert.ok(aboutCampaign('create_campaign_draft'));
+    assert.ok(!aboutCampaign('create_contact'));
+    assert.ok(!aboutCampaign(undefined));
 });

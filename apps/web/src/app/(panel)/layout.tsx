@@ -261,6 +261,7 @@ export default async function PanelLayout({
                                                     !me.support && (
                                                         <OraGreeting
                                                             userId={me.user.id}
+                                                            name={me.user.name}
                                                         />
                                                     )}
                                                 {!me.mfa_required && (
