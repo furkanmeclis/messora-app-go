@@ -441,12 +441,12 @@ const campaigns: Messages['campaigns'] = {
             'Nach den Schaltflächen der Vorlage, wie Sie sie zugeordnet haben, oder von Hand gesetzt.',
         noGroup: 'Ohne',
         cost: 'Kosten',
-        aiCost: 'KI-Kosten',
+        aiCost: 'Ora-Kosten',
         costHint:
             'Geschätzt nach der Preisliste von Meta. Maßgeblich ist die Rechnung von Meta.',
         qualityHint:
             'Niedrige Qualität kann Ihr Sendelimit senken oder die Vorlage pausieren.',
-        aiCredits: '{credits} KI-Credits',
+        aiCredits: '{credits} Ora-Credits',
     },
     unreached: {
         temporary: 'Vorübergehender Fehler',

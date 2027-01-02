@@ -34,6 +34,18 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
         label: 'Mein Team darf mich fragen',
         saved: 'Gespeichert.',
     },
+    asksYou: 'fragt Sie',
+    searchTeam: 'Im Team suchen',
+    yours: 'Ihre Frage',
+    here: 'Die Antwort erscheint hier.',
+    withdrawShort: 'Zurückziehen',
+    status: {
+        waiting: 'Offen',
+        answered: 'Beantwortet',
+        unknown: 'Weiß es nicht',
+        expired: 'Keine Antwort',
+        withdrawn: 'Zurückgezogen',
+    },
 };
 
 export default colleagueQuestions;

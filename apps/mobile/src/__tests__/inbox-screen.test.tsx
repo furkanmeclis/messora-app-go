@@ -126,6 +126,10 @@ const WS = 'app.messora.tech~t1';
 const CID = '019a8c2e-4f1b-7a0e-9c3d-5e7a1000000e';
 const meta = { request_id: 'r' };
 
+/** null: a server from before the numbers. */
+let tabCounts: object | null = null;
+let oraItems: object[] | null = null;
+
 const conversation = (windowOpen: boolean) => ({
     id: CID,
     contact: {
@@ -289,6 +293,15 @@ function mockApi() {
                 },
                 meta,
             });
+        if (p === '/conversations/counts')
+            return tabCounts
+                ? json({ data: tabCounts, meta })
+                : json(
+                      { error: { code: 'NOT_FOUND', message: '' }, meta },
+                      404,
+                  );
+        if (p === '/assistant/start' && oraItems)
+            return json({ data: { items: oraItems }, meta });
         if (p === '/conversations/unread-count')
             return json({
                 data: { unread: 1, waiting_human: 3, department_ids: [] },
@@ -513,7 +526,9 @@ test('who waits for a person: a chip with the number, asked from the server', as
     mockWidth = 390;
     await render(wrap(<InboxScreen />));
     const chip = await screen.findByTestId('inbox-chip-waitingHuman');
-    expect(await screen.findByText(/\(3\)$/)).toBeTruthy();
+    await waitFor(() =>
+        expect(chip.props.accessibilityLabel).toBe('Waiting for a person, 3'),
+    );
     await fireEvent.press(chip);
     await waitFor(() =>
         expect(
@@ -525,6 +540,46 @@ test('who waits for a person: a chip with the number, asked from the server', as
             ),
         ).toBe(true),
     );
+});
+
+test('the chips say how many; what the server leaves out has no number', async () => {
+    mockWidth = 390;
+    tabCounts = { all: 100, mine: 6 };
+    await render(wrap(<InboxScreen />));
+    const label = (chip: string) =>
+        screen.getByTestId(`inbox-chip-${chip}`).props.accessibilityLabel;
+    await screen.findByTestId('inbox-chip-all');
+    await waitFor(() => expect(label('all')).toMatch(/, 99\+$/));
+    expect(label('mine')).toMatch(/, 6$/);
+    expect(label('unassigned')).not.toMatch(/\d/);
+    tabCounts = null;
+});
+
+test('an older server sends no numbers and the chips show none', async () => {
+    mockWidth = 390;
+    await render(wrap(<InboxScreen />));
+    await screen.findByText('Ayşe Yılmaz');
+    await waitFor(() =>
+        expect(requests.some((r) => r.url.includes('/counts'))).toBe(true),
+    );
+    expect(
+        screen.getByTestId('inbox-chip-all').props.accessibilityLabel,
+    ).not.toMatch(/\d/);
+});
+
+test('changes of Ora that wait for an approval stand above the list', async () => {
+    mockWidth = 390;
+    features = ['ai_assistant'];
+    oraItems = [
+        { kind: 'approval', count: 2, link: '' },
+        { kind: 'question', count: 1, link: '' },
+    ];
+    await render(wrap(<InboxScreen />));
+    const pill = await screen.findByTestId('ora-approvals');
+    expect(pill.props.accessibilityLabel).toBe('Ora, 2 approvals');
+    await fireEvent.press(pill);
+    expect(mockPush).toHaveBeenCalledWith('/assistant');
+    oraItems = null;
 });
 
 test('the waiting strip stays out when the overview is closed to the member', async () => {

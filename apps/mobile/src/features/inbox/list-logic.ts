@@ -176,7 +176,8 @@ export function purgeConversation(
     >(
         { queryKey: qk.conversations(ws) },
         (data) =>
-            data && {
+            // The numbers of the chips live under the same key.
+            data?.pages && {
                 ...data,
                 pages: data.pages.map((p) => ({
                     ...p,

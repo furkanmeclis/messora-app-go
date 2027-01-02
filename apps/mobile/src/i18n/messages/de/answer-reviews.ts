@@ -22,6 +22,7 @@ const answerReviews: Messages['answerReviews'] = {
         new: 'Neu',
         copy: 'Meine Daten herunterladen',
         more: 'Mehr anzeigen',
+        private: 'Zuerst sehen nur Sie diese.',
     },
     topic: {
         price: 'Preis',
@@ -59,7 +60,7 @@ const answerReviews: Messages['answerReviews'] = {
     },
     answer: 'Ihre Antwort',
     theirAnswer: 'Die Antwort',
-    suggestion: 'Vorschlag',
+    suggestion: 'Vorschlag von Ora',
     open: 'Unterhaltung öffnen',
     hidden: 'Sie können diese Unterhaltung nicht mehr sehen.',
     objection: {
@@ -78,9 +79,9 @@ const answerReviews: Messages['answerReviews'] = {
         emptyHint:
             'Ein Thema erscheint, wenn mindestens drei Unterhaltungen der letzten 30 Tage dasselbe gemeinsam haben und die Bewertungen von den Verfassern gelesen wurden.',
         off: 'Themen sind ausgeschaltet. Inhaber oder Administratoren können sie in den Einstellungen einschalten.',
-        incomplete: '{topic}: Ein Teil der Frage bleibt offen',
-        contradicts: '{topic}: Antworten widersprechen der Wissensdatenbank',
-        wording: '{topic}: Die Formulierung kann klarer sein',
+        incomplete: 'Ein Teil der Frage bleibt offen',
+        contradicts: 'Antworten widersprechen der Wissensdatenbank',
+        wording: 'Die Formulierung kann klarer sein',
         count: '{count} Unterhaltung|{count} Unterhaltungen',
         look: 'Sehen Sie sich diese Unterhaltungen an:',
         privacy:
@@ -99,6 +100,7 @@ const answerReviews: Messages['answerReviews'] = {
         accepted: 'Die Bewertung wurde entfernt.',
         refused:
             'Die Bewertung bleibt. Das Teammitglied liest Ihre Begründung.',
+        pill: 'Widerspruch',
     },
     settings: {
         enabled: 'Antworten des Teams bewerten',
@@ -107,31 +109,40 @@ const answerReviews: Messages['answerReviews'] = {
         managers: 'Führungskräften Themen zeigen',
         managersHint:
             'Ein zweiter Schritt. Führungskräfte sehen Themen, keine Personen, und nur aus Bewertungen, die gelesen wurden. Gilt für Antworten ab jetzt.',
-        legal: 'Die Arbeit von Beschäftigten zu bewerten kann eigene rechtliche Pflichten auslösen, etwa Information oder Beteiligung des Betriebsrats. Der Text unten ist ein Entwurf. Holen Sie vor dem Einschalten Rechtsrat ein.',
+        legal: 'Die Arbeit von Beschäftigten zu bewerten kann eigene rechtliche Pflichten auslösen, etwa Information oder Beteiligung des Betriebsrats. Der Text unten ist ein Entwurf.',
         unavailable:
             'Messora hat die Bewertung von Antworten noch nicht freigegeben.',
         region: 'In Ihrer Region muss Messora dies zuerst für Ihr Unternehmen erlauben. Schreiben Sie dem Support.',
         credits:
-            'Bewertungen verbrauchen KI-Guthaben: höchstens 10 Antworten pro Person und 200 pro Unternehmen am Tag.',
+            'Bewertungen verbrauchen Ora-Guthaben: höchstens 10 Antworten pro Person und 200 pro Unternehmen am Tag.',
         confirmOn: 'Einschalten und das Team informieren?',
         confirmManagers:
             'Führungskräften Themen zeigen und das Team informieren?',
         confirm: 'Einschalten',
         on: 'Eingeschaltet. Das Team wurde informiert.',
         saved: 'Gespeichert.',
+        legalTitle: 'Holen Sie vor dem Einschalten Rechtsrat ein',
     },
     about: {
         title: 'Was bewertet wird, wozu und wie lange',
-        purpose: 'Zweck: Antworten an Kunden verbessern.',
-        scope: 'Umfang: einzelne Textantworten, die Teammitglieder nach dem Einschalten an Kunden schreiben. Die KI prüft, ob die Frage beantwortet ist, ob der Ton passt und ob die Antwort der freigegebenen Wissensdatenbank widerspricht.',
-        never: 'Niemals: Punkte, Sterne, Ranglisten, Vergleich von Personen, Schlüsse auf Stimmung oder Persönlichkeit, automatische Warnungen oder Sanktionen.',
+        purpose: 'Antworten an Kunden verbessern.',
+        scope: 'Einzelne Textantworten, die Teammitglieder nach dem Einschalten an Kunden schreiben. Ora (KI) prüft, ob die Frage beantwortet ist, ob der Ton passt und ob die Antwort der freigegebenen Wissensdatenbank widerspricht.',
+        never: 'Punkte, Sterne, Ranglisten, Vergleich von Personen, Schlüsse auf Stimmung oder Persönlichkeit, automatische Warnungen oder Sanktionen.',
         private:
-            'Wer sie sieht: nur wer die Antwort geschrieben hat. Widersprechen Sie einer Bewertung, sehen nur diese eine auch die Personen, die entscheiden.',
+            'Nur wer die Antwort geschrieben hat. Widersprechen Sie einer Bewertung, sehen nur diese eine auch die Personen, die entscheiden.',
         managers:
-            'Wer sie sieht: zuerst, wer die Antwort geschrieben hat. Danach sehen Führungskräfte eine Übersicht nach Themen ohne Namen.',
+            'Zuerst, wer die Antwort geschrieben hat. Danach sehen Führungskräfte eine Übersicht nach Themen ohne Namen.',
         keep: '{days} Tage gespeichert, dann gelöscht. Bewertungen verschwinden auch mit dem Kunden, der Unterhaltung, Ihrer Mitgliedschaft oder dem Unternehmen.',
-        rights: 'Ihre Rechte: Sie lesen jede Bewertung zuerst, können widersprechen und alle Ihre Bewertungen herunterladen. Über Ihren Einwand entscheidet ein Mensch.',
+        rights: 'Sie lesen jede Bewertung zuerst, können widersprechen und alle Ihre Bewertungen herunterladen. Über Ihren Einwand entscheidet ein Mensch.',
         since: 'Eingeschaltet seit {date}.',
+        heads: {
+            keep: 'Dauer',
+            purpose: 'Zweck',
+            scope: 'Umfang',
+            never: 'Niemals',
+            who: 'Wer sie sieht',
+            rights: 'Ihre Rechte',
+        },
     },
 };
 

@@ -17,7 +17,7 @@ const nav: Messages['nav'] = {
     tickets: 'Tickets',
     library: 'Bibliothek',
     assistant: 'Ora',
-    agents: 'KI-Agenten',
+    agents: 'Ora-Profile',
     channels: 'Telefonnummern',
     audit: 'Audit-Log',
     market: 'Markt',

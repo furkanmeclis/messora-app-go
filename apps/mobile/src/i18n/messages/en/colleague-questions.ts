@@ -32,6 +32,18 @@ const colleagueQuestions = {
         label: 'Colleagues may ask me',
         saved: 'Saved.',
     },
+    asksYou: 'is asking you',
+    searchTeam: 'Search the team',
+    yours: 'Your question',
+    here: 'The answer will appear here.',
+    withdrawShort: 'Withdraw',
+    status: {
+        waiting: 'Waiting',
+        answered: 'Answered',
+        unknown: 'Does not know',
+        expired: 'No answer',
+        withdrawn: 'Withdrawn',
+    },
 };
 
 export default colleagueQuestions;

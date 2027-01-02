@@ -22,6 +22,7 @@ const answerReviews: Messages['answerReviews'] = {
         new: 'Nuova',
         copy: 'Scarica i miei dati',
         more: 'Mostra altro',
+        private: 'Prima le vede solo Lei.',
     },
     topic: {
         price: 'Prezzo',
@@ -59,7 +60,7 @@ const answerReviews: Messages['answerReviews'] = {
     },
     answer: 'La Sua risposta',
     theirAnswer: 'La risposta',
-    suggestion: 'Suggerimento',
+    suggestion: 'Il suggerimento dell’assistente Ora',
     open: 'Apri la conversazione',
     hidden: 'Non può più vedere questa conversazione.',
     objection: {
@@ -78,10 +79,9 @@ const answerReviews: Messages['answerReviews'] = {
         emptyHint:
             'Un argomento appare quando almeno tre conversazioni degli ultimi 30 giorni hanno la stessa cosa in comune e chi ha scritto le risposte ha letto le valutazioni.',
         off: 'Gli argomenti sono disattivati. Un proprietario o un amministratore può attivarli nelle impostazioni.',
-        incomplete: '{topic}: una parte della domanda resta aperta',
-        contradicts:
-            '{topic}: alcune risposte contraddicono la base di conoscenza',
-        wording: '{topic}: la formulazione può essere più chiara',
+        incomplete: 'Una parte della domanda resta aperta',
+        contradicts: 'Alcune risposte contraddicono la base di conoscenza',
+        wording: 'La formulazione può essere più chiara',
         count: '{count} conversazione|{count} conversazioni',
         look: 'Guardi queste conversazioni:',
         privacy:
@@ -99,6 +99,7 @@ const answerReviews: Messages['answerReviews'] = {
         noteHint: 'Il membro lo legge.',
         accepted: 'La valutazione è stata rimossa.',
         refused: 'La valutazione resta. Il membro leggerà il Suo motivo.',
+        pill: 'Contestata',
     },
     settings: {
         enabled: 'Valuta le risposte del team',
@@ -107,31 +108,40 @@ const answerReviews: Messages['answerReviews'] = {
         managers: 'Mostra gli argomenti ai responsabili',
         managersHint:
             'Un secondo passo. I responsabili vedono argomenti, non persone, e solo da valutazioni lette da chi ha scritto le risposte. Vale per le risposte da ora in poi.',
-        legal: 'Valutare il lavoro dei dipendenti può comportare obblighi di legge propri, come informarli o consultare i loro rappresentanti. Il testo qui sotto è una bozza. Chieda un parere legale prima di attivare.',
+        legal: 'Valutare il lavoro dei dipendenti può comportare obblighi di legge propri, come informarli o consultare i loro rappresentanti. Il testo qui sotto è una bozza.',
         unavailable:
             'Messora non ha ancora reso disponibile la valutazione delle risposte.',
         region: 'Nella Sua regione Messora deve prima autorizzarla per la Sua azienda. Scriva all’assistenza.',
         credits:
-            'Le valutazioni usano crediti IA: al massimo 10 risposte per persona e 200 per azienda al giorno.',
+            'Le valutazioni usano crediti Ora: al massimo 10 risposte per persona e 200 per azienda al giorno.',
         confirmOn: 'Attivare e informare il team?',
         confirmManagers:
             'Mostrare gli argomenti ai responsabili e informare il team?',
         confirm: 'Attiva',
         on: 'Attivato. Il team è stato informato.',
         saved: 'Salvato.',
+        legalTitle: 'Chieda un parere legale prima di attivare',
     },
     about: {
         title: 'Che cosa viene valutato, perché e per quanto tempo',
-        purpose: 'Scopo: migliorare le risposte ai clienti.',
-        scope: 'Ambito: singole risposte di testo che i membri scrivono ai clienti dopo l’attivazione. L’IA guarda se la domanda ha avuto risposta, se il tono è adatto e se la risposta contraddice la base di conoscenza approvata.',
-        never: 'Mai: punteggi, stelle, classifiche, confronto tra persone, conclusioni su umore o personalità, avvisi o sanzioni automatici.',
+        purpose: 'Migliorare le risposte ai clienti.',
+        scope: 'Singole risposte di testo che i membri scrivono ai clienti dopo l’attivazione. Ora (IA) guarda se la domanda ha avuto risposta, se il tono è adatto e se la risposta contraddice la base di conoscenza approvata.',
+        never: 'Punteggi, stelle, classifiche, confronto tra persone, conclusioni su umore o personalità, avvisi o sanzioni automatici.',
         private:
-            'Chi la vede: solo chi ha scritto la risposta. Se non è d’accordo con una valutazione, chi decide vede soltanto quella.',
+            'Solo chi ha scritto la risposta. Se non è d’accordo con una valutazione, chi decide vede soltanto quella.',
         managers:
-            'Chi la vede: prima chi ha scritto la risposta. Poi i responsabili vedono un riepilogo per argomento, senza nomi.',
+            'Prima chi ha scritto la risposta. Poi i responsabili vedono un riepilogo per argomento, senza nomi.',
         keep: 'Conservata per {days} giorni, poi eliminata. Scompare anche con il cliente, la conversazione, la Sua appartenenza al team o l’azienda.',
-        rights: 'I Suoi diritti: legge ogni valutazione per primo, può contestarla e scaricare tutte le Sue. Sulla Sua obiezione decide una persona.',
+        rights: 'Legge ogni valutazione per primo, può contestarla e scaricare tutte le Sue. Sulla Sua obiezione decide una persona.',
         since: 'Attivo dal {date}.',
+        heads: {
+            keep: 'Durata',
+            purpose: 'Scopo',
+            scope: 'Ambito',
+            never: 'Mai',
+            who: 'Chi la vede',
+            rights: 'I Suoi diritti',
+        },
     },
 };
 

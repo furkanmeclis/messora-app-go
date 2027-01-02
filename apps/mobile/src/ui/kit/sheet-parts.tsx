@@ -292,7 +292,7 @@ export function SheetRow({
                     </Text>
                 ) : null}
             </View>
-            {trailing}
+            {trailing ? <View>{trailing}</View> : null}
             {choice ? (
                 <ChoiceMark kind={choice} on={Boolean(checked)} />
             ) : checked ? (

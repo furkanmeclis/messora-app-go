@@ -1,13 +1,9 @@
 import { usePathname } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/design/theme';
-import { OraLive } from '@/features/assistant/ora-icon';
+import { AskButton } from '@/features/assistant/ask-parts';
 import { useQuestionCount } from '@/features/team-questions/api';
 import { useT } from '@/i18n/i18n';
-import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
 
 import { useColleagueQuestions, useColleagueQuestionsLive } from './api';
 import { forMe, type ColleagueQuestion } from './logic';
@@ -21,9 +17,6 @@ import { QuestionSheet } from './question-sheet';
 export function ColleagueQuestions() {
     const t = useT();
     const pathname = usePathname();
-    const insets = useSafeAreaInsets();
-    const { colors, spacing } = useTheme();
-    // The AI's questions to the team have their button at the same place.
     const team = useQuestionCount() > 0;
     const waiting = forMe(useColleagueQuestions().data ?? NONE);
     const [open, setOpen] = useState<string | null>(null);
@@ -38,51 +31,21 @@ export function ColleagueQuestions() {
         waiting.length > 1
             ? t('colleagueQuestions.count', { count: waiting.length })
             : t('colleagueQuestions.asks', { name: next.asker.name });
-    const up = team ? 52 : 0;
     return (
         <>
-            <Pressable
+            <AskButton
                 testID="colleague-questions-pill"
-                accessibilityRole="button"
-                accessibilityLabel={label}
+                name={next.asker.name}
+                title={next.asker.name}
+                note={
+                    waiting.length > 1 ? label : t('colleagueQuestions.asksYou')
+                }
+                label={label}
+                thread={thread}
+                // Ora's questions to the team have their button there.
+                up={team ? 60 : 0}
                 onPress={() => setOpen(next.id)}
-                style={({ pressed }) => ({
-                    position: 'absolute',
-                    right: spacing.md,
-                    maxWidth: '80%',
-                    // Above the tab bar; over a thread away from its composer.
-                    ...(thread
-                        ? { top: insets.top + 56 + up }
-                        : { bottom: insets.bottom + 72 + up }),
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.xs,
-                    minHeight: 44,
-                    paddingHorizontal: spacing.md,
-                    borderRadius: 22,
-                    backgroundColor: colors.surfaceRaised,
-                    borderWidth: 0.5,
-                    borderColor: colors.border,
-                    elevation: 6,
-                    shadowColor: '#000',
-                    shadowOpacity: 0.16,
-                    shadowRadius: 12,
-                    shadowOffset: { width: 0, height: 4 },
-                    opacity: pressed ? 0.85 : 1,
-                })}
-            >
-                <OraLive state="question" size={22} />
-                <Text
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    style={[
-                        systemType.subhead,
-                        { color: colors.text, flexShrink: 1 },
-                    ]}
-                >
-                    {label}
-                </Text>
-            </Pressable>
+            />
             {shown ? (
                 <QuestionSheet
                     key={shown.id}

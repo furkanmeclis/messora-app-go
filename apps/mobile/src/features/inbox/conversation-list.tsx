@@ -1,20 +1,27 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import {
-    Bot,
     CheckCheck,
     ChevronDown,
+    CircleDot,
+    Clock,
     FileText,
     Hand,
     Image as ImageIcon,
+    Inbox,
     LayoutTemplate,
     Ellipsis,
     Lock,
     LockOpen,
     MapPin,
+    MessageSquareDot,
     Mic,
     Sticker,
+    Tag,
+    Timer,
     UserCheck,
     UserRound,
+    UserRoundCheck,
+    UserRoundX,
     Video,
     type LucideIcon,
 } from 'lucide-react-native';
@@ -24,8 +31,10 @@ import { Platform, ScrollView, Text, View } from 'react-native';
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe, useTags } from '@/api/use-api';
+import { HUES, softColors, type Hue } from '@/design/color';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
+import { OraLive } from '@/features/assistant/ora-icon';
 import { contactLabel } from '@/features/contacts/label';
 import { useDepartmentsMode } from '@/features/departments/api';
 import { DepartmentPicker } from '@/features/departments/department-picker';
@@ -59,10 +68,12 @@ import {
     matchesFilters,
     useConversationAction,
     useConversations,
+    useTabCounts,
     useTagContacts,
     useWaitingHumanCount,
 } from './api';
 import { ActionsSheet, type ActionsView } from './actions-sheet';
+import { shownCount, type TabCounts } from './counts';
 import { chatPalette } from './chat/palette';
 import { TickIcon } from './chat/ticks';
 import { formatDuration, timeLabel, windowState } from './format';
@@ -88,9 +99,29 @@ const PREVIEW_ICONS: Record<NonNullable<PreviewIcon>, LucideIcon> = {
     sticker: Sticker,
 };
 
-/** The avatar with who handles the conversation: the AI or a teammate. */
+const PREVIEW_HUES: Record<NonNullable<PreviewIcon>, Hue> = {
+    image: 'blue',
+    video: 'violet',
+    audio: 'teal',
+    document: 'orange',
+    template: 'indigo',
+    location: 'pink',
+    contacts: 'teal',
+    sticker: 'orange',
+};
+
+const CHIP_LOOK: Record<InboxChip, { icon: LucideIcon; hue: Hue }> = {
+    all: { icon: Inbox, hue: 'indigo' },
+    unread: { icon: MessageSquareDot, hue: 'blue' },
+    waitingHuman: { icon: Hand, hue: 'orange' },
+    mine: { icon: UserRoundCheck, hue: 'teal' },
+    unassigned: { icon: UserRoundX, hue: 'pink' },
+    closing: { icon: Timer, hue: 'violet' },
+};
+
+/** The avatar with who handles the conversation: Ora or a teammate. */
 function RowAvatar({ c, name }: { c: Conversation; name: string }) {
-    const { colors } = useTheme();
+    const { colors, scheme } = useTheme();
     const ring = {
         position: 'absolute' as const,
         right: -3,
@@ -107,8 +138,16 @@ function RowAvatar({ c, name }: { c: Conversation; name: string }) {
         <View>
             <Avatar name={name} size={52} />
             {c.owner_type === 'ai' ? (
-                <View style={[ring, { backgroundColor: colors.ai }]}>
-                    <Bot color={colors.onAi} size={12} />
+                <View
+                    style={[
+                        ring,
+                        {
+                            backgroundColor:
+                                scheme === 'dark' ? '#22232B' : '#FFFFFF',
+                        },
+                    ]}
+                >
+                    <OraLive state="idle" size={16} />
                 </View>
             ) : c.assignee ? (
                 <View style={[ring, { backgroundColor: colors.primary }]}>
@@ -124,6 +163,42 @@ function RowAvatar({ c, name }: { c: Conversation; name: string }) {
                     </Text>
                 </View>
             ) : null}
+        </View>
+    );
+}
+
+/** How long the customer can still be written to; wraps in large text. */
+function TimeLeft({ text }: { text: string }) {
+    const { colors } = useTheme();
+    return (
+        <View
+            style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                alignSelf: 'flex-start',
+                gap: 4,
+                minHeight: 24,
+                paddingHorizontal: 9,
+                paddingVertical: 3,
+                borderRadius: 12,
+                backgroundColor: colors.warningSoft,
+            }}
+        >
+            <Clock color={colors.onWarningSoft} size={13} />
+            <Text
+                testID="window-left"
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                    systemType.caption,
+                    {
+                        color: colors.onWarningSoft,
+                        fontWeight: '600',
+                        flexShrink: 1,
+                    },
+                ]}
+            >
+                {text}
+            </Text>
         </View>
     );
 }
@@ -325,7 +400,12 @@ const Row = memo(function Row({
                 />
             ) : null}
             {PreviewIcon ? (
-                <PreviewIcon color={colors.textMuted} size={15} />
+                <PreviewIcon
+                    color={
+                        softColors(HUES[PREVIEW_HUES[preview.icon!]], scheme).fg
+                    }
+                    size={15}
+                />
             ) : null}
             <Text
                 numberOfLines={Platform.OS === 'ios' ? 2 : 1}
@@ -380,21 +460,9 @@ const Row = memo(function Row({
                         metaAccent={unread}
                         subtitle={
                             left ? (
-                                <View style={{ gap: 2 }}>
+                                <View style={{ gap: 4 }}>
                                     {subtitle}
-                                    <Text
-                                        testID="window-left"
-                                        numberOfLines={1}
-                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                        style={[
-                                            systemType.footnote,
-                                            {
-                                                color: colors.warning,
-                                            },
-                                        ]}
-                                    >
-                                        {left}
-                                    </Text>
+                                    <TimeLeft text={left} />
                                 </View>
                             ) : (
                                 subtitle
@@ -509,6 +577,10 @@ export function ConversationList({
         ...(mode && departmentId ? { departmentId } : {}),
     };
     const waitingHuman = useWaitingHumanCount();
+    const counts = useTabCounts();
+    // The server counts open conversations, without any other filter.
+    const plain =
+        status === 'open' && !tagId && !query.trim() && !f.departmentId;
     const list = useConversations({ ...f, tagId: undefined });
     const tagContacts = useTagContacts(tagId);
     const [now] = useState(() => Date.now());
@@ -553,10 +625,15 @@ export function ConversationList({
                     <FilterChip
                         key={c}
                         testID={`inbox-chip-${c}`}
-                        label={
-                            c === 'waitingHuman' && waitingHuman > 0
-                                ? `${t('inbox.chips.waitingHuman')} (${waitingHuman > 99 ? '99+' : waitingHuman})`
-                                : t(`inbox.chips.${c}`)
+                        icon={CHIP_LOOK[c].icon}
+                        hue={CHIP_LOOK[c].hue}
+                        label={t(`inbox.chips.${c}`)}
+                        count={
+                            c === 'waitingHuman'
+                                ? shownCount(waitingHuman || undefined)
+                                : plain && c in counts
+                                  ? shownCount(counts[c as keyof TabCounts])
+                                  : undefined
                         }
                         selected={chip === c}
                         onPress={() => setChip(c)}
@@ -604,6 +681,8 @@ export function ConversationList({
                     onSelect={(id) => setTagId(id === '-' ? undefined : id)}
                 >
                     <FilterChip
+                        icon={Tag}
+                        hue="pink"
                         label={tagName ?? t('inbox.chips.labels')}
                         selected={Boolean(tagId)}
                         trailing={
@@ -630,6 +709,8 @@ export function ConversationList({
                     onSelect={(id) => setStatus(id as Status)}
                 >
                     <FilterChip
+                        icon={CircleDot}
+                        hue="teal"
                         label={statusLabel(status)}
                         selected={status !== 'open'}
                         trailing={

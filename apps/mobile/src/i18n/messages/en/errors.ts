@@ -67,9 +67,9 @@ const errors = {
     INVALID_TRANSITION: 'That changed in the meantime. Refresh and try again.',
     NO_PHONE_NUMBER: 'Connect a WhatsApp number in the web panel first.',
     META_UNREACHABLE: 'WhatsApp is not answering right now. Try again shortly.',
-    AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
+    AI_CREDITS_EXHAUSTED: 'This month’s Ora credits are used up.',
     AI_DISABLED:
-        'AI is turned off for the company. Turn it on in Settings → AI.',
+        'Ora is turned off for the company. Turn it on in Settings → Ora.',
     AI_RATE_LIMITED:
         'The AI provider is rate limiting requests. Try again shortly.',
     ASSISTANT_NOT_PENDING: 'This action was already decided.',
@@ -234,6 +234,6 @@ const errors = {
         'This is not kept: customers’ data, passwords, personal numbers and sensitive data such as health do not go into the memory.',
     SUGGESTION_DECIDED: 'Somebody decided about this suggestion already.',
     AI_PROFILE_CHANGED:
-        'The AI profile’s text changed meanwhile. Look at the suggestion again.',
+        'The Ora profile’s text changed meanwhile. Look at the suggestion again.',
 };
 export default errors;

@@ -18,7 +18,7 @@ const dashboard: Messages['dashboard'] = {
     },
     summary: {
         campaign: '“{name}” %{percent} oranında gönderildi.',
-        aiOnly: 'Son 7 günde AI {count} sohbeti tek başına yanıtladı.',
+        aiOnly: 'Son 7 günde Ora {count} sohbeti tek başına yanıtladı.',
         waiting: '{name} {age} süredir bekliyor.',
     },
     figures: {
@@ -27,7 +27,7 @@ const dashboard: Messages['dashboard'] = {
         inbound: 'Gelen mesajlar',
         firstResponse: 'İlk yanıt süresi',
         readRate: 'Kampanya okunma oranı',
-        aiOnly: 'AI’ın tek başına yanıtladığı sohbetler',
+        aiOnly: 'Ora’nın tek başına yanıtladığı sohbetler',
         closed: 'Kapanan sohbetler',
         points: '{points} puan',
         faster: '{percent} daha hızlı',
@@ -56,7 +56,7 @@ const dashboard: Messages['dashboard'] = {
             active: 'WhatsApp hesabı etkin',
         },
         tokenExpires: 'Erişim anahtarının süresi {date} tarihinde doluyor',
-        budget: 'Aylık AI bütçesi doldu; AI cevapları durduruldu.',
+        budget: 'Aylık Ora bütçesi doldu; Ora cevapları durduruldu.',
         accountCheck: 'WhatsApp hesabını kontrol edin',
         failedJobsWhere: 'Web panelinden inceleyin',
     },

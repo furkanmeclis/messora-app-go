@@ -22,6 +22,7 @@ const answerReviews: Messages['answerReviews'] = {
         new: 'Yeni',
         copy: 'Verilerimi indir',
         more: 'Daha fazla göster',
+        private: 'Bunları önce yalnızca siz görürsünüz.',
     },
     topic: {
         price: 'Fiyat',
@@ -59,7 +60,7 @@ const answerReviews: Messages['answerReviews'] = {
     },
     answer: 'Yanıtınız',
     theirAnswer: 'Yanıt',
-    suggestion: 'Öneri',
+    suggestion: 'Ora’nın önerisi',
     open: 'Konuşmayı aç',
     hidden: 'Bu konuşmayı artık göremiyorsunuz.',
     objection: {
@@ -78,9 +79,9 @@ const answerReviews: Messages['answerReviews'] = {
         emptyHint:
             'Son 30 günde en az üç konuşmada aynı durum varsa ve yanıtı yazanlar değerlendirmelerini okuduysa konu burada görünür.',
         off: 'Konular kapalı. Sahip veya yönetici, ayarlardan açabilir.',
-        incomplete: '{topic}: sorunun bir kısmı açık kalıyor',
-        contradicts: '{topic}: yanıtlar bilgi bankasıyla çelişiyor',
-        wording: '{topic}: anlatım daha açık olabilir',
+        incomplete: 'Sorunun bir kısmı açık kalıyor',
+        contradicts: 'Yanıtlar bilgi bankasıyla çelişiyor',
+        wording: 'Anlatım daha açık olabilir',
         count: '{count} konuşma',
         look: 'Şu konuşmalara bakın:',
         privacy: 'Burada konular var. Yanıtları kimin yazdığı belirtilmez.',
@@ -97,6 +98,7 @@ const answerReviews: Messages['answerReviews'] = {
         noteHint: 'Ekip üyesi bunu okur.',
         accepted: 'Değerlendirme kaldırıldı.',
         refused: 'Değerlendirme kaldı. Ekip üyesi gerekçenizi okuyacak.',
+        pill: 'İtiraz var',
     },
     settings: {
         enabled: 'Ekibin yanıtlarını değerlendir',
@@ -105,31 +107,40 @@ const answerReviews: Messages['answerReviews'] = {
         managers: 'Yöneticilere konuları göster',
         managersHint:
             'İkinci adımdır. Yöneticiler kişileri değil konuları görür; yalnızca yazanın okuduğu değerlendirmeler sayılır. Bundan sonraki yanıtlar için geçerlidir.',
-        legal: 'Çalışanların işini değerlendirmek, onları bilgilendirmek gibi ayrı yasal yükümlülükler doğurabilir. Aşağıdaki metin taslaktır. Açmadan önce hukuki görüş alın.',
+        legal: 'Çalışanların işini değerlendirmek, onları bilgilendirmek gibi ayrı yasal yükümlülükler doğurabilir. Aşağıdaki metin taslaktır.',
         unavailable:
             'Messora yanıt değerlendirmelerini henüz kullanıma açmadı.',
         region: 'Bölgenizde önce Messora’nın şirketinize izin vermesi gerekir. Desteğe yazın.',
         credits:
-            'Değerlendirmeler yapay zekâ kredisi kullanır: günde kişi başına en çok 10, şirket başına en çok 200 yanıt.',
+            'Değerlendirmeler Ora kredisi kullanır: günde kişi başına en çok 10, şirket başına en çok 200 yanıt.',
         confirmOn: 'Açılsın ve ekibe haber verilsin mi?',
         confirmManagers:
             'Konular yöneticilere gösterilsin ve ekibe haber verilsin mi?',
         confirm: 'Aç',
         on: 'Açıldı. Ekibe haber verildi.',
         saved: 'Kaydedildi.',
+        legalTitle: 'Açmadan önce hukuki görüş alın',
     },
     about: {
         title: 'Ne, neden ve ne kadar süreyle değerlendiriliyor',
-        purpose: 'Amaç: müşterilere verilen yanıtları iyileştirmek.',
-        scope: 'Kapsam: değerlendirme açıldıktan sonra ekip üyelerinin müşterilere yazdığı tek tek metin yanıtları. Yapay zekâ sorunun yanıtlanıp yanıtlanmadığına, üslubun uygunluğuna ve yanıtın onaylı bilgi bankasıyla çelişip çelişmediğine bakar.',
-        never: 'Yapılmayanlar: puan, yıldız, sıralama, kişi karşılaştırması, duygu ya da kişilik çıkarımı, otomatik uyarı ya da yaptırım.',
+        purpose: 'Müşterilere verilen yanıtları iyileştirmek.',
+        scope: 'Değerlendirme açıldıktan sonra ekip üyelerinin müşterilere yazdığı tek tek metin yanıtları. Ora (yapay zekâ) sorunun yanıtlanıp yanıtlanmadığına, üslubun uygunluğuna ve yanıtın onaylı bilgi bankasıyla çelişip çelişmediğine bakar.',
+        never: 'Puan, yıldız, sıralama, kişi karşılaştırması, duygu ya da kişilik çıkarımı, otomatik uyarı ya da yaptırım.',
         private:
-            'Kim görür: yalnızca yanıtı yazan. Bir değerlendirmeye katılmazsanız yalnızca onu, karar verecek kişiler de görür.',
+            'Yalnızca yanıtı yazan. Bir değerlendirmeye katılmazsanız yalnızca onu, karar verecek kişiler de görür.',
         managers:
-            'Kim görür: önce yanıtı yazan. Sonra yöneticiler, isim olmadan konu özetini görür.',
+            'Önce yanıtı yazan. Sonra yöneticiler, isim olmadan konu özetini görür.',
         keep: '{days} gün saklanır, sonra silinir. Müşteri, konuşma, üyeliğiniz ya da şirket silinince değerlendirme de silinir.',
-        rights: 'Haklarınız: her değerlendirmeyi önce siz okursunuz, katılmadığınızı yazabilir ve hepsini indirebilirsiniz. İtirazınızın kararını bir insan verir.',
+        rights: 'Her değerlendirmeyi önce siz okursunuz, katılmadığınızı yazabilir ve hepsini indirebilirsiniz. İtirazınızın kararını bir insan verir.',
         since: '{date} tarihinden beri açık.',
+        heads: {
+            keep: 'Süre',
+            purpose: 'Amaç',
+            scope: 'Kapsam',
+            never: 'Yapılmayanlar',
+            who: 'Kim görür',
+            rights: 'Haklarınız',
+        },
     },
 };
 

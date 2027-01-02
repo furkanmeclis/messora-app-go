@@ -7,11 +7,11 @@ const gates: Messages['gates'] = {
     existing:
         'Planınız artık bu modülü içermiyor. Daha önce kurduklarınız görünür kalır: inceleyip silebilirsiniz, ama değiştiremez ya da yenisini ekleyemezsiniz.',
     ai_agents: {
-        title: 'Yapay zekâ ajanları',
-        body: 'Yapay zekâ ajanları müşterilerinize kendi bilgilerinizle 7/24 cevap verir, gerektiğinde ekibinize devreder.',
+        title: 'Ora profilleri',
+        body: 'Ora müşterilerinize kendi bilgilerinizle 7/24 cevap verir, gerektiğinde ekibinize devreder.',
         b1: 'Bilgi bankanız ve kurallarınızla cevaplar',
         b2: 'Özetle birlikte temsilciye devir',
-        b3: 'Otomasyonlarınızda yapay zekâ adımları',
+        b3: 'Otomasyonlarınızda Ora adımları',
     },
     byo_ai_keys: {
         title: 'Kendi yapay zekâ anahtarlarınız',

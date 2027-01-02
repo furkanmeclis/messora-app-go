@@ -36,7 +36,7 @@ const search: Messages['search'] = {
         quick_replies: 'Réponses rapides',
         automations: 'Automatisations',
         offers: 'Offres',
-        ai_profiles: 'Agents IA',
+        ai_profiles: 'Profils Ora',
         phone_numbers: 'Numéros de téléphone',
         users: 'Équipe',
         library: 'Médiathèque',

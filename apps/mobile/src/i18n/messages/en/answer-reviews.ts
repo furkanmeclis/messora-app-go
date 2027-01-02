@@ -20,6 +20,7 @@ const answerReviews = {
         new: 'New',
         copy: 'Download my data',
         more: 'Show more',
+        private: 'Only you see these first.',
     },
     topic: {
         price: 'Price',
@@ -57,7 +58,7 @@ const answerReviews = {
     },
     answer: 'Your answer',
     theirAnswer: 'The answer',
-    suggestion: 'Suggestion',
+    suggestion: 'What Ora suggests',
     open: 'Open the conversation',
     hidden: 'You can no longer see this conversation.',
     objection: {
@@ -76,9 +77,9 @@ const answerReviews = {
         emptyHint:
             'A topic appears when at least three conversations of the last 30 days have the same thing in common and their writers have read the reviews.',
         off: 'Topics are off. An owner or admin can switch them on in the settings.',
-        incomplete: '{topic}: a part of the question stays open',
-        contradicts: '{topic}: answers contradict the knowledge base',
-        wording: '{topic}: the wording can be clearer',
+        incomplete: 'A part of the question stays open',
+        contradicts: 'Answers contradict the knowledge base',
+        wording: 'The wording can be clearer',
         count: '{count} conversation|{count} conversations',
         look: 'Look at these conversations:',
         privacy:
@@ -95,6 +96,7 @@ const answerReviews = {
         noteHint: 'The member reads it.',
         accepted: 'The review was removed.',
         refused: 'The review stays. The member reads your reason.',
+        pill: 'Disagrees',
     },
     settings: {
         enabled: 'Review the team’s answers',
@@ -103,29 +105,38 @@ const answerReviews = {
         managers: 'Show managers topics',
         managersHint:
             'A second step. Managers see topics, not people, and only from reviews their writers have read. It applies to answers from now on.',
-        legal: 'Reviewing employees’ work can have legal duties of its own, such as informing them or asking their representatives. The text below is a draft. Get legal advice before you switch this on.',
+        legal: 'Reviewing employees’ work can have legal duties of its own, such as informing them or asking their representatives. The text below is a draft.',
         unavailable: 'Messora has not made the answer reviews available yet.',
         region: 'In your region Messora has to allow this for your company first. Write to support.',
         credits:
-            'Reviews use AI credits: at most 10 answers per person and 200 per company a day.',
+            'Reviews use Ora credits: at most 10 answers per person and 200 per company a day.',
         confirmOn: 'Switch on and tell the team?',
         confirmManagers: 'Show managers topics and tell the team?',
         confirm: 'Switch on',
         on: 'Switched on. The team was told.',
         saved: 'Saved.',
+        legalTitle: 'Get legal advice before you switch this on',
     },
     about: {
         title: 'What is reviewed, why and for how long',
-        purpose: 'Purpose: to make answers to customers better.',
-        scope: 'Scope: single text answers that members write to customers after the reviews were switched on. The AI looks at whether the question was answered, whether the tone fits and whether the answer contradicts the approved knowledge base.',
-        never: 'Never: scores, stars, ranks, comparison of people, conclusions about mood or character, automatic warnings or sanctions.',
+        purpose: 'To make answers to customers better.',
+        scope: 'Single text answers that members write to customers after the reviews were switched on. Ora (AI) looks at whether the question was answered, whether the tone fits and whether the answer contradicts the approved knowledge base.',
+        never: 'Scores, stars, ranks, comparison of people, conclusions about mood or character, automatic warnings or sanctions.',
         private:
-            'Who sees it: only the writer. If you disagree with a review, the people who decide see that one.',
+            'Only the writer. If you disagree with a review, the people who decide see that one.',
         managers:
-            'Who sees it: the writer first. After that managers see a summary by topic without names.',
+            'The writer first. After that managers see a summary by topic without names.',
         keep: 'Kept for {days} days, then deleted. Reviews also go with the customer, the conversation, your membership or the company.',
-        rights: 'Your rights: you read every review first, can disagree with it and download all of yours. A person decides on what you disagree with.',
+        rights: 'You read every review first, can disagree with it and download all of yours. A person decides on what you disagree with.',
         since: 'On since {date}.',
+        heads: {
+            keep: 'How long',
+            purpose: 'Purpose',
+            scope: 'Scope',
+            never: 'Never',
+            who: 'Who sees it',
+            rights: 'Your rights',
+        },
     },
 };
 

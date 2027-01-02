@@ -68,9 +68,8 @@ const errors: Messages['errors'] = {
     NO_PHONE_NUMBER: 'Önce web panelinden bir WhatsApp numarası bağlayın.',
     META_UNREACHABLE:
         'WhatsApp şu anda yanıt vermiyor. Biraz sonra tekrar deneyin.',
-    AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
-    AI_DISABLED:
-        'Yapay zekâ firma genelinde kapalı. Ayarlar → Yapay zekâ bölümünden açın.',
+    AI_CREDITS_EXHAUSTED: 'Bu ayın Ora kredisi bitti.',
+    AI_DISABLED: 'Ora firma genelinde kapalı. Ayarlar → Ora bölümünden açın.',
     AI_RATE_LIMITED:
         'Yapay zekâ sağlayıcısı istekleri sınırlıyor. Biraz sonra tekrar deneyin.',
     ASSISTANT_NOT_PENDING: 'Bu işlem için zaten karar verildi.',
@@ -229,6 +228,6 @@ const errors: Messages['errors'] = {
         'Bu hatırlanmaz: müşteri bilgisi, parola, kişisel numara ve sağlık gibi hassas veri hafızaya yazılmaz.',
     SUGGESTION_DECIDED: 'Bu öneriye zaten karar verilmiş.',
     AI_PROFILE_CHANGED:
-        'AI profilinin metni bu arada değişti. Öneriye yeniden bakın.',
+        'Ora profilinin metni bu arada değişti. Öneriye yeniden bakın.',
 };
 export default errors;

@@ -1,18 +1,35 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ClipboardCheck, Share2 } from 'lucide-react-native';
+import {
+    ClipboardCheck,
+    Download,
+    EyeOff,
+    Flag,
+    Lock,
+    MessagesSquare,
+    Settings2,
+    Shapes,
+    ShieldCheck,
+    UserRoundCheck,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Share, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
+import type { Hue } from '@/design/color';
 import { useTheme } from '@/design/theme';
+import { IconNote } from '@/features/assistant/ask-parts';
+import { HueBox } from '@/features/assistant/parts';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import {
+    Avatar,
     ChipBar,
     FilterChip,
     GroupBox,
     NativeList,
     Notice,
+    Pill,
     ScrollBody,
     SheetButton,
     SheetRow,
@@ -37,7 +54,15 @@ import {
     type ReviewTopic,
     type View as Shown,
 } from './logic';
+import { topicLook } from './look';
 import { ReviewCard } from './review-card';
+
+const VIEW_LOOK: Record<Shown, { icon: LucideIcon; hue: Hue }> = {
+    mine: { icon: UserRoundCheck, hue: 'indigo' },
+    topics: { icon: Shapes, hue: 'violet' },
+    objections: { icon: Flag, hue: 'orange' },
+    settings: { icon: Settings2, hue: 'teal' },
+};
 
 /**
  * The reviews of the team's answers (docs/ANSWER_REVIEWS.md): the member's
@@ -62,7 +87,7 @@ export function AnswerReviewsScreen() {
     const header = s ? (
         <View style={{ gap: spacing.sm, paddingTop: spacing.sm }}>
             <View style={{ paddingHorizontal: spacing.lg }}>
-                <SheetText kind="note">
+                <IconNote icon={ShieldCheck}>
                     {t(
                         s.enabled
                             ? 'answerReviews.description'
@@ -70,13 +95,22 @@ export function AnswerReviewsScreen() {
                               ? 'answerReviews.offKept'
                               : 'answerReviews.off',
                     )}
-                </SheetText>
+                </IconNote>
             </View>
             <ChipBar label={t('answerReviews.view.label')}>
                 {views.map((v) => (
                     <FilterChip
                         key={v}
                         testID={`answer-reviews-${v}`}
+                        icon={VIEW_LOOK[v].icon}
+                        hue={VIEW_LOOK[v].hue}
+                        count={
+                            v === 'mine'
+                                ? s.reviews
+                                : v === 'objections'
+                                  ? s.objections
+                                  : undefined
+                        }
                         label={t(`answerReviews.view.${v}`)}
                         selected={view === v}
                         onPress={() => setChosen(v)}
@@ -145,11 +179,33 @@ function Mine({
                 <View>
                     {header}
                     {hasAny ? (
-                        <View style={{ paddingHorizontal: spacing.lg }}>
+                        <View
+                            style={{
+                                flexDirection: 'row',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                gap: spacing.sm,
+                                paddingHorizontal: spacing.lg,
+                                paddingTop: spacing.sm,
+                            }}
+                        >
+                            <View
+                                style={{
+                                    flexGrow: 1,
+                                    flexBasis: 150,
+                                    flexShrink: 1,
+                                }}
+                            >
+                                <IconNote icon={Lock}>
+                                    {t('answerReviews.mine.private')}
+                                </IconNote>
+                            </View>
                             <SheetButton
                                 plain
+                                fit
+                                size="compact"
                                 testID="answer-reviews-share"
-                                icon={Share2}
+                                icon={Download}
                                 label={t('answerReviews.mine.copy')}
                                 loading={data.isPending}
                                 onPress={() =>
@@ -224,7 +280,10 @@ function Topics({ header, on }: { header: React.JSX.Element; on: boolean }) {
                                 paddingTop: spacing.sm,
                             }}
                         >
-                            <Notice title={t('answerReviews.topics.privacy')} />
+                            <Notice
+                                icon={EyeOff}
+                                title={t('answerReviews.topics.privacy')}
+                            />
                         </View>
                     ) : null}
                 </View>
@@ -250,20 +309,38 @@ function TopicCard({ topic: x }: { topic: ReviewTopic }) {
     const { t, intl } = useI18n();
     const { spacing } = useTheme();
     const router = useRouter();
+    const look = topicLook(x.topic);
     return (
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg }}>
             <GroupBox padded={false} testID="answer-review-topic">
-                <View style={{ gap: spacing.xs, padding: spacing.lg }}>
-                    <SheetText kind="heading">
-                        {t(`answerReviews.topics.${x.issue}`, {
-                            topic: t(`answerReviews.topic.${x.topic}`),
-                        })}
-                    </SheetText>
+                <View style={{ gap: spacing.sm, padding: spacing.md }}>
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: spacing.md,
+                        }}
+                    >
+                        <HueBox icon={look.icon} hue={look.hue} size={42} />
+                        <View style={{ flex: 1, gap: 1 }}>
+                            <SheetText kind="heading">
+                                {t(`answerReviews.topic.${x.topic}`)}
+                            </SheetText>
+                            <SheetText kind="note">
+                                {t(`answerReviews.topics.${x.issue}`)}
+                            </SheetText>
+                        </View>
+                    </View>
+                    <View style={{ flexDirection: 'row' }}>
+                        <Pill
+                            icon={MessagesSquare}
+                            tone="warning"
+                            label={t('answerReviews.topics.count', {
+                                count: x.conversations,
+                            })}
+                        />
+                    </View>
                     <SheetText kind="note">
-                        {t('answerReviews.topics.count', {
-                            count: x.conversations,
-                        })}
-                        {'. '}
                         {t('answerReviews.topics.look')}
                     </SheetText>
                 </View>
@@ -271,8 +348,13 @@ function TopicCard({ topic: x }: { topic: ReviewTopic }) {
                     <SheetRow
                         key={e.conversation.id}
                         testID="answer-review-example"
-                        title={`${e.conversation.customer} · ${formatWhen(e.answered_at, intl)}`}
-                        subtitle={e.reason}
+                        leading={
+                            <Avatar name={e.conversation.customer} size={38} />
+                        }
+                        title={e.conversation.customer}
+                        subtitle={[e.reason, formatWhen(e.answered_at, intl)]
+                            .filter(Boolean)
+                            .join(' · ')}
                         chevron
                         onPress={() =>
                             router.push(`/inbox/${e.conversation.id}`)

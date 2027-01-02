@@ -1,16 +1,16 @@
 const agents = {
-    title: 'AI agents',
+    title: 'Ora profiles',
     description:
-        'How the AI behaves on each WhatsApp number: its instructions, model and handoff.',
-    empty: 'No AI agent yet',
+        'How Ora behaves on each WhatsApp number: its instructions, model and handoff.',
+    empty: 'No Ora profile yet',
     emptyHint:
-        'An agent binds the AI to one number. Create one in the web panel.',
+        'A profile binds Ora to one number. Create one in the web panel.',
     select: 'Select an agent to see its settings.',
     status: { active: 'Active', paused: 'Paused' },
     active: 'Active',
     activeHint: 'Paused agents do not answer or suggest replies.',
     companyDefault: 'Company default',
-    systemAI: 'Messora AI',
+    systemAI: 'Ora',
     noNumber: 'No number',
     number: 'WhatsApp number',
     model: 'Model',
@@ -19,12 +19,12 @@ const agents = {
     autoReplyOff: 'Only suggests replies for the team',
     warnings: {
         disclosure_off:
-            'The AI does not say it is an AI. Customers may think they talk to a person.',
+            'Ora does not say it is an AI. Customers may think they talk to a person.',
         no_number: 'Not bound to a number yet.',
     },
     instructions: 'Instructions',
     instructionsHint:
-        'Who the AI is, what it knows about the business, its tone. Platform rules (handoff, disclosure, data collection) are added automatically.',
+        'Who Ora is, what it knows about the business, its tone. Platform rules (handoff, disclosure, data collection) are added automatically.',
     instructionsEmpty: 'No instructions yet.',
     editInstructions: 'Edit instructions',
     tokens: '≈ {count} tokens',
@@ -32,7 +32,7 @@ const agents = {
     handoff: 'Handoff to a person',
     onRequest: 'When the customer asks for a person (always)',
     onLowConfidence: 'When confidence is below {value}',
-    onNoAnswer: 'When the AI cannot answer',
+    onNoAnswer: 'When Ora cannot answer',
     onUnauthorized: 'When an action is not allowed',
     criticalIntents: 'Always for: {intents}',
     takeover: {
@@ -61,7 +61,7 @@ const agents = {
     webOnly:
         'The model, handoff, data collection and actions are edited in the web panel.',
     conversation: {
-        title: 'AI in this conversation',
+        title: 'Ora in this conversation',
         modes: {
             off: 'Off',
             suggest: 'Suggest replies',
@@ -69,15 +69,15 @@ const agents = {
             awaiting_approval: 'Write replies for approval',
         },
         hints: {
-            off: 'No AI in this conversation.',
-            suggest: 'The AI drafts replies for the team.',
-            auto_reply: 'The AI answers the customer.',
+            off: 'Ora is off in this conversation.',
+            suggest: 'Ora drafts replies for the team.',
+            auto_reply: 'Ora answers the customer.',
             awaiting_approval:
-                'The AI writes replies that a teammate approves before they are sent.',
+                'Ora writes replies that a teammate approves before they are sent.',
         },
-        changed: 'AI mode changed.',
+        changed: 'Ora mode changed.',
         unavailable:
-            'AI cannot work here: it is off, the number has no active agent, or AI is disabled for the contact.',
+            'Ora cannot work here: it is off, the number has no active profile, or Ora is turned off for the contact.',
     },
 };
 export default agents;

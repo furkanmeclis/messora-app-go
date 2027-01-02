@@ -1,26 +1,53 @@
 import { useRouter } from 'expo-router';
+import {
+    BookOpenText,
+    Check,
+    CircleAlert,
+    CircleHelp,
+    Flag,
+    MessagesSquare,
+    Send,
+    Smile,
+    Sparkle,
+    X,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
+import { HueIcon, TintBox, Words } from '@/features/assistant/ask-parts';
+import { OraMono } from '@/features/assistant/ora-icon';
+import { HueBox } from '@/features/assistant/parts';
 import { formatWhen } from '@/features/notifications/center';
+import { Source } from '@/features/team-questions/question-card';
 import { useI18n, useT } from '@/i18n/i18n';
 import {
     GroupBox,
+    MAX_FONT_SCALE,
     NativeSheet,
     Notice,
     Pill,
+    SheetActions,
     SheetButton,
     SheetText,
     TextField,
+    systemType,
     useToast,
 } from '@/ui/kit';
 
 import { useChangeReview, type ReviewChange } from './api';
-import { findings, type Review } from './logic';
+import { findings, type Finding, type Review } from './logic';
+import { topicLook } from './look';
 
 type Writing = 'object' | 'refuse';
+
+const FINDING_ICONS: Record<Finding['key'], LucideIcon> = {
+    helped: CircleHelp,
+    tone: Smile,
+    facts: BookOpenText,
+};
 
 /**
  * One review: the answer, and each word with its reason. The member says "I
@@ -37,7 +64,7 @@ export function ReviewCard({
     onShown?: (id: string) => void;
 }) {
     const { t, intl } = useI18n();
-    const { spacing } = useTheme();
+    const { colors, spacing } = useTheme();
     const router = useRouter();
     const toast = useToast();
     const change = useChangeReview(r.id);
@@ -47,151 +74,280 @@ export function ReviewCard({
         if (fresh) onShown?.(r.id);
     }, [fresh, onShown, r.id]);
 
+    const accept = () =>
+        change.mutate(
+            { do: 'accept' },
+            {
+                onSuccess: () =>
+                    toast.show(
+                        t('answerReviews.objections.accepted'),
+                        'success',
+                    ),
+                onError: (err) => toast.show(errorMessage(t, err), 'error'),
+            },
+        );
     const conversation = r.conversation;
+    const look = topicLook(r.topic);
+    const own = (body: string) =>
+        t('answerReviews.objection.yours', { text: body });
     return (
         <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg }}>
-            <GroupBox
-                testID="answer-review"
-                verbatim
-                title={[
-                    conversation?.customer,
-                    t(`answerReviews.topic.${r.topic}`),
-                    formatWhen(r.answered_at, intl),
-                ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                right={
-                    fresh ? (
-                        <Pill
-                            testID="answer-review-new"
-                            label={t('answerReviews.mine.new')}
-                            tone="primary"
-                        />
-                    ) : undefined
-                }
-            >
-                <View style={{ gap: spacing.md }}>
-                    <View style={{ gap: spacing.xs }}>
-                        <SheetText kind="note">
-                            {t(
+            <GroupBox testID="answer-review" padded={false}>
+                <View style={{ gap: spacing.md, padding: spacing.md }}>
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: spacing.md,
+                        }}
+                    >
+                        <HueBox icon={look.icon} hue={look.hue} size={42} />
+                        <View style={{ flex: 1, gap: 1 }}>
+                            <Text
+                                role="heading"
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.headline,
+                                    { color: colors.text },
+                                ]}
+                            >
+                                {t(`answerReviews.topic.${r.topic}`)}
+                            </Text>
+                            <SheetText kind="note">
+                                {[
+                                    conversation?.customer,
+                                    formatWhen(r.answered_at, intl),
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </SheetText>
+                        </View>
+                        <View>
+                            {fresh ? (
+                                <Pill
+                                    testID="answer-review-new"
+                                    icon={Sparkle}
+                                    label={t('answerReviews.mine.new')}
+                                    tone="primary"
+                                />
+                            ) : deciding ? (
+                                <Pill
+                                    icon={Flag}
+                                    label={t('answerReviews.objections.pill')}
+                                    tone="warning"
+                                />
+                            ) : null}
+                        </View>
+                    </View>
+                    <View
+                        style={{
+                            padding: spacing.md,
+                            borderRadius: 14,
+                            backgroundColor: colors.surfaceSunken,
+                        }}
+                    >
+                        <Words
+                            tone="ours"
+                            text={r.answer}
+                            who={t(
                                 deciding
                                     ? 'answerReviews.theirAnswer'
                                     : 'answerReviews.answer',
                             )}
-                        </SheetText>
-                        <SheetText>{r.answer}</SheetText>
+                        />
                     </View>
-                    {findings(r).map((f) => (
-                        <View key={f.key} style={{ gap: spacing.xs }}>
-                            <SheetText kind="note">{t(f.label)}</SheetText>
-                            <Pill
-                                testID={`answer-review-${f.key}`}
-                                label={t(f.word)}
-                                tone={f.look ? 'warning' : 'neutral'}
-                            />
-                            {f.reason ? (
-                                <SheetText>{f.reason}</SheetText>
-                            ) : f.key === 'facts' ? (
-                                <SheetText kind="note">
-                                    {t('answerReviews.facts.none')}
-                                </SheetText>
-                            ) : null}
-                            {f.key === 'facts' && r.facts_sources.length > 0 ? (
-                                <SheetText kind="note">
-                                    {t('answerReviews.facts.sources', {
-                                        titles: r.facts_sources.join(', '),
-                                    })}
-                                </SheetText>
-                            ) : null}
+                    {findings(r).map((f, i) => (
+                        <View
+                            key={f.key}
+                            style={{
+                                flexDirection: 'row',
+                                gap: spacing.md,
+                                borderTopWidth: i > 0 ? 0.5 : 0,
+                                borderColor: colors.border,
+                                paddingTop: i > 0 ? spacing.md : 0,
+                            }}
+                        >
+                            <View style={{ paddingTop: 3 }}>
+                                <HueIcon
+                                    icon={FINDING_ICONS[f.key]}
+                                    hue={
+                                        f.unknown
+                                            ? 'grey'
+                                            : f.look
+                                              ? 'orange'
+                                              : 'teal'
+                                    }
+                                    size={19}
+                                />
+                            </View>
+                            <View style={{ flex: 1, gap: spacing.xs }}>
+                                <View
+                                    style={{
+                                        flexDirection: 'row',
+                                        flexWrap: 'wrap',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: spacing.xs,
+                                    }}
+                                >
+                                    <Text
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={[
+                                            systemType.callout,
+                                            {
+                                                color: colors.text,
+                                                fontWeight: '600',
+                                            },
+                                        ]}
+                                    >
+                                        {t(f.label)}
+                                    </Text>
+                                    <Pill
+                                        testID={`answer-review-${f.key}`}
+                                        icon={
+                                            f.unknown
+                                                ? CircleHelp
+                                                : f.look
+                                                  ? CircleAlert
+                                                  : Check
+                                        }
+                                        label={t(f.word)}
+                                        tone={
+                                            f.unknown
+                                                ? 'neutral'
+                                                : f.look
+                                                  ? 'warning'
+                                                  : 'success'
+                                        }
+                                    />
+                                </View>
+                                {f.reason ? (
+                                    <SheetText kind="note">
+                                        {f.reason}
+                                    </SheetText>
+                                ) : f.key === 'facts' ? (
+                                    <SheetText kind="note">
+                                        {t('answerReviews.facts.none')}
+                                    </SheetText>
+                                ) : null}
+                                {f.key === 'facts' &&
+                                r.facts_sources.length > 0 ? (
+                                    <View
+                                        accessible
+                                        accessibilityLabel={t(
+                                            'answerReviews.facts.sources',
+                                            {
+                                                titles: r.facts_sources.join(
+                                                    ', ',
+                                                ),
+                                            },
+                                        )}
+                                        style={{
+                                            flexDirection: 'row',
+                                            flexWrap: 'wrap',
+                                            gap: spacing.xs,
+                                        }}
+                                    >
+                                        {r.facts_sources.map((name) => (
+                                            <Source key={name} name={name} />
+                                        ))}
+                                    </View>
+                                ) : null}
+                            </View>
                         </View>
                     ))}
                     {r.suggestion ? (
-                        <View style={{ gap: spacing.xs }}>
-                            <SheetText kind="note">
-                                {t('answerReviews.suggestion')}
-                            </SheetText>
+                        <TintBox
+                            tone="primary"
+                            leading={
+                                <OraMono color={colors.primary} size={18} />
+                            }
+                            title={t('answerReviews.suggestion')}
+                        >
                             <SheetText>{r.suggestion}</SheetText>
-                        </View>
+                        </TintBox>
                     ) : null}
                     {deciding ? (
                         <Notice
+                            tone="warning"
+                            icon={Flag}
                             title={t('answerReviews.objections.reason')}
                             body={r.objection}
                         />
                     ) : r.status === 'objected' ? (
                         <Notice
+                            icon={Flag}
                             title={t('answerReviews.objection.waiting')}
-                            body={t('answerReviews.objection.yours', {
-                                text: r.objection,
-                            })}
+                            body={own(r.objection)}
                         />
                     ) : r.status === 'kept' ? (
                         <Notice
                             title={t('answerReviews.objection.kept', {
                                 note: r.decision_note,
                             })}
-                            body={t('answerReviews.objection.yours', {
-                                text: r.objection,
-                            })}
+                            body={own(r.objection)}
                         />
                     ) : null}
-                    {conversation ? (
-                        <SheetButton
-                            plain
-                            testID="answer-review-open"
-                            label={t('answerReviews.open')}
-                            onPress={() =>
-                                router.push(`/inbox/${conversation.id}`)
-                            }
-                        />
-                    ) : (
+                    {conversation ? null : (
                         <SheetText kind="note">
                             {t('answerReviews.hidden')}
                         </SheetText>
                     )}
-                    {deciding ? (
-                        <>
+                </View>
+                {deciding || conversation || r.status === 'open' ? (
+                    <View
+                        style={{
+                            gap: spacing.sm,
+                            padding: spacing.md,
+                            borderTopWidth: 0.5,
+                            borderColor: colors.border,
+                            backgroundColor: colors.surfaceSunken,
+                        }}
+                    >
+                        {deciding ? (
                             <SheetButton
                                 testID="answer-review-accept"
+                                icon={Check}
                                 label={t('answerReviews.objections.accept')}
                                 loading={change.isPending}
-                                onPress={() =>
-                                    change.mutate(
-                                        { do: 'accept' },
-                                        {
-                                            onSuccess: () =>
-                                                toast.show(
-                                                    t(
-                                                        'answerReviews.objections.accepted',
-                                                    ),
-                                                    'success',
-                                                ),
-                                            onError: (err) =>
-                                                toast.show(
-                                                    errorMessage(t, err),
-                                                    'error',
-                                                ),
-                                        },
-                                    )
-                                }
+                                onPress={accept}
                             />
-                            <SheetButton
-                                plain
-                                testID="answer-review-refuse"
-                                label={t('answerReviews.objections.refuse')}
-                                disabled={change.isPending}
-                                onPress={() => setWriting('refuse')}
-                            />
-                        </>
-                    ) : r.status === 'open' ? (
-                        <SheetButton
-                            plain
-                            testID="answer-review-object"
-                            label={t('answerReviews.objection.action')}
-                            onPress={() => setWriting('object')}
-                        />
-                    ) : null}
-                </View>
+                        ) : null}
+                        <SheetActions>
+                            {deciding ? (
+                                <SheetButton
+                                    plain
+                                    testID="answer-review-refuse"
+                                    icon={X}
+                                    label={t('answerReviews.objections.refuse')}
+                                    disabled={change.isPending}
+                                    onPress={() => setWriting('refuse')}
+                                />
+                            ) : r.status === 'open' ? (
+                                <SheetButton
+                                    plain
+                                    testID="answer-review-object"
+                                    leading={
+                                        <HueIcon icon={Flag} hue="orange" />
+                                    }
+                                    label={t('answerReviews.objection.action')}
+                                    onPress={() => setWriting('object')}
+                                />
+                            ) : null}
+                            {conversation ? (
+                                <SheetButton
+                                    plain
+                                    testID="answer-review-open"
+                                    icon={MessagesSquare}
+                                    label={t('answerReviews.open')}
+                                    onPress={() =>
+                                        router.push(`/inbox/${conversation.id}`)
+                                    }
+                                />
+                            ) : null}
+                        </SheetActions>
+                    </View>
+                ) : null}
             </GroupBox>
             {writing ? (
                 <ReasonSheet
@@ -245,26 +401,26 @@ function ReasonSheet({
             testID="answer-review-reason-sheet"
             visible
             onClose={onClose}
+            icon={object ? Flag : X}
             title={t(
                 object
                     ? 'answerReviews.objection.title'
                     : 'answerReviews.objections.why',
             )}
-            footer={
-                <SheetButton
-                    testID="answer-review-send"
-                    label={t(
-                        object
-                            ? 'answerReviews.objection.send'
-                            : 'answerReviews.objections.refuse',
-                    )}
-                    loading={change.isPending}
-                    disabled={!text.trim()}
-                    onPress={send}
-                />
-            }
+            error={problem ?? undefined}
+            action={{
+                testID: 'answer-review-send',
+                icon: object ? Send : Check,
+                label: t(
+                    object
+                        ? 'answerReviews.objection.send'
+                        : 'answerReviews.objections.refuse',
+                ),
+                loading: change.isPending,
+                disabled: !text.trim(),
+                onPress: send,
+            }}
         >
-            {problem ? <Notice tone="danger" title={problem} /> : null}
             <SheetText kind="note">
                 {t(
                     object

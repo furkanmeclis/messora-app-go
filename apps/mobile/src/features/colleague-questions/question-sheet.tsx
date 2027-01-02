@@ -1,22 +1,44 @@
 import { useRouter } from 'expo-router';
-import { MessagesSquare } from 'lucide-react-native';
+import {
+    CircleCheck,
+    CircleHelp,
+    CircleMinus,
+    Coffee,
+    EyeOff,
+    Lock,
+    Moon,
+    Send,
+    UserPlus,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useT } from '@/i18n/i18n';
+import { useTheme } from '@/design/theme';
 import {
+    AboutLink,
+    HueIcon,
+    IconNote,
+    Words,
+} from '@/features/assistant/ask-parts';
+import { useI18n } from '@/i18n/i18n';
+import {
+    Avatar,
     NativeSheet,
-    Notice,
+    Pill,
+    SheetActions,
     SheetButton,
     SheetRow,
     SheetSection,
     SheetText,
     TextField,
     useToast,
+    type PillTone,
 } from '@/ui/kit';
 
 import { useChangeColleagueQuestion, useColleagues, type Change } from './api';
-import type { ColleagueQuestion } from './logic';
+import type { Colleague, ColleagueQuestion } from './logic';
 
 /** A colleague's question to the member: answered in their own words. */
 export function QuestionSheet({
@@ -30,7 +52,9 @@ export function QuestionSheet({
     onDraft: (text: string) => void;
     onClose: () => void;
 }) {
-    const t = useT();
+    const { t, locale } = useI18n();
+    const { spacing } = useTheme();
+    const [search, setSearch] = useState('');
     const toast = useToast();
     const router = useRouter();
     const change = useChangeColleagueQuestion(q.id);
@@ -52,58 +76,33 @@ export function QuestionSheet({
             onError: (err) => setProblem(errorMessage(t, err)),
         });
     };
+    const found = others.filter((c) => hasWords(c.name, search, locale));
     return (
         <NativeSheet
             testID="colleague-question"
             visible
             onClose={onClose}
-            title={t('colleagueQuestions.asks', { name: q.asker.name })}
-            footer={
-                <SheetButton
-                    testID="colleague-question-send"
-                    label={t('colleagueQuestions.send')}
-                    loading={change.isPending}
-                    disabled={!draft.trim()}
-                    onPress={() => run({ do: 'answer', text: draft.trim() })}
-                />
-            }
+            leading={<Avatar name={q.asker.name} size={46} />}
+            title={q.asker.name}
+            subtitle={t('colleagueQuestions.asksYou')}
+            error={problem}
+            action={{
+                testID: 'colleague-question-send',
+                icon: Send,
+                label: t('colleagueQuestions.send'),
+                loading: change.isPending,
+                disabled: !draft.trim(),
+                onPress: () => run({ do: 'answer', text: draft.trim() }),
+            }}
         >
-            {problem ? <Notice tone="danger" title={problem} /> : null}
-            <SheetSection padded>
-                <SheetText>{q.question}</SheetText>
-            </SheetSection>
-            {q.customer_hidden ? (
-                <SheetText kind="note">
-                    {t('colleagueQuestions.hidden')}
-                </SheetText>
-            ) : null}
-            <TextField
-                testID="colleague-question-answer"
-                label={t('colleagueQuestions.answer')}
-                hint={t('colleagueQuestions.private', { name: q.asker.name })}
-                value={draft}
-                onChangeText={onDraft}
-                maxLength={4000}
-                multiline
-            />
-            <SheetSection>
-                <SheetRow
-                    testID="colleague-question-unknown"
-                    title={t('colleagueQuestions.dontKnow')}
-                    onPress={() => run({ do: 'unknown' })}
-                />
-                <SheetRow
-                    testID="colleague-question-suggest"
-                    title={t('colleagueQuestions.suggest')}
-                    onPress={() => setNaming((v) => !v)}
-                />
+            <View style={{ gap: spacing.sm }}>
+                <Words tone="theirs" text={q.question} who={q.asker.name} />
                 {q.customer ? (
-                    <SheetRow
-                        icon={MessagesSquare}
-                        title={t('colleagueQuestions.about', {
+                    <AboutLink
+                        name={q.customer.name}
+                        label={t('colleagueQuestions.about', {
                             name: q.customer.name,
                         })}
-                        chevron
                         onPress={() => {
                             onClose();
                             router.push(
@@ -112,30 +111,98 @@ export function QuestionSheet({
                         }}
                     />
                 ) : null}
-            </SheetSection>
+                {q.customer_hidden ? (
+                    <IconNote icon={EyeOff}>
+                        {t('colleagueQuestions.hidden')}
+                    </IconNote>
+                ) : null}
+            </View>
+            <TextField
+                testID="colleague-question-answer"
+                label={t('colleagueQuestions.answer')}
+                value={draft}
+                onChangeText={onDraft}
+                maxLength={4000}
+                multiline
+            />
+            <SheetActions>
+                <SheetButton
+                    plain
+                    testID="colleague-question-unknown"
+                    leading={<HueIcon icon={CircleHelp} hue="orange" />}
+                    label={t('colleagueQuestions.dontKnow')}
+                    onPress={() => run({ do: 'unknown' })}
+                />
+                <SheetButton
+                    plain
+                    testID="colleague-question-suggest"
+                    leading={<HueIcon icon={UserPlus} hue="violet" />}
+                    label={t('colleagueQuestions.suggest')}
+                    onPress={() => setNaming((v) => !v)}
+                />
+            </SheetActions>
             {naming && people.data ? (
-                <SheetSection>
-                    {others.map((c) => (
-                        <SheetRow
-                            key={c.id}
-                            testID={`colleague-${c.id}`}
-                            title={c.name}
-                            subtitle={[
-                                t(`departments.status.${c.status}`),
-                                ...c.departments,
-                            ].join(' · ')}
-                            onPress={() =>
-                                run({ do: 'unknown', suggested: c.id })
-                            }
+                <View style={{ gap: spacing.sm }}>
+                    {others.length > 6 ? (
+                        <TextField
+                            testID="colleague-search"
+                            label={t('colleagueQuestions.searchTeam')}
+                            value={search}
+                            onChangeText={setSearch}
                         />
-                    ))}
-                    {others.length === 0 ? (
+                    ) : null}
+                    <SheetSection>
+                        {found.map((c) => (
+                            <SheetRow
+                                key={c.id}
+                                testID={`colleague-${c.id}`}
+                                leading={<Avatar name={c.name} size={38} />}
+                                title={c.name}
+                                subtitle={c.departments.join(' · ')}
+                                trailing={
+                                    <Pill
+                                        icon={PRESENCE[c.status].icon}
+                                        tone={PRESENCE[c.status].tone}
+                                        label={t(
+                                            `departments.status.${c.status}`,
+                                        )}
+                                    />
+                                }
+                                accessibilityLabel={[
+                                    c.name,
+                                    ...c.departments,
+                                    t(`departments.status.${c.status}`),
+                                ].join(', ')}
+                                onPress={() =>
+                                    run({ do: 'unknown', suggested: c.id })
+                                }
+                            />
+                        ))}
+                    </SheetSection>
+                    {found.length === 0 ? (
                         <SheetText kind="note">
                             {t('colleagueQuestions.nobody')}
                         </SheetText>
                     ) : null}
-                </SheetSection>
+                </View>
             ) : null}
+            <IconNote icon={Lock}>
+                {t('colleagueQuestions.private', { name: q.asker.name })}
+            </IconNote>
         </NativeSheet>
     );
 }
+
+const PRESENCE: Record<
+    Colleague['status'],
+    { icon: LucideIcon; tone: PillTone }
+> = {
+    available: { icon: CircleCheck, tone: 'success' },
+    busy: { icon: CircleMinus, tone: 'danger' },
+    break: { icon: Coffee, tone: 'warning' },
+    offline: { icon: Moon, tone: 'neutral' },
+};
+const hasWords = (name: string, search: string, locale: string) =>
+    name
+        .toLocaleLowerCase(locale)
+        .includes(search.trim().toLocaleLowerCase(locale));

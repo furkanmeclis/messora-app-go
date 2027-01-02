@@ -169,7 +169,7 @@ afterEach(() => jest.restoreAllMocks());
 
 test('a colleague’s question waits for a tap and is answered', async () => {
     await render(wrap(<ColleagueQuestions />));
-    await screen.findByText('Ali Example has a question for you');
+    await screen.findByLabelText('Ali Example has a question for you');
     expect(screen.queryByTestId('colleague-question')).toBeNull();
     await fireEvent.press(screen.getByTestId('colleague-questions-pill'));
     await fireEvent.changeText(
@@ -260,7 +260,7 @@ test('the answer stands in the chat and counts as read', async () => {
     ];
     await render(wrap(<Chat />));
     expect(await screen.findByText('On Tuesday.')).toBeTruthy();
-    expect(screen.getByText('Bea Example answered')).toBeTruthy();
+    expect(screen.getByLabelText('Bea Example answered')).toBeTruthy();
     await waitFor(() =>
         expect(sent).toEqual([
             { path: '/colleague-questions/seen', body: { thread_id: 't1' } },

@@ -1,22 +1,58 @@
 import { useRouter } from 'expo-router';
-import { MessageCircleQuestion, MessagesSquare } from 'lucide-react-native';
-import { useState } from 'react';
-import { View } from 'react-native';
+import {
+    ArrowLeft,
+    ArrowUpRight,
+    Ban,
+    Banknote,
+    BookPlus,
+    CalendarClock,
+    CircleHelp,
+    Clock,
+    FolderOpen,
+    Globe,
+    ListChecks,
+    MessageSquareOff,
+    MessageSquareText,
+    MessagesSquare,
+    Plus,
+    RotateCcw,
+    ScanSearch,
+    Send,
+    ShieldCheck,
+    Undo2,
+    User,
+    UserRoundX,
+    X,
+    type LucideIcon,
+} from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
+import { HueIcon, IconNote, TintBox } from '@/features/assistant/ask-parts';
+import type { OraHue } from '@/features/assistant/look';
+import { OraLive } from '@/features/assistant/ora-icon';
+import { HueBox } from '@/features/assistant/parts';
+import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
+    Avatar,
+    MAX_FONT_SCALE,
     NativeSheet,
     Notice,
+    RadioMark,
+    SheetActions,
     SheetButton,
     SheetRow,
     SheetSection,
     SheetText,
     TextField,
+    systemType,
     useToast,
+    type SheetAction,
 } from '@/ui/kit';
 
 import {
@@ -48,8 +84,8 @@ export function AnswerSheet({
     question: Question;
     onClose: () => void;
 }) {
-    const { t } = useI18n();
-    const { spacing } = useTheme();
+    const { t, intl } = useI18n();
+    const { colors, spacing } = useTheme();
     const router = useRouter();
     const toast = useToast();
     const manage = useCan()('knowledge.manage');
@@ -88,11 +124,39 @@ export function AnswerSheet({
         });
     };
 
-    let title = t(review ? 'questions.review' : 'questions.answer');
+    const times = t('questions.askedIn', { count: q.asked });
+    let head: {
+        icon: LucideIcon;
+        tone: 'primary' | 'danger';
+        title: string;
+        subtitle: string;
+    } = {
+        icon: review ? ScanSearch : Plus,
+        tone: 'primary',
+        title: t(review ? 'questions.reviewTitle' : 'questions.answer'),
+        subtitle: times,
+    };
     let content;
-    let footer;
+    let action: SheetAction | undefined;
+    let secondary: SheetAction | undefined;
+    const goBack: SheetAction = {
+        testID: 'answer-back',
+        icon: ArrowLeft,
+        label: t('common.back'),
+        onPress: () => {
+            setProblem(null);
+            setPreview(null);
+            setRejecting(false);
+        },
+    };
     if (rejecting && review) {
-        title = t('questions.reject');
+        secondary = goBack;
+        head = {
+            icon: X,
+            tone: 'danger',
+            title: t('questions.reject'),
+            subtitle: q.question,
+        };
         content = (
             <TextField
                 testID="reject-reason"
@@ -103,119 +167,179 @@ export function AnswerSheet({
                 multiline
             />
         );
-        footer = (
-            <SheetButton
-                testID="reject-send"
-                label={t('questions.reject')}
-                loading={change.isPending}
-                onPress={() =>
-                    run({ do: 'reject', answerId: review.id, reason })
-                }
-            />
-        );
+        action = {
+            testID: 'reject-send',
+            icon: X,
+            label: t('questions.reject'),
+            destructive: true,
+            loading: change.isPending,
+            onPress: () => run({ do: 'reject', answerId: review.id, reason }),
+        };
     } else if (preview) {
-        title = t('questions.checkTitle');
+        head = {
+            icon: ListChecks,
+            tone: 'primary',
+            title: t('questions.lastLook'),
+            subtitle: t('questions.lastLookHint'),
+        };
         content = (
             <>
-                <SheetText kind="note">{t('questions.checkHint')}</SheetText>
-                <SheetSection padded testID="answer-preview">
-                    <SheetText kind="heading">{preview.question}</SheetText>
-                    <SheetText>{preview.answer}</SheetText>
-                    {manage ? (
-                        <SheetText kind="note">
-                            {t('questions.goesTo', { list: preview.list_name })}
-                        </SheetText>
-                    ) : null}
+                <SheetSection testID="answer-preview">
+                    <Written
+                        leading={
+                            <HueBox icon={CircleHelp} hue="orange" size={34} />
+                        }
+                        label={t('questions.question')}
+                        text={preview.question}
+                        strong
+                    />
+                    <Written
+                        leading={
+                            <HueBox
+                                icon={MessageSquareText}
+                                hue="teal"
+                                size={34}
+                            />
+                        }
+                        label={t('questions.answerText')}
+                        text={preview.answer}
+                    />
                 </SheetSection>
                 {preview.warnings.map((w) => (
                     <Notice
                         key={w}
                         testID={`warning-${w}`}
                         tone="warning"
+                        icon={WARNING_ICONS[w]}
                         title={t(`questions.warnings.${w}`)}
                     />
                 ))}
-                {manage && preview.unused_by.length > 0 ? (
-                    <SheetText kind="note">
-                        {t('questions.unusedBy', {
-                            profiles: preview.unused_by
-                                .map((p) => p.name)
-                                .join(', '),
-                        })}
-                    </SheetText>
+                {manage ? (
+                    <SheetSection>
+                        <SheetRow
+                            leading={
+                                <HueBox
+                                    icon={FolderOpen}
+                                    hue="orange"
+                                    size={38}
+                                />
+                            }
+                            title={preview.list_name}
+                            subtitle={t('questions.list')}
+                        />
+                        {preview.unused_by.length > 0 ? (
+                            <Written
+                                leading={<OraLive state="off" size={34} />}
+                                label={preview.unused_by
+                                    .map((p) => p.name)
+                                    .join(', ')}
+                                text={t('questions.unusedBy', {
+                                    profiles: preview.unused_by
+                                        .map((p) => p.name)
+                                        .join(', '),
+                                })}
+                            />
+                        ) : null}
+                    </SheetSection>
                 ) : null}
                 {preview.needs_approval ? (
-                    <SheetText kind="note">
+                    <IconNote icon={Clock}>
                         {t('questions.needsApproval')}
-                    </SheetText>
+                    </IconNote>
                 ) : null}
+                <IconNote icon={MessageSquareOff}>
+                    {t('questions.noMessage')}
+                </IconNote>
             </>
         );
-        footer = (
-            <SheetButton
-                testID="answer-add"
-                label={t(
+        secondary = goBack;
+        action = {
+            testID: 'answer-add',
+            icon: preview.needs_approval ? Send : BookPlus,
+            label: t(
+                review
+                    ? 'questions.approve'
+                    : preview.needs_approval
+                      ? 'questions.send'
+                      : 'questions.add',
+            ),
+            loading: change.isPending,
+            onPress: () =>
+                run(
                     review
-                        ? 'questions.approve'
-                        : preview.needs_approval
-                          ? 'questions.send'
-                          : 'questions.add',
-                )}
-                loading={change.isPending}
-                onPress={() =>
-                    run(
-                        review
-                            ? {
-                                  do: 'approve',
-                                  answerId: review.id,
-                                  check: preview,
-                              }
-                            : { do: 'answer', check: preview },
-                    )
-                }
-            />
-        );
+                        ? { do: 'approve', answerId: review.id, check: preview }
+                        : { do: 'answer', check: preview },
+                ),
+        };
     } else {
+        const writer = waiting?.written_by?.name ?? t('questions.nobody');
+        const openChat = () => {
+            onClose();
+            router.push(`/inbox/${q.conversation_id}`);
+        };
         content = (
             <>
+                {waiting ? (
+                    <TintBox
+                        tone="warning"
+                        leading={<Avatar name={writer} size={38} />}
+                        title={t('questions.writtenBy', { name: writer })}
+                        note={[
+                            review
+                                ? t('questions.waitsYou')
+                                : t('questions.waits'),
+                            formatWhen(waiting.written_at, intl),
+                        ].join(' · ')}
+                    />
+                ) : null}
                 <SheetSection>
                     <SheetRow
-                        icon={MessageCircleQuestion}
-                        title={q.question}
-                        subtitle={t('questions.times', { count: q.asked })}
-                    />
-                    <SheetRow
                         testID="question-conversation"
-                        icon={MessagesSquare}
-                        title={t('questions.conversation')}
-                        chevron
-                        onPress={() => {
-                            onClose();
-                            router.push(`/inbox/${q.conversation_id}`);
-                        }}
+                        leading={<HueIcon icon={MessagesSquare} hue="indigo" />}
+                        title={t('questions.how')}
+                        subtitle={t('questions.conversation')}
+                        trailing={
+                            <ArrowUpRight color={colors.primary} size={18} />
+                        }
+                        onPress={openChat}
                     />
                 </SheetSection>
                 {q.answer?.status === 'rejected' ? (
                     <Notice
-                        tone="warning"
+                        tone="danger"
                         title={t('questions.rejectedBecause', {
                             reason: q.answer.reason || '–',
                         })}
                     />
                 ) : null}
-                {waiting ? (
-                    <SheetText kind="note">
-                        {t('questions.writtenBy', {
-                            name:
-                                waiting.written_by?.name ??
-                                t('questions.nobody'),
-                        })}
-                    </SheetText>
-                ) : null}
                 {locked ? (
-                    waiting ? (
-                        <SheetText>{waiting.answer}</SheetText>
-                    ) : null
+                    <SheetSection>
+                        <Written
+                            leading={
+                                <HueBox
+                                    icon={CircleHelp}
+                                    hue="orange"
+                                    size={34}
+                                />
+                            }
+                            label={t('questions.question')}
+                            text={waiting?.question || q.question}
+                            strong
+                        />
+                        {waiting ? (
+                            <Written
+                                leading={
+                                    <HueBox
+                                        icon={MessageSquareText}
+                                        hue="teal"
+                                        size={34}
+                                    />
+                                }
+                                label={t('questions.answerText')}
+                                text={waiting.answer}
+                            />
+                        ) : null}
+                    </SheetSection>
                 ) : (
                     <>
                         <TextField
@@ -234,23 +358,43 @@ export function AnswerSheet({
                             maxLength={8000}
                             multiline
                         />
+                        <IconNote icon={ShieldCheck}>
+                            {t('questions.safe')}
+                        </IconNote>
                         {review ? null : (
-                            <SheetSection title={t('questions.scope')}>
-                                <SheetRow
-                                    testID="scope-general"
-                                    title={t('questions.general')}
-                                    choice="radio"
-                                    checked={!personal}
-                                    onPress={() => setPersonal(false)}
-                                />
-                                <SheetRow
-                                    testID="scope-customer"
-                                    title={t('questions.customer')}
-                                    choice="radio"
-                                    checked={personal}
-                                    onPress={() => setPersonal(true)}
-                                />
-                            </SheetSection>
+                            <View style={{ gap: spacing.sm }}>
+                                <SheetText kind="heading">
+                                    {t('questions.scope')}
+                                </SheetText>
+                                <View
+                                    role="radiogroup"
+                                    accessibilityLabel={t('questions.scope')}
+                                    style={{
+                                        flexDirection: 'row',
+                                        flexWrap: 'wrap',
+                                        gap: spacing.sm,
+                                    }}
+                                >
+                                    <ForWhom
+                                        testID="scope-general"
+                                        icon={Globe}
+                                        hue="teal"
+                                        title={t('questions.general')}
+                                        note={t('questions.generalHint')}
+                                        on={!personal}
+                                        onPress={() => setPersonal(false)}
+                                    />
+                                    <ForWhom
+                                        testID="scope-customer"
+                                        icon={User}
+                                        hue="orange"
+                                        title={t('questions.customer')}
+                                        note={t('questions.customerShort')}
+                                        on={personal}
+                                        onPress={() => setPersonal(true)}
+                                    />
+                                </View>
+                            </View>
                         )}
                         {personal ? (
                             <Notice
@@ -261,52 +405,58 @@ export function AnswerSheet({
                         ) : null}
                     </>
                 )}
-                <SheetSection>
-                    {review ? (
-                        <SheetRow
-                            testID="answer-reject"
-                            title={t('questions.reject')}
-                            destructive
-                            onPress={() => setRejecting(true)}
-                        />
-                    ) : null}
-                    {mine ? (
-                        <SheetRow
-                            testID="answer-withdraw"
-                            title={t('questions.withdraw')}
-                            destructive
-                            onPress={() =>
-                                run({ do: 'withdraw', answerId: waiting.id })
-                            }
-                        />
-                    ) : null}
-                    {manage && !waiting ? (
-                        <SheetRow
-                            testID="question-close"
-                            title={t(
-                                q.closed
-                                    ? 'questions.reopen'
-                                    : 'questions.close',
-                            )}
-                            onPress={() =>
-                                run(
-                                    q.closed
-                                        ? { do: 'reopen' }
-                                        : { do: 'close' },
-                                )
-                            }
-                        />
-                    ) : null}
-                </SheetSection>
+                {mine || (manage && !waiting && !q.closed) ? (
+                    <SheetActions>
+                        {mine ? (
+                            <SheetButton
+                                plain
+                                destructive
+                                testID="answer-withdraw"
+                                icon={Undo2}
+                                label={t('questions.withdraw')}
+                                onPress={() =>
+                                    run({
+                                        do: 'withdraw',
+                                        answerId: waiting.id,
+                                    })
+                                }
+                            />
+                        ) : (
+                            <SheetButton
+                                plain
+                                testID="question-close"
+                                icon={Ban}
+                                label={t('questions.noNeed')}
+                                onPress={() => run({ do: 'close' })}
+                            />
+                        )}
+                    </SheetActions>
+                ) : null}
             </>
         );
-        footer = locked ? undefined : (
-            <SheetButton
-                testID="answer-check"
-                label={t('questions.check')}
-                disabled={personal || !question.trim() || !answer.trim()}
-                loading={check.isPending}
-                onPress={() => {
+        if (review)
+            secondary = {
+                testID: 'answer-reject',
+                icon: X,
+                label: t('questions.reject'),
+                destructive: true,
+                onPress: () => setRejecting(true),
+            };
+        if (personal)
+            action = {
+                testID: 'scope-conversation',
+                icon: ArrowUpRight,
+                label: t('questions.conversation'),
+                onPress: openChat,
+            };
+        else if (!locked)
+            action = {
+                testID: 'answer-check',
+                icon: ListChecks,
+                label: t('questions.check'),
+                disabled: !question.trim() || !answer.trim(),
+                loading: check.isPending,
+                onPress: () => {
                     setProblem(null);
                     check.mutate(
                         { question, answer },
@@ -315,30 +465,173 @@ export function AnswerSheet({
                             onError: (err) => setProblem(errorMessage(t, err)),
                         },
                     );
-                }}
-            />
-        );
+                },
+            };
+        else if (q.closed && manage)
+            action = {
+                testID: 'question-close',
+                icon: RotateCcw,
+                label: t('questions.reopen'),
+                loading: change.isPending,
+                onPress: () => run({ do: 'reopen' }),
+            };
     }
+    const steps = !locked && !rejecting && !review;
     return (
         <NativeSheet
             testID="answer-sheet"
             visible
             size="full"
-            title={title}
+            icon={head.icon}
+            iconTone={head.tone}
+            title={head.title}
+            subtitle={head.subtitle}
+            headerRight={steps ? <Steps step={preview ? 2 : 1} /> : undefined}
             onClose={onClose}
-            onBack={
-                preview || rejecting
-                    ? () => {
-                          setProblem(null);
-                          setPreview(null);
-                          setRejecting(false);
-                      }
-                    : undefined
-            }
             error={problem ?? undefined}
-            footer={footer}
+            action={action}
+            secondaryAction={secondary}
         >
             <View style={{ gap: spacing.md }}>{content}</View>
         </NativeSheet>
+    );
+}
+
+const WARNING_ICONS: Record<AnswerCheck['warnings'][number], LucideIcon> = {
+    price: Banknote,
+    date: CalendarClock,
+    personal: UserRoundX,
+};
+
+/** Where you are: writing it, then a last look. */
+function Steps({ step }: { step: 1 | 2 }) {
+    const { t } = useI18n();
+    const { colors } = useTheme();
+    return (
+        <View
+            accessible
+            accessibilityLabel={t('questions.step', { step })}
+            style={{ flexDirection: 'row', gap: 4 }}
+        >
+            {[1, 2].map((x) => (
+                <View
+                    key={x}
+                    style={{
+                        width: 18,
+                        height: 5,
+                        borderRadius: 3,
+                        backgroundColor:
+                            x <= step ? colors.primary : colors.borderStrong,
+                    }}
+                />
+            ))}
+        </View>
+    );
+}
+
+/** What is added, under what it is. */
+function Written({
+    leading,
+    label,
+    text,
+    strong,
+}: {
+    leading: ReactNode;
+    label: string;
+    text: string;
+    strong?: boolean;
+}) {
+    const { colors, spacing } = useTheme();
+    return (
+        <View style={{ flexDirection: 'row', gap: spacing.md, padding: 12 }}>
+            {leading}
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.textMuted }]}
+                >
+                    {label}
+                </Text>
+                <Text
+                    selectable
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        strong ? systemType.bodyStrong : systemType.callout,
+                        { color: colors.text },
+                    ]}
+                >
+                    {text}
+                </Text>
+            </View>
+        </View>
+    );
+}
+
+/** One of the two answers to "who is it for?". */
+function ForWhom({
+    icon,
+    hue,
+    title,
+    note,
+    on,
+    onPress,
+    testID,
+}: {
+    icon: LucideIcon;
+    hue: OraHue;
+    title: string;
+    note: string;
+    on: boolean;
+    onPress: () => void;
+    testID: string;
+}) {
+    const { colors, spacing } = useTheme();
+    return (
+        <Pressable
+            testID={testID}
+            role="radio"
+            aria-checked={on}
+            accessibilityLabel={`${title}, ${note}`}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                flexGrow: 1,
+                flexShrink: 1,
+                flexBasis: 145,
+                gap: spacing.sm,
+                padding: spacing.md,
+                borderRadius: 16,
+                borderWidth: 2,
+                borderColor: on ? colors.primary : colors.sheetCard,
+                backgroundColor: colors.sheetCard,
+                opacity: pressed ? 0.85 : 1,
+            })}
+        >
+            <View
+                style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                }}
+            >
+                <HueBox icon={icon} hue={hue} size={34} />
+                <RadioMark selected={on} />
+            </View>
+            <View style={{ gap: 1 }}>
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.subhead,
+                        { color: colors.text, fontWeight: '600' },
+                    ]}
+                >
+                    {title}
+                </Text>
+                <Text
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[systemType.footnote, { color: colors.textMuted }]}
+                >
+                    {note}
+                </Text>
+            </View>
+        </Pressable>
     );
 }

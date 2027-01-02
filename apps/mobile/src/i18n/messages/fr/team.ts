@@ -35,7 +35,7 @@ const team: Messages['team'] = {
     },
     permissionCount: '{count} autorisations sur {total}',
     areas: {
-        ai: 'IA',
+        ai: 'Ora',
         api_keys: 'Clés API',
         audit: 'Journal d’audit',
         automations: 'Automatisations',
@@ -60,10 +60,10 @@ const team: Messages['team'] = {
     /** What each permission allows (contacts.read → contacts_read). */
     permissions: {
         knowledge_manage:
-            'Ajouter, actualiser et supprimer des sources de la base de connaissances IA',
-        knowledge_read: 'Voir la base de connaissances IA',
+            'Ajouter, actualiser et supprimer des sources de la base de connaissances Ora',
+        knowledge_read: 'Voir la base de connaissances Ora',
         ai_manage:
-            'Connecter des fournisseurs d’IA, modifier les prix, les paramètres et les profils IA',
+            'Connecter des fournisseurs d’IA, modifier les prix, les paramètres et les profils Ora',
         ai_read: 'Voir les fournisseurs d’IA, modèles, prix et profils',
         api_keys_manage: 'Créer et révoquer des clés API',
         audit_read: 'Voir le journal d’audit',

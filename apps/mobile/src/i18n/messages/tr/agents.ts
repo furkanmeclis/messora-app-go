@@ -1,18 +1,18 @@
 import type { Messages } from '../en';
 
 const agents: Messages['agents'] = {
-    title: 'AI ajanları',
+    title: 'Ora profilleri',
     description:
-        'Yapay zekânın her WhatsApp numarasında nasıl davrandığı: talimatları, modeli ve devri.',
-    empty: 'Henüz AI ajanı yok',
+        'Ora’nın her WhatsApp numarasında nasıl davrandığı: talimatları, modeli ve devri.',
+    empty: 'Henüz Ora profili yok',
     emptyHint:
-        'Bir ajan yapay zekâyı bir numaraya bağlar. Web panelinden oluşturun.',
+        'Bir profil Ora’yı bir numaraya bağlar. Web panelinden oluşturun.',
     select: 'Ayarlarını görmek için bir ajan seçin.',
     status: { active: 'Etkin', paused: 'Duraklatıldı' },
     active: 'Etkin',
     activeHint: 'Duraklatılan ajanlar yanıt vermez ve öneri yazmaz.',
     companyDefault: 'Firma varsayılanı',
-    systemAI: 'Messora AI',
+    systemAI: 'Ora',
     noNumber: 'Numara yok',
     number: 'WhatsApp numarası',
     model: 'Model',
@@ -21,12 +21,12 @@ const agents: Messages['agents'] = {
     autoReplyOff: 'Yalnızca ekibe yanıt önerir',
     warnings: {
         disclosure_off:
-            'Yapay zekâ, yapay zekâ olduğunu söylemiyor. Müşteriler bir insanla konuştuğunu sanabilir.',
+            'Ora, yapay zekâ olduğunu söylemiyor. Müşteriler bir insanla konuştuğunu sanabilir.',
         no_number: 'Henüz bir numaraya bağlı değil.',
     },
     instructions: 'Talimatlar',
     instructionsHint:
-        'Yapay zekânın kim olduğu, işletme hakkında bildikleri, üslubu. Platform kuralları (devir, bilgilendirme, bilgi toplama) otomatik eklenir.',
+        'Ora’nın kim olduğu, işletme hakkında bildikleri, üslubu. Platform kuralları (devir, bilgilendirme, bilgi toplama) otomatik eklenir.',
     instructionsEmpty: 'Henüz talimat yok.',
     editInstructions: 'Talimatları düzenle',
     tokens: '≈ {count} token',
@@ -34,7 +34,7 @@ const agents: Messages['agents'] = {
     handoff: 'Temsilciye devir',
     onRequest: 'Müşteri bir temsilci istediğinde (her zaman)',
     onLowConfidence: 'Güven {value} altına düştüğünde',
-    onNoAnswer: 'Yapay zekâ yanıt veremediğinde',
+    onNoAnswer: 'Ora yanıt veremediğinde',
     onUnauthorized: 'İzin verilmeyen bir işlem gerektiğinde',
     criticalIntents: 'Her zaman şunlarda: {intents}',
     takeover: {
@@ -63,7 +63,7 @@ const agents: Messages['agents'] = {
     webOnly:
         'Model, devir, bilgi toplama ve işlemler web panelinden düzenlenir.',
     conversation: {
-        title: 'Bu konuşmada yapay zekâ',
+        title: 'Bu konuşmada Ora',
         modes: {
             off: 'Kapalı',
             suggest: 'Yanıt öner',
@@ -71,15 +71,15 @@ const agents: Messages['agents'] = {
             awaiting_approval: 'Onaya sunulacak yanıt yaz',
         },
         hints: {
-            off: 'Bu konuşmada yapay zekâ yok.',
-            suggest: 'Yapay zekâ ekip için yanıt taslağı yazar.',
-            auto_reply: 'Yapay zekâ müşteriye yanıt verir.',
+            off: 'Ora bu konuşmada kapalı.',
+            suggest: 'Ora ekip için yanıt taslağı yazar.',
+            auto_reply: 'Ora müşteriye yanıt verir.',
             awaiting_approval:
-                'Yapay zekâ, bir ekip arkadaşı onaylayınca gönderilecek yanıtlar yazar.',
+                'Ora, bir ekip arkadaşı onaylayınca gönderilecek yanıtlar yazar.',
         },
-        changed: 'AI modu değişti.',
+        changed: 'Ora modu değişti.',
         unavailable:
-            'Yapay zekâ burada çalışamaz: kapalı, numaranın etkin bir ajanı yok ya da kişi için yapay zekâ kapalı.',
+            'Ora burada çalışamaz: kapalı, numaranın etkin bir profili yok ya da kişi için Ora kapalı.',
     },
 };
 export default agents;

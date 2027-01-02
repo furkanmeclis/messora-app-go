@@ -432,12 +432,12 @@ const campaigns: Messages['campaigns'] = {
             'Şablon butonlarına verdiğiniz etiketlerden veya elle konan etiketlerden.',
         noGroup: 'Yok',
         cost: 'Maliyet',
-        aiCost: 'AI maliyeti',
+        aiCost: 'Ora maliyeti',
         costHint:
             'Meta’nın fiyat listesine göre tahmindir. Esas olan Meta’nın faturasıdır.',
         qualityHint:
             'Düşük kalite gönderim limitinizi düşürebilir veya şablonu duraklatabilir.',
-        aiCredits: '{credits} AI kredisi',
+        aiCredits: '{credits} Ora kredisi',
     },
     unreached: {
         temporary: 'Geçici hata',

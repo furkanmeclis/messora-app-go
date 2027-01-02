@@ -1,7 +1,7 @@
 import type { Schemas } from '@/api/client';
 
 /*
- * The AI's questions to the team (docs/AI.md "Ask the team"). Pure:
+ * Ora's questions to the team (docs/AI.md "Ask the team"). Pure:
  * the same rules as the panel's lib/team-questions.ts.
  */
 export type TeamQuestion = Schemas['TeamQuestion'];
@@ -34,6 +34,17 @@ export const clockOffset = (q: TeamQuestion, now: number) =>
 export function timeLeft(until: string, now: number): string {
     const s = Math.max(0, Math.ceil((Date.parse(until) - now) / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** What the clock's colour says: under a minute is red. */
+export const timeTone = (q: TeamQuestion, now: number) =>
+    Date.parse(q.expires_at) - now < 60_000 ? 'danger' : 'success';
+
+/** How much of the question's time is left (0–1). */
+export function shareLeft(q: TeamQuestion, now: number): number {
+    const end = Date.parse(q.expires_at);
+    const all = end - Date.parse(q.created_at);
+    return all > 0 ? Math.min(1, Math.max(0, (end - now) / all)) : 0;
 }
 
 /** Those whose ten minutes are not over: the server hands the rest over. */

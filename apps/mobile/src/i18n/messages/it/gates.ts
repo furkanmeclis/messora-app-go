@@ -8,11 +8,11 @@ const gates: Messages['gates'] = {
     existing:
         'Il Suo piano non include più questo modulo. Ciò che ha configurato in precedenza resta visibile: può consultarlo ed eliminarlo, ma non modificarlo o ampliarlo.',
     ai_agents: {
-        title: 'Agenti IA',
-        body: 'Gli agenti IA rispondono ai clienti 24 ore su 24 con le Sue conoscenze e passano la conversazione al team quando serve.',
+        title: 'Profili Ora',
+        body: 'L’assistente Ora risponde ai clienti 24 ore su 24 con le Sue conoscenze e passa la conversazione al team quando serve.',
         b1: 'Risposte dalla Sua knowledge base e dalle Sue regole',
         b2: 'Passaggio a una persona con un riepilogo',
-        b3: 'Passaggi IA all’interno delle automazioni',
+        b3: 'Passaggi Ora all’interno delle automazioni',
     },
     byo_ai_keys: {
         title: 'Chiavi IA proprie',

@@ -437,12 +437,12 @@ const campaigns: Messages['campaigns'] = {
             'Según los botones de la plantilla tal como los clasificó, o asignadas a mano.',
         noGroup: 'Ninguno',
         cost: 'Coste',
-        aiCost: 'Coste de IA',
+        aiCost: 'Coste de Ora',
         costHint:
             'Estimación según la tarifa de Meta. Prevalece la factura de Meta.',
         qualityHint:
             'Una calidad baja puede reducir su límite de envío o pausar la plantilla.',
-        aiCredits: '{credits} créditos de IA',
+        aiCredits: '{credits} créditos de Ora',
     },
     unreached: {
         temporary: 'Error temporal',

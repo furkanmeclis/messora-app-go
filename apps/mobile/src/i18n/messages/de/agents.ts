@@ -1,19 +1,19 @@
 import type { Messages } from '../en';
 
 const agents: Messages['agents'] = {
-    title: 'KI-Agenten',
+    title: 'Ora-Profile',
     description:
-        'Wie sich die KI auf jeder WhatsApp-Nummer verhält: Anweisungen, Modell und Übergabe.',
-    empty: 'Noch kein KI-Agent',
+        'Wie sich Ora auf jeder WhatsApp-Nummer verhält: Anweisungen, Modell und Übergabe.',
+    empty: 'Noch kein Ora-Profil',
     emptyHint:
-        'Ein Agent bindet die KI an eine Nummer. Erstellen Sie einen im Web-Panel.',
+        'Ein Profil bindet Ora an eine Nummer. Erstellen Sie eines im Web-Panel.',
     select: 'Wählen Sie einen Agenten aus, um seine Einstellungen zu sehen.',
     status: { active: 'Aktiv', paused: 'Pausiert' },
     active: 'Aktiv',
     activeHint:
         'Pausierte Agenten antworten nicht und schlagen keine Antworten vor.',
     companyDefault: 'Unternehmensstandard',
-    systemAI: 'Messora AI',
+    systemAI: 'Ora',
     noNumber: 'Keine Nummer',
     number: 'WhatsApp-Nummer',
     model: 'Modell',
@@ -22,12 +22,12 @@ const agents: Messages['agents'] = {
     autoReplyOff: 'Schlägt dem Team nur Antworten vor',
     warnings: {
         disclosure_off:
-            'Die KI gibt sich nicht als KI zu erkennen. Kunden halten sie evtl. für eine Person.',
+            'Ora gibt sich nicht als KI zu erkennen. Kunden halten Ora evtl. für eine Person.',
         no_number: 'Noch an keine Nummer gebunden.',
     },
     instructions: 'Anweisungen',
     instructionsHint:
-        'Wer die KI ist, was sie über das Unternehmen weiß, ihr Tonfall. Plattformregeln (Übergabe, Offenlegung, Datenerfassung) werden automatisch ergänzt.',
+        'Wer Ora ist, was sie über das Unternehmen weiß, ihr Tonfall. Plattformregeln (Übergabe, Offenlegung, Datenerfassung) werden automatisch ergänzt.',
     instructionsEmpty: 'Noch keine Anweisungen.',
     editInstructions: 'Anweisungen bearbeiten',
     tokens: '≈ {count} Tokens',
@@ -35,7 +35,7 @@ const agents: Messages['agents'] = {
     handoff: 'Übergabe an eine Person',
     onRequest: 'Wenn der Kunde nach einer Person fragt (immer)',
     onLowConfidence: 'Wenn die Konfidenz unter {value} liegt',
-    onNoAnswer: 'Wenn die KI nicht antworten kann',
+    onNoAnswer: 'Wenn Ora nicht antworten kann',
     onUnauthorized: 'Wenn eine Aktion nicht erlaubt ist',
     criticalIntents: 'Immer bei: {intents}',
     takeover: {
@@ -64,7 +64,7 @@ const agents: Messages['agents'] = {
     webOnly:
         'Modell, Übergabe, Datenerfassung und Aktionen werden im Web-Panel bearbeitet.',
     conversation: {
-        title: 'KI in dieser Unterhaltung',
+        title: 'Ora in dieser Unterhaltung',
         modes: {
             off: 'Aus',
             suggest: 'Antworten vorschlagen',
@@ -72,15 +72,15 @@ const agents: Messages['agents'] = {
             awaiting_approval: 'Antworten zur Freigabe schreiben',
         },
         hints: {
-            off: 'Keine KI in dieser Unterhaltung.',
-            suggest: 'Die KI entwirft Antworten für das Team.',
-            auto_reply: 'Die KI antwortet dem Kunden.',
+            off: 'Ora ist in dieser Unterhaltung aus.',
+            suggest: 'Ora entwirft Antworten für das Team.',
+            auto_reply: 'Ora antwortet dem Kunden.',
             awaiting_approval:
-                'Die KI schreibt Antworten, die ein Teammitglied vor dem Senden freigibt.',
+                'Ora schreibt Antworten, die ein Teammitglied vor dem Senden freigibt.',
         },
-        changed: 'KI-Modus geändert.',
+        changed: 'Ora-Modus geändert.',
         unavailable:
-            'Die KI kann hier nicht arbeiten: Sie ist aus, die Nummer hat keinen aktiven Agenten oder die KI ist für den Kontakt deaktiviert.',
+            'Ora kann hier nicht arbeiten: Sie ist aus, die Nummer hat kein aktives Profil oder Ora ist für den Kontakt deaktiviert.',
     },
 };
 export default agents;

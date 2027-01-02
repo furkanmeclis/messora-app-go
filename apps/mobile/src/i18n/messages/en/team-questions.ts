@@ -1,6 +1,6 @@
 /** The AI's questions to the team. */
 const teamQuestions = {
-    title: 'The AI asks the team',
+    title: 'Ora is asking',
     count: '{count} question|{count} questions',
     minimize: 'Minimize',
     left: '{time} left',
@@ -13,13 +13,13 @@ const teamQuestions = {
     release: 'I’ll leave it',
     answer: 'Answer',
     answerHint:
-        'Goes to the customer word for word. The AI keeps the conversation.',
+        'Goes to the customer word for word. Ora keeps the conversation.',
     suggestion: 'Suggestion from the knowledge base',
     source: 'Source: {names}',
     edit: 'Edit',
     send: 'Send',
     sendAnyway: 'Send anyway',
-    wroteAgain: 'The customer wrote again. Your draft is still here.',
+    wroteAgain: 'The customer wrote again',
     takeOver: 'I’ll take over',
     research: 'I’ll look into it',
     open: 'Open the conversation',
@@ -30,24 +30,41 @@ const teamQuestions = {
     notNow: 'Not now',
     same: {
         title: '{count} customer asked the same|{count} customers asked the same',
-        hint: 'Read each one and choose who gets the same answer.',
+        hint: 'Choose who gets the answer',
         send: 'Send to {count}',
         result: '{sent} sent, {failed} not sent',
         gone: 'answered meanwhile, closed, or the 24 hours are over',
         wrote_again: 'the customer wrote again',
         refused: 'WhatsApp or the customer’s consent does not allow it',
+        reply: 'The answer that goes out',
+        read: 'Read the questions',
+        chosen: '{count} chosen|{count} chosen',
+        sent: 'Sent',
+        failed: 'Not sent',
     },
     knowledge: {
         title: 'Add it to the knowledge base?',
-        hint: 'The AI then answers this question itself, for every customer.',
+        hint: 'Ora then answers this question itself, for every customer.',
         question: 'Question',
         add: 'Add',
         propose: 'Send for approval',
         warnings:
-            'Check it first: it seems to hold a price, a date or personal data, and every customer gets it.',
+            'It seems to hold a price, a date or personal data, and goes to every customer.',
         anyway: 'Add as it is',
         added: 'Added to the knowledge base.',
         proposed: 'Sent for approval.',
+        forAll: 'It counts for every customer',
+        check: 'Check it first',
     },
+    state: {
+        open: 'Waiting for your answer',
+        colleague: 'Nothing for you to do',
+        mine: 'You are on it',
+    },
+    claimedHint: 'A colleague takes care of the question',
+    sendSuggestion: 'Send the suggestion',
+    newMessage: 'New',
+    wroteAgainHint:
+        'Your draft is still there. Have a look before you send it.',
 };
 export default teamQuestions;

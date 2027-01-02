@@ -33,6 +33,18 @@ const colleagueQuestions: Messages['colleagueQuestions'] = {
         label: 'Meslektaşlarım bana sorabilir',
         saved: 'Kaydedildi.',
     },
+    asksYou: 'size soruyor',
+    searchTeam: 'Ekipte ara',
+    yours: 'Sorunuz',
+    here: 'Yanıt burada görünecek.',
+    withdrawShort: 'Geri çek',
+    status: {
+        waiting: 'Bekleniyor',
+        answered: 'Yanıtladı',
+        unknown: 'Bilmiyor',
+        expired: 'Yanıt yok',
+        withdrawn: 'Geri çekildi',
+    },
 };
 
 export default colleagueQuestions;

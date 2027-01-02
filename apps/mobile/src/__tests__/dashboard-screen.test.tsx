@@ -308,7 +308,7 @@ test('shows four figures from the pulse and none when both weeks are zero', asyn
     for (const key of ['inbound', 'firstResponse', 'readRate', 'aiOnly'])
         expect(screen.getByTestId(`figure-${key}`)).toBeTruthy();
     expect(screen.queryByTestId('figure-closed')).toBeNull();
-    expect(screen.getByText('Answered by the AI alone')).toBeTruthy();
+    expect(screen.getByText('Answered by Ora alone')).toBeTruthy();
     expect(screen.getByText('+20%')).toBeTruthy();
     expect(screen.getByText('64%')).toBeTruthy();
 });
