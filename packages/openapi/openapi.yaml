@@ -26501,6 +26501,24 @@ components:
         reasons: { type: array, items: { $ref: "#/components/schemas/AIEscalationReason" }, description: "Why the AI handed over" }
         questions: { type: array, items: { $ref: "#/components/schemas/AssistantSummaryQuestion" }, description: "What it could not answer" }
         comment: { type: string, description: "Empty without one" }
+        before:
+          type: array
+          x-mobile: false
+          description: "The routine's summaries before this one, oldest first, at most six; only where one run is read. Left out when there is none."
+          items: { $ref: "#/components/schemas/AssistantSummaryBefore" }
+    AssistantSummaryBefore:
+      type: object
+      required: [from, to, items]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        items: { type: array, items: { $ref: "#/components/schemas/AssistantSummaryCount" }, description: "Only those above 0: one that is not there was 0" }
+    AssistantSummaryCount:
+      type: object
+      required: [key, count]
+      properties:
+        key: { type: string, description: "As in AssistantSummaryItem" }
+        count: { type: integer, format: int64 }
     AssistantSummaryItem:
       type: object
       required: [key, count, link]
@@ -26518,6 +26536,7 @@ components:
       type: object
       required: [question, asked]
       properties:
+        id: { type: string, format: uuid, x-mobile: false, description: "The unanswered question, while it is open and the member may answer it; only where one run is read" }
         question: { type: string }
         asked: { type: integer, format: int64, description: "In how many conversations" }
     AssistantRoutineEstimate:
@@ -26553,6 +26572,8 @@ components:
         id: { type: string, format: uuid }
         text: { type: string }
         updated_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time, x-mobile: false }
+        source: { type: string, enum: [chat, member], x-mobile: false, description: "chat: said in a chat with Ora; member: added in Ora's settings. Left out when it is not known" }
     AssistantMemoryInput:
       type: object
       required: [text]
@@ -26571,6 +26592,10 @@ components:
         count: { type: integer, format: int64 }
         thread_id: { type: string, format: uuid, description: "The newest one's chat" }
         link: { type: string, description: "The panel's page" }
+        person: { type: string, x-mobile: false, description: "Who asked the newest question" }
+        text: { type: string, x-mobile: false, description: "The newest one: the question, the record the change is about, or the file's name. Left out when the member may not see it" }
+        tool: { type: string, x-mobile: false, description: "The tool of the newest change that waits for approval, while the member may use it" }
+        people: { type: integer, format: int64, x-mobile: false, description: "How many people that change reaches, when it is known" }
     AIProfileSuggestion:
       type: object
       required: [id, profile_id, profile_name, question, asked, addition, status, current_text, new_text, sources, can_undo, created_at]

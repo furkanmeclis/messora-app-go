@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -86,6 +87,19 @@ func runToAPI(r Run) api.AssistantRoutineRun {
 	}
 	for i, x := range rep.Questions {
 		sum.Questions[i] = api.AssistantSummaryQuestion{Question: x.Question, Asked: x.Asked}
+		if x.ID != nil && slices.Contains(r.Answerable, *x.ID) {
+			sum.Questions[i].Id = x.ID
+		}
+	}
+	if len(r.Before) > 0 {
+		before := make([]api.AssistantSummaryBefore, len(r.Before))
+		for i, b := range r.Before {
+			before[i] = api.AssistantSummaryBefore{From: b.From, To: b.To, Items: make([]api.AssistantSummaryCount, len(b.Items))}
+			for j, f := range b.Items {
+				before[i].Items[j] = api.AssistantSummaryCount{Key: f.Key, Count: f.Count}
+			}
+		}
+		sum.Before = &before
 	}
 	out.Summary = &sum
 	return out
@@ -102,7 +116,7 @@ func toAPI(r Routine) api.AssistantRoutine {
 		out.NextRunAt = &r.NextRunAt
 	}
 	if r.Last != nil {
-		last := runToAPI(Run{*r.Last, r.Kind, r.Title})
+		last := runToAPI(Run{AssistantRoutineRun: *r.Last, Kind: r.Kind, Title: r.Title})
 		out.LastRun = &last
 	}
 	return out

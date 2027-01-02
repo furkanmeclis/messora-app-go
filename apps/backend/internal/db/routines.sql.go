@@ -12,6 +12,34 @@ import (
 	"github.com/google/uuid"
 )
 
+const answerableQuestions = `-- name: AnswerableQuestions :many
+SELECT k.id FROM knowledge_questions k JOIN knowledge_topics t ON t.id = k.topic_id
+WHERE k.id = ANY ($1::uuid[]) AND t.closed_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM knowledge_answers a WHERE a.topic_id = t.id AND a.status = 'pending')
+`
+
+// Which of these questions still need an answer: their line is open and no
+// answer waits for approval.
+func (q *Queries) AnswerableQuestions(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, answerableQuestions, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countRoutines = `-- name: CountRoutines :one
 SELECT count(*) FROM assistant_routines WHERE user_id = $1
 `
@@ -564,6 +592,38 @@ func (q *Queries) RoutineRunsInThread(ctx context.Context, threadID uuid.UUID) (
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const routineSummariesBefore = `-- name: RoutineSummariesBefore :many
+SELECT result FROM assistant_routine_runs
+WHERE routine_id = $1 AND due_at < $2 AND status = 'done' AND result IS NOT NULL ORDER BY due_at DESC LIMIT $3
+`
+
+type RoutineSummariesBeforeParams struct {
+	RoutineID uuid.UUID
+	DueAt     time.Time
+	Lim       int32
+}
+
+// The summaries of a routine before a moment, newest first.
+func (q *Queries) RoutineSummariesBefore(ctx context.Context, arg RoutineSummariesBeforeParams) ([][]byte, error) {
+	rows, err := q.db.Query(ctx, routineSummariesBefore, arg.RoutineID, arg.DueAt, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := [][]byte{}
+	for rows.Next() {
+		var result []byte
+		if err := rows.Scan(&result); err != nil {
+			return nil, err
+		}
+		items = append(items, result)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const setRoutineFailures = `-- name: SetRoutineFailures :exec

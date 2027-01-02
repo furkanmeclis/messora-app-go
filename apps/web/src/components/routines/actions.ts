@@ -61,6 +61,14 @@ export async function routineRunsAction(id: string) {
     return call<Run[]>(`${at(id)}/runs`, 'GET');
 }
 
+/** One run alone: a summary comes with the summaries before it. */
+export async function routineRunAction(id: string) {
+    return call<Run>(
+        `/assistant/routine-runs/${encodeURIComponent(id)}`,
+        'GET',
+    );
+}
+
 export async function setPersonalAction(
     input: Schemas['AssistantPersonalInput'],
     key: 'routines.saved' | 'routines.greeting.offDone' = 'routines.saved',

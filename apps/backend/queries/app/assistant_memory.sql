@@ -13,7 +13,7 @@ RETURNING *;
 SELECT * FROM assistant_memories WHERE user_id = @user_id ORDER BY id;
 
 -- name: InsertAssistantMemory :one
-INSERT INTO assistant_memories (user_id, text) VALUES (@user_id, @text) RETURNING *;
+INSERT INTO assistant_memories (user_id, text, source) VALUES (@user_id, @text, sqlc.narg(source)) RETURNING *;
 
 -- name: UpdateAssistantMemory :one
 UPDATE assistant_memories SET text = @text, updated_at = now() WHERE id = @id AND user_id = @user_id RETURNING *;
@@ -49,6 +49,18 @@ SELECT i.kind::text AS kind, i.id::uuid AS id, i.thread_id::uuid AS thread_id FR
 ) i
 WHERE NOT EXISTS (SELECT 1 FROM assistant_greeted g WHERE g.user_id = @user_id AND g.item_id = i.id AND g.told_on = @today::date)
 ORDER BY i.at DESC LIMIT 100;
+
+-- name: GreetingQuestion :one
+-- Who asked the member what.
+SELECT u.name AS asker, q.question FROM colleague_questions q JOIN users u ON u.id = q.asker_id
+WHERE q.id = @id AND q.colleague_id = @user_id;
+
+-- name: GreetingApproval :one
+-- The message whose change waits for the member's approval.
+SELECT m.parts FROM assistant_messages m JOIN assistant_threads t ON t.id = m.thread_id WHERE m.id = @id AND t.user_id = @user_id;
+
+-- name: GreetingFile :one
+SELECT name, permission FROM assistant_files WHERE id = @id AND user_id = @user_id;
 
 -- name: InsertGreeted :execrows
 INSERT INTO assistant_greeted (user_id, item_id, told_on) SELECT @user_id, unnest(@items::uuid[]), @today::date ON CONFLICT DO NOTHING;
