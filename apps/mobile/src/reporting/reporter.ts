@@ -12,7 +12,7 @@ import { apiBaseUrl } from '@/api/host';
 import { messoraNative } from '../../modules/messora-native';
 
 import { reportInstallId } from './install-id';
-import { routePattern, scrubText } from './scrub';
+import { routePattern, scrubStack, scrubText } from './scrub';
 
 /**
  * Messora's own crash and error reporting (docs/MOBILE.md, "Crash and
@@ -103,7 +103,7 @@ export async function buildReport(
         kind,
         name: scrubText(parts.name || 'Error', 200),
         message: scrubText(parts.message ?? '', 1000),
-        stack: parts.stack ? scrubText(parts.stack, 32_000) : undefined,
+        stack: parts.stack ? scrubStack(parts.stack, 32_000) : undefined,
         screen,
         breadcrumbs: [...breadcrumbs],
         occurred_at: new Date().toISOString(),

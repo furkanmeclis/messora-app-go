@@ -630,7 +630,9 @@ at a later launch; on Android the uncaught exception handler and
 pattern (never ids), the last 30 breadcrumbs (screens, app state), versions,
 OS and device model, a random installation id of its own and whether someone
 is signed in; texts are scrubbed of e-mail addresses, numbers, tokens and ids
-before they leave the phone. Stacks become readable with the source maps
+before they leave the phone. Of an iOS crash's call stack tree the binaries'
+UUIDs and offsets stay (`scrubStack`): they name the app's build, and a dSYM
+needs them. Stacks become readable with the source maps
 described under [Secrets and variables](#secrets-and-variables).
 
 ### Widgets
