@@ -607,6 +607,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A template edit that Meta refuses** is explained in six languages instead of with
+  Meta's sentence alone. What was typed stays, the edit is not counted, the template is
+  read from Meta again, and "Submit as a new template" opens the same content under a
+  free name. Refused edits, creations and deletions are logged with Meta's code, subcode
+  and `fbtrace_id`, without the template's text (docs/WHATSAPP.md "Editing a submitted
+  template").
+- **The year in the website's footer** follows the calendar without a new build: the
+  page carries the year of the build and a script brings it up to date.
 - The panel's questions from the AI and from colleagues no longer report a refused
   request while a company starts to require two-factor authentication.
 - The panel answers `/favicon.ico`, which some browsers ask for by themselves.

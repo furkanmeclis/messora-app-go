@@ -875,6 +875,24 @@ once cannot pass the limit, and the record is removed when Meta refuses.
 Members who need approval for a new template need it for an edit
 (`template.update`).
 
+**When Meta refuses.** The log gets a warning `meta refused a template request`
+for an edit, a creation and a deletion, with `operation`, `account_id`,
+`template_id` (not for a creation), `http_status`, `code`, `subcode` and
+`fbtrace_id`; never Meta's message (it may quote the template), the template's
+text or the token. An edit refused with code 100 is not counted, the template
+is read from Meta again (Meta may have changed its status or category), and the
+answer carries the explanation `template_edit_refused` in the panel's six
+languages. The panel keeps what was typed and offers **Submit as a new
+template**: the same content under a free name on `/templates/new`, carried in
+the browser tab. The template's own media examples are chosen again.
+
+Why Meta refuses an edit that its rules allow is not known. Seen once: an
+approved template whose category Meta had changed during review, edited about
+eleven minutes after its approval. Another could be edited half an hour after it
+was submitted, so nothing here waits for a time. Meta's error list has a similar
+message under subcode 2388039; whether an edit gets that subcode has not been
+confirmed, so no code depends on it: read the `subcode` in the log first.
+
 ## Template components
 
 `POST /api/v1/templates` checks the components against the limits Meta

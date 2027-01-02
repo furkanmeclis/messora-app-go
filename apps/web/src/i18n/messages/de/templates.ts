@@ -586,6 +586,9 @@ const templates: Messages['templates'] = {
         confirm: 'Diese Änderung an Meta senden?',
         done: 'Die Änderung wurde an Meta gesendet.',
         unchanged: 'Sie haben noch nichts geändert.',
+        sendAsNew: 'Als neue Vorlage einreichen',
+        carried:
+            'Das haben Sie für die Vorlage „{name}“ eingegeben, jetzt unter einem neuen Namen. Prüfen Sie es vor dem Einreichen; die alte Vorlage bleibt unverändert. Die eigenen Beispielbilder, -videos oder -dokumente der Vorlage müssen neu gewählt werden.',
     },
 };
 export default templates;

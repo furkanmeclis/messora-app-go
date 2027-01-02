@@ -145,13 +145,41 @@ func TestExplainLang(t *testing.T) {
 		"":                        "tr",
 		"tr-TR,tr;q=0.9,en;q=0.8": "tr",
 		"en-US,en;q=0.9":          "en",
-		"de-DE":                   "en",
+		"de-DE":                   "de",
+		"fr":                      "fr",
+		"it-IT,en;q=0.5":          "it",
+		"es_MX":                   "es",
+		"pt-BR":                   "en",
 		"*":                       "tr",
 		"tr_TR":                   "tr",
 	} {
 		if got := LangOf(in); got != want {
 			t.Errorf("LangOf(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A refused edit has its own explanation in the panel's six languages, and
+// keeps Meta's words for people. Others are read in English where the table
+// has no text.
+func TestExplainTemplateEdit(t *testing.T) {
+	x := Explain(&APIError{Code: 100, Message: "Invalid parameter", UserMsg: "The template cannot be changed.", FBTraceID: "T"}, StepTemplateEdit)
+	if x.Key != "template_edit_refused" || x.FieldKey != "" || x.Raw != "The template cannot be changed." {
+		t.Fatalf("explanation: %+v", x)
+	}
+	titles := map[string]bool{}
+	for _, lang := range []string{"tr", "en", "de", "fr", "it", "es"} {
+		l := x.In(LangOf(lang))
+		if l.Title == "" || l.What == "" || l.Fix == "" || l.Field == "" {
+			t.Errorf("%s text incomplete: %+v", lang, l)
+		}
+		titles[l.Title] = true
+	}
+	if len(titles) != 6 {
+		t.Errorf("%d titles in six languages", len(titles))
+	}
+	if y := Explain(apiErr(190, 463, "", ""), ""); y.In("de") != y.In("en") || y.In("de").Title == "" {
+		t.Errorf("no English where German is missing: %+v", y.In("de"))
 	}
 }
 
@@ -168,7 +196,7 @@ func TestMetaErrorsCopyMatchesSource(t *testing.T) {
 
 func TestExplainTextsHavePlainLanguage(t *testing.T) {
 	for _, e := range table.Entries {
-		for lang, tx := range map[string]text{"tr": e.TR, "en": e.EN} {
+		for lang, tx := range e.texts() {
 			if tx.Title == "" || tx.What == "" || tx.Fix == "" || tx.Where == "" {
 				t.Errorf("%s/%s incomplete", e.Key, lang)
 			}

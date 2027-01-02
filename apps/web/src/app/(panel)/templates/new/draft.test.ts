@@ -7,10 +7,12 @@ import {
     sameTemplate,
     variableAdvice,
     variableProblem,
+    draftForCopy,
     draftForEdit,
     draftFromSaved,
     emptyCard,
     emptyDraft,
+    followTemplate,
     nextVariable,
     templateName,
     validateDraft,
@@ -473,4 +475,87 @@ test('an edit starts from the template as it is, media examples included', () =>
         buildComponents(draftForEdit({ ...base, components: carousel }, 'x')),
         carousel,
     );
+});
+
+test('a template read again keeps what was typed and takes what Meta changed', () => {
+    const was = draft({
+        category: 'UTILITY',
+        headerKind: 'IMAGE',
+        headerHandle: 'https://cdn.example.com/a.jpg?old',
+        body: 'Old',
+        cards: [{ ...emptyCard(1, []), handle: 'https://cdn.example.com/1' }],
+    });
+    const now: Draft = {
+        ...was,
+        category: 'MARKETING',
+        headerHandle: 'https://cdn.example.com/a.jpg?new',
+        cards: [{ ...was.cards[0]!, handle: 'https://cdn.example.com/2' }],
+    };
+    const typed: Draft = { ...was, body: 'New text', footer: 'New' };
+    const next = followTemplate(typed, was, now, true);
+    assert.equal(
+        next.body + next.footer + next.category,
+        'New textNewMARKETING',
+    );
+    assert.equal(next.headerHandle, now.headerHandle);
+    assert.equal(next.cards[0]!.handle, now.cards[0]!.handle);
+
+    // What the member chose stays, unless it cannot be chosen any more.
+    const chose: Draft = {
+        ...was,
+        category: 'MARKETING',
+        headerHandle: '4::mine',
+        cards: [{ ...was.cards[0]!, handle: '4::card' }],
+    };
+    const back: Draft = { ...was, headerHandle: 'https://x.test/b' };
+    const same = followTemplate(chose, was, back, false);
+    assert.equal(same.category, 'MARKETING');
+    assert.equal(same.headerHandle, '4::mine');
+    assert.equal(same.cards[0]!.handle, '4::card');
+    assert.equal(followTemplate(chose, was, back, true).category, 'UTILITY');
+});
+
+test('a refused edit becomes a new template with the same content', () => {
+    const edited = draft({
+        name: 'spring',
+        headerKind: 'IMAGE',
+        headerHandle: '4::mine',
+        headerFile: 'mine.jpg',
+        headerPreview: 'blob:x',
+        body: 'New text',
+        buttons: [
+            {
+                key: 101,
+                type: 'QUICK_REPLY',
+                text: 'OK',
+                value: '',
+                example: '',
+                flowAction: 'navigate',
+            },
+        ],
+    });
+    const copy = draftForCopy(edited);
+    assert.ok(!('name' in copy));
+    assert.equal(copy.headerPreview, undefined);
+    assert.equal(copy.buttons[0]!.key, 1);
+    assert.deepEqual(
+        buildComponents({ ...copy, name: 'spring_2' }),
+        buildComponents(edited),
+    );
+    // The template's own example is an address: chosen again.
+    const own = draftForCopy({
+        ...edited,
+        headerHandle: 'https://cdn.example.com/a.jpg',
+        cards: [{ ...emptyCard(1, []), handle: 'https://cdn.example.com/1' }],
+    });
+    assert.deepEqual(
+        [
+            own.headerKind,
+            own.headerHandle,
+            own.headerFile,
+            own.cards[0]!.handle,
+        ],
+        ['IMAGE', '', '', ''],
+    );
+    assert.ok(validateDraft(t, { ...own, name: 'spring_2' }).header);
 });

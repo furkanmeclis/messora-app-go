@@ -116,7 +116,10 @@ type AccountInput struct {
 
 // metaFailure turns a Graph API error during an admin action into a
 // client-facing error without leaking the token.
-func metaFailure(err error) error {
+func metaFailure(err error) error { return metaFailureAt(err, "") }
+
+// metaFailureAt is metaFailure for a step that has its own explanation.
+func metaFailureAt(err error, step string) error {
 	if errors.Is(err, whatsapp.ErrDryRun) {
 		return apperr.Unavailable("META_DRY_RUN", "Requests to Meta are disabled (META_DRY_RUN or APP_ENV=test).")
 	}
@@ -130,7 +133,7 @@ func metaFailure(err error) error {
 			msg = api.Message
 		}
 		return &apperr.Error{Status: http.StatusBadGateway, Code: "META_API_ERROR", Message: fmt.Sprintf("Meta rejected the request (%d): %s", api.Code, msg),
-			Explanation: func(lang string) any { return explanationAPI(whatsapp.Explain(api, ""), lang) }}
+			Explanation: func(lang string) any { return explanationAPI(whatsapp.Explain(api, step), lang) }}
 	}
 	return apperr.Unavailable("META_UNREACHABLE", "Meta's API could not be reached; try again.")
 }
@@ -771,6 +774,7 @@ func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (db.Mess
 		"parameter_format": in.ParameterFormat, "components": in.Components})
 	metaID, status, err := s.wa.CreateTemplate(ctx, acc.WabaID, token, body)
 	if err != nil {
+		s.logTemplateRefusal(ctx, "create", acc.ID, uuid.Nil, err)
 		s.flag(ctx, acc.ID, err)
 		return db.MessageTemplate{}, metaFailure(err)
 	}
@@ -808,6 +812,7 @@ func (s *Service) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if err := s.wa.DeleteTemplate(ctx, acc.WabaID, token, t.Name, t.MetaTemplateID); err != nil {
+		s.logTemplateRefusal(ctx, "delete", acc.ID, id, err)
 		var api *whatsapp.APIError
 		// Already gone on Meta's side: just drop the local copy.
 		if !errors.As(err, &api) || api.Code != 100 {

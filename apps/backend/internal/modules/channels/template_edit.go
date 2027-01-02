@@ -239,7 +239,7 @@ func (s *Service) EditTemplate(ctx context.Context, id uuid.UUID, e TemplateEdit
 	// What Meta was asked is finished even when the browser goes away.
 	ctx = context.WithoutCancel(ctx)
 	if err := s.wa.EditTemplate(ctx, before.MetaTemplateID, token, raw); err != nil {
-		return first, s.editRefused(ctx, acc.ID, editID, err)
+		return first, s.editRefused(ctx, before, editID, err)
 	}
 	// Meta's answer does not say whether it reviews the template again.
 	status := templatePending
@@ -299,9 +299,11 @@ func (s *Service) EditTemplate(ctx context.Context, id uuid.UUID, e TemplateEdit
 	return out, err
 }
 
-// editRefused takes back the record of an edit Meta did not take. Without
-// an answer the edit may have been made all the same: a sync finds out.
-func (s *Service) editRefused(ctx context.Context, account, edit uuid.UUID, cause error) error {
+// editRefused takes back the record of an edit Meta did not take, and reads
+// the template again: Meta may have changed it without saying so. Without an
+// answer the edit may have been made all the same: a sync finds out.
+func (s *Service) editRefused(ctx context.Context, t db.MessageTemplate, edit uuid.UUID, cause error) error {
+	s.logTemplateRefusal(ctx, "edit", t.AccountID, t.ID, cause)
 	var refused *whatsapp.APIError
 	answered := errors.As(cause, &refused) || errors.Is(cause, whatsapp.ErrDryRun)
 	if err := s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
@@ -311,12 +313,39 @@ func (s *Service) editRefused(ctx context.Context, account, edit uuid.UUID, caus
 		if err := q.SetTemplateEditSubmitted(ctx, edit); err != nil {
 			return err
 		}
-		return QueueTemplateSync(ctx, tx, account, 0)
+		return QueueTemplateSync(ctx, tx, t.AccountID, 0)
 	}); err != nil {
 		s.log.ErrorContext(ctx, "template edit not taken back", "edit_id", edit, "error", err)
 	}
-	s.flag(ctx, account, cause)
-	return metaFailure(cause)
+	s.flag(ctx, t.AccountID, cause)
+	// Code 100 is about the request or the template; the others (the token, a
+	// limit, a moment's fault) have explanations of their own.
+	if refused == nil || refused.Code != codeInvalidRequest || refused.NoAccess() {
+		return metaFailure(cause)
+	}
+	if _, err := s.ReadTemplate(ctx, t.AccountID, t.Name, t.Language); err != nil {
+		s.log.WarnContext(ctx, "template not read after Meta refused its edit", "template_id", t.ID, "error", err)
+	}
+	return metaFailureAt(cause, whatsapp.StepTemplateEdit)
+}
+
+// codeInvalidRequest is Meta's code for a request it does not accept.
+const codeInvalidRequest = 100
+
+// logTemplateRefusal writes down what Meta answered when it refused to create,
+// edit or delete a template: the numbers its support asks for. Never Meta's
+// message (it may quote the template), the template's text or the token.
+func (s *Service) logTemplateRefusal(ctx context.Context, operation string, account, template uuid.UUID, cause error) {
+	var refused *whatsapp.APIError
+	if !errors.As(cause, &refused) {
+		return
+	}
+	attrs := []any{"operation", operation, "account_id", account, "http_status", refused.HTTPStatus, "code", refused.Code,
+		"subcode", refused.Subcode, "fbtrace_id", refused.FBTraceID}
+	if template != uuid.Nil {
+		attrs = append(attrs, "template_id", template)
+	}
+	s.log.WarnContext(ctx, "meta refused a template request", attrs...)
 }
 
 // ── What changed ─────────────────────────────────────────────────────────

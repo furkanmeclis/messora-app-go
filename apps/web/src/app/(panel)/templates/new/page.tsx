@@ -38,7 +38,8 @@ export default async function NewTemplatePage({
                   .catch(() => null)
             : null;
     // ?copy=<id>: start from an existing template under a new name. Meta
-    // keeps a rejected one as it is.
+    // keeps a rejected one as it is. With &edited=1 the browser puts what was
+    // typed in its edit, which Meta did not accept, in place of its content.
     const source =
         !saved && sp.copy && UUID.test(sp.copy)
             ? await api<Template>(`/templates/${sp.copy}`)
@@ -106,6 +107,7 @@ export default async function NewTemplatePage({
                 defaults={defaults}
                 draftId={saved?.id}
                 copiedFrom={source ?? undefined}
+                edited={sp.edited === '1'}
                 departments={departments}
                 existing={existing}
             />

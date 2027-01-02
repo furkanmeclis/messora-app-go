@@ -4,7 +4,7 @@ seoTitle: "WhatsApp mesaj şablonu oluşturma"
 description: "Messora şablon oluşturucusuyla WhatsApp şablonu hazırlayın: kategoriler, bileşenler, değişken örnekleri, kütüphaneden medya başlığı ve Meta onay durumları."
 category: "messaging"
 order: 1
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "Messora'da WhatsApp mesaj şablonu nasıl oluşturulur ve onaya gönderilir"
   steps:
@@ -160,6 +160,7 @@ Kategoriler, ret nedenleri ve Türkçe şablon örnekleri için blog yazımıza 
 - Meta şablonu yeniden inceleyebilir. **Onaylanana kadar şablon gönderilemez**; onu kullanan otomasyon ve teklifler de gönderemez. Messora bunları kaydetmeden önce listeler.
 - Değişkenleri değiştirirseniz sonrasında şablonu kullanan her şeyi kontrol edin, yoksa mesajlar gönderilemez.
 - Şablon oluşturmak için şirket onayı almanız gerekiyorsa düzenleme için de gerekir.
+- Meta izin verilen bir düzenlemeyi de reddedebilir. Yazdıklarınız ekranda kalır, düzenleme hakkınızdan düşmez. Daha sonra yeniden deneyin ya da **Yeni şablon olarak gönder**'e tıklayın: aynı içerik yeni bir adla oluşturucuda açılır. Şablonun kendi örnek görsel, video veya belgelerini yeniden seçersiniz.
 
 Şablonda Messora'nın düzenleyemediği bölümler varsa Meta'nın WhatsApp Yöneticisi'nde düzenleyin.
 

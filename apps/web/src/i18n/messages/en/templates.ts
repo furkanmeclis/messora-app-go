@@ -569,6 +569,9 @@ const templates = {
         confirm: 'Send this change to Meta?',
         done: 'The change was sent to Meta.',
         unchanged: 'You have not changed anything yet.',
+        sendAsNew: 'Submit as a new template',
+        carried:
+            'This is what you typed for the template “{name}”, under a new name. Check it before you submit it; the old template stays as it is. The template’s own sample images, videos or documents have to be chosen again.',
     },
 };
 export default templates;

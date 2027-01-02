@@ -5,7 +5,7 @@ import { templateSubmitOutcome } from '@/lib/approvals';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import type { ActionResult, Schemas, Template } from '@/lib/types';
-import { getT } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -147,7 +147,12 @@ export async function updateTemplateAction(
     const res = await runAction(async () => {
         const r = await api<Template | Schemas['ApprovalRequest']>(
             `/templates/${id}`,
-            { method: 'PATCH', body: input, timeoutMs: 60_000 },
+            {
+                method: 'PATCH',
+                body: input,
+                timeoutMs: 60_000,
+                locale: await getLocale(),
+            },
         );
         sent.outcome = templateSubmitOutcome(r.status, r.data);
         return r.data;

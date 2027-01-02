@@ -471,6 +471,72 @@ export function draftForEdit(
 }
 
 /** What a new variable can stand for: its name and sample follow from it. */
+/**
+ * A draft being edited, after the template was read again: what the member
+ * typed stays. The category Meta gave it meanwhile and the new addresses of
+ * media examples the member kept are taken over; `locked` is a category that
+ * cannot be chosen.
+ */
+export function followTemplate(
+    d: Draft,
+    was: Draft,
+    now: Draft,
+    locked: boolean,
+): Draft {
+    const next = { ...d };
+    if (locked || d.category === was.category) next.category = now.category;
+    if (d.headerHandle && d.headerHandle === was.headerHandle) {
+        next.headerHandle = now.headerHandle;
+        next.headerFile = now.headerFile;
+        next.headerPreview = now.headerPreview;
+    }
+    next.cards = d.cards.map((card) => {
+        const i = was.cards.findIndex(
+            (c) => c.handle !== '' && c.handle === card.handle,
+        );
+        const fresh = now.cards[i];
+        return fresh
+            ? {
+                  ...card,
+                  handle: fresh.handle,
+                  file: fresh.file,
+                  preview: fresh.preview,
+              }
+            : card;
+    });
+    return next;
+}
+
+/**
+ * An edited template's draft for a new template: the same content, under the
+ * name the new one gets. Examples uploaded for the edit come along; the
+ * template's own are addresses Meta does not take for another template, so
+ * they are chosen again.
+ */
+export function draftForCopy(d: Draft): Omit<Draft, 'name'> {
+    const rest: Omit<Draft, 'name'> & { name?: string } = { ...d };
+    delete rest.name;
+    const own = (handle: string) => /^https?:/i.test(handle);
+    // The preview of an uploaded file does not outlive the page.
+    const lasting = (src?: string) =>
+        src?.startsWith('blob:') ? undefined : src;
+    let key = 1;
+    return {
+        ...rest,
+        ...(own(d.headerHandle)
+            ? { headerHandle: '', headerFile: '', headerPreview: undefined }
+            : { headerPreview: lasting(d.headerPreview) }),
+        buttons: d.buttons.map((b) => ({ ...b, key: key++ })),
+        cards: d.cards.map((c) => ({
+            ...c,
+            key: key++,
+            ...(own(c.handle)
+                ? { handle: '', file: '', preview: undefined }
+                : { preview: lasting(c.preview) }),
+        })),
+    };
+}
+
 export const VARIABLE_KINDS = [
     'customer_name',
     'order_number',
