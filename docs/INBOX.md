@@ -46,6 +46,19 @@ conversation from an index, mostly `conversations_open_assignee_idx` (migration
 others are fewer than 100. All numbers together may take one second; one that is
 not ready by then is left out, and whoever shows it shows no number.
 
+The panel shows them on the tabs while the list shows open conversations, and
+reads them again when a conversation changes: every five seconds at most, once a
+minute in a tab nobody looks at (`useInboxCounts`).
+
+## Keys in the inbox
+
+While nobody is typing: **D** takes the conversation (**Take it**, **Take
+over**), **K** closes or reopens it, **Y** is **No reply needed**, **T** opens
+its tickets, **E** edits the AI's suggestion, **R** goes to the reply box, **J**
+and **P** open the next and the previous conversation of the list. **K** was
+"previous" before, **E** "close", **A** "take" and **W** "no reply needed".
+Actions for many conversations and notifications have no keys.
+
 ## A message the connection lost
 
 A reply, a template, a file or a note whose answer never came back (the
@@ -218,8 +231,9 @@ has passed its target.
 
 `POST /conversations/no-reply-needed` (`conversations.reply`) does the same for
 up to 500 `conversation_ids`, or every waiting conversation that matches a
-`filter`. Nothing is sent to customers. The panel offers it beside "mark as
-read" while conversations are being chosen.
+`filter`. Nothing is sent to customers. While conversations are being chosen the
+panel's bar has the number, "mark as read" and this; what applies to everything
+shown or every match is in its three-dot menu.
 
 - **Count first.** `dry_run` only counts and returns `as_of`; sent back, it
   leaves alone whose customer wrote after it. `marked` and `skipped` add up to

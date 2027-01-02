@@ -144,6 +144,7 @@ const inbox: Messages['inbox'] = {
         },
     },
     bulk: {
+        more: 'Diğer seçenekler',
         button: 'Konuşma seç',
         chosen: '{count} seçildi',
         shown: 'Görünenlerin tümünü seç',
@@ -413,6 +414,8 @@ const inbox: Messages['inbox'] = {
         },
         waiting: 'bekliyor',
         banner: {
+            byOra: 'Ora konuşmayı ekibe devretti',
+            teamAnswers: 'Yeni mesajlara ekip yanıt verir',
             title: 'Bir temsilciye devredildi',
             reason: 'Sebep',
             summary: 'Özet',

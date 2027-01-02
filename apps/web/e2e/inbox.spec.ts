@@ -701,6 +701,7 @@ test('live updates, fast switching and marking read in bulk without reloads', as
     await menuFollows();
 
     await page.getByTestId('bulk-button').click();
+    await page.getByTestId('bulk-more').click();
     await page.getByTestId('bulk-read-all').click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('Mark 2 conversations as read?');

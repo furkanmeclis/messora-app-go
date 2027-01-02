@@ -1,17 +1,15 @@
 'use client';
 
 import { useId } from 'react';
-import { MailCheck } from 'lucide-react';
+import { MailCheck, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useT } from '@/i18n/client';
 import {
     markNoReply,
     undoNoReply,
     useInbox,
-    useInboxState,
     type NoReplyResult,
 } from './inbox-live';
 
@@ -19,23 +17,14 @@ import {
 const UNDO_MS = 15_000;
 
 /**
- * "No reply needed" for the chosen conversations, or for every waiting one
+ * Says "No reply needed" for the chosen conversations, or for every waiting one
  * of the present filters after their number was shown. Those the team was
  * asked to take over stay unless the member says so.
  */
-export function BulkNoReply({
-    filtered,
-    busy,
-    setBusy,
-}: {
-    filtered: boolean;
-    busy: boolean;
-    setBusy: (busy: boolean) => void;
-}) {
+export function useBulkNoReply(setBusy: (busy: boolean) => void) {
     const t = useT();
     const ask = useConfirm();
-    const { store, chosen, setChosen } = useInbox();
-    const { query } = useInboxState();
+    const { store, setChosen } = useInbox();
 
     const show = () => {
         store.reload();
@@ -78,6 +67,7 @@ export function BulkNoReply({
                 />
             ),
             confirmLabel: t('inbox.noReply.set'),
+            icon: <MailCheck />,
         });
         return ok ? handedOver : null;
     };
@@ -118,7 +108,12 @@ export function BulkNoReply({
                               })
                             : undefined,
                     action: {
-                        label: t('inbox.noReply.bulk.undo'),
+                        label: (
+                            <span className="flex items-center gap-1">
+                                <Undo2 aria-hidden className="size-3.5" />
+                                {t('inbox.noReply.bulk.undo')}
+                            </span>
+                        ),
                         onClick: () => void undo(batch),
                     },
                 },
@@ -129,33 +124,7 @@ export function BulkNoReply({
             setBusy(false);
         }
     };
-    return (
-        <div className="flex flex-wrap gap-2">
-            <Button
-                size="sm"
-                variant="secondary"
-                disabled={busy || !chosen?.size}
-                title={t('inbox.noReply.setHint')}
-                onClick={() => void run({ ids: [...(chosen ?? [])] })}
-                data-testid="bulk-no-reply"
-            >
-                <MailCheck /> {t('inbox.noReply.set')}
-            </Button>
-            <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void run({ query })}
-                data-testid="bulk-no-reply-all"
-            >
-                {t(
-                    filtered
-                        ? 'inbox.noReply.bulk.filtered'
-                        : 'inbox.noReply.bulk.all',
-                )}
-            </Button>
-        </div>
-    );
+    return run;
 }
 
 /** What the dialog says; it is one paragraph for screen readers. */

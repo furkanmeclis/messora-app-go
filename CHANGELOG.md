@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - **How many conversations each inbox tab holds** (docs/INBOX.md): all, mine and
   unassigned, by the list's own visibility rules, up to 100. API
-  `GET /conversations/counts`; migration `00510`.
+  `GET /conversations/counts`; migration `00510`. The panel shows them on the tabs.
 - **Reviews of the team's answers** (docs/ANSWER_REVIEWS.md), off by default: the AI
   says about single answers whether they covered the question, whether the tone fits and
   whether they contradict the approved knowledge base, each with its reason and the
@@ -871,6 +871,13 @@ All notable changes to this project are documented here. The format follows
   OpenAPI spec again, which took most of its time; they are now built once per process.
   The Go tests need six machines instead of ten, and the build cache keeps only what
   the last build used. No test was removed.
+- **The inbox is calmer** (docs/INBOX.md): the bar for chosen conversations has their
+  number, "mark as read", "no reply needed" and a menu for the rest; the tabs and the
+  quick filters have icons. A conversation that was handed over shows the reason in a
+  plain box with the button to take it, and Ora has its icon and name in the list, the
+  header, its messages and its suggestions. Keys: **D** take, **K** close, **Y** no reply
+  needed, **T** ticket, **E** edit the suggestion; **P** is the previous conversation
+  (was **K**).
 - **The assistant is called Ora** (docs/ASSISTANT.md), in the panel, the Market
   ("Ora – Messora's AI assistant"), the plans, the audit log, the search and the help
   articles, in six languages. It has its own icon; the one in the top bar shows what

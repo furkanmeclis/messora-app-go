@@ -3,9 +3,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, ListFilter, Search, X } from 'lucide-react';
+import {
+    AlarmClock,
+    Check,
+    Clock,
+    Hand,
+    Inbox,
+    ListFilter,
+    Mail,
+    Search,
+    UserRound,
+    UserRoundX,
+    X,
+} from 'lucide-react';
 import { useRealtimeEvents } from '@/components/realtime';
 import { Button } from '@/components/ui/button';
+import { FilterChip } from '@/components/ui/filter-chip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -21,7 +34,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useWaitingHuman } from '@/hooks/use-unread-conversations';
+import {
+    useInboxCounts,
+    useWaitingHuman,
+} from '@/hooks/use-unread-conversations';
 import { useT } from '@/i18n/client';
 import {
     activeFilters,
@@ -84,6 +100,8 @@ export function InboxFilters({
     };
 
     const waitingHuman = useWaitingHuman();
+    // The numbers are of the open conversations.
+    const counts = useInboxCounts(filters.status === 'open');
     const on = activeFilters(filters);
     const labels: Record<FilterKey, string> = {
         status: t(
@@ -108,7 +126,7 @@ export function InboxFilters({
             </div>
             <Segmented
                 fill
-                className="[&_button]:px-1.5 [&_button]:text-xs"
+                className="gap-0.5 [&_button]:h-auto [&_button]:min-h-8 [&_button]:min-w-0 [&_button]:flex-auto [&_button]:gap-1 [&_button]:px-1 [&_button]:text-[11.5px]! [&_svg]:size-3.5!"
                 aria-label={t('inbox.filters.assignee')}
                 value={filters.assignee || EVERYONE}
                 onValueChange={(v) =>
@@ -120,11 +138,27 @@ export function InboxFilters({
                     })
                 }
                 options={[
-                    { value: EVERYONE, label: t('inbox.filters.all') },
-                    { value: 'me', label: t('inbox.filters.mine') },
+                    {
+                        value: EVERYONE,
+                        icon: <Inbox className="text-primary" />,
+                        label: t('inbox.filters.all'),
+                        count: tabCount(counts?.all),
+                    },
+                    {
+                        value: 'me',
+                        icon: (
+                            <UserRound className="text-teal-600 dark:text-teal-400" />
+                        ),
+                        label: t('inbox.filters.mine'),
+                        count: tabCount(counts?.mine),
+                    },
                     {
                         value: 'unassigned',
+                        icon: (
+                            <UserRoundX className="text-orange-600 dark:text-orange-400" />
+                        ),
                         label: t('inbox.filters.unassigned'),
+                        count: tabCount(counts?.unassigned),
                     },
                 ]}
             />
@@ -198,6 +232,9 @@ export function InboxFilters({
                     }
                     title={t('inbox.ai.filters.waitingHint')}
                     testId="filter-waiting-human"
+                    icon={
+                        <Hand className="text-orange-600 dark:text-orange-400" />
+                    }
                 >
                     {t('inbox.ai.filters.waiting')}
                     {waitingHuman > 0 && (
@@ -220,6 +257,9 @@ export function InboxFilters({
                     }
                     title={t('inbox.filters.waitingHint')}
                     testId="filter-waiting"
+                    icon={
+                        <Clock className="text-amber-600 dark:text-amber-400" />
+                    }
                 >
                     {t('inbox.filters.waiting')}
                 </QuickFilter>
@@ -234,6 +274,7 @@ export function InboxFilters({
                     }
                     title={t('inbox.filters.overdueHint')}
                     testId="filter-overdue"
+                    icon={<AlarmClock className="text-destructive" />}
                 >
                     {t('inbox.filters.overdue')}
                 </QuickFilter>
@@ -241,6 +282,7 @@ export function InboxFilters({
                     on={filters.unread}
                     onClick={() => go({ unread: !filters.unread })}
                     testId="filter-unread"
+                    icon={<Mail className="text-primary" />}
                 >
                     {t('inbox.filters.unread')}
                 </QuickFilter>
@@ -294,9 +336,15 @@ export function InboxFilters({
     );
 }
 
+/** How many conversations a tab holds; nothing while that is not known. */
+function tabCount(n: number | undefined) {
+    return n === undefined ? undefined : badge(n) || '0';
+}
+
 /** A filter used all day, one click away. */
 function QuickFilter({
     on,
+    icon,
     onClick,
     title,
     testId,
@@ -306,20 +354,20 @@ function QuickFilter({
     onClick: () => void;
     title?: string;
     testId: string;
+    icon?: React.ReactNode;
     children: React.ReactNode;
 }) {
     return (
-        <button
-            type="button"
-            aria-pressed={on}
+        <FilterChip
+            selected={on}
             title={title}
             data-testid={testId}
             onClick={onClick}
-            className="inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:font-medium aria-pressed:text-primary pointer-coarse:h-9 pointer-coarse:px-3.5"
+            icon={on ? <Check aria-hidden /> : icon}
+            className="h-7 gap-1 px-2.5 text-xs font-normal data-selected:font-medium [&_svg]:size-3!"
         >
-            {on && <Check aria-hidden className="size-3" />}
             {children}
-        </button>
+        </FilterChip>
     );
 }
 

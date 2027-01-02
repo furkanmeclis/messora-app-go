@@ -147,6 +147,7 @@ const inbox: Messages['inbox'] = {
         },
     },
     bulk: {
+        more: 'Más opciones',
         button: 'Elegir conversaciones',
         chosen: '{count} elegida|{count} elegidas',
         shown: 'Elegir todas las mostradas',
@@ -423,6 +424,8 @@ const inbox: Messages['inbox'] = {
         },
         waiting: 'en espera',
         banner: {
+            byOra: 'Ora pasó la conversación al equipo',
+            teamAnswers: 'El equipo responde a los mensajes nuevos',
             title: 'Transferida a una persona',
             reason: 'Motivo',
             summary: 'Resumen',

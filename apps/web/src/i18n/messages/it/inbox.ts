@@ -147,6 +147,7 @@ const inbox: Messages['inbox'] = {
         },
     },
     bulk: {
+        more: 'Altre opzioni',
         button: 'Scegli conversazioni',
         chosen: '{count} scelta|{count} scelte',
         shown: 'Scegli tutte quelle mostrate',
@@ -423,6 +424,8 @@ const inbox: Messages['inbox'] = {
         },
         waiting: 'in attesa',
         banner: {
+            byOra: 'Ora ha passato la conversazione al team',
+            teamAnswers: 'Ai nuovi messaggi risponde il team',
             title: 'Passata a una persona',
             reason: 'Motivo',
             summary: 'Riepilogo',

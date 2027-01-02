@@ -143,6 +143,7 @@ const inbox = {
         },
     },
     bulk: {
+        more: 'More options',
         button: 'Choose conversations',
         chosen: '{count} chosen|{count} chosen',
         shown: 'Choose all shown',
@@ -414,6 +415,8 @@ const inbox = {
         },
         waiting: 'waiting',
         banner: {
+            byOra: 'Ora handed the conversation to the team',
+            teamAnswers: 'The team answers new messages',
             title: 'Handed over to a person',
             reason: 'Reason',
             summary: 'Summary',

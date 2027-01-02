@@ -27,7 +27,7 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 | Filtre | Seçenekler |
 |---|---|
 | **Durum** | **Açık**, **Kapalı**, **Tümü** |
-| **Atanan kişi** | **Herkes**, **Bana atananlar**, **Atanmamış**; bütün konuşmaları görüyorsanız tek bir ekip arkadaşınız da |
+| **Atanan kişi** | **Tümü**, **Bana atananlar** ve **Atanmamış** sekmeleri; yanlarında görebildiğiniz açık konuşmaların sayısı yazar (99'dan çoksa 99+). Bütün konuşmaları görüyorsanız **Filtreler**'den tek bir ekip arkadaşınızı da seçebilirsiniz |
 | **İnsan bekleyen** | Yapay zekânın ya da bir ekip arkadaşınızın devrettiği, henüz kimsenin almadığı açık konuşmalar; en uzun bekleyen en üstte. Düğmede sayıları, satırda 24 saatlik sürenin ne kadarının kaldığı yazar |
 | **Yanıt bekleyen** | Son mesajı müşterinin yazdığı açık konuşmalar; en uzun bekleyen en üstte |
 | **Geciken** | Müşterinin, çalışma alanınızda belirlenen süreden uzun beklediği açık konuşmalar |
@@ -48,11 +48,24 @@ Kimsenin üstlenmediği bir konuşmaya yanıt yazan kişi o konuşmanın sorumlu
 
 Her atama, kapatma ve yeniden açma konuşmanın **Geçmiş** bölümüne ve denetim kaydına yazılır. Bir temsilci konuşmayı başkasına devrederse o konuşma kendi listesinden çıkar.
 
+### Klavye kısayolları
+
+Bir konuşma açıkken, yazı yazmıyorken şu tuşlar çalışır:
+
+| Tuş | Ne yapar |
+|---|---|
+| `D` | **Üstlen** ya da **Devral** |
+| `K` | **Kapat** ya da **Yeniden aç** |
+| `Y` | **Yanıt gerekmiyor** |
+| `T` | **Talep aç** |
+| `E` | Ora'nın önerisini düzenler |
+| `J` / `P` | Listede sonraki / önceki konuşma |
+
 ### Yanıt gerekmiyor
 
-Her mesaj yanıt gerektirmez, örneğin bir "teşekkürler". **Yanıt gerekmiyor**, konuşmayı müşteri yeniden yazana kadar yanıt bekleyenler listesinden çıkarır; konuşma açık kalır. Düğme konuşmanın üst kısmında ve listede bekleyen konuşmaların yanındadır; klavye kısayolu `W` tuşudur. **Yanıt gerekiyor** ile geri alabilirsiniz.
+Her mesaj yanıt gerektirmez, örneğin bir "teşekkürler". **Yanıt gerekmiyor**, konuşmayı müşteri yeniden yazana kadar yanıt bekleyenler listesinden çıkarır; konuşma açık kalır. Düğme konuşmanın üst kısmında ve listede bekleyen konuşmaların yanındadır; klavye kısayolu `Y` tuşudur. **Yanıt gerekiyor** ile geri alabilirsiniz.
 
-Birçok konuşma için tek seferde: listenin üstündeki **Konuşma seç** düğmesine basın, konuşmaları işaretleyin ve **Yanıt gerekmiyor**'u seçin. Yanındaki düğme, filtrelerinizle eşleşen bütün bekleyenlere uygulanır; önce kaç konuşma olduğunu gösterir ve onayınızı ister. Yapay zekânın ekibe devrettiği ve kimsenin almadığı konuşmalar ayrıca yazılır ve siz işaretlemedikçe listede kalır. Müşterilere hiçbir şey gönderilmez. Vazgeçerseniz bildirimdeki **Geri al** yalnız bu işlemi geri alır; bu arada yeniden yazan müşteriler zaten listeye dönmüştür.
+Birçok konuşma için tek seferde: listenin üstündeki **Konuşma seç** düğmesine basın, konuşmaları işaretleyin ve **Yanıt gerekmiyor**'u seçin. Zarf düğmesi yalnız okundu olarak işaretler. Üç nokta menüsüyle görünenlerin tümünü seçebilir ya da işlemi filtrelerinizle eşleşen bütün konuşmalara uygulayabilirsiniz; panel önce kaç konuşma olduğunu gösterir ve onayınızı ister. Yapay zekânın ekibe devrettiği ve kimsenin almadığı konuşmalar ayrıca yazılır ve siz işaretlemedikçe listede kalır. Müşterilere hiçbir şey gönderilmez. Vazgeçerseniz bildirimdeki **Geri al** yalnız bu işlemi geri alır; bu arada yeniden yazan müşteriler zaten listeye dönmüştür.
 
 **Yanıt bekleyen** filtresi açıkken **Yalnız otomatik yanıtlar**, beklemeye başladığından beri yalnızca [otomatik yanıt](/help/automatic-replies) gelen konuşmaları gösterir. Böylece bunları gerçek müşterilerle karıştırmadan seçebilirsiniz.
 

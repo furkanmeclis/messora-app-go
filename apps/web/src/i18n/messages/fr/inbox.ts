@@ -149,6 +149,7 @@ const inbox: Messages['inbox'] = {
         },
     },
     bulk: {
+        more: 'Plus d’options',
         button: 'Choisir des conversations',
         chosen: '{count} choisie|{count} choisies',
         shown: 'Choisir toutes celles affichées',
@@ -426,6 +427,8 @@ const inbox: Messages['inbox'] = {
         },
         waiting: 'en attente',
         banner: {
+            byOra: 'Ora a transmis la conversation à l’équipe',
+            teamAnswers: 'L’équipe répond aux nouveaux messages',
             title: 'Transférée à une personne',
             reason: 'Motif',
             summary: 'Résumé',

@@ -27,7 +27,7 @@ The list on the left shows the most recently active conversations first. Search 
 | Filter | Options |
 |---|---|
 | **Status** | **Open**, **Closed**, **All** |
-| **Assignee** | **Everyone**, **Mine**, **Unassigned**; also one colleague if you see every conversation |
+| **Assignee** | The tabs **All**, **Mine** and **Unassigned**, each with the number of open conversations you can see in it (99+ for more than 99). If you see every conversation, you can also choose one colleague under **Filters** |
 | **Waiting for a person** | Open conversations handed over by the AI or a colleague that nobody has taken yet, longest wait first. The button shows how many, each row how much of the 24-hour window is left |
 | **Waiting for a reply** | Open conversations where the customer wrote last, longest wait first |
 | **Overdue** | Open conversations where the customer has waited longer than your workspace allows |
@@ -48,11 +48,24 @@ Whoever replies in a conversation nobody has becomes responsible for it. A conve
 
 Every assignment, close and reopen is written to the conversation's **History** and to the audit log. When an agent hands a conversation over, it leaves their own list.
 
+### Keyboard shortcuts
+
+With a conversation open, and while you are not typing, these keys work:
+
+| Key | What it does |
+|---|---|
+| `D` | **Take it** or **Take over** |
+| `K` | **Close** or **Reopen** |
+| `Y` | **No reply needed** |
+| `T` | **Open ticket** |
+| `E` | Edits Ora's suggestion |
+| `J` / `P` | Next / previous conversation in the list |
+
 ### No reply needed
 
-Not every message needs an answer, a "thank you" for example. **No reply needed** takes the conversation out of the waiting list until the customer writes again; it stays open. The button is at the top of the conversation and beside waiting conversations in the list; the key is `W`. **Reply needed after all** takes it back.
+Not every message needs an answer, a "thank you" for example. **No reply needed** takes the conversation out of the waiting list until the customer writes again; it stays open. The button is at the top of the conversation and beside waiting conversations in the list; the key is `Y`. **Reply needed after all** takes it back.
 
-For many conversations at once, press **Choose conversations** above the list, pick them and choose **No reply needed**. The button beside it applies to every waiting conversation that matches your filters; it shows how many there are and asks first. Conversations the AI handed over to the team and nobody has taken are named separately and stay in the list unless you tick them. Nothing is sent to customers. If you change your mind, **Undo** in the notification takes back this action only; customers who wrote in the meantime are back in the list already.
+For many conversations at once, press **Choose conversations** above the list, pick them and choose **No reply needed**. The envelope button only marks them as read. With the three-dot menu you choose everything shown, or apply an action to every conversation that matches your filters; the panel shows how many there are and asks first. Conversations the AI handed over to the team and nobody has taken are named separately and stay in the list unless you tick them. Nothing is sent to customers. If you change your mind, **Undo** in the notification takes back this action only; customers who wrote in the meantime are back in the list already.
 
 With the **Waiting for a reply** filter on, **Automatic replies only** shows conversations in which nothing but [automatic replies](/en/help/automatic-replies) came since the customer waits, so you can choose them without mixing in real customers.
 

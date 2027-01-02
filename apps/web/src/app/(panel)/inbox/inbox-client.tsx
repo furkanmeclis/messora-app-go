@@ -38,7 +38,6 @@ import {
     Smile,
     SmilePlus,
     Smartphone,
-    Sparkles,
     StickyNote,
     Video,
     X,
@@ -48,6 +47,7 @@ import { deliveryError } from '@/i18n/meta-terms';
 import { BusyNotice } from '@/components/busy-notice';
 import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
+import { OraLogo } from '@/components/ora/ora-icon';
 import { orUndelivered, UnsentNotice, useUnsent } from '@/components/unsent';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
@@ -295,7 +295,7 @@ const ConversationRow = memo(function ConversationRow({
     selected: boolean;
     /** While choosing conversations: whether this is one of them. */
     chosen?: boolean;
-    /** J opens the next one, K the previous. */
+    /** J opens the next one, P the previous (K closes the open one). */
     step?: 'next' | 'previous';
     /** A reply begun and not sent. */
     draft?: string;
@@ -330,7 +330,7 @@ const ConversationRow = memo(function ConversationRow({
                     'data-shortcut-label': t('inbox.list.next'),
                 })}
                 {...(step === 'previous' && {
-                    'data-shortcut': 'k',
+                    'data-shortcut': 'p',
                     'data-shortcut-label': t('inbox.list.previous'),
                 })}
                 className={cn(
@@ -427,17 +427,18 @@ const ConversationRow = memo(function ConversationRow({
                             <RoutingBadge c={c} />
                             {c.owner_type === 'ai' && (
                                 <Badge
-                                    className="h-4 gap-0.5 bg-violet-600 px-1.5 text-[10px] text-white"
+                                    variant="info"
+                                    className="h-4 gap-0.5 px-1.5 text-[10px]"
                                     data-testid="list-ai"
                                 >
-                                    <Sparkles className="size-2.5" />
+                                    <OraLogo className="size-3!" />
                                     {t('inbox.ai.aiLabel')}
                                 </Badge>
                             )}
                             {c.pending_handoff_id && (
                                 <Badge
-                                    variant="outline"
-                                    className="h-4 border-amber-500 px-1.5 text-[10px] text-amber-700 dark:text-amber-300"
+                                    variant="warning"
+                                    className="h-4 px-1.5 text-[10px]"
                                     data-testid="list-waiting"
                                 >
                                     {t('inbox.ai.waiting')}
@@ -643,7 +644,7 @@ export function ConversationList({
             </Empty>
         );
     }
-    // J and K open the next and the previous one.
+    // J and P open the next and the previous one.
     const at = items.findIndex((c) => c.id === selected);
     return (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -1338,7 +1339,7 @@ function Bubble({
             className="flex items-center gap-1 text-[11px] font-medium text-violet-700 dark:text-violet-300"
             data-testid="ai-label"
         >
-            <Sparkles className="size-3" />
+            <OraLogo className="size-3.5" />
             {t('inbox.ai.aiLabel')}
         </p>
     ) : (
@@ -1719,6 +1720,7 @@ function OpenThread({
                             data.tickets.filter((x) => x.status !== 'closed')
                                 .length
                         }
+                        handedOver={!!data.pendingHandoff}
                         me={me}
                         users={users}
                         readAll={readAll}

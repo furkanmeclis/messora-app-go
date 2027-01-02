@@ -144,6 +144,7 @@ const inbox: Messages['inbox'] = {
         },
     },
     bulk: {
+        more: 'Weitere Optionen',
         button: 'Unterhaltungen auswählen',
         chosen: '{count} ausgewählt|{count} ausgewählt',
         shown: 'Alle angezeigten auswählen',
@@ -422,6 +423,8 @@ const inbox: Messages['inbox'] = {
         },
         waiting: 'wartet',
         banner: {
+            byOra: 'Ora hat die Unterhaltung an das Team übergeben',
+            teamAnswers: 'Neue Nachrichten beantwortet das Team',
             title: 'An eine Person übergeben',
             reason: 'Grund',
             summary: 'Zusammenfassung',
