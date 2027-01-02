@@ -1,16 +1,17 @@
-import { CloudOff, type LucideIcon } from 'lucide-react-native';
+import { CloudOff, RotateCw, type LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
-import { NativeButton } from './controls';
+import { SheetButton } from './button';
+import { IconBox } from './icon-box';
 import { systemType } from './type';
 
 /**
  * The empty, loading and error states every list and screen needs, in the
- * platform's style (centred icon, title, a short line and one native
- * button). Pick the variant with `kind`. An error has a red icon, so it is
+ * platform's style (centred icon, title, a short line and one button that
+ * says what to do). Pick the variant with `kind`. An error has a red icon, so it is
  * not mistaken for an empty list.
  */
 export function StateView(
@@ -20,7 +21,11 @@ export function StateView(
               icon?: LucideIcon;
               title: string;
               body?: string;
-              action?: { label: string; onPress: () => void };
+              action?: {
+                  label: string;
+                  icon?: LucideIcon;
+                  onPress: () => void;
+              };
               testID?: string;
           }
         | { kind: 'loading'; label?: string; testID?: string }
@@ -61,7 +66,11 @@ export function StateView(
     const action =
         props.kind === 'error'
             ? props.onRetry
-                ? { label: t('common.retry'), onPress: props.onRetry }
+                ? {
+                      label: t('common.retry'),
+                      icon: RotateCw,
+                      onPress: props.onRetry,
+                  }
                 : undefined
             : props.action;
     return (
@@ -76,23 +85,11 @@ export function StateView(
             }}
         >
             {Icon ? (
-                <View
-                    style={{
-                        width: 72,
-                        height: 72,
-                        borderRadius: 36,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginBottom: spacing.sm,
-                        backgroundColor: error
-                            ? colors.dangerSoft
-                            : colors.surfaceSunken,
-                    }}
-                >
-                    <Icon
-                        color={error ? colors.danger : colors.textMuted}
-                        size={32}
-                        strokeWidth={1.75}
+                <View style={{ marginBottom: spacing.sm }}>
+                    <IconBox
+                        icon={Icon}
+                        tone={error ? 'danger' : 'primary'}
+                        size={60}
                     />
                 </View>
             ) : null}
@@ -116,11 +113,12 @@ export function StateView(
                 </Text>
             ) : null}
             {action ? (
-                <NativeButton
+                <SheetButton
+                    plain
                     label={action.label}
+                    icon={action.icon}
                     onPress={action.onPress}
-                    variant="outlined"
-                    style={{ marginTop: spacing.md }}
+                    style={{ alignSelf: 'center', marginTop: spacing.md }}
                 />
             ) : null}
         </View>

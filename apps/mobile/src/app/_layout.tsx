@@ -50,7 +50,7 @@ import {
     chooseSplashMode,
     type SplashMode,
 } from '@/ui/animated-splash';
-import { ToastProvider } from '@/ui/kit';
+import { ConfirmProvider, ToastProvider } from '@/ui/kit';
 import { useWorkspaceBrand } from '@/workspace/brand';
 import { WorkspaceProvider, useWorkspaces } from '@/workspace/workspaces';
 
@@ -200,13 +200,17 @@ export default function RootLayout() {
                                         <ToastProvider>
                                             <UpdateGate onBlocking={onReady}>
                                                 <LockGate>
-                                                    <Shell
-                                                        fontsReady={
-                                                            fontsLoaded ||
-                                                            Boolean(fontError)
-                                                        }
-                                                        onReady={onReady}
-                                                    />
+                                                    <ConfirmProvider>
+                                                        <Shell
+                                                            fontsReady={
+                                                                fontsLoaded ||
+                                                                Boolean(
+                                                                    fontError,
+                                                                )
+                                                            }
+                                                            onReady={onReady}
+                                                        />
+                                                    </ConfirmProvider>
                                                 </LockGate>
                                             </UpdateGate>
                                         </ToastProvider>

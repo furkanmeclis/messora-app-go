@@ -6,6 +6,7 @@ import { cn } from 'cn';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 
 import { Button } from '@/components/ui/button';
+import { IconHead, type Tone } from '@/components/ui/icon-box';
 import { RememberOpener, returnFocus } from '@/components/ui/return-focus';
 import { useBeside, useDock } from '@/hooks/use-dock';
 import { useStoredFlag } from '@/hooks/use-stored-flag';
@@ -187,26 +188,47 @@ function SheetContent({
     );
 }
 
-function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
+/** The head of a drawer, as `DialogHeader`. */
+function SheetHeader({
+    className,
+    icon,
+    tone,
+    children,
+    ...props
+}: React.ComponentProps<'div'> & { icon?: React.ReactNode; tone?: Tone }) {
     const beside = React.useContext(BesideContext);
     return (
         <div
             data-slot="sheet-header"
             className={cn(
-                'flex flex-col gap-0.5 p-4',
+                icon
+                    ? 'flex items-start gap-3 p-4 pr-12'
+                    : 'flex flex-col gap-0.5 p-4',
                 className,
                 beside && 'pr-20', // the pin and close buttons
             )}
             {...props}
-        />
+        >
+            {icon ? (
+                <IconHead icon={icon} tone={tone}>
+                    {children}
+                </IconHead>
+            ) : (
+                children
+            )}
+        </div>
     );
 }
 
+/** What gives up first, the main action last, always in view at the foot. */
 function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="sheet-footer"
-            className={cn('mt-auto flex flex-col gap-2 p-4', className)}
+            className={cn(
+                'mt-auto flex flex-row flex-wrap items-center justify-end gap-2 border-t p-4',
+                className,
+            )}
             {...props}
         />
     );

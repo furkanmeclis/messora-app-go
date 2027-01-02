@@ -103,7 +103,7 @@ describe('NativeSheet', () => {
         },
     );
 
-    it('has close, the title and the confirming button in its header', async () => {
+    it('has the title and close above, and the confirming button at its foot', async () => {
         const close = jest.fn();
         const save = jest.fn();
         await show(
@@ -124,7 +124,7 @@ describe('NativeSheet', () => {
         expect(screen.getByText('It could not be saved.')).toBeTruthy();
     });
 
-    it('goes back from a second page in place of closing', async () => {
+    it('goes back from a second page, and can still be closed', async () => {
         const back = jest.fn();
         await show(
             <NativeSheet
@@ -134,7 +134,7 @@ describe('NativeSheet', () => {
                 title="Hand over"
             />,
         );
-        expect(screen.queryByTestId('sheet-close')).toBeNull();
+        expect(screen.getByTestId('sheet-close')).toBeTruthy();
         await fireEvent.press(screen.getByTestId('sheet-back'));
         expect(back).toHaveBeenCalled();
     });
