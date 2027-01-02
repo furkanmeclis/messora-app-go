@@ -180,8 +180,11 @@ func nativeFrames(stack string, n int) []string {
 }
 
 // framesOf picks the frames a report is grouped by.
-func framesOf(kind, stack string) []string {
+func framesOf(kind, message, stack string) []string {
 	if kind == KindNativeCrash || kind == KindANR {
+		if c, ok := parseCallStacks(stack); ok {
+			return c.callStackFrames(message, 5)
+		}
 		if f := appFrames(stack, 5); len(f) > 0 {
 			return f // a JavaScript stack reported as native
 		}
@@ -196,8 +199,11 @@ func framesOf(kind, stack string) []string {
 func Fingerprint(kind, name, message, stack string) string {
 	h := sha256.New()
 	h.Write([]byte(kind + "\x00" + strings.TrimSpace(name) + "\x00"))
-	frames := framesOf(kind, stack)
+	frames := framesOf(kind, message, stack)
 	if len(frames) == 0 {
+		if _, ok := parseCallStacks(stack); ok {
+			message = reNativeAddr.ReplaceAllString(message, "<ptr>")
+		}
 		h.Write([]byte(normalizeMessage(message) + "\x00"))
 	}
 	for _, f := range frames {
@@ -207,8 +213,8 @@ func Fingerprint(kind, name, message, stack string) string {
 }
 
 // Culprit is the first frame a report is grouped by ("" without frames).
-func Culprit(kind, stack string) string {
-	if f := framesOf(kind, stack); len(f) > 0 {
+func Culprit(kind, message, stack string) string {
+	if f := framesOf(kind, message, stack); len(f) > 0 {
 		return f[0]
 	}
 	return ""

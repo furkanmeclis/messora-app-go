@@ -125,10 +125,10 @@ dropped one by one, not the batch.
 | `os_version`, `device_model`, `locale` | ≤ 40, ≤ 100, ≤ 20 (BCP 47) |
 | `kind` | `js_error` (caught or reported), `js_fatal` (uncaught, ended the app), `native_crash` (reported at the next launch), `anr` (Android) |
 | `name`, `message` | The error's class and message (≤ 200 / ≤ 1000 kept) |
-| `stack` | Raw text as the runtime prints it (≤ 32,000 kept) |
+| `stack` | Raw text as the runtime prints it (≤ 32,000 kept). An iOS native crash: MetricKit's `callStackTree` JSON, see "iOS crashes" |
 | `screen` | The route at the time |
 | `breadcrumbs` | The last route changes, oldest first, short strings only; the last 30 are kept, each ≤ 100 |
-| `occurred_at` | When it happened (future → now, older than 30 days → 30 days ago) |
+| `occurred_at` | When it happened (future → now, older than 30 days → 30 days ago). An iOS native crash: the end of MetricKit's reporting period; the crash was before it, and `update_id` is the update that sent the report |
 | `install_id` | A random ID made at first launch and kept in secure storage (16–128 characters). **Never a user ID.** The server stores only a hash. |
 | `signed_in` | Whether a session existed |
 
@@ -151,9 +151,34 @@ JavaScriptCore frames) with the source map of the bundle, then fingerprints
 by kind, name and the top five frames of the app's own code (file and
 function, without line and column, so a group survives releases; library
 frames when no app frame is on the stack; the message when there are no
-frames). Native stacks are stored as sent; they group by their top lines
-without addresses and numbers. Reports are kept **90 days**; an issue without
+frames). Android's native stacks are stored as sent; they group by their top
+lines without addresses and numbers. iOS crashes: see below. Reports are kept **90 days**; an issue without
 reports for 90 days goes too.
+
+**iOS crashes.** MetricKit's call stack tree (`callstacks.go`) is stored twice:
+as lines people read (`binary + offset`, the crashed thread first, then the
+binaries' UUIDs) and as JSON (the panel's "Show as sent").
+
+- Only each frame's `binaryName`, `binaryUUID` and
+  `offsetIntoBinaryTextSegment` are kept, and only when valid: a UUID, a whole
+  number of at most nine digits, a name of letters, digits and `._+-` that also
+  passes the rules above. They identify the app's build, not a person, and a
+  dSYM needs them. Load addresses and every other field go.
+- Trees that are not valid JSON are read too: cut short, or from an app up to
+  1.0.3 that replaced values (`"address":<number>`).
+- A tree over 32,000 characters loses the other threads' outermost frames, then
+  the last threads, and stays valid JSON. The crashed thread stays. The app
+  itself cuts the text at 32,000 characters first, so a crashed thread behind
+  that is not in the report; the panel says so.
+- Crashes group by kind, name and the crashed thread's top five frames with
+  their offsets. Two crashes in the app's own binary stay apart that way, and
+  one crash makes a new group when a new build or iOS version moves it. Without
+  frames the reason iOS gave counts (`0x8BADF00D process-exit`), else the
+  message; never process numbers, times or other threads.
+- `0x8BADF00D` with `process-exit` in the background shows as "Could not close
+  in the background (ended by iOS)".
+- Reports stored before this are read the same way when they are opened. Their
+  groups stay as they were: a crash that comes again makes a new group.
 
 **Admin panel: Mobile app → Errors.** Issues with filters (platform, version,
 kind, status, text), count, affected installations, first and last version

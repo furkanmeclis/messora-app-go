@@ -170,7 +170,7 @@ func TestFingerprintGroupsAcrossBuilds(t *testing.T) {
 	if x != y || len(x) != 32 {
 		t.Errorf("message grouping: %s %s", x, y)
 	}
-	if got := Culprit(KindJSError, sym); got != "src/features/chat/send.tsx in onPress" {
+	if got := Culprit(KindJSError, "", sym); got != "src/features/chat/send.tsx in onPress" {
 		t.Errorf("culprit = %q", got)
 	}
 	// Unsymbolicated: only function names count (columns move every build).

@@ -57,6 +57,10 @@ const mobileApp: Messages['mobileApp'] = {
             native_crash: 'Nativer Absturz',
             anr: 'Reagiert nicht',
         },
+        reasons: {
+            background_exit:
+                'Konnte im Hintergrund nicht beendet werden (von iOS beendet)',
+        },
         detail: {
             firstSeen: 'Zuerst gesehen',
             lastSeen: 'Zuletzt gesehen',
@@ -67,6 +71,9 @@ const mobileApp: Messages['mobileApp'] = {
             version: 'Version',
             reports: 'Neueste Berichte',
             occurredAt: 'Zeit',
+            reportPeriodEnd: 'Ende des Berichtszeitraums',
+            reportPeriodHint:
+                'iOS meldet das Ende des Berichtszeitraums, nicht den Zeitpunkt des Absturzes: Er geschah davor. Das Update ist das, das den Bericht gesendet hat.',
             update: 'Update',
             device: 'Gerät',
             locale: 'Sprache',
@@ -77,6 +84,11 @@ const mobileApp: Messages['mobileApp'] = {
             notSymbolicated: 'Nicht symbolisiert',
             showRaw: 'Wie gesendet zeigen',
             showSymbolicated: 'Symbolisiert zeigen',
+            showReadable: 'Lesbar zeigen',
+            crashedThreadEmpty:
+                'iOS hat den abgestürzten Thread ohne Frames gesendet, der Bericht zeigt also nicht, wo die App war. Die anderen Threads liefen zu dem Zeitpunkt nur mit.',
+            crashedThreadMissing:
+                'Der Bericht wurde vor dem abgestürzten Thread abgeschnitten. Die Threads unten liefen zu dem Zeitpunkt nur mit.',
             breadcrumbs: 'Schritte vor dem Fehler',
             noBreadcrumbs: 'Keine Schritte aufgezeichnet.',
         },

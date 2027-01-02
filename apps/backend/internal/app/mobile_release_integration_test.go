@@ -228,6 +228,64 @@ func TestMobileRelease101(t *testing.T) {
 		}
 	})
 
+	t.Run("iOS crashes are read, grouped and named", func(t *testing.T) {
+		const id = "11111111-2222-3333-4444-555555555555"
+		waiting := `{"threadAttributed":false,"callStackRootFrames":[{"binaryUUID":"` + id +
+			`","offsetIntoBinaryTextSegment":3284,"sampleCount":1,"binaryName":"libsystem_kernel.dylib","address":6442450944}]}`
+		tree := func(crashed string) string {
+			return `{"callStacks":[` + waiting + `,{"threadAttributed":true,"callStackRootFrames":[` + crashed + `]}],"callStackPerThread":true}`
+		}
+		at := func(offset int) string {
+			return fmt.Sprintf(`{"binaryUUID":"%s","offsetIntoBinaryTextSegment":%d,"sampleCount":1,"binaryName":"Messora","address":4378204212}`, id, offset)
+		}
+		watchdog := func(pid int) string {
+			return fmt.Sprintf("domain:10 code:0x8BADF00D explanation:[application<com.example.app>:%d] Failed to terminate gracefully after 5.0s\n"+
+				"WatchdogEvent: process-exit\nWatchdogVisibility: Background", pid)
+		}
+		send := func(name, message, stack string) {
+			t.Helper()
+			r := errorReport("1.0.5", "2", "install-gggggggggggg-6", message)
+			r["kind"], r["name"], r["stack"] = "native_crash", name, stack
+			h.expect(h.mobile(call{method: "POST", path: "/api/v1/mobile/error-reports", body: map[string]any{"reports": []any{r}}}), 202, "")
+		}
+		send("EXC 1 (signal 11)", "", tree(at(1234)))
+		send("EXC 1 (signal 11)", "", tree(at(1234)))
+		send("EXC 1 (signal 11)", "", tree(at(5678)))
+		send("EXC 10 (signal 9)", watchdog(412), tree(""))
+		send("EXC 10 (signal 9)", watchdog(977), tree(""))
+		issues := map[string]map[string]any{}
+		for _, x := range h.adminDo(call{method: "GET", path: "/mobile-app/errors?version=1.0.5"}).list() {
+			is := x.(map[string]any)
+			issues[is["culprit"].(string)] = is
+		}
+		a, b, w := issues["Messora + 1234"], issues["Messora + 5678"], issues["0x8BADF00D process-exit"]
+		if len(issues) != 3 || a["count"] != float64(2) || b["count"] != float64(1) || w["count"] != float64(2) ||
+			w["reason"] != "background_exit" || a["reason"] != nil {
+			t.Fatalf("issues %v", issues)
+		}
+		event := func(is map[string]any) map[string]any {
+			return h.adminDo(call{method: "GET", path: "/mobile-app/errors/" + is["id"].(string)}).data()["events"].([]any)[0].(map[string]any)
+		}
+		if e := event(a); !strings.HasPrefix(e["stack"].(string), "Crashed thread:\n  0  Messora + 1234\n") || e["crashed_thread"] != "frames" ||
+			!json.Valid([]byte(e["raw_stack"].(string))) || !strings.Contains(e["raw_stack"].(string), id) {
+			t.Fatalf("event %v", e)
+		}
+		// A report stored before trees were read.
+		old := strings.NewReplacer(id, "<id>", "6442450944", "<number>").Replace(tree(""))
+		if _, err := h.owner.Exec(context.Background(), `UPDATE mobile_error_events SET stack = $2, raw_stack = '' WHERE issue_id = $1`, w["id"], old); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.owner.Exec(context.Background(), `UPDATE mobile_error_issues SET culprit = '{' WHERE id = $1`, w["id"]); err != nil {
+			t.Fatal(err)
+		}
+		if e := event(w); e["crashed_thread"] != "empty" || !strings.Contains(e["stack"].(string), "libsystem_kernel.dylib + 3284") {
+			t.Fatalf("old event %v", e)
+		}
+		if d := h.adminDo(call{method: "GET", path: "/mobile-app/errors/" + w["id"].(string)}).data(); d["culprit"] != "0x8BADF00D process-exit" {
+			t.Fatalf("old issue %v", d)
+		}
+	})
+
 	t.Run("batches are bounded and addresses limited", func(t *testing.T) {
 		many := make([]any, 21)
 		for i := range many {

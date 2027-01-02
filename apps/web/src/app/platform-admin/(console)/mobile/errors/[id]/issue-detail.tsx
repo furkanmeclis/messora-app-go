@@ -245,8 +245,15 @@ function EventCard({ event: e }: { event: Event }) {
     const t = useT();
     const fmt = useFormatDateTime();
     const [raw, setRaw] = useState(false);
+    // MetricKit (iOS) gives the end of its reporting period, not the time.
+    const period = e.platform === 'ios' && e.kind === 'native_crash';
     const facts: [string, string][] = [
-        [t('mobileApp.errors.detail.occurredAt'), fmt(e.occurred_at)],
+        [
+            period
+                ? t('mobileApp.errors.detail.reportPeriodEnd')
+                : t('mobileApp.errors.detail.occurredAt'),
+            fmt(e.occurred_at),
+        ],
         [
             t('mobileApp.errors.detail.version'),
             `${e.app_version}${e.build_number ? ` (${e.build_number})` : ''}`,
@@ -276,14 +283,18 @@ function EventCard({ event: e }: { event: Event }) {
                                 : t('mobileApp.errors.detail.notSymbolicated')}
                         </Badge>
                     </CardTitle>
-                    {e.symbolicated && e.raw_stack && (
+                    {e.raw_stack && (
                         <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => setRaw((r) => !r)}
                         >
                             {raw
-                                ? t('mobileApp.errors.detail.showSymbolicated')
+                                ? e.symbolicated
+                                    ? t(
+                                          'mobileApp.errors.detail.showSymbolicated',
+                                      )
+                                    : t('mobileApp.errors.detail.showReadable')
                                 : t('mobileApp.errors.detail.showRaw')}
                         </Button>
                     )}
@@ -299,6 +310,26 @@ function EventCard({ event: e }: { event: Event }) {
                             </div>
                         ))}
                     </dl>
+                    {period && (
+                        <p className="text-xs text-muted-foreground">
+                            {t('mobileApp.errors.detail.reportPeriodHint')}
+                        </p>
+                    )}
+                    {(e.crashed_thread === 'empty' ||
+                        e.crashed_thread === 'missing') && (
+                        <p
+                            className="text-sm"
+                            data-testid="mobile-issue-crashed-thread"
+                        >
+                            {e.crashed_thread === 'empty'
+                                ? t(
+                                      'mobileApp.errors.detail.crashedThreadEmpty',
+                                  )
+                                : t(
+                                      'mobileApp.errors.detail.crashedThreadMissing',
+                                  )}
+                        </p>
+                    )}
                     {stack ? (
                         <pre
                             data-testid="mobile-issue-stack"

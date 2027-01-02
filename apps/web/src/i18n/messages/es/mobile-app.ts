@@ -57,6 +57,9 @@ const mobileApp: Messages['mobileApp'] = {
             native_crash: 'Cierre nativo',
             anr: 'No responde',
         },
+        reasons: {
+            background_exit: 'No pudo cerrarse en segundo plano (la cerró iOS)',
+        },
         detail: {
             firstSeen: 'Visto por primera vez',
             lastSeen: 'Visto por última vez',
@@ -67,6 +70,9 @@ const mobileApp: Messages['mobileApp'] = {
             version: 'Versión',
             reports: 'Últimos informes',
             occurredAt: 'Hora',
+            reportPeriodEnd: 'Fin del período del informe',
+            reportPeriodHint:
+                'iOS informa el final del período del informe, no el momento del cierre: ocurrió antes. La actualización es la que envió el informe.',
             update: 'Actualización',
             device: 'Dispositivo',
             locale: 'Idioma',
@@ -77,6 +83,11 @@ const mobileApp: Messages['mobileApp'] = {
             notSymbolicated: 'Sin simbolizar',
             showRaw: 'Mostrar como se envió',
             showSymbolicated: 'Mostrar simbolizada',
+            showReadable: 'Mostrar legible',
+            crashedThreadEmpty:
+                'iOS envió sin marcos el hilo que falló, así que este informe no muestra dónde estaba la app. Los otros hilos solo estaban en ejecución en ese momento.',
+            crashedThreadMissing:
+                'El informe se cortó antes del hilo que falló. Los hilos de abajo solo estaban en ejecución en ese momento.',
             breadcrumbs: 'Pasos antes del error',
             noBreadcrumbs: 'No hay pasos registrados.',
         },

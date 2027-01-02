@@ -37,7 +37,11 @@ export default async function MobileIssuePage({
     return (
         <IssueDetail
             issue={issue}
-            title={issue.name}
+            title={
+                issue.reason
+                    ? t(`mobileApp.errors.reasons.${issue.reason}`)
+                    : issue.name
+            }
             description={issue.culprit || undefined}
             back={{ href: '/mobile/errors', label: t('mobileApp.errors.back') }}
         />

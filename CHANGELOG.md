@@ -607,6 +607,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **iOS crashes can be read** (docs/MOBILE-101.md "iOS crashes"): the panel shows each
+  thread as binary and offset, the crashed one first, and says so when iOS sent it empty
+  or the report was cut. Two crashes of one name are two issues, one crash twice is one.
+  An app that iOS ended because it did not close in the background has that name, and the
+  time is labelled as the end of the reporting period. The builds' UUIDs are kept for
+  their dSYMs; nothing else is scrubbed less.
 - **A template edit that Meta refuses** is explained in six languages instead of with
   Meta's sentence alone. What was typed stays, the edit is not counted, the template is
   read from Meta again, and "Submit as a new template" opens the same content under a

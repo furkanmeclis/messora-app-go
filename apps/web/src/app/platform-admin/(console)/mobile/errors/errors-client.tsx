@@ -28,7 +28,11 @@ export function MobileErrorList({ rows }: { rows: Issue[] }) {
             cell: (r) => (
                 <div className="grid max-w-xl min-w-56 gap-0.5">
                     <span className="line-clamp-2 font-mono text-xs break-all">
-                        <span className="font-semibold">{r.name}</span>
+                        <span className="font-semibold">
+                            {r.reason
+                                ? t(`mobileApp.errors.reasons.${r.reason}`)
+                                : r.name}
+                        </span>
                         {r.message ? ': ' + r.message : ''}
                     </span>
                     {r.culprit && (

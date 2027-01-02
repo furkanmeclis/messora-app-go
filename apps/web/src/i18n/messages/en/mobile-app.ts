@@ -56,6 +56,9 @@ const mobileApp = {
             native_crash: 'Native crash',
             anr: 'Not responding',
         },
+        reasons: {
+            background_exit: 'Could not close in the background (ended by iOS)',
+        },
         detail: {
             firstSeen: 'First seen',
             lastSeen: 'Last seen',
@@ -66,6 +69,9 @@ const mobileApp = {
             version: 'Version',
             reports: 'Latest reports',
             occurredAt: 'Time',
+            reportPeriodEnd: 'Report period ended',
+            reportPeriodHint:
+                'iOS sends crashes with the end of its reporting period, not the time of the crash: it happened before this. The update is the one that sent the report.',
             update: 'Update',
             device: 'Device',
             locale: 'Language',
@@ -76,6 +82,11 @@ const mobileApp = {
             notSymbolicated: 'Not symbolicated',
             showRaw: 'Show as sent',
             showSymbolicated: 'Show symbolicated',
+            showReadable: 'Show readable',
+            crashedThreadEmpty:
+                'iOS sent the thread that crashed without frames, so this report does not show where the app was. The other threads were only running at the time.',
+            crashedThreadMissing:
+                'The report was cut short before the thread that crashed. The threads below were only running at the time.',
             breadcrumbs: 'Steps before the error',
             noBreadcrumbs: 'No steps recorded.',
         },
