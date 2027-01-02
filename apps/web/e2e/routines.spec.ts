@@ -212,11 +212,10 @@ test('a summary is compared with those before it and leads to an answer', async 
         .click();
     await summary.getByRole('button', { name: 'Ask Ora' }).click();
     await expect(page.getByTestId('night-summary')).toHaveCount(0);
-    await expect(
-        page.getByText(
-            `Customers waiting for an answer: ${waiting} (${waiting - 1} in the summary before)`,
-        ),
-    ).toBeVisible();
+    // In the member's own message: the test model repeats it in its answer.
+    await expect(page.getByTestId('assistant-user-message')).toContainText(
+        `Customers waiting for an answer: ${waiting} (${waiting - 1} in the summary before)`,
+    );
     // The panel stays open from page to page until it is closed.
     await page.keyboard.press('Control+j');
     await expect(page.getByText('in the summary before')).toHaveCount(0);
