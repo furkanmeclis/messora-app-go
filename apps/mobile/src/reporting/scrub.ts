@@ -40,3 +40,30 @@ export function scrubText(text: string, max: number): string {
         .replace(/\?[^\s)'"]+/g, '?<query>')
         .slice(0, max);
 }
+
+/**
+ * The build's identity and the place in it, in an iOS call stack tree: a
+ * UUID of a binary and a whole number of at most nine digits. They name the
+ * app's own files, not a person, and a dSYM needs them.
+ */
+const BINARY_FIELD =
+    /("binaryUUID"\s*:\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"|"offsetIntoBinaryTextSegment"\s*:\s*\d{1,9}(?=\s*[,}]))/i;
+
+/**
+ * Scrubs a stack. In MetricKit's call stack tree (iOS crashes) the binaries'
+ * UUIDs and offsets stay, everything else goes through scrubText, and the
+ * load addresses it replaces are quoted, so the JSON stays readable.
+ */
+export function scrubStack(stack: string, max: number): string {
+    if (!/^\s*\{/.test(stack) || !stack.includes('"callStacks"'))
+        return scrubText(stack, max);
+    return stack
+        .split(BINARY_FIELD)
+        .map((part, i) =>
+            // Every second part is a field the split captured.
+            i % 2 ? part : scrubText(part, part.length * 10),
+        )
+        .join('')
+        .replace(/(:\s*)<number>/g, '$1"<number>"')
+        .slice(0, max);
+}
