@@ -390,9 +390,10 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		if !strings.Contains(due[0]["body"].(string), "Otomatik yenileme") && !strings.Contains(due[0]["body"].(string), "Automatic renewal") {
 			t.Fatalf("payment due does not name the automatic renewal: %v", due[0])
 		}
-		// The callback that follows changes nothing.
+		// The callback arrives while the answer is on its way: whichever comes
+		// second is the duplicate and changes nothing.
 		waitFor(t, func() bool {
-			return h.ownerCount("SELECT count(*) FROM paytr_callbacks WHERE merchant_oid LIKE 'R%' AND outcome = 'duplicate'") >= 1
+			return h.ownerCount("SELECT count(*) FROM paytr_callbacks WHERE merchant_oid LIKE 'R%' AND outcome IN ('processed', 'duplicate')") >= 1
 		})
 		if hc.count("SELECT count(*) FROM billing_payments WHERE source = 'card'") != 3 {
 			t.Fatal("renewal applied twice")

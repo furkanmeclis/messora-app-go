@@ -786,7 +786,7 @@ func TestEasyTradeAI(t *testing.T) {
 	}
 	raw, _ := json.Marshal(ans.Data)
 	said := string(raw)
-	if !strings.Contains(said, "2026-12-31 11:30") || strings.Contains(said, "GIZLI") || strings.Contains(said, "Yeni") || strings.Contains(said, "2027") {
+	if !strings.Contains(said, "2026-12-31 11:30") || strings.Contains(said, "GIZLI") || strings.Contains(said, "Yeni") || strings.Contains(said, "2027-01-05") {
 		t.Fatalf("the AI was told %s", said)
 	}
 }

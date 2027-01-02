@@ -329,8 +329,8 @@ func (s *Server) charge(w http.ResponseWriter, r *http.Request) {
 		status = "failed"
 	}
 	s.finish(f("merchant_oid"), status)
-	// PayTR sends the callback as well; tests see the synchronous answer
-	// first, the callback right after (idempotent).
+	// PayTR sends the callback as well, at the same time as the synchronous
+	// answer: either may be handled first (idempotent).
 	go func(id string) { _ = s.SendCallback(context.Background(), id, status, k, nil) }(f("merchant_oid"))
 	if status == "success" {
 		reply(w, map[string]string{"status": "success"})
