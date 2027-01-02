@@ -633,6 +633,14 @@ is signed in; texts are scrubbed of e-mail addresses, numbers, tokens and ids
 before they leave the phone. Stacks become readable with the source maps
 described under [Secrets and variables](#secrets-and-variables).
 
+An iOS crash's call stack tree is often longer than the 32,000 characters a
+report may have. `ios/CallStackTree.swift` in `modules/messora-native` makes it
+fit on the phone: the crashed thread first, only the binary, its UUID and the
+offset of each frame, always valid JSON. A tree with a thread deeper than about
+250 frames cannot be read there and is cut as it is. The checks in the module's
+`tests/call-stack-tree.swift` run by hand on any machine with Swift (the
+command is in the file).
+
 ### Widgets
 
 Code in `src/widgets` (expo-widgets, App Group `group.tech.messora.app`):

@@ -861,6 +861,9 @@ All notable changes to this project are documented here. The format follows
 - `GET /settings/meta-rates` takes optional `country`, `market`, `category`,
   `currency` and `current` filters; without them the answer is unchanged.
 - `PATCH /template-drafts/{draftId}` changes a saved template draft.
+- **iOS crash reports keep the crashed thread** (docs/MOBILE.md "Error reports"): the app
+  puts it first and leaves unused fields out before it shortens the report. Needs a new
+  App Store version.
 
 ### Changed
 

@@ -11,8 +11,8 @@ import UIKit
  * one, at most once a day). They are written to a small file in Application
  * Support; JavaScript takes them with `takeNativeCrashReports()` and sends
  * them with its own queue. Nothing personal is in them: exception type,
- * signal, termination reason and the call stack tree (addresses and image
- * names).
+ * signal, termination reason and the call stack tree (binaries and the places
+ * in them, see CallStackTree).
  */
 public class MessoraNativeModule: Module {
   public func definition() -> ModuleDefinition {
@@ -111,13 +111,13 @@ final class CrashCollector: NSObject, MXMetricManagerSubscriber {
     if let code = crash.exceptionCode {
       message = message.isEmpty ? "code \(code)" : "\(message) · code \(code)"
     }
-    let tree = String(data: crash.callStackTree.jsonRepresentation(), encoding: .utf8) ?? ""
+    let tree = CallStackTree.compact(crash.callStackTree.jsonRepresentation(), limit: maxStack)
     let formatter = ISO8601DateFormatter()
     return [
       "kind": "native_crash",
       "name": name,
       "message": String(message.prefix(1000)),
-      "stack": String(tree.prefix(maxStack)),
+      "stack": tree,
       "occurred_at": formatter.string(from: date),
       "build_number": crash.metaData.applicationBuildVersion,
       "os_version": String(crash.metaData.osVersion.prefix(40)),
