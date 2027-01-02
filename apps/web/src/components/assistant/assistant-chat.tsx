@@ -1237,7 +1237,7 @@ export function AssistantChat({
                                     <FeedbackPlace hidden={running} />
                                 )}
                             </div>
-                            <div className="min-h-4 flex-1" />
+                            {!empty && <div className="min-h-4 flex-1" />}
                             <ThreadPrimitive.ViewportFooter className="sticky bottom-0 mx-auto w-full max-w-3xl bg-gradient-to-t from-card via-card to-transparent pt-2 pb-3">
                                 {errorText && (
                                     <p

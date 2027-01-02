@@ -812,7 +812,7 @@ test('the start of a chat shows what waits and the chats by day', async () => {
     const chat = (title: string, age: string) =>
         sql(`INSERT INTO assistant_threads (user_id, title, created_at, updated_at, last_message_at)
              VALUES (${user}, '${title}', now() - interval '${age}', now() - interval '${age}', now() - interval '${age}') RETURNING id`);
-    const waits = chat(`Ayşe Örnek ${RUN}`, '5 minutes');
+    const waits = chat(`Ayşe Örnek ${RUN}`, '0 minutes');
     chat(`Kargo ${RUN}`, '26 hours');
     chat(`İade ${RUN}`, '12 days');
     sql(`INSERT INTO assistant_messages (thread_id, role, status, parts) VALUES ('${waits}', 'assistant', 'pending_approval',
@@ -826,7 +826,7 @@ test('the start of a chat shows what waits and the chats by day', async () => {
     await page.getByTestId('assistant-new').click();
     const open = page.getByTestId('assistant-start-waiting');
     await expect(open.locator('[data-kind="approval"]')).toContainText(
-        `Ayşe Örnek ${RUN}`,
+        'Add a contact: Ayşe Örnek',
     );
     const night = page.getByTestId('assistant-start-night');
     await expect(night).toContainText('42');
@@ -874,6 +874,15 @@ test('the start of a chat shows what waits and the chats by day', async () => {
     await expect(sheet.getByTestId('assistant-start-recent')).toContainText(
         `Ayşe Örnek ${RUN}`,
     );
+    // Read from its top, however long it is.
+    await expect(
+        sheet.getByTestId('assistant-start').getByRole('heading').first(),
+    ).toBeInViewport();
+    const [body, box] = await Promise.all([
+        sheet.getByTestId('assistant-start').boundingBox(),
+        sheet.getByTestId('assistant-input').boundingBox(),
+    ]);
+    expect(box!.y - body!.y - body!.height).toBeLessThan(40);
     await shoot(page, 'assistant-sheet-start');
     await sheet.getByTestId('assistant-close').click();
 
@@ -885,12 +894,18 @@ test('the start of a chat shows what waits and the chats by day', async () => {
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(360);
+    await expect(
+        page.getByTestId('assistant-start').getByRole('heading').first(),
+    ).toBeInViewport();
     await shoot(page, 'assistant-start-mobile');
     await page.setViewportSize({ width: 1280, height: 800 });
     if (SHOTS) {
         sql(`UPDATE users SET locale = 'tr' WHERE email = '${MEMBER.email}'`);
         await page.setViewportSize({ width: 1440, height: 900 });
-        await page.goto('/assistant');
+        await expect(async () => {
+            await page.goto('/assistant');
+            await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+        }).toPass();
         await expect(page.getByTestId('assistant-start')).toBeVisible();
         await shoot(page, 'assistant-start-tr');
         await page.setViewportSize({ width: 1280, height: 800 });

@@ -192,7 +192,10 @@ export function ThreadMenu({
         onOpen(id);
     };
     return (
+        // modal: the message box of a chat that finishes loading cannot take the
+        // focus and close the list.
         <Popover
+            modal
             open={open}
             onOpenChange={(o) => {
                 setOpen(o);

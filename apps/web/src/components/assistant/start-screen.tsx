@@ -114,66 +114,70 @@ export function StartScreen({
     const open = choice === 'auto' ? threads.length === 0 : choice === 'open';
     return (
         <div
-            className="mx-auto flex w-full max-w-[54rem] flex-1 flex-col gap-5 py-2"
+            // Scrolls by itself: the chat around it follows its end, and this
+            // is read from its top.
+            className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4"
             data-testid="assistant-start"
         >
-            <div className="flex items-center gap-4">
-                <span
-                    aria-hidden
-                    className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted"
-                >
-                    <OraLogo className="size-7" />
-                </span>
-                <div className="min-w-0">
-                    <h2
-                        className={cn(
-                            'font-semibold tracking-tight text-balance',
-                            compact ? 'text-base' : 'text-xl',
-                        )}
+            <div className="mx-auto flex min-h-full w-full max-w-[54rem] flex-col gap-5 py-2">
+                <div className="flex items-center gap-4">
+                    <span
+                        aria-hidden
+                        className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted"
                     >
-                        {t(
-                            compact
-                                ? 'assistant.start.hello'
-                                : 'assistant.welcome.title',
-                            { name },
-                        )}
-                    </h2>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                        {t(
-                            compact
-                                ? 'assistant.welcome.short'
-                                : 'assistant.welcome.body',
-                        )}
-                    </p>
+                        <OraLogo className="size-7" />
+                    </span>
+                    <div className="min-w-0">
+                        <h2
+                            className={cn(
+                                'font-semibold tracking-tight text-balance',
+                                compact ? 'text-base' : 'text-xl',
+                            )}
+                        >
+                            {t(
+                                compact
+                                    ? 'assistant.start.hello'
+                                    : 'assistant.welcome.title',
+                                { name },
+                            )}
+                        </h2>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                            {t(
+                                compact
+                                    ? 'assistant.welcome.short'
+                                    : 'assistant.welcome.body',
+                            )}
+                        </p>
+                    </div>
                 </div>
+                {items.length > 0 && (
+                    <Waiting
+                        items={items}
+                        compact={compact}
+                        onOpen={onOpen}
+                        onQuestions={onQuestions}
+                    />
+                )}
+                {!compact && start?.summary?.summary && (
+                    <Night run={start.summary} />
+                )}
+                {suggestions.length > 0 && (
+                    <Examples
+                        keys={suggestions}
+                        compact={compact}
+                        open={open}
+                        onOpenChange={(o) => setChoice(o ? 'open' : 'closed')}
+                    />
+                )}
+                {compact && threads.length > 0 && (
+                    <Recent
+                        threads={threads}
+                        // With the questions open there is room for fewer.
+                        count={open && suggestions.length > 0 ? 2 : 4}
+                        onOpen={onOpen}
+                    />
+                )}
             </div>
-            {items.length > 0 && (
-                <Waiting
-                    items={items}
-                    compact={compact}
-                    onOpen={onOpen}
-                    onQuestions={onQuestions}
-                />
-            )}
-            {!compact && start?.summary?.summary && (
-                <Night run={start.summary} />
-            )}
-            {suggestions.length > 0 && (
-                <Examples
-                    keys={suggestions}
-                    compact={compact}
-                    open={open}
-                    onOpenChange={(o) => setChoice(o ? 'open' : 'closed')}
-                />
-            )}
-            {compact && threads.length > 0 && (
-                <Recent
-                    threads={threads}
-                    // With the questions open there is room for fewer.
-                    count={open && suggestions.length > 0 ? 2 : 4}
-                    onOpen={onOpen}
-                />
-            )}
         </div>
     );
 }
@@ -299,7 +303,10 @@ function Night({ run }: { run: Schemas['AssistantRoutineRun'] }) {
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-4">
                 {figures.map((f) => (
-                    <div key={f.key} className="flex flex-col-reverse">
+                    <div
+                        key={f.key}
+                        className="flex flex-col-reverse justify-end"
+                    >
                         <dt className="text-xs text-muted-foreground">
                             {t(f.label)}
                         </dt>
