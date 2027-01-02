@@ -864,6 +864,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **One look for buttons, windows and labels in the mobile app** (docs/MOBILE.md "UI kit"):
+  an icon and a word on every action, one header for every window, the same status
+  labels, filters and empty lists. Delete questions show a bin and the name of what goes.
+  First on contacts, campaigns, templates, offers and the library; the other screens follow.
 - CI is faster: every app test built the API's routes, tools and documents from the
   OpenAPI spec again, which took most of its time; they are now built once per process.
   The Go tests need six machines instead of ten, and the build cache keeps only what
