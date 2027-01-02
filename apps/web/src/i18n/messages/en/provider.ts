@@ -356,7 +356,7 @@ const provider = {
         numbers: {
             title: 'Notification numbers',
             description:
-                'A number in notification mode only sends notifications: no inbox, AI or automations. Replies reach your webhooks as reply.received.',
+                'A number in notification mode only sends notifications: no inbox, Ora or automations. Replies reach your webhooks as reply.received.',
             empty: 'No WhatsApp numbers yet.',
             on: 'Notification mode',
             off: 'Normal',

@@ -29,7 +29,7 @@ export async function useFakePlatformAI(browser: Browser, name: string) {
     await form.locator('#ai-default-model').click();
     await page.getByRole('option', { name: 'fake-small' }).click();
     await form.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('AI settings saved.')).toBeVisible();
+    await expect(page.getByText('Ora settings saved.')).toBeVisible();
     await ctx.close();
 }
 

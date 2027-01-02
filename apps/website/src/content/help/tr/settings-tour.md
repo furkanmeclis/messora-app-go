@@ -4,7 +4,7 @@ seoTitle: "Messora ayarları: gruplar ve sayfalar"
 description: "Messora ayarlar alanının grupları, her sayfada neyi değiştirebileceğiniz, kilitli modüller, kaydet çubuğu ve kaydedilmemiş değişiklik uyarısı."
 category: "workspace"
 order: 1
-updated: 2026-12-27
+updated: 2027-01-02
 faq:
   - q: "Neden bazı ayar sayfalarını göremiyorum?"
     a: "Ayar menüsü yalnızca rolünüzün yetki verdiği sayfaları gösterir. Örneğin Ekip ve roller sayfası kullanıcı yönetme yetkisi olan rollere, API anahtarları sayfası API anahtarı yönetme yetkisi olan rollere açıktır."
@@ -40,7 +40,7 @@ Menüde yalnızca rolünüzün açabildiği sayfalar listelenir. Bir grubun hiç
 | Sayfa | Ne yapılır? |
 |---|---|
 | **Plan ve kullanım** | Planınızın neleri kapsadığı ve ne kadarının kullanıldığı. |
-| **Faturalama** | Abonelik, ödemeler, proformalar, faturalar ve AI kredileri. Ayrıntılar: [Faturalama ve planlar](/help/billing-and-plans). |
+| **Faturalama** | Abonelik, ödemeler, proformalar, faturalar ve Ora kredileri. Ayrıntılar: [Faturalama ve planlar](/help/billing-and-plans). |
 | **Tavsiye programı** | Davet bağlantınız ve ödülleriniz; [tavsiye programı](/help/referral-programme) çalışma alanınızda açıksa görünür. |
 
 ### WhatsApp
@@ -63,9 +63,9 @@ Menüde yalnızca rolünüzün açabildiği sayfalar listelenir. Bir grubun hiç
 | **Onaylar** | Sahip ya da yönetici bekleyen şablon talepleri. |
 | **İYS** | Ücretsiz İYS eklentisiyle Türkiye (+90) numaraları için onay kontrolü. Bkz. [İYS](/help/iys-scope-and-checks). |
 
-### Yapay zekâ
+### Ora
 
-**Yapay zekâ ayarları** sayfasında yapay zekâyı açar ve sınırlarını belirlersiniz; **Kullanım** harcanan AI kredilerini gösterir. AI profilleri kenar çubuğundadır. Ayrıntılar: [Yapay zekâ ajanları](/help/ai-agents).
+**Firmanın Ora ayarları** sayfasında Ora’yı açar ve sınırlarını belirlersiniz; **Kullanım** harcanan Ora kredilerini gösterir. Ora profilleri kenar çubuğundadır. Ayrıntılar: [Ora profilleri](/help/ai-agents).
 
 ### Bağlantılar
 
@@ -96,7 +96,7 @@ Planınıza dahil olmayan bir modülün yanında kilit simgesi görürsünüz. K
 - **Planı yükselt** (sizi **Plan ve kullanım** sayfasına götürür),
 - **Daha fazla bilgi** (messora.tech'teki özellik sayfası) ve **Şimdi değil**.
 
-Kilitli olabilen modüller arasında API anahtarları, webhook'lar, yapay zekâ ajanları, MCP sunucusu ve Ora bulunur.
+Kilitli olabilen modüller arasında API anahtarları, webhook'lar, Ora profilleri, MCP sunucusu ve Ora bulunur.
 
 > **Not:** Planınızı düşürdüyseniz daha önce kurduğunuz kayıtlar (API anahtarları, webhook uç noktaları, ajanlar) silinmez. Sayfanın üstünde bir uyarı görünür; kayıtları inceleyip silebilirsiniz, ama değiştiremez ya da yenisini ekleyemezsiniz.
 

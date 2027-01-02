@@ -135,7 +135,7 @@ const settings = {
         affected:
             'A running campaign pauses and resumes by itself when the window ends. An automation’s send step is moved to the window’s end.',
         notAffected:
-            'Not affected: inbox replies, the AI’s conversation replies, consent confirmations and messages sent through the API.',
+            'Not affected: inbox replies, Ora’s conversation replies, consent confirmations and messages sent through the API.',
         saved: 'Quiet hours saved',
     },
     form: {

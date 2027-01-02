@@ -253,7 +253,7 @@ const channels: Messages['channels'] = {
         notificationConfirmTitle:
             '{number} nur für Benachrichtigungen verwenden?',
         notificationConfirmBody:
-            'Ihre Unterhaltungen verlassen den Posteingang, und KI, Automatisierungen und automatische Antworten reagieren darauf nicht mehr. Antworten werden weiterhin gespeichert und erreichen Ihre Webhooks (reply.received); ein Stoppwort wie STOP oder İPTAL meldet den Empfänger ab.',
+            'Ihre Unterhaltungen verlassen den Posteingang, und Ora, Automatisierungen und automatische Antworten reagieren darauf nicht mehr. Antworten werden weiterhin gespeichert und erreichen Ihre Webhooks (reply.received); ein Stoppwort wie STOP oder İPTAL meldet den Empfänger ab.',
         notificationConfirm: 'Einschalten',
         qualities: {
             unknown: 'Unbekannt',

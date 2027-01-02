@@ -247,7 +247,7 @@ const channels: Messages['channels'] = {
         notificationConfirmTitle:
             '{number} yalnızca bildirim için mi kullanılsın?',
         notificationConfirmBody:
-            'Bu numaranın konuşmaları gelen kutusundan çıkar; AI, otomasyonlar ve otomatik yanıtlar bu numarada yanıt vermez. Cevaplar yine kaydedilir ve webhook’larınıza gider (reply.received); İPTAL veya STOP gibi bir durdurma kelimesi alıcının iznini iptal eder.',
+            'Bu numaranın konuşmaları gelen kutusundan çıkar; Ora, otomasyonlar ve otomatik yanıtlar bu numarada yanıt vermez. Cevaplar yine kaydedilir ve webhook’larınıza gider (reply.received); İPTAL veya STOP gibi bir durdurma kelimesi alıcının iznini iptal eder.',
         notificationConfirm: 'Aç',
         qualities: {
             unknown: 'Bilinmiyor',

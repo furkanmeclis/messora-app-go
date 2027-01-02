@@ -112,7 +112,7 @@ const answerReviews: Messages['answerReviews'] = {
             'Messora aún no ha habilitado la evaluación de respuestas.',
         region: 'En su región, Messora debe permitirlo primero para su empresa. Escriba a soporte.',
         credits:
-            'Las evaluaciones consumen créditos de IA: como máximo 10 respuestas por persona y 200 por empresa al día.',
+            'Las evaluaciones consumen créditos de Ora: como máximo 10 respuestas por persona y 200 por empresa al día.',
         confirmOn: '¿Activar e informar al equipo?',
         confirmManagers:
             '¿Mostrar temas a los responsables e informar al equipo?',
@@ -123,7 +123,7 @@ const answerReviews: Messages['answerReviews'] = {
     about: {
         title: 'Qué se evalúa, para qué y durante cuánto tiempo',
         purpose: 'Finalidad: mejorar las respuestas a los clientes.',
-        scope: 'Alcance: respuestas de texto, una a una, que los miembros escriben a clientes después de la activación. La IA mira si la pregunta quedó respondida, si el tono es adecuado y si la respuesta contradice la base de conocimientos aprobada.',
+        scope: 'Alcance: respuestas de texto, una a una, que los miembros escriben a clientes después de la activación. Ora (IA) mira si la pregunta quedó respondida, si el tono es adecuado y si la respuesta contradice la base de conocimientos aprobada.',
         never: 'Nunca: puntuaciones, estrellas, clasificaciones, comparación de personas, conclusiones sobre el ánimo o la personalidad, avisos o sanciones automáticos.',
         private:
             'Quién la ve: solo quien escribió la respuesta. Si no está de acuerdo con una evaluación, quienes deciden ven solo esa.',
@@ -138,11 +138,11 @@ const answerReviews: Messages['answerReviews'] = {
         nav: 'Evaluación de respuestas',
         title: 'Evaluación de respuestas',
         description:
-            'Si las empresas pueden hacer que la IA evalúe las respuestas de su equipo a clientes. Desactivado de forma predeterminada, aquí y en cada empresa.',
+            'Si las empresas pueden hacer que Ora (IA) evalúe las respuestas de su equipo a clientes. Desactivado de forma predeterminada, aquí y en cada empresa.',
         switch: 'Para todas las empresas',
         on: 'Activado',
         off: 'Desactivado',
-        hint: 'Activado: una empresa fuera de Europa puede activar sus evaluaciones. Desactivado: no se evalúa nada en ningún sitio y no se consulta a la IA.',
+        hint: 'Activado: una empresa fuera de Europa puede activar sus evaluaciones. Desactivado: no se evalúa nada en ningún sitio y no se consulta a Ora.',
         legal: 'Pida antes asesoramiento jurídico (KVKK, RGPD, Ley de IA de la UE). El texto que ven los empleados es un borrador.',
         turnOn: 'Activar',
         turnOff: 'Desactivar',

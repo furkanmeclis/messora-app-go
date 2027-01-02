@@ -16,14 +16,14 @@ const routines = {
     next: 'Next: {when}',
     kinds: {
         summary: 'Summary of the night',
-        suggestions: 'Suggestions for the AI profiles',
+        suggestions: 'Suggestions for the Ora profiles',
         task: 'Job of your own',
     },
     kindHints: {
         summary:
-            'What the AI answered, where it struggled, who still waits and which questions stayed open. On a quiet day there is no summary.',
+            'What Ora answered, where it struggled, who still waits and which questions stayed open. On a quiet day there is no summary.',
         suggestions:
-            'Looks at questions the AI could not answer and at your team’s replies, and proposes texts for the AI profiles. You decide about each one.',
+            'Looks at questions Ora could not answer and at your team’s replies, and proposes texts for the Ora profiles. You decide about each one.',
         task: 'Describe in your own words what Ora should do each time.',
     },
     add: 'Add',
@@ -39,11 +39,11 @@ const routines = {
     time: 'Time',
     timezone: 'Time zone',
     chooseDay: 'Choose at least one day.',
-    cost: 'About {run} AI credits each time, about {month} a month.',
-    costUnknown: 'It is not known how many AI credits this uses.',
+    cost: 'About {run} Ora credits each time, about {month} a month.',
+    costUnknown: 'It is not known how many Ora credits this uses.',
     costMeasured: 'Measured on your workspace’s last runs.',
     costNote:
-        'When credits run low, this stops first: the rest is kept for the AI profiles that answer customers.',
+        'When credits run low, this stops first: the rest is kept for the Ora profiles that answer customers.',
     added: 'Added.',
     saved: 'Saved.',
     deleted: 'Deleted.',
@@ -83,9 +83,9 @@ const routines = {
     why: {
         missed: 'Messora was not reachable at that time. It is not made up for.',
         AI_CREDITS_LOW:
-            'AI credits are low: the rest is kept for the profiles that answer customers.',
-        AI_CREDITS_EXHAUSTED: 'The AI credits are used up.',
-        AI_DISABLED: 'AI is switched off for the workspace.',
+            'Ora credits are low: the rest is kept for the profiles that answer customers.',
+        AI_CREDITS_EXHAUSTED: 'The Ora credits are used up.',
+        AI_DISABLED: 'Ora is switched off for the workspace.',
         ASSISTANT_NOT_CONFIGURED: 'Ora has no AI model at the moment.',
         NOT_IN_PLAN: 'Ora is not in your plan at the moment.',
         READ_ONLY: 'The workspace is read-only.',
@@ -124,7 +124,7 @@ const routines = {
         unanswered: 'Questions without an answer',
         handovers: 'Conversations handed over',
         team_silent: 'Questions your team did not answer in time',
-        ai_replies: 'Answers of the AI',
+        ai_replies: 'Ora’s answers',
     },
     personal: {
         title: 'Ora’s settings',
@@ -191,13 +191,13 @@ const routines = {
         openOra: 'Open Ora',
     },
     suggestions: {
-        title: 'Suggestions for the AI profiles',
+        title: 'Suggestions for the Ora profiles',
         subtitle:
             'Ora proposes texts from your team’s own replies. Nothing changes until you apply one.',
         link: 'Ora’s suggestions',
         empty: 'There are no suggestions.',
         emptyHint:
-            'Switch on “Suggestions for the AI profiles” in Ora’s own work. Ora then looks at the questions the AI could not answer.',
+            'Switch on “Suggestions for the Ora profiles” in Ora’s own work. Ora then looks at the questions it could not answer.',
         question: 'Customers asked',
         asked: '{count} conversation|{count} conversations',
         current: 'Now',

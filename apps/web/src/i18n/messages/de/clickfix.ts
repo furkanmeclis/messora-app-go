@@ -78,7 +78,7 @@ const clickfix: Messages['clickfix'] = {
         byClickfix: 'Automatische Antworten durch ClickFix',
         pause: 'Automatische Antworten anhalten',
         pauseHint:
-            'Die KI und die Automatisierungen von Messora und ClickFix schweigen in dieser Unterhaltung.',
+            'Ora, die KI von ClickFix und die Automatisierungen beider Seiten schweigen in dieser Unterhaltung.',
         resume: 'Automatische Antworten fortsetzen',
         resumeHint:
             'Die automatischen Antworten beider Seiten wurden angehalten, weil ein Mitarbeiter geschrieben hat. Sie laufen auch von selbst weiter, wenn die Unterhaltung geschlossen wird und der Kunde erneut schreibt.',

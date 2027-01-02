@@ -22,21 +22,21 @@ const ACTIONS: [string, string, string][] = [
         'Sign-up sources exported',
         'Kayıt kaynakları dışa aktarıldı',
     ],
-    ['ai.budget_exceeded', 'AI budget used up', 'AI bütçesi doldu'],
-    ['ai.credits_exhausted', 'AI credits used up', 'AI kredisi bitti'],
-    ['ai.credits_grant', 'AI credits added', 'AI kredisi eklendi'],
+    ['ai.budget_exceeded', 'Ora budget used up', 'Ora bütçesi doldu'],
+    ['ai.credits_exhausted', 'Ora credits used up', 'Ora kredisi bitti'],
+    ['ai.credits_grant', 'Ora credits added', 'Ora kredisi eklendi'],
     [
         'ai.price.apply',
-        'Checked AI price applied',
-        'Kontrol edilen AI fiyatı uygulandı',
+        'Checked Ora price applied',
+        'Kontrol edilen Ora fiyatı uygulandı',
     ],
-    ['ai.price.create', 'AI price added', 'AI fiyatı eklendi'],
-    ['ai.price.delete', 'AI price deleted', 'AI fiyatı silindi'],
-    ['ai.price.import', 'AI prices imported', 'AI fiyatları içe aktarıldı'],
-    ['ai.price.update', 'AI price changed', 'AI fiyatı değiştirildi'],
-    ['ai.profile.create', 'AI profile created', 'AI profili oluşturuldu'],
-    ['ai.profile.delete', 'AI profile deleted', 'AI profili silindi'],
-    ['ai.profile.update', 'AI profile changed', 'AI profili değiştirildi'],
+    ['ai.price.create', 'Ora price added', 'Ora fiyatı eklendi'],
+    ['ai.price.delete', 'Ora price deleted', 'Ora fiyatı silindi'],
+    ['ai.price.import', 'Ora prices imported', 'Ora fiyatları içe aktarıldı'],
+    ['ai.price.update', 'Ora price changed', 'Ora fiyatı değiştirildi'],
+    ['ai.profile.create', 'Ora profile created', 'Ora profili oluşturuldu'],
+    ['ai.profile.delete', 'Ora profile deleted', 'Ora profili silindi'],
+    ['ai.profile.update', 'Ora profile changed', 'Ora profili değiştirildi'],
     ['ai.provider.create', 'AI provider added', 'AI sağlayıcısı eklendi'],
     ['ai.provider.delete', 'AI provider deleted', 'AI sağlayıcısı silindi'],
     [
@@ -46,10 +46,10 @@ const ACTIONS: [string, string, string][] = [
     ],
     [
         'ai.settings.editors',
-        'People for AI settings changed',
-        'AI ayarlarını değiştirebilenler güncellendi',
+        'People for Ora settings changed',
+        'Ora ayarlarını değiştirebilenler güncellendi',
     ],
-    ['ai.settings.update', 'AI settings changed', 'AI ayarları değiştirildi'],
+    ['ai.settings.update', 'Ora settings changed', 'Ora ayarları değiştirildi'],
     ['api_key.create', 'API key created', 'API anahtarı oluşturuldu'],
     ['api_key.revoke', 'API key revoked', 'API anahtarı iptal edildi'],
     [
@@ -433,8 +433,8 @@ const ACTIONS: [string, string, string][] = [
     ],
     [
         'ai.profile.suggestion',
-        'Suggestion for an AI profile decided',
-        'AI profili önerisine karar verildi',
+        'Suggestion for an Ora profile decided',
+        'Ora profili önerisine karar verildi',
     ],
     [
         'colleague_question.ask',
@@ -443,8 +443,8 @@ const ACTIONS: [string, string, string][] = [
     ],
     [
         'contact.ai',
-        'AI setting of a contact changed',
-        'Kişinin AI ayarı değiştirildi',
+        'Ora setting of a contact changed',
+        'Kişinin Ora ayarı değiştirildi',
     ],
     [
         'contact.bulk_add_tag',
@@ -529,8 +529,8 @@ const ACTIONS: [string, string, string][] = [
     ],
     [
         'conversation.ai_mode',
-        'AI mode of a conversation changed',
-        'Konuşmanın AI modu değiştirildi',
+        'Ora mode of a conversation changed',
+        'Konuşmanın Ora modu değiştirildi',
     ],
     [
         'conversation.automatic_replies',
@@ -804,8 +804,8 @@ const ACTIONS: [string, string, string][] = [
     ],
     [
         'knowledge.profile_update',
-        'AI profile’s knowledge base sources changed',
-        'AI profilinin bilgi bankası kaynakları değiştirildi',
+        'Ora profile’s knowledge base sources changed',
+        'Ora profilinin bilgi bankası kaynakları değiştirildi',
     ],
     [
         'knowledge.question_dismiss',
@@ -1029,8 +1029,8 @@ const ACTIONS: [string, string, string][] = [
     ],
     [
         'platform.ai_settings_update',
-        'Platform AI settings changed',
-        'Platform AI ayarları değiştirildi',
+        'Platform Ora settings changed',
+        'Platform Ora ayarları değiştirildi',
     ],
     [
         'platform.alerts.update',
@@ -1428,8 +1428,8 @@ const ACTIONS: [string, string, string][] = [
     ['tag.merged', 'Tags merged', 'Etiketler birleştirildi'],
     [
         'team_question.answer',
-        'AI question to the team answered',
-        'Yapay zekânın ekibe sorusu yanıtlandı',
+        'Ora question to the team answered',
+        'Ora’nın ekibe sorusu yanıtlandı',
     ],
     ['template.create', 'Template created', 'Şablon oluşturuldu'],
     ['template.delete', 'Template deleted', 'Şablon silindi'],
@@ -1452,8 +1452,8 @@ const ACTIONS: [string, string, string][] = [
     ['template_tag.delete', 'Template tag deleted', 'Şablon etiketi silindi'],
     [
         'tenant.ai_credits_grant',
-        'AI credits given to a company',
-        'Firmaya AI kredisi verildi',
+        'Ora credits given to a company',
+        'Firmaya Ora kredisi verildi',
     ],
     [
         'tenant.billing_adjust_account_credit',
@@ -1833,7 +1833,7 @@ const ACTIONS: [string, string, string][] = [
         'Departments setup finished',
         'Departman kurulumu tamamlandı',
     ],
-    ['ai.access_lost', 'AI access lost', 'Yapay zekâ erişimi kesildi'],
+    ['ai.access_lost', 'Ora access lost', 'Ora erişimi kesildi'],
     [
         'department.classifier',
         'Own routing system changed',

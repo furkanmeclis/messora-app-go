@@ -1,7 +1,7 @@
 ---
 title: "Ora, Messora’s AI assistant: ask your workspace in plain language"
 seoTitle: "How to use Ora, the AI assistant in the panel | Messora"
-description: "Open Ora, Messora’s AI assistant, from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
+description: "Open Ora, Messora’s AI assistant, from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and Ora credit rules explained."
 category: "ai"
 order: 2
 updated: 2027-01-02
@@ -21,7 +21,7 @@ faq:
   - q: "Can admins read my chats?"
     a: "No. Chats with Ora are personal; nobody, not even the workspace's admins, can see another member's chats."
   - q: "Does Ora do anything without being asked?"
-    a: "Only what you switch on yourself: a summary, suggestions for the AI profiles or a job of your own at set times. Everything is off at first, and a change still waits for your approval."
+    a: "Only what you switch on yourself: a summary, suggestions for the Ora profiles or a job of your own at set times. Everything is off at first, and a change still waits for your approval."
 ---
 
 Ora is Messora’s AI assistant inside the panel, still experimental: you ask in plain language, it finds information in your workspace and prepares changes for you to approve. It works with your role's permissions, and nothing changes without your approval.
@@ -39,7 +39,7 @@ In the mobile app Ora has its own place in the bottom bar. The notifications the
 
 {{shot:assistant|Ora’s side panel: a question, the tools Ora used and an answer as a table.}}
 
-The first time, suggested questions appear based on the tools your role can use, such as **Waiting conversations**, **New contacts**, **Approved templates**, **Campaign results**, **Extensions**, **AI profiles** and **Support tickets**.
+The first time, suggested questions appear based on the tools your role can use, such as **Waiting conversations**, **New contacts**, **Approved templates**, **Campaign results**, **Extensions**, **Ora profiles** and **Support tickets**.
 
 ## What the icon shows
 
@@ -49,12 +49,12 @@ Ora's icon in the top bar shows what Ora is doing; point at it to read it in wor
 |---|---|
 | Grey dot | Ready, nothing to do |
 | Turning arcs, green dot | Ora is working |
-| Question mark on orange | A question waits for your answer: from the AI to the team, or from a colleague to you |
+| Question mark on orange | A question waits for your answer: from Ora to the team, or from a colleague to you |
 | Exclamation mark on orange | A change waits for your approval |
 | Green dot with a ring around it | Ora has news for you: your question to a colleague came to an end |
 | Green tick | Done; shows for a moment |
 | Red cross | Something went wrong, or the connection broke |
-| Pale arcs, empty dot | Off: not in your plan, AI is switched off or the credits are used up |
+| Pale arcs, empty dot | Off: not in your plan, Ora is switched off or the credits are used up |
 
 With reduced motion set on your device the icon does not move.
 
@@ -79,9 +79,9 @@ Ora uses the **same tools** as the MCP server that outside AI apps connect to ([
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |
 | Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests and, for providers, your customers' usage |
-| Knowledge base and İYS | Your AI's sources and answers; opt-outs to report to İYS and what templates lack |
+| Knowledge base and İYS | Ora's sources and answers; opt-outs to report to İYS and what templates lack |
 | Stores | Connected stores, the orders of a conversation's customer |
-| Workspace and team | Reading settings, members and roles, AI usage and credits, who changed what, failed background jobs |
+| Workspace and team | Reading settings, members and roles, Ora usage and credits, who changed what, failed background jobs |
 
 The tools you get are limited by two things:
 
@@ -152,17 +152,17 @@ Every approved change is written to the audit log in your name, marked "via Ora"
 
 Ora can also work at set times. **Nothing is on until you add it**, and nobody else sees what you add. Open **Ora’s own work** on the Ora page, or write in the chat: "Every weekday at 10 give me a summary."
 
-- **Summary of the night**: what the AI answered, where it struggled, who still waits and which questions stayed open. Each figure is counted from your data and opens the list behind it. Next to it are small bars of the last summaries and the difference to the one before; the first summary has nothing to compare with. At the top is Ora's short comment: **Add the answer** opens an unanswered question in the knowledge base, **Ask Ora** lets you talk about the summary in the chat. On a quiet day there is no summary. For owners, admins and managers.
-- **Suggestions for the AI profiles**: see below. For those who manage AI profiles.
+- **Summary of the night**: what Ora answered, where it struggled, who still waits and which questions stayed open. Each figure is counted from your data and opens the list behind it. Next to it are small bars of the last summaries and the difference to the one before; the first summary has nothing to compare with. At the top is Ora's short comment: **Add the answer** opens an unanswered question in the knowledge base, **Ask Ora** lets you talk about the summary in the chat. On a quiet day there is no summary. For owners, admins and managers.
+- **Suggestions for the Ora profiles**: see below. For those who manage Ora profiles.
 - **Job of your own**: describe what Ora should do each time, for example "List the open tickets and say which are urgent." The result is in a chat of its own.
 
-You choose days, time and time zone, and see about how many AI credits it uses before you save. You can change, pause, run at once or delete each one, and see its last runs. A notification tells you about the result.
+You choose days, time and time zone, and see about how many Ora credits it uses before you save. You can change, pause, run at once or delete each one, and see its last runs. A notification tells you about the result.
 
-Ora works with your role here too. **A job never changes anything by itself**: if it wants to, an approval card waits for you in the chat. When a tenth of the month's credits or less is left, this work stops first, so the rest is there for the AI profiles that answer customers. A job also stops when your role no longer allows it or when it failed three times in a row; you are told why.
+Ora works with your role here too. **A job never changes anything by itself**: if it wants to, an approval card waits for you in the chat. When a tenth of the month's credits or less is left, this work stops first, so the rest is there for the Ora profiles that answer customers. A job also stops when your role no longer allows it or when it failed three times in a row; you are told why.
 
-## Suggestions for the AI profiles
+## Suggestions for the Ora profiles
 
-Ora looks at questions the AI could not answer and at what your team replied, and proposes a text for the AI profile. Open **AI profiles → Ora’s suggestions** to see the instructions now and with the suggestion, and the conversations it is based on. **Apply** it, **Edit** it first or **Decline** it. **Take back** brings the previous instructions back. Nothing changes until you decide.
+Ora looks at questions it could not answer and at what your team replied, and proposes a text for the Ora profile. Open **Ora profiles → Ora’s suggestions** to see the instructions now and with the suggestion, and the conversations it is based on. **Apply** it, **Edit** it first or **Decline** it. **Take back** brings the previous instructions back. Nothing changes until you decide.
 
 ## Memory and greeting
 
@@ -184,13 +184,13 @@ Critical actions are not available to Ora at all, not even with approval:
 
 You do these yourself in the panel. For now Ora does not accept voice messages and does not answer from the help center's articles.
 
-## AI credits and availability
+## Ora credits and availability
 
-Ora runs on Messora's AI keys; each answer is paid from your workspace's **AI credits**, and the credits used appear under the answer. You can follow its use on **Settings → Usage** as "Ora". Ora is unavailable in these cases, and the panel points you to the right setting:
+Ora runs on Messora's own keys; each answer is paid from your workspace's **Ora credits**, and the credits used appear under the answer. You can follow its use on **Settings → Usage** as "Ora". Ora is unavailable in these cases, and the panel points you to the right setting:
 
-- AI is switched off for the workspace (**Settings → AI settings**),
-- the month's AI credits are used up (**Plan and credits**),
-- the monthly AI budget is used up.
+- Ora is switched off for the workspace (**Settings → Company Ora settings**),
+- the month's Ora credits are used up (**Plan and credits**),
+- the monthly Ora budget is used up.
 
 Each member can ask up to 10 questions a minute. Messora's support team cannot use Ora when it enters your panel through support access.
 

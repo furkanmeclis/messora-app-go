@@ -2,7 +2,7 @@ import type { Messages } from '../en';
 
 const nav: Messages['nav'] = {
     workspace: 'Çalışma alanı',
-    ai: 'Yapay zekâ',
+    ai: 'Ora',
     administration: 'Yönetim',
     account: 'Hesap',
     overview: 'Genel bakış',
@@ -24,7 +24,7 @@ const nav: Messages['nav'] = {
     audit: 'Denetim kaydı',
     failedJobs: 'Başarısız işler',
     settings: 'Ayarlar',
-    aiProfiles: 'AI profilleri',
+    aiProfiles: 'Ora profilleri',
     knowledge: 'Bilgi bankası',
     assistant: 'Ora',
     webhooks: "Webhook'lar",

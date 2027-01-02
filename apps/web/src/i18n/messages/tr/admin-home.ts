@@ -65,8 +65,8 @@ const adminHome: Messages['adminHome'] = {
     setup: {
         title: 'Kurulum henüz tamamlanmadı',
         ai_key: {
-            title: 'Varsayılan AI anahtarı eksik',
-            hint: 'Anahtar girilene kadar hiçbir firmada AI çalışmaz.',
+            title: 'Varsayılan Ora anahtarı eksik',
+            hint: 'Anahtar girilene kadar hiçbir firmada Ora çalışmaz.',
         },
         alert_recipients: {
             title: 'Uyarı alıcısı yok',

@@ -6,7 +6,7 @@ const settingsNav = {
         plan: 'Plan and billing',
         whatsapp: 'WhatsApp',
         messaging: 'Messaging',
-        ai: 'AI',
+        ai: 'Ora',
         integrations: 'Integrations',
         records: 'Records and data',
     },
@@ -27,7 +27,7 @@ const settingsNav = {
         'auto-replies': 'Automatic replies',
         'template-defaults': 'Template defaults',
         'quick-replies': 'Quick replies',
-        'ai-settings': 'AI settings',
+        'ai-settings': 'Company Ora settings',
         'ai-usage': 'Usage',
         'api-keys': 'API keys',
         webhooks: 'Webhooks',
@@ -107,13 +107,13 @@ const settingsNav = {
                 'Saved answers the whole team can insert in the inbox with "/".',
         },
         ai: {
-            title: 'AI',
+            title: 'Ora',
             description:
-                'Turn AI on, set its limits and follow the credits it uses.',
+                'Turn Ora on, set its limits and follow the credits it uses.',
         },
         'ai-usage': {
-            title: 'AI usage',
-            description: 'AI credits used: by day, purpose and campaign.',
+            title: 'Ora usage',
+            description: 'Ora credits used: by day, purpose and campaign.',
         },
         email: {
             title: 'E-mail',

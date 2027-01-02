@@ -93,7 +93,7 @@ const overview: Messages['overview'] = {
             firstResponse: 'Prima risposta',
             campaignSent: 'Messaggi campagne',
             readRate: 'Lettura campagne',
-            aiOnly: 'Risposte solo dall’IA',
+            aiOnly: 'Risposte solo da Ora',
             closed: 'Conversazioni chiuse',
             points: '{points} punti',
             faster: '{percent} più veloce',
@@ -157,9 +157,9 @@ const overview: Messages['overview'] = {
             },
             tokenExpires: 'Il token di accesso di “{name}” scade il {date}',
             accountCheck: 'Controlli l’account WhatsApp “{name}”',
-            budget: 'Il budget mensile dell’IA è esaurito ({spent} di {limit}); le risposte dell’IA sono in pausa',
+            budget: 'Il budget mensile di Ora è esaurito ({spent} di {limit}); le risposte di Ora sono in pausa',
             budgetNoLimit:
-                'Il budget mensile dell’IA è esaurito ({spent} spesi); le risposte dell’IA sono in pausa',
+                'Il budget mensile di Ora è esaurito ({spent} spesi); le risposte di Ora sono in pausa',
             campaignPaused: 'La campagna “{name}” è in pausa',
             campaignsFailed:
                 '{count} campagna è fallita oggi|{count} campagne sono fallite oggi',
@@ -176,7 +176,7 @@ const overview: Messages['overview'] = {
             assign: 'Rispondi',
             channels: 'Apri i canali',
             templates: 'Apri i modelli',
-            aiUsage: 'Uso dell’IA',
+            aiUsage: 'Uso di Ora',
             campaign: 'Apri la campagna',
             campaigns: 'Apri le campagne',
             automations: 'Apri le automazioni',
@@ -192,7 +192,7 @@ const overview: Messages['overview'] = {
         },
         summary: {
             campaign: '“{name}” è al {percent}%.',
-            aiOnly: 'Negli ultimi 7 giorni l’IA ha risposto da sola a {count} conversazione.|Negli ultimi 7 giorni l’IA ha risposto da sola a {count} conversazioni.',
+            aiOnly: 'Negli ultimi 7 giorni Ora ha risposto da sola a {count} conversazione.|Negli ultimi 7 giorni Ora ha risposto da sola a {count} conversazioni.',
             waiting: '{name} aspetta da {age}.',
         },
     },

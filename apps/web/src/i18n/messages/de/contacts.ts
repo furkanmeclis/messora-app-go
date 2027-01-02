@@ -67,7 +67,7 @@ const contacts: Messages['contacts'] = {
         any: 'Beliebig',
         clear: 'Filter zurücksetzen',
         origin: 'Herkunft',
-        aiProfile: 'Von der KI angelegt',
+        aiProfile: 'Von Ora angelegt',
         import: 'Durch einen Import hinzugefügt',
     },
     create: {
@@ -165,10 +165,10 @@ const contacts: Messages['contacts'] = {
             'Diesen Tag gibt es noch nicht: {names}|Diese Tags gibt es noch nicht: {names}',
     },
     aiProfile: {
-        title: 'Von der KI erfasst',
+        title: 'Von Ora erfasst',
         description:
-            'Dieser Kontakt hat von einer unbekannten Nummer geschrieben; die KI erstellt das Profil.',
-        descriptionKnown: 'Werte, die die KI in Unterhaltungen erfasst hat.',
+            'Dieser Kontakt hat von einer unbekannten Nummer geschrieben; Ora erstellt das Profil.',
+        descriptionKnown: 'Werte, die Ora in Unterhaltungen erfasst hat.',
         status: {
             new: 'Neu',
             collecting: 'Wird erfasst',
@@ -176,14 +176,14 @@ const contacts: Messages['contacts'] = {
         },
         progress: '{filled} von {required} Pflichtfeldern',
         missing: 'Fehlt: {fields}',
-        unverified: 'Von der KI erfasst, nicht verifiziert',
+        unverified: 'Von Ora erfasst, nicht verifiziert',
         verifiedBadge: 'Verifiziert',
         verify: 'Verifizieren',
         verifyAll: 'Alle verifizieren',
         verified: 'Als verifiziert markiert.',
         collectedAt: 'Erfasst {time}',
         none: 'Noch nichts erfasst.',
-        aiBadge: 'KI',
+        aiBadge: 'Ora',
     },
     write: {
         button: 'Nachricht schreiben',

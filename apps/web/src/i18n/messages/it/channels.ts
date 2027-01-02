@@ -249,7 +249,7 @@ const channels: Messages['channels'] = {
             'La modalità notifiche è disattivata; la posta in arrivo mostra di nuovo questo numero.',
         notificationConfirmTitle: 'Usare {number} solo per le notifiche?',
         notificationConfirmBody:
-            'Le sue conversazioni escono dalla posta in arrivo e l’IA, le automazioni e le risposte automatiche smettono di rispondere su questo numero. Le risposte vengono comunque salvate e arrivano ai Suoi webhook (reply.received); una parola di stop come STOP o İPTAL disiscrive il destinatario.',
+            'Le sue conversazioni escono dalla posta in arrivo e Ora, le automazioni e le risposte automatiche smettono di rispondere su questo numero. Le risposte vengono comunque salvate e arrivano ai Suoi webhook (reply.received); una parola di stop come STOP o İPTAL disiscrive il destinatario.',
         notificationConfirm: 'Attiva',
         qualities: {
             unknown: 'Sconosciuta',

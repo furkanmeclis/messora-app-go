@@ -144,7 +144,7 @@ const settings: Messages['settings'] = {
         affected:
             'Une campagne en cours se met en pause et reprend d’elle-même à la fin de la plage. L’étape d’envoi d’une automatisation est reportée à la fin de la plage.',
         notAffected:
-            'Non concernés : les réponses de la boîte de réception, les réponses de l’IA dans les conversations, les confirmations de consentement et les messages envoyés via l’API.',
+            'Non concernés : les réponses de la boîte de réception, les réponses d’Ora dans les conversations, les confirmations de consentement et les messages envoyés via l’API.',
         saved: 'Heures de silence enregistrées',
     },
     form: {

@@ -8,7 +8,7 @@ const settingsNav: Messages['settingsNav'] = {
         plan: 'Piano e pagamenti',
         whatsapp: 'WhatsApp',
         messaging: 'Messaggistica',
-        ai: 'IA',
+        ai: 'Ora',
         integrations: 'Integrazioni',
         records: 'Registri e dati',
     },
@@ -29,7 +29,7 @@ const settingsNav: Messages['settingsNav'] = {
         'auto-replies': 'Risposte automatiche',
         'template-defaults': 'Impostazioni predefinite dei modelli',
         'quick-replies': 'Risposte rapide',
-        'ai-settings': 'Impostazioni IA',
+        'ai-settings': 'Impostazioni Ora dell’azienda',
         'ai-usage': 'Utilizzo',
         'api-keys': 'Chiavi API',
         webhooks: 'Webhook',
@@ -111,13 +111,13 @@ const settingsNav: Messages['settingsNav'] = {
                 'Risposte salvate che tutto il team inserisce con "/" nella posta in arrivo.',
         },
         ai: {
-            title: 'IA',
+            title: 'Ora',
             description:
-                'Attivi l’IA, ne stabilisca i limiti e segua i crediti usati.',
+                'Attivi Ora, ne stabilisca i limiti e segua i crediti usati.',
         },
         'ai-usage': {
-            title: 'Utilizzo dell’IA',
-            description: 'Crediti IA usati: per giorno, scopo e campagna.',
+            title: 'Utilizzo di Ora',
+            description: 'Crediti Ora usati: per giorno, scopo e campagna.',
         },
         email: {
             title: 'E-mail',

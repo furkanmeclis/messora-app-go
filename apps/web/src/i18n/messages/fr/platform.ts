@@ -53,7 +53,7 @@ const platform: Messages['platform'] = {
         users: 'Comptes',
         settings: 'Paramètres de la plateforme',
         metaRates: 'Grille tarifaire Meta',
-        aiPrices: 'Tarifs IA',
+        aiPrices: 'Tarifs Ora',
         audit: 'Journal d’audit',
         signOut: 'Se déconnecter',
         sections: {
@@ -451,9 +451,9 @@ const platform: Messages['platform'] = {
             'Une seule grille tarifaire pour toute la plateforme ; chaque entreprise calcule le prix de ses messages avec elle.',
     },
     aiPrices: {
-        title: 'Tarifs IA',
+        title: 'Tarifs Ora',
         description:
-            'Une seule table de prix pour toute la plateforme ; les coûts IA de chaque entreprise sont calculés à partir d’elle.',
+            'Une seule table de prix pour toute la plateforme ; les coûts Ora de chaque entreprise sont calculés à partir d’elle.',
     },
     audit: {
         title: 'Journal d’audit',

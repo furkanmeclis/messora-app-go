@@ -17,8 +17,9 @@ steps — goes through `ai.Service.Generate`, which:
   moment, the latency and the purpose.
 
 Providers, models and prices are managed in the platform admin panel. A
-company has Settings → AI (switch, texts, limits) and **AI profiles** (one per
-WhatsApp number). The permissions are `ai.read` (owners, admins, managers) and
+company has Settings → Company Ora settings (switch, texts, limits) and **Ora
+profiles** (one per WhatsApp number); in this document they are the AI settings and
+AI profiles, as in the code and the API. The permissions are `ai.read` (owners, admins, managers) and
 `ai.manage` (owners and admins, profiles). The AI settings are changed only by
 the owner and the people the owner chose. Every change is written to the
 audit log.
@@ -73,7 +74,7 @@ configured provider, and:
 - **DeepSeek:** there is no per-request flag; review DeepSeek's terms
   before connecting it.
 
-The company's data sharing notice (Settings → AI) tells customers that
+The company's data sharing notice (Settings → Company Ora settings) tells customers that
 their messages go to the AI provider and are not used for training.
 
 ### Errors
@@ -564,7 +565,7 @@ drafts, and the customer's next message gets a turn again. A change of owner
 stops the AI by itself.
 
 **Disclosure.** With the profile's disclosure mode *first message*,
-Messora puts the company's disclosure text (Settings → AI) in front of the
+Messora puts the company's disclosure text (Settings → Company Ora settings) in front of the
 first AI message of each conversation (`ai_disclosed_at`); the model is
 told not to repeat it and to answer honestly when asked. *When asked*
 leaves it to the model; *off* is warned about in the panel.
@@ -845,7 +846,7 @@ requests, generated replies (successful `reply` and `suggest` requests),
 AI credits, failed requests, average latency of successful
 requests, the conversations the AI answered, escalations (handoffs from
 the AI) and the **handoff rate** (escalations ÷ AI conversations), in
-total and per group. Settings → AI → **Kullanım** shows KPI cards, the daily
+total and per group. Settings → Ora → **Kullanım** shows KPI cards, the daily
 credits chart and tables by campaign and purpose for a preset period (7/30/90
 days, this month). It never names a model or shows a dollar cost.
 `escalation_reasons` counts the handoffs by reason; the same page lists them under

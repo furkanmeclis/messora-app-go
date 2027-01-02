@@ -11,14 +11,14 @@ const auth: Messages['auth'] = {
         'En az 12 karakter. Yaygın şifrelerden ve e-posta adresinizden kaçının.',
     shell: {
         tagline: 'Konuşmak, satmanın en kısa yolu.',
-        intro: 'WhatsApp’taki satış, destek ve kampanyalarınız tek panelde. Yapay zekâ ekibinizin yanında çalışır, emin olmadığında size devreder.',
+        intro: 'WhatsApp’taki satış, destek ve kampanyalarınız tek panelde. Ora ekibinizin yanında çalışır, emin olmadığında size devreder.',
         chatCustomer: 'Merhaba, 42 numara siyah bot stokta var mı?',
         chatReply:
             'Var! Bugün sipariş verirseniz yarın kargoda. Bağlantıyı göndereyim mi?',
-        aiChip: 'AI cevapladı · 2 sn',
+        aiChip: 'Ora cevapladı · 2 sn',
         conversation: 'Örnek WhatsApp konuşması',
         value1: 'Tüm sohbetler, kampanyalar ve kişiler tek yerde',
-        value2: 'Cevaplayan, emin olmadığında devreden yapay zekâ',
+        value2: 'Cevaplayan, emin olmadığında devreden Ora',
         value3: 'WhatsApp Cloud API ile izne saygılı kampanyalar',
         privacy: 'Gizlilik',
         terms: 'Koşullar',

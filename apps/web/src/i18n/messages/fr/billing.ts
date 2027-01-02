@@ -57,7 +57,7 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'L’espace de travail est en lecture seule',
         readOnly:
-            'Vous pouvez tout consulter et exporter, mais l’envoi, les campagnes, les automatisations, les réponses IA et la création sont suspendus jusqu’au paiement de la facture proforma en cours.',
+            'Vous pouvez tout consulter et exporter, mais l’envoi, les campagnes, les automatisations, les réponses Ora et la création sont suspendus jusqu’au paiement de la facture proforma en cours.',
         readOnlyKept: 'Rien n’est supprimé.',
         readOnlyDeletion:
             'Vos données peuvent être supprimées après le {date} ; choisir et payer un forfait l’évite.',
@@ -76,14 +76,14 @@ const billing: Messages['billing'] = {
     },
     balances: {
         title: 'Soldes',
-        ai: 'Crédits IA',
+        ai: 'Crédits Ora',
         aiLeft: '{remaining} crédits restants sur {granted}',
         aiUnlimited: 'Illimité',
         aiResets:
             'Les crédits du forfait se renouvellent le {date} ; les packs achetés sont valables 12 mois.',
         metaFees: 'Frais des messages WhatsApp',
         metaFeesHint:
-            'Meta facture ses frais de conversations et de messages WhatsApp directement à votre compte WhatsApp Business, sur le moyen de paiement que vous ajoutez chez Meta (WhatsApp Manager → Ajouter un moyen de paiement). Messora ne facture, n’encaisse ni ne refacture ces frais ; seuls votre forfait et vos crédits IA sont facturés ici.',
+            'Meta facture ses frais de conversations et de messages WhatsApp directement à votre compte WhatsApp Business, sur le moyen de paiement que vous ajoutez chez Meta (WhatsApp Manager → Ajouter un moyen de paiement). Messora ne facture, n’encaisse ni ne refacture ces frais ; seuls votre forfait et vos crédits Ora sont facturés ici.',
     },
     choose: {
         title: 'Forfaits',
@@ -124,12 +124,12 @@ const billing: Messages['billing'] = {
         buyer: 'Acheteur',
     },
     buy: {
-        packs: 'Packs de crédits IA',
+        packs: 'Packs de crédits Ora',
         hint: 'Utilisés lorsque les crédits du forfait sont épuisés. L’achat crée une proforma ; les crédits sont ajoutés après paiement.',
-        unit: 'crédits IA',
+        unit: 'crédits Ora',
         best: 'Le plus avantageux',
         perThousand: '{price} pour 1 000 crédits',
-        credits: '{credits} crédits IA',
+        credits: '{credits} crédits Ora',
         buy: 'Acheter',
         created: 'Facture proforma {number} créée.',
     },
@@ -161,7 +161,7 @@ const billing: Messages['billing'] = {
         kind: {
             subscription: 'Abonnement',
             upgrade: 'Passage à un forfait supérieur',
-            ai_credits: 'Pack de crédits IA',
+            ai_credits: 'Pack de crédits Ora',
             message_balance: 'Solde de messages (supprimé)',
             extension: 'Extension',
         },
@@ -369,7 +369,7 @@ const billing: Messages['billing'] = {
             addBank: 'Ajouter un compte',
             remove: 'Retirer',
             pricing: 'Prix (USD)',
-            packs: 'Packs de crédits IA',
+            packs: 'Packs de crédits Ora',
             packKey: 'Clé',
             packCredits: 'Crédits',
             packPrice: 'Prix (USD)',
@@ -378,7 +378,7 @@ const billing: Messages['billing'] = {
             dueDays: 'Délai de paiement (jours)',
             graceDays: 'Délai de grâce (jours)',
             deletionDays: 'Jours avant suppression (30 au minimum)',
-            validity: 'Validité des crédits IA achetés (mois)',
+            validity: 'Validité des crédits Ora achetés (mois)',
             saved: 'Paramètres de facturation enregistrés.',
             bankCurrency: 'Devise',
             banksHint:

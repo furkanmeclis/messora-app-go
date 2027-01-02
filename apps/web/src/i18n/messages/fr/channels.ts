@@ -250,7 +250,7 @@ const channels: Messages['channels'] = {
         notificationConfirmTitle:
             'Utiliser {number} uniquement pour les notifications ?',
         notificationConfirmBody:
-            'Ses conversations quittent la boîte de réception, et l’IA, les automatisations et les réponses automatiques cessent d’y répondre. Les réponses sont toujours enregistrées et parviennent à vos webhooks (reply.received) ; un mot d’arrêt comme STOP ou İPTAL désinscrit le destinataire.',
+            'Ses conversations quittent la boîte de réception, et Ora, les automatisations et les réponses automatiques cessent d’y répondre. Les réponses sont toujours enregistrées et parviennent à vos webhooks (reply.received) ; un mot d’arrêt comme STOP ou İPTAL désinscrit le destinataire.',
         notificationConfirm: 'Activer',
         qualities: {
             unknown: 'Inconnue',

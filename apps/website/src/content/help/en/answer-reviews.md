@@ -4,7 +4,7 @@ seoTitle: "How answer reviews work in Messora | Messora"
 description: "What Messora's answer reviews look at, who sees them, how to disagree, how long they are kept and what a company should settle before switching them on."
 category: "ai"
 order: 4
-updated: 2026-12-31
+updated: 2027-01-02
 faq:
   - q: "Does anybody get a score?"
     a: "No. There are no scores, stars, ranks or comparisons of people, and nothing is said about mood or character. A review is about the text of one answer."
@@ -14,7 +14,7 @@ faq:
     a: "No. Only answers written after the reviews were switched on and after you were told."
 ---
 
-With answer reviews the AI looks at single answers your team writes to customers and gives suggestions, each with its reason. The aim is better answers, not judging people.
+With answer reviews Ora looks at single answers your team writes to customers and gives suggestions, each with its reason. The aim is better answers, not judging people.
 
 > **Note:** Answer reviews are off by default. You find **Answer reviews** in the sidebar only when Messora has made them available and your company uses them or you may switch them on.
 
@@ -22,15 +22,15 @@ With answer reviews the AI looks at single answers your team writes to customers
 
 - **The customer's question**: answered, partly answered or not answered.
 - **Tone**: does the wording fit, or can it be clearer?
-- **Knowledge base**: does the answer contradict your approved content? Without a source it says **Unknown**: the AI does not guess what is correct.
+- **Knowledge base**: does the answer contradict your approved content? Without a source it says **Unknown**: Ora does not guess what is correct.
 
-A review appears some time after the answer. Only text answers that members type themselves are looked at, at most 10 per person and 200 per company a day. Reviews use AI credits.
+A review appears some time after the answer. Only text answers that members type themselves are looked at, at most 10 per person and 200 per company a day. Reviews use Ora credits.
 
 ## Your reviews
 
 **My reviews** shows each answer with the reasons and a link to the conversation. You read them before anybody else.
 
-If you do not agree, choose **I disagree** and write why. A person decides, never the AI. If they agree with you, the review is removed. If it stays, you read the reason.
+If you do not agree, choose **I disagree** and write why. A person decides, never Ora. If they agree with you, the review is removed. If it stays, you read the reason.
 
 **Download my data** saves everything kept in your reviews.
 

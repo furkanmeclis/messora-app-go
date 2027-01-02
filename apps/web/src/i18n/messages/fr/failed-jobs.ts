@@ -9,7 +9,7 @@ const failedJobs: Messages['failedJobs'] = {
     queues: {
         critical: 'Critique',
         campaigns: 'Campagnes',
-        ai: 'IA',
+        ai: 'Ora',
         default: 'Par défaut',
         bulk: 'En masse',
         extensions: 'Extensions',

@@ -65,8 +65,8 @@ const adminHome: Messages['adminHome'] = {
     setup: {
         title: 'Die Einrichtung ist noch nicht vollständig',
         ai_key: {
-            title: 'Der Standard-KI-Schlüssel fehlt',
-            hint: 'Bis der Schlüssel hinterlegt ist, funktioniert die KI für kein Unternehmen.',
+            title: 'Der Standard-Ora-Schlüssel fehlt',
+            hint: 'Bis der Schlüssel hinterlegt ist, funktioniert Ora für kein Unternehmen.',
         },
         alert_recipients: {
             title: 'Niemand erhält Warnungen',

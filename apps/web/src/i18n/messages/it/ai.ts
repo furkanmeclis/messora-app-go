@@ -2,9 +2,9 @@ import type { Messages } from '../en';
 
 /** AI providers, models, prices, company settings and AI profiles. */
 const ai: Messages['ai'] = {
-    tab: 'IA',
-    title: 'IA',
-    description: 'Decida se l’IA è attiva e che cosa dice ai Suoi clienti.',
+    tab: 'Ora',
+    title: 'Ora',
+    description: 'Decida se Ora è attiva e che cosa dice ai Suoi clienti.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -15,27 +15,27 @@ const ai: Messages['ai'] = {
     unknown: 'sconosciuto',
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
-        name: 'Messora AI',
+        name: 'Ora',
         unavailable:
-            'Messora AI al momento non è raggiungibile: non vengono inviate risposte IA e le conversazioni passano al Suo team. Le impostazioni restano salvate. Se continua, scriva all’assistenza.',
+            'L’assistente Ora al momento non è raggiungibile: non vengono inviate risposte Ora e le conversazioni passano al Suo team. Le impostazioni restano salvate. Se continua, scriva all’assistenza.',
     },
     settings: {
-        title: 'Impostazioni IA dell’azienda',
+        title: 'Impostazioni Ora dell’azienda',
         description:
-            'Quando l’IA è disattivata, nulla usa l’IA: niente risposte, suggerimenti o passaggi di automazione.',
-        enabled: 'Usa l’IA',
+            'Quando Ora è disattivato, non funziona nulla: niente risposte, suggerimenti o passaggi di automazione.',
+        enabled: 'Usa Ora',
         enabledHintSystem:
-            'Funziona senza configurazione: viene usata Messora AI, pagata con crediti IA.',
-        disclosure: 'Dichiarazione IA',
+            'Funziona senza configurazione e si paga con crediti Ora.',
+        disclosure: 'Dichiarazione sull’IA',
         disclosureHint:
-            'Come l’IA comunica ai clienti che stanno parlando con un assistente IA.',
+            'Come Ora comunica ai clienti che stanno parlando con un assistente IA.',
         notice: 'Informativa sulla condivisione dei dati',
         noticeHint:
             'Spiega che i messaggi vengono inviati al fornitore IA e non sono mai usati per l’addestramento.',
         turkish: 'Turco',
         english: 'Inglese',
         chooseModel: 'Scegli un modello',
-        saved: 'Impostazioni IA salvate.',
+        saved: 'Impostazioni Ora salvate.',
         editors: {
             title: 'Chi può modificare queste impostazioni',
             description:
@@ -45,21 +45,21 @@ const ai: Messages['ai'] = {
                 'Solo il proprietario e le persone che ha scelto possono modificare queste impostazioni.',
             saved: 'Le persone sono state salvate.',
         },
-        maxReplies: 'Risposte IA per conversazione e ora',
+        maxReplies: 'Risposte Ora per conversazione e ora',
         maxRepliesHint:
             'Protezione da frequenza e costi. Oltre questo limite la conversazione passa a una persona.',
-        contextMessages: 'Messaggi letti dall’IA',
-        contextMessagesHint: 'Quanti messaggi recenti vede un turno dell’IA.',
+        contextMessages: 'Messaggi letti da Ora',
+        contextMessagesHint: 'Quanti messaggi recenti vede un turno di Ora.',
         classify: 'Classifica le risposte alle campagne',
         classifyHint:
-            'L’IA valuta la prima risposta scritta di ogni contatto a una campagna come positiva, negativa o neutra ed etichetta il destinatario (una richiesta in più per risposta). Le risposte rapide toccate e le etichette impostate da persone vengono mantenute. La finestra di attribuzione si imposta in Protezione campagne.',
+            'L’assistente Ora valuta la prima risposta scritta di ogni contatto a una campagna come positiva, negativa o neutra ed etichetta il destinatario (una richiesta in più per risposta). Le risposte rapide toccate e le etichette impostate da persone vengono mantenute. La finestra di attribuzione si imposta in Protezione campagne.',
         training:
             'Messora chiede ai fornitori di non conservare i dati delle conversazioni né di usarli per l’addestramento, dove offrono questa opzione.',
     },
     usage: {
-        title: 'Utilizzo IA',
+        title: 'Utilizzo Ora',
         description:
-            'Quante richieste IA sono state fatte e quanti crediti IA sono stati usati.',
+            'Quante richieste Ora sono state fatte e quanti crediti Ora sono stati usati.',
         range: 'Periodo',
         ranges: {
             '7': 'Ultimi 7 giorni',
@@ -69,16 +69,16 @@ const ai: Messages['ai'] = {
         },
         requests: 'Richieste',
         replies: 'Risposte generate',
-        credits: 'Crediti IA',
+        credits: 'Crediti Ora',
         creditsHint: 'Usati in questo periodo',
         failed: 'Richieste non riuscite',
         latency: 'Latenza media',
-        handoffReasons: 'Perché l’IA ha passato la conversazione',
+        handoffReasons: 'Perché Ora ha passato la conversazione',
         handoffReasonsEmpty: 'Nessun passaggio in questo periodo.',
         handoffRate: 'Tasso di passaggio',
         handoffHint:
-            '{escalations} passaggi in {conversations} conversazioni IA',
-        dailyCredits: 'Crediti IA al giorno',
+            '{escalations} passaggi in {conversations} conversazioni Ora',
+        dailyCredits: 'Crediti Ora al giorno',
         dailyCreditsHint: 'Crediti usati al giorno.',
         byCampaign: 'Per campagna',
         byPurpose: 'Per scopo',
@@ -86,12 +86,12 @@ const ai: Messages['ai'] = {
         columns: {
             name: 'Nome',
             requests: 'Richieste',
-            credits: 'Crediti IA',
+            credits: 'Crediti Ora',
             failed: 'Non riuscite',
             latency: 'Latenza media',
         },
         routingLine:
-            'Instradamento IA: {n} chiamate, {unsure} incerte (inviate al reparto predefinito).',
+            'Instradamento Ora: {n} chiamate, {unsure} incerte (inviate al reparto predefinito).',
         byDepartment: 'Instradamento per reparto',
         noDepartment: 'Nessun reparto',
         purposes: {
@@ -108,7 +108,7 @@ const ai: Messages['ai'] = {
             auto_reply: 'Riconoscimento risposte automatiche',
             answer_review: 'Valutazione di una risposta',
         },
-        empty: 'Nessuna richiesta IA in questo periodo.',
+        empty: 'Nessuna richiesta Ora in questo periodo.',
         perReply: 'Spesi in questo periodo, circa {credits} per risposta',
     },
     /** Used by the platform admin panel. */
@@ -150,7 +150,7 @@ const ai: Messages['ai'] = {
     },
     prices: {
         managedByPlatform:
-            'Messora gestisce la tabella prezzi per ogni spazio di lavoro; i costi IA vengono calcolati su questa base.',
+            'Messora gestisce la tabella prezzi per ogni spazio di lavoro; i costi Ora vengono calcolati su questa base.',
         title: 'Tabella prezzi',
         description:
             'Nessun fornitore pubblica i prezzi tramite API. Le righe predefinite e importate restano non confermate finché un amministratore non le verifica con la fonte.',
@@ -192,14 +192,14 @@ const ai: Messages['ai'] = {
         rulesCount: '1 regola|{count} regole',
     },
     profiles: {
-        nav: 'Profili IA',
-        title: 'Profili IA',
+        nav: 'Profili Ora',
+        title: 'Profili Ora',
         description:
-            'Come si comporta l’IA su ogni numero WhatsApp: istruzioni, regole di passaggio e dati che può raccogliere.',
+            'Come si comporta Ora su ogni numero WhatsApp: istruzioni, regole di passaggio e dati che può raccogliere.',
         new: 'Nuovo profilo',
-        empty: 'Ancora nessun profilo IA',
+        empty: 'Ancora nessun profilo Ora',
         emptyHint:
-            'Un profilo dice all’IA come rispondere su un numero WhatsApp: la Sua attività, il tono e quando subentra una persona.',
+            'Un profilo dice a Ora come rispondere su un numero WhatsApp: la Sua attività, il tono e quando subentra una persona.',
         columns: {
             name: 'Profilo',
             number: 'Numero',
@@ -208,49 +208,49 @@ const ai: Messages['ai'] = {
         },
         status: { active: 'Attivo', paused: 'In pausa' },
         noNumber: 'Nessun numero',
-        aiOff: 'L’IA è disattivata per l’azienda. I profili non fanno nulla finché non viene attivata.',
+        aiOff: 'L’assistente Ora è disattivato per l’azienda. I profili non fanno nulla finché non viene attivato.',
         warnings: {
             disclosure_off:
-                'L’IA non dice di essere un’IA. I clienti potrebbero credere di parlare con una persona.',
+                'L’assistente Ora non dice di essere un’IA. I clienti potrebbero credere di parlare con una persona.',
             no_number: 'Non ancora associato a un numero.',
         },
         back: 'Tutti i profili',
         general: 'Generali',
-        openSettings: 'Apri impostazioni IA',
+        openSettings: 'Apri impostazioni Ora',
         name: 'Nome del profilo',
         number: 'Numero WhatsApp',
         numberHint: 'Ogni numero ha al massimo un profilo.',
         systemPrompt: 'Istruzioni',
         systemPromptHint:
-            'Chi è l’IA, cosa sa dell’attività, il suo tono. Le regole della piattaforma (passaggio, dichiarazione, raccolta dati) vengono aggiunte automaticamente.',
+            'Chi è Ora, cosa sa dell’attività, il suo tono. Le regole della piattaforma (passaggio, dichiarazione, raccolta dati) vengono aggiunte automaticamente.',
         tokens: '≈ {count} token',
         autoReply: 'Rispondi automaticamente',
         autoReplyHint:
-            'Disattivato: l’IA suggerisce solo risposte che il team può inviare.',
+            'Disattivato: l’assistente Ora suggerisce solo risposte che il team può inviare.',
         profileStatus: 'Stato',
         handoff: 'Passaggio a una persona',
         onRequest: 'Quando il cliente chiede di parlare con una persona',
         onRequestLocked:
             'Sempre attivo. La Business Messaging Policy di Meta richiede un modo rapido e chiaro per raggiungere una persona.',
-        onLowConfidence: 'Quando l’IA è meno sicura di (%)',
+        onLowConfidence: 'Quando Ora è meno sicuro di (%)',
         onLowConfidenceOff: 'Disattivato',
-        onNoAnswer: 'Quando l’IA non sa rispondere',
+        onNoAnswer: 'Quando Ora non sa rispondere',
         criticalIntents: 'Argomenti che passano sempre a una persona',
         criticalIntentsHint:
             'Li separi con virgole, per esempio: reclamo, rimborso.',
         onHumanTakeover: 'Quando una persona prende in carico',
         onHumanTakeoverHint:
-            'Cosa fa l’IA dopo che un agente risponde, prende in carico o dopo un’escalation.',
-        takeoverOff: 'Ferma l’IA',
+            'Cosa fa Ora dopo che un agente risponde, prende in carico o dopo un’escalation.',
+        takeoverOff: 'Ferma Ora',
         takeoverSuggest: 'Continua a suggerire risposte',
         onUnauthorized:
-            'Quando il cliente ha bisogno di un’azione che l’IA non può eseguire',
+            'Quando il cliente ha bisogno di un’azione che Ora non può eseguire',
         dataCollection: 'Raccolta di informazioni',
         dataEnabled: 'Raccogli informazioni dai clienti',
         dataHint:
-            'Vengono chiesti solo i campi elencati qui. I dati raccolti sono contrassegnati come “raccolti dall’IA, non verificati”.',
+            'Vengono chiesti solo i campi elencati qui. I dati raccolti sono contrassegnati come “raccolti da Ora, non verificati”.',
         field: 'Campo',
-        fieldLabel: 'Come lo chiede l’IA',
+        fieldLabel: 'Come lo chiede Ora',
         required: 'Obbligatorio',
         fieldType: 'Tipo',
         fieldTypes: {
@@ -273,7 +273,7 @@ const ai: Messages['ai'] = {
         mayUpdate: 'Può aggiornare i campi dei contatti esistenti',
         lookups: 'Ricerche',
         lookupsHint:
-            'Che cosa l’IA può consultare mentre risponde. Legge soltanto e comunica un ordine solo al numero di telefono con cui è stato effettuato.',
+            'Che cosa Ora può consultare mentre risponde. Legge soltanto e comunica un ordine solo al numero di telefono con cui è stato effettuato.',
         lookupGroups: {
             crm: {
                 title: 'Scheda CRM',
@@ -286,7 +286,7 @@ const ai: Messages['ai'] = {
         },
         pace: 'Ritmo di risposta naturale',
         paceHint:
-            'L’IA invia la risposta dopo una breve attesa invece che subito. Cambia solo il momento dell’invio; l’avviso sull’IA del profilo resta com’è.',
+            'L’assistente Ora invia la risposta dopo una breve attesa invece che subito. Cambia solo il momento dell’invio; l’avviso sull’IA del profilo resta com’è.',
         paceEnabled: 'Attendi prima di inviare la risposta',
         paceEnabledHint:
             'Se un cliente scrive più messaggi, attende l’ultimo e risponde a tutti insieme. Se intanto qualcuno del team scrive o prende in carico la conversazione, la risposta non viene inviata.',
@@ -309,7 +309,7 @@ const ai: Messages['ai'] = {
             title: 'Al passaggio',
             message: 'Messaggio di passaggio',
             messageHint:
-                'Inviato una volta al cliente quando l’IA passa la conversazione (finché la finestra di 24 ore è aperta). Lascia vuoto per non inviare nulla. Non promettere ciò che non puoi mantenere.',
+                'Inviato una volta al cliente quando Ora passa la conversazione (finché la finestra di 24 ore è aperta). Lascia vuoto per non inviare nulla. Non promettere ciò che non puoi mantenere.',
             messagePlaceholder: 'Ho inoltrato il tuo messaggio al nostro team.',
             assignTo: 'Responsabile delle conversazioni passate',
             assignToHint:
@@ -321,16 +321,17 @@ const ai: Messages['ai'] = {
                 'Se non conosce la risposta o non è sicura, fa una domanda di chiarimento prima di passare la conversazione; se non basta, la passa. Le richieste di una persona, i temi critici e le azioni non consentite vengono sempre passati subito.',
             askTeam: 'Chiedi al team quando non sa',
             askTeamHint:
-                'Tutti quelli che possono rispondere al cliente ricevono la domanda. La risposta va al cliente e l’IA continua. Il cliente può attendere fino a 10 minuti; senza risposta la conversazione viene passata come al solito. Le richieste di una persona e i temi delicati vengono sempre passati subito. Non funziona sui numeri collegati a ClickFix e fuori dall’orario del reparto.',
+                'Tutti quelli che possono rispondere al cliente ricevono la domanda. La risposta va al cliente e Ora continua. Il cliente può attendere fino a 10 minuti; senza risposta la conversazione viene passata come al solito. Le richieste di una persona e i temi delicati vengono sempre passati subito. Non funziona sui numeri collegati a ClickFix e fuori dall’orario del reparto.',
             askTeamNotice: 'Messaggio al cliente nel frattempo',
             askTeamNoticeHint:
                 'Inviato una volta quando si chiede al team. Lascia vuoto per non inviare nulla.',
             askTeamNoticePlaceholder: 'Sto chiedendo al nostro team.',
         },
         lookupsNoStore:
-            'Nessun negozio è ancora collegato; l’IA lo userà appena ne collegate uno.',
+            'Nessun negozio è ancora collegato; l’assistente Ora lo userà appena ne collegate uno.',
         actions: 'Azioni consentite',
-        actionsHint: 'L’IA può eseguire solo le azioni consentite qui.',
+        actionsHint:
+            'L’assistente Ora può eseguire solo le azioni consentite qui.',
         actionKinds: {
             create_contact: 'Creare contatti',
             update_contact_fields: 'Aggiornare campi dei contatti',
@@ -350,11 +351,11 @@ const ai: Messages['ai'] = {
         created: 'Profilo creato.',
         delete: 'Elimina profilo',
         deleteTitle: 'Eliminare {name}?',
-        deleteBody: 'Il numero non riceverà più risposte dall’IA.',
+        deleteBody: 'Il numero non riceverà più risposte da Ora.',
         deleted: 'Profilo eliminato.',
         saveFirst: 'Salvi il profilo per provarlo.',
         promptEmpty:
-            'Senza istruzioni l’IA non sa nulla della Sua attività: indichi orari, prezzi, consegna e resi.',
+            'Senza istruzioni Ora non sa nulla della Sua attività: indichi orari, prezzi, consegna e resi.',
         locked: 'L’estensione Agenti IA non è attiva, quindi questi profili non fanno nulla. Restano salvati e funzionano di nuovo dopo l’installazione.',
         changedElsewhere:
             'Questo profilo è stato modificato altrove dopo che Lei lo ha aperto. Copi ciò che vuole conservare, ricarichi la pagina e riprovi.',
@@ -363,10 +364,10 @@ const ai: Messages['ai'] = {
     test: {
         title: 'Console di test',
         description:
-            'Provi una conversazione di esempio con il profilo salvato. Ai clienti non viene inviato nulla; la richiesta conta come utilizzo IA (test).',
+            'Provi una conversazione di esempio con il profilo salvato. Ai clienti non viene inviato nulla; la richiesta conta come utilizzo Ora (test).',
         roles: {
             user: 'Cliente',
-            assistant: 'IA',
+            assistant: 'Ora',
             operator_note: 'Nota interna',
         },
         placeholder: 'Scriva un messaggio…',
@@ -381,7 +382,7 @@ const ai: Messages['ai'] = {
         no: 'No',
         reason: 'Motivo',
         extracted: 'Informazioni raccolte',
-        credits: '{credits} crediti IA consumati',
+        credits: '{credits} crediti Ora consumati',
         latency: '{ms} ms',
         instructions: 'Istruzioni inviate al modello',
         lookups: 'Ricerche effettuate',

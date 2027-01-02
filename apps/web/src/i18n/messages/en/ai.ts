@@ -1,8 +1,8 @@
 /** AI providers, models, prices, company settings and AI profiles. */
 const ai = {
-    tab: 'AI',
-    title: 'AI',
-    description: 'Decide whether AI runs and what it tells your customers.',
+    tab: 'Ora',
+    title: 'Ora',
+    description: 'Decide whether Ora runs and what it tells your customers.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -13,27 +13,27 @@ const ai = {
     unknown: 'unknown',
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
-        name: 'Messora AI',
+        name: 'Ora',
         unavailable:
-            'Messora AI cannot be reached at the moment, so no AI replies are sent; conversations go to your team. Your settings are kept. If this lasts, write to support.',
+            'Ora cannot be reached at the moment, so no Ora replies are sent; conversations go to your team. Your settings are kept. If this lasts, write to support.',
     },
     settings: {
-        title: 'Company AI settings',
+        title: 'Company Ora settings',
         description:
-            'While AI is off, nothing runs with AI anywhere: no replies, no suggestions, no automation steps.',
-        enabled: 'Use AI',
+            'While Ora is off, nothing of it runs anywhere: no replies, no suggestions, no automation steps.',
+        enabled: 'Use Ora',
         enabledHintSystem:
-            'Works without any set-up: Messora AI is used and paid with AI credits.',
+            'Works without any set-up and is paid with Ora credits.',
         disclosure: 'AI disclosure',
         disclosureHint:
-            'How the AI tells customers they are talking to an AI assistant.',
+            'How Ora tells customers they are talking to an AI assistant.',
         notice: 'Data sharing notice',
         noticeHint:
             'Explains that messages go to the AI provider and are never used for training.',
         turkish: 'Turkish',
         english: 'English',
         chooseModel: 'Choose a model',
-        saved: 'AI settings saved.',
+        saved: 'Ora settings saved.',
         editors: {
             title: 'Who can change these settings',
             description:
@@ -43,21 +43,21 @@ const ai = {
                 'Only the owner and the people they chose can change these settings.',
             saved: 'The people were saved.',
         },
-        maxReplies: 'AI replies per conversation and hour',
+        maxReplies: 'Ora replies per conversation and hour',
         maxRepliesHint:
             'Rate and cost guard. Above it the conversation goes to a person.',
-        contextMessages: 'Messages the AI reads',
-        contextMessagesHint: 'How many recent messages one AI turn sees.',
+        contextMessages: 'Messages Ora reads',
+        contextMessagesHint: 'How many recent messages one Ora turn sees.',
         classify: 'Classify replies to campaigns',
         classifyHint:
-            'The AI reads each contact’s first written reply to a campaign as positive, negative or neutral and labels the recipient (one extra request per reply). Tapped quick replies and labels set by people are kept. The attribution window is set in Campaign protection.',
+            'Ora reads each contact’s first written reply to a campaign as positive, negative or neutral and labels the recipient (one extra request per reply). Tapped quick replies and labels set by people are kept. The attribution window is set in Campaign protection.',
         training:
             'Messora asks providers not to retain or train on conversation data where they offer the option.',
     },
     usage: {
-        title: 'AI usage',
+        title: 'Ora usage',
         description:
-            'How many AI requests were made and how many AI credits they used.',
+            'How many Ora requests were made and how many Ora credits they used.',
         range: 'Period',
         ranges: {
             '7': 'Last 7 days',
@@ -67,16 +67,16 @@ const ai = {
         },
         requests: 'Requests',
         replies: 'Replies generated',
-        credits: 'AI credits',
+        credits: 'Ora credits',
         creditsHint: 'Used in this period',
         failed: 'Failed requests',
         latency: 'Average latency',
-        handoffReasons: 'Why the AI handed over',
+        handoffReasons: 'Why Ora handed over',
         handoffReasonsEmpty: 'No handoffs in this period.',
         handoffRate: 'Handoff rate',
         handoffHint:
-            '{escalations} handoffs in {conversations} AI conversations',
-        dailyCredits: 'Daily AI credits',
+            '{escalations} handoffs in {conversations} Ora conversations',
+        dailyCredits: 'Daily Ora credits',
         dailyCreditsHint: 'Credits used per day.',
         byCampaign: 'By campaign',
         byPurpose: 'By purpose',
@@ -84,12 +84,12 @@ const ai = {
         columns: {
             name: 'Name',
             requests: 'Requests',
-            credits: 'AI credits',
+            credits: 'Ora credits',
             failed: 'Failed',
             latency: 'Avg. latency',
         },
         routingLine:
-            'AI routing: {n} calls, {unsure} unsure (sent to the default department).',
+            'Ora routing: {n} calls, {unsure} unsure (sent to the default department).',
         byDepartment: 'Routing by department',
         noDepartment: 'No department',
         purposes: {
@@ -106,7 +106,7 @@ const ai = {
             auto_reply: 'Automatic reply check',
             answer_review: 'Answer review',
         },
-        empty: 'No AI requests in this period.',
+        empty: 'No Ora requests in this period.',
         perReply: 'Spent in this period, about {credits} per reply',
     },
     /** Used by the platform admin panel. */
@@ -148,7 +148,7 @@ const ai = {
     },
     prices: {
         managedByPlatform:
-            'Messora manages the price table for every workspace; AI costs are calculated from it.',
+            'Messora manages the price table for every workspace; Ora costs are calculated from it.',
         title: 'Price table',
         description:
             'No provider publishes prices through an API. Seeded and imported rows are unconfirmed until an admin checks them against the source.',
@@ -189,14 +189,14 @@ const ai = {
         rulesCount: '1 rule|{count} rules',
     },
     profiles: {
-        nav: 'AI profiles',
-        title: 'AI profiles',
+        nav: 'Ora profiles',
+        title: 'Ora profiles',
         description:
-            'How the AI behaves on each WhatsApp number: its instructions, when it hands over and what it may collect.',
+            'How Ora behaves on each WhatsApp number: its instructions, when it hands over and what it may collect.',
         new: 'New profile',
-        empty: 'No AI profile yet',
+        empty: 'No Ora profile yet',
         emptyHint:
-            'A profile tells the AI how to answer on one WhatsApp number: what your business does, its tone and when a person takes over.',
+            'A profile tells Ora how to answer on one WhatsApp number: what your business does, its tone and when a person takes over.',
         columns: {
             name: 'Profile',
             number: 'Number',
@@ -205,48 +205,47 @@ const ai = {
         },
         status: { active: 'Active', paused: 'Paused' },
         noNumber: 'No number',
-        aiOff: 'AI is off for the company. Profiles do nothing until it is turned on.',
+        aiOff: 'Ora is off for the company. Profiles do nothing until it is turned on.',
         warnings: {
             disclosure_off:
-                'The AI does not say it is an AI. Customers may think they talk to a person.',
+                'Ora does not say it is an AI. Customers may think they talk to a person.',
             no_number: 'Not bound to a number yet.',
         },
         back: 'All profiles',
         general: 'General',
-        openSettings: 'Open AI settings',
+        openSettings: 'Open Ora settings',
         name: 'Profile name',
         number: 'WhatsApp number',
         numberHint: 'Each number has at most one profile.',
         systemPrompt: 'Instructions',
         systemPromptHint:
-            'Who the AI is, what it knows about the business, its tone. Platform rules (handoff, disclosure, data collection) are added automatically.',
+            'Who Ora is, what it knows about the business, its tone. Platform rules (handoff, disclosure, data collection) are added automatically.',
         tokens: '≈ {count} tokens',
         autoReply: 'Reply automatically',
-        autoReplyHint:
-            'Off: the AI only suggests replies for the team to send.',
+        autoReplyHint: 'Off: Ora only suggests replies for the team to send.',
         profileStatus: 'Status',
         handoff: 'Handoff to a person',
         onRequest: 'When the customer asks for a person',
         onRequestLocked:
             'Always on. Meta’s Business Messaging Policy requires a quick and clear way to reach a person.',
-        onLowConfidence: 'When the AI is less sure than (%)',
+        onLowConfidence: 'When Ora is less sure than (%)',
         onLowConfidenceOff: 'Off',
-        onNoAnswer: 'When the AI cannot answer',
+        onNoAnswer: 'When Ora cannot answer',
         criticalIntents: 'Topics that always go to a person',
         criticalIntentsHint:
             'Separate them with commas, for example: complaint, refund request.',
         onHumanTakeover: 'When a person takes over',
         onHumanTakeoverHint:
-            'What the AI does after an agent replies, takes over or an escalation.',
-        takeoverOff: 'Stop the AI',
+            'What Ora does after an agent replies, takes over or an escalation.',
+        takeoverOff: 'Stop Ora',
         takeoverSuggest: 'Keep suggesting replies',
-        onUnauthorized: 'When the customer needs an action the AI may not take',
+        onUnauthorized: 'When the customer needs an action Ora may not take',
         dataCollection: 'Information collection',
         dataEnabled: 'Collect information from customers',
         dataHint:
-            'Only the fields listed here are asked for. Collected data is marked “collected by AI, not verified”.',
+            'Only the fields listed here are asked for. Collected data is marked “collected by Ora, not verified”.',
         field: 'Field',
-        fieldLabel: 'How the AI asks for it',
+        fieldLabel: 'How Ora asks for it',
         required: 'Required',
         fieldType: 'Type',
         fieldTypes: {
@@ -269,7 +268,7 @@ const ai = {
         mayUpdate: 'May update existing contact fields',
         lookups: 'Lookups',
         lookupsHint:
-            'What the AI may look up while it answers a customer. It only reads, and it shares an order only with the phone number it was placed with.',
+            'What Ora may look up while it answers a customer. It only reads, and it shares an order only with the phone number it was placed with.',
         lookupGroups: {
             crm: {
                 title: 'CRM record',
@@ -282,7 +281,7 @@ const ai = {
         },
         pace: 'Natural reply speed',
         paceHint:
-            'The AI sends its reply after a short wait instead of at once. It only changes when the reply is sent; what the profile says about being an AI stays as it is.',
+            'Ora sends its reply after a short wait instead of at once. It only changes when the reply is sent; what the profile says about being an AI stays as it is.',
         paceEnabled: 'Wait before sending the reply',
         paceEnabledHint:
             'When a customer writes several messages, it waits for the last one and answers them together. If somebody of your team writes or takes over meanwhile, the reply is not sent.',
@@ -303,7 +302,7 @@ const ai = {
             title: 'On handoff',
             message: 'Handoff message',
             messageHint:
-                'Sent to the customer once when the AI hands the conversation over (while the 24-hour window is open). Leave it empty to send nothing. Do not promise anything you may not keep.',
+                'Sent to the customer once when Ora hands the conversation over (while the 24-hour window is open). Leave it empty to send nothing. Do not promise anything you may not keep.',
             messagePlaceholder: 'I passed your message on to our team.',
             assignTo: 'Responsible for handed over conversations',
             assignToHint:
@@ -315,16 +314,16 @@ const ai = {
                 'When it does not know the answer or is not sure, it asks one clarifying question before it hands over; if that does not help, it hands over. Requests for a person, critical intents and actions it may not take are always handed over at once.',
             askTeam: 'Ask the team when it does not know',
             askTeamHint:
-                'Everybody who can answer the customer gets the question. The answer goes to the customer and the AI goes on. The customer may wait up to 10 minutes; without an answer the conversation is handed over as usual. Requests for a person and sensitive matters are always handed over at once. It does not work on numbers connected to ClickFix or outside the department’s business hours.',
+                'Everybody who can answer the customer gets the question. The answer goes to the customer and Ora goes on. The customer may wait up to 10 minutes; without an answer the conversation is handed over as usual. Requests for a person and sensitive matters are always handed over at once. It does not work on numbers connected to ClickFix or outside the department’s business hours.',
             askTeamNotice: 'Message to the customer meanwhile',
             askTeamNoticeHint:
                 'Sent once when the team is asked. Leave it empty to send nothing.',
             askTeamNoticePlaceholder: 'I am asking our team.',
         },
         lookupsNoStore:
-            'No store is connected yet; the AI starts using it once you connect one.',
+            'No store is connected yet; Ora starts using it once you connect one.',
         actions: 'Allowed actions',
-        actionsHint: 'The AI may only take actions that are allowed here.',
+        actionsHint: 'Ora may only take actions that are allowed here.',
         actionKinds: {
             create_contact: 'Create contacts',
             update_contact_fields: 'Update contact fields',
@@ -344,11 +343,11 @@ const ai = {
         created: 'Profile created.',
         delete: 'Delete profile',
         deleteTitle: 'Delete {name}?',
-        deleteBody: 'The number no longer gets AI answers.',
+        deleteBody: 'The number no longer gets Ora answers.',
         deleted: 'Profile deleted.',
         saveFirst: 'Save the profile to try it.',
         promptEmpty:
-            'Without instructions the AI knows nothing about your business: add opening hours, prices, delivery and returns.',
+            'Without instructions Ora knows nothing about your business: add opening hours, prices, delivery and returns.',
         locked: 'The AI agents extension is not active, so these profiles do nothing. They are kept and work again once it is installed.',
         changedElsewhere:
             'This profile was changed elsewhere since you opened it. Copy what you want to keep, reload the page and try again.',
@@ -357,10 +356,10 @@ const ai = {
     test: {
         title: 'Test console',
         description:
-            'Try a sample conversation with the saved profile. Nothing is sent to customers; the request counts as AI usage (test).',
+            'Try a sample conversation with the saved profile. Nothing is sent to customers; the request counts as Ora usage (test).',
         roles: {
             user: 'Customer',
-            assistant: 'AI',
+            assistant: 'Ora',
             operator_note: 'Internal note',
         },
         placeholder: 'Write a message…',
@@ -375,7 +374,7 @@ const ai = {
         no: 'No',
         reason: 'Reason',
         extracted: 'Collected information',
-        credits: 'Paid with {credits} AI credits',
+        credits: 'Paid with {credits} Ora credits',
         latency: '{ms} ms',
         instructions: 'Instructions sent to the model',
         lookups: 'Looked up',

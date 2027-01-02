@@ -4,7 +4,7 @@ seoTitle: "WooCommerce WhatsApp integration: order messages | Messora"
 description: "Connect your WooCommerce store to Messora and send order confirmations, shipping and delivery updates and payment reminders on WhatsApp automatically."
 category: "developers"
 order: 3
-updated: 2026-12-24
+updated: 2027-01-02
 howto:
   name: "How to connect a WooCommerce store to Messora"
   steps:
@@ -18,8 +18,8 @@ faq:
     a: "Yes. Click Connect again for each store. An automation can run for one store or for all of them."
   - q: "Are messages sent for orders without a phone number?"
     a: "No. Only orders and customers with a billing phone number reach your automations."
-  - q: "Can the AI tell somebody about another person's order?"
-    a: "No. Order details go only to a customer who writes from the phone number the order was placed with. Otherwise the AI says that it cannot share them and offers a person."
+  - q: "Can Ora tell somebody about another person's order?"
+    a: "No. Order details go only to a customer who writes from the phone number the order was placed with. Otherwise Ora says that it cannot share them and offers a person."
   - q: "Do messages start going out right after installing?"
     a: "No. The automations are switched off and the templates are drafts. Messages go out once Meta has approved the template and you have turned the automation on."
 ---
@@ -49,12 +49,12 @@ Once the store is connected, Messora reads your products and the orders of the l
 
 When you open a conversation, the **Orders** tab of the panel on the right shows that customer's latest 20 orders with their products, payment and shipment tracking.
 
-### The AI can look things up in your store
+### Ora can look things up in your store
 
-Turn on **Lookups → Online store** in your [AI profile](/en/help/ai-agents), and the AI answers questions such as "Where is my order?" or "Do you have this in L?" with what your store says.
+Turn on **Lookups → Online store** in your [Ora profile](/en/help/ai-agents), and Ora answers questions such as "Where is my order?" or "Do you have this in L?" with what your store says.
 
 - Order details are shared only with the phone number the order was placed with.
-- The AI only reads. It cannot cancel, refund or change an order.
+- Ora only reads. It cannot cancel, refund or change an order.
 - If it cannot reach the information, it does not guess; it hands the conversation to your team.
 
 ## Ready-made messages

@@ -1,10 +1,10 @@
 import type { Messages } from '../en';
 
 const ai: Messages['ai'] = {
-    tab: 'Yapay zekâ',
-    title: 'Yapay zekâ',
+    tab: 'Ora',
+    title: 'Ora',
     description:
-        'Yapay zekânın çalışıp çalışmadığını ve müşteriye ne söylediğini belirleyin.',
+        'Ora’nın çalışıp çalışmadığını ve müşteriye ne söylediğini belirleyin.',
     kinds: {
         openai: 'OpenAI',
         anthropic: 'Anthropic',
@@ -15,27 +15,26 @@ const ai: Messages['ai'] = {
     unknown: 'bilinmiyor',
     /** Messora's own AI: no provider or model name is ever shown. */
     system: {
-        name: 'Messora AI',
+        name: 'Ora',
         unavailable:
-            'Messora AI’a şu anda ulaşılamıyor; bu sürede AI yanıtı gönderilmez, konuşmalar ekibinize kalır. Ayarlarınız korunur. Uzun sürerse desteğe yazın.',
+            'Ora’ya şu anda ulaşılamıyor; bu sürede Ora yanıtı gönderilmez, konuşmalar ekibinize kalır. Ayarlarınız korunur. Uzun sürerse desteğe yazın.',
     },
     settings: {
-        title: 'Firma yapay zekâ ayarları',
+        title: 'Firmanın Ora ayarları',
         description:
-            'Yapay zekâ kapalıyken hiçbir yerde çalışmaz: yanıt, öneri veya otomasyon adımı yok.',
-        enabled: 'Yapay zekâyı kullan',
-        enabledHintSystem:
-            'Kurulum gerekmez: Messora AI kullanılır, ücreti yapay zekâ kredisinden düşer.',
+            'Ora kapalıyken hiçbir yerde çalışmaz: yanıt, öneri veya otomasyon adımı yok.',
+        enabled: 'Ora’yı kullan',
+        enabledHintSystem: 'Kurulum gerekmez; ücreti Ora kredisinden düşer.',
         disclosure: 'Yapay zekâ bilgilendirmesi',
         disclosureHint:
-            'Yapay zekânın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği.',
+            'Ora’nın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği.',
         notice: 'Veri paylaşımı bilgilendirmesi',
         noticeHint:
             'Mesajların yapay zekâ sağlayıcısına iletildiğini ve eğitimde kullanılmadığını açıklar.',
         turkish: 'Türkçe',
         english: 'İngilizce',
         chooseModel: 'Model seçin',
-        saved: 'Yapay zekâ ayarları kaydedildi.',
+        saved: 'Ora ayarları kaydedildi.',
         editors: {
             title: 'Kimler değiştirebilir',
             description:
@@ -45,20 +44,20 @@ const ai: Messages['ai'] = {
                 'Bu ayarları yalnızca sahip ve seçtiği kişiler değiştirebilir.',
             saved: 'Yetkili kişiler kaydedildi.',
         },
-        maxReplies: 'Konuşma ve saat başına AI yanıtı',
+        maxReplies: 'Konuşma ve saat başına Ora yanıtı',
         maxRepliesHint:
             'Hız ve maliyet koruması. Aşılınca konuşma bir temsilciye geçer.',
-        contextMessages: 'AI’ın okuduğu mesaj sayısı',
-        contextMessagesHint: 'Bir AI turunun gördüğü son mesaj sayısı.',
+        contextMessages: 'Ora’nın okuduğu mesaj sayısı',
+        contextMessagesHint: 'Bir Ora turunun gördüğü son mesaj sayısı.',
         classify: 'Kampanya cevaplarını sınıflandır',
         classifyHint:
-            'AI, her kişinin kampanyaya ilk yazılı cevabını olumlu, olumsuz veya nötr olarak okur ve alıcıyı etiketler (cevap başına bir ek istek). Basılan hızlı cevaplar ve kişilerin verdiği etiketler korunur. Atama penceresi Kampanya koruması ayarındadır.',
+            'Ora, her kişinin kampanyaya ilk yazılı cevabını olumlu, olumsuz veya nötr olarak okur ve alıcıyı etiketler (cevap başına bir ek istek). Basılan hızlı cevaplar ve kişilerin verdiği etiketler korunur. Atama penceresi Kampanya koruması ayarındadır.',
         training:
             'Messora, seçenek sunan sağlayıcılardan konuşma verisini saklamamalarını ve eğitimde kullanmamalarını ister.',
     },
     usage: {
-        title: 'AI kullanımı',
-        description: 'Kaç AI isteği yapıldığı ve kaç AI kredisi harcandığı.',
+        title: 'Ora kullanımı',
+        description: 'Kaç Ora isteği yapıldığı ve kaç Ora kredisi harcandığı.',
         range: 'Dönem',
         ranges: {
             '7': 'Son 7 gün',
@@ -68,15 +67,15 @@ const ai: Messages['ai'] = {
         },
         requests: 'İstek',
         replies: 'Üretilen cevap',
-        credits: 'AI kredisi',
+        credits: 'Ora kredisi',
         creditsHint: 'Bu dönemde harcanan',
         failed: 'Başarısız istek',
         latency: 'Ortalama süre',
-        handoffReasons: 'Yapay zekâ neden devretti',
+        handoffReasons: 'Ora neden devretti',
         handoffReasonsEmpty: 'Bu dönemde devir yok.',
         handoffRate: 'İnsana devir oranı',
-        handoffHint: '{conversations} AI konuşmasında {escalations} devir',
-        dailyCredits: 'Günlük AI kredisi',
+        handoffHint: '{conversations} Ora konuşmasında {escalations} devir',
+        dailyCredits: 'Günlük Ora kredisi',
         dailyCreditsHint: 'Gün bazında harcanan kredi.',
         byCampaign: 'Kampanyaya göre',
         byPurpose: 'Amaca göre',
@@ -84,12 +83,12 @@ const ai: Messages['ai'] = {
         columns: {
             name: 'Ad',
             requests: 'İstek',
-            credits: 'AI kredisi',
+            credits: 'Ora kredisi',
             failed: 'Başarısız',
             latency: 'Ort. süre',
         },
         routingLine:
-            'AI yönlendirme: {n} çağrı, {unsure} kararsız (varsayılan departmana gitti).',
+            'Ora yönlendirme: {n} çağrı, {unsure} kararsız (varsayılan departmana gitti).',
         byDepartment: 'Departmana göre yönlendirme',
         noDepartment: 'Departman yok',
         purposes: {
@@ -106,7 +105,7 @@ const ai: Messages['ai'] = {
             auto_reply: 'Otomatik yanıt tanıma',
             answer_review: 'Yanıt değerlendirmesi',
         },
-        empty: 'Bu dönemde AI isteği yok.',
+        empty: 'Bu dönemde Ora isteği yok.',
         perReply: 'Bu dönemde harcanan, yanıt başına yaklaşık {credits}',
     },
     /** Used by the platform admin panel. */
@@ -148,7 +147,7 @@ const ai: Messages['ai'] = {
     },
     prices: {
         managedByPlatform:
-            'Fiyat tablosunu tüm çalışma alanları için Messora yönetir; AI maliyetleri buradan hesaplanır.',
+            'Fiyat tablosunu tüm çalışma alanları için Messora yönetir; Ora maliyetleri buradan hesaplanır.',
         title: 'Fiyat tablosu',
         description:
             'Hiçbir sağlayıcı fiyatı API ile yayımlamıyor. Hazır gelen ve içe aktarılan satırlar bir yönetici kaynağıyla karşılaştırıp onaylayana kadar onaysızdır.',
@@ -189,14 +188,14 @@ const ai: Messages['ai'] = {
         rulesCount: '{count} kural',
     },
     profiles: {
-        nav: 'AI profilleri',
-        title: 'Yapay zekâ profilleri',
+        nav: 'Ora profilleri',
+        title: 'Ora profilleri',
         description:
-            'Yapay zekânın her WhatsApp numarasında nasıl davrandığı: talimatları, devir kuralları ve toplayabileceği bilgiler.',
+            'Ora’nın her WhatsApp numarasında nasıl davrandığı: talimatları, devir kuralları ve toplayabileceği bilgiler.',
         new: 'Yeni profil',
-        empty: 'Henüz yapay zekâ profili yok',
+        empty: 'Henüz Ora profili yok',
         emptyHint:
-            'Profil, yapay zekânın bir WhatsApp numarasında nasıl yanıt vereceğini belirler: işletmeniz, üslubu ve ne zaman bir insana devredeceği.',
+            'Profil, Ora’nın bir WhatsApp numarasında nasıl yanıt vereceğini belirler: işletmeniz, üslubu ve ne zaman bir insana devredeceği.',
         columns: {
             name: 'Profil',
             number: 'Numara',
@@ -205,48 +204,47 @@ const ai: Messages['ai'] = {
         },
         status: { active: 'Etkin', paused: 'Duraklatıldı' },
         noNumber: 'Numara yok',
-        aiOff: 'Yapay zekâ firma genelinde kapalı. Açılana kadar profiller hiçbir şey yapmaz.',
+        aiOff: 'Ora firma genelinde kapalı. Açılana kadar profiller hiçbir şey yapmaz.',
         warnings: {
             disclosure_off:
-                'Yapay zekâ kendini yapay zekâ olarak tanıtmıyor. Müşteriler bir insanla konuştuğunu sanabilir.',
+                'Ora kendini yapay zekâ olarak tanıtmıyor. Müşteriler bir insanla konuştuğunu sanabilir.',
             no_number: 'Henüz bir numaraya bağlı değil.',
         },
         back: 'Tüm profiller',
         general: 'Genel',
-        openSettings: 'Yapay zekâ ayarlarını aç',
+        openSettings: 'Ora ayarlarını aç',
         name: 'Profil adı',
         number: 'WhatsApp numarası',
         numberHint: 'Her numaranın en fazla bir profili olur.',
         systemPrompt: 'Talimatlar',
         systemPromptHint:
-            'Yapay zekânın kim olduğu, işletme hakkında bildikleri, üslubu. Platform kuralları (devir, bilgilendirme, bilgi toplama) otomatik eklenir.',
+            'Ora’nın kim olduğu, işletme hakkında bildikleri, üslubu. Platform kuralları (devir, bilgilendirme, bilgi toplama) otomatik eklenir.',
         tokens: '≈ {count} token',
         autoReply: 'Otomatik yanıtla',
         autoReplyHint:
-            'Kapalıyken yapay zekâ yalnızca ekibin göndereceği yanıtları önerir.',
+            'Kapalıyken Ora yalnızca ekibin göndereceği yanıtları önerir.',
         profileStatus: 'Durum',
         handoff: 'İnsana devir',
         onRequest: 'Müşteri bir insan istediğinde',
         onRequestLocked:
             'Her zaman açık. Meta’nın İş Mesajlaşma Politikası bir insana hızlı ve açık bir yol zorunlu kılar.',
-        onLowConfidence: 'Yapay zekâ bundan daha az eminse (%)',
+        onLowConfidence: 'Ora bundan daha az eminse (%)',
         onLowConfidenceOff: 'Kapalı',
-        onNoAnswer: 'Yapay zekâ yanıt veremediğinde',
+        onNoAnswer: 'Ora yanıt veremediğinde',
         criticalIntents: 'Her zaman bir insana devredilecek konular',
         criticalIntentsHint: 'Virgülle ayırın; örneğin: şikayet, para iadesi.',
         onHumanTakeover: 'Bir temsilci devraldığında',
         onHumanTakeoverHint:
-            'Temsilci yanıtladığında, devraldığında ya da devir olduğunda AI ne yapar.',
-        takeoverOff: 'AI dursun',
+            'Temsilci yanıtladığında, devraldığında ya da devir olduğunda Ora ne yapar.',
+        takeoverOff: 'Ora dursun',
         takeoverSuggest: 'Yanıt önermeye devam etsin',
-        onUnauthorized:
-            'Müşteri, yapay zekânın yapamayacağı bir işlem istediğinde',
+        onUnauthorized: 'Müşteri, Ora’nın yapamayacağı bir işlem istediğinde',
         dataCollection: 'Bilgi toplama',
         dataEnabled: 'Müşterilerden bilgi topla',
         dataHint:
-            'Yalnızca burada listelenen alanlar sorulur. Toplanan bilgi “yapay zekâ topladı, doğrulanmadı” olarak işaretlenir.',
+            'Yalnızca burada listelenen alanlar sorulur. Toplanan bilgi “Ora topladı, doğrulanmadı” olarak işaretlenir.',
         field: 'Alan',
-        fieldLabel: 'Yapay zekânın soracağı şekil',
+        fieldLabel: 'Ora’nın soracağı şekil',
         required: 'Zorunlu',
         fieldType: 'Tür',
         fieldTypes: {
@@ -269,7 +267,7 @@ const ai: Messages['ai'] = {
         mayUpdate: 'Mevcut kişi alanlarını güncelleyebilir',
         lookups: 'Aramalar',
         lookupsHint:
-            'Yapay zekânın müşteriye yanıt verirken bakabileceği yerler. Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır.',
+            'Ora’nın müşteriye yanıt verirken bakabileceği yerler. Yalnızca okur; bir siparişi yalnızca siparişin verildiği telefon numarasıyla paylaşır.',
         lookupGroups: {
             crm: {
                 title: 'CRM kaydı',
@@ -282,7 +280,7 @@ const ai: Messages['ai'] = {
         },
         pace: 'Doğal yanıt hızı',
         paceHint:
-            'Yapay zekâ yanıtı hemen değil, kısa bir beklemeden sonra gönderir. Yalnızca gönderme zamanını değiştirir; yapay zekâ olduğunu söyleme ayarı aynen geçerli kalır.',
+            'Ora yanıtı hemen değil, kısa bir beklemeden sonra gönderir. Yalnızca gönderme zamanını değiştirir; yapay zekâ olduğunu söyleme ayarı aynen geçerli kalır.',
         paceEnabled: 'Yanıtı bekleterek gönder',
         paceEnabledHint:
             'Müşteri art arda yazarsa son mesajını bekler ve hepsine tek yanıt verir. Beklerken bir temsilci yazar ya da devralırsa yanıt gönderilmez.',
@@ -303,7 +301,7 @@ const ai: Messages['ai'] = {
             title: 'Devrederken',
             message: 'Devir mesajı',
             messageHint:
-                'Yapay zekâ konuşmayı devrettiğinde müşteriye bir kez gönderilir (24 saat penceresi açıksa). Boş bırakırsanız hiçbir şey gönderilmez. Tutamayacağınız bir söz ya da süre yazmayın.',
+                'Ora konuşmayı devrettiğinde müşteriye bir kez gönderilir (24 saat penceresi açıksa). Boş bırakırsanız hiçbir şey gönderilmez. Tutamayacağınız bir söz ya da süre yazmayın.',
             messagePlaceholder: 'Mesajınızı ekibimize ilettim.',
             assignTo: 'Devredilen konuşmanın sorumlusu',
             assignToHint:
@@ -315,17 +313,16 @@ const ai: Messages['ai'] = {
                 'Yanıtı bilmediğinde ya da emin olmadığında devretmeden önce tek bir netleştirici soru sorar; yine bilemezse devreder. İnsan isteği, kritik konular ve yetkisiz işlemler her zaman hemen devredilir.',
             askTeam: 'Bilmediğinde ekibe sorsun',
             askTeamHint:
-                'Soru, müşteriyi yanıtlayabilen herkese gider. Yanıt müşteriye iletilir, yapay zekâ konuşmaya devam eder. Müşteri 10 dakikaya kadar bekleyebilir; yanıt gelmezse konuşma her zamanki gibi devredilir. İnsan isteyen ve hassas konular her zaman hemen devredilir. ClickFix’e bağlı numaralarda ve departmanın mesai saatleri dışında çalışmaz.',
+                'Soru, müşteriyi yanıtlayabilen herkese gider. Yanıt müşteriye iletilir, Ora konuşmaya devam eder. Müşteri 10 dakikaya kadar bekleyebilir; yanıt gelmezse konuşma her zamanki gibi devredilir. İnsan isteyen ve hassas konular her zaman hemen devredilir. ClickFix’e bağlı numaralarda ve departmanın mesai saatleri dışında çalışmaz.',
             askTeamNotice: 'Bu sırada müşteriye mesaj',
             askTeamNoticeHint:
                 'Ekibe sorulduğunda bir kez gönderilir. Boş bırakırsanız hiçbir şey gönderilmez.',
             askTeamNoticePlaceholder: 'Ekibimize soruyorum.',
         },
         lookupsNoStore:
-            'Henüz bağlı mağaza yok. Mağazanızı bağladığınızda yapay zekâ kullanmaya başlar.',
+            'Henüz bağlı mağaza yok. Mağazanızı bağladığınızda Ora kullanmaya başlar.',
         actions: 'İzin verilen işlemler',
-        actionsHint:
-            'Yapay zekâ yalnızca burada izin verilen işlemleri yapabilir.',
+        actionsHint: 'Ora yalnızca burada izin verilen işlemleri yapabilir.',
         actionKinds: {
             create_contact: 'Kişi oluşturma',
             update_contact_fields: 'Kişi alanlarını güncelleme',
@@ -345,11 +342,11 @@ const ai: Messages['ai'] = {
         created: 'Profil oluşturuldu.',
         delete: 'Profili sil',
         deleteTitle: '{name} silinsin mi?',
-        deleteBody: 'Numara artık yapay zekâ yanıtı almaz.',
+        deleteBody: 'Numara artık Ora yanıtı almaz.',
         deleted: 'Profil silindi.',
         saveFirst: 'Denemek için önce profili kaydedin.',
         promptEmpty:
-            'Talimat yazmazsanız yapay zekâ işletmenizi tanımaz: çalışma saatlerini, fiyatları, teslimat ve iade koşullarını yazın.',
+            'Talimat yazmazsanız Ora işletmenizi tanımaz: çalışma saatlerini, fiyatları, teslimat ve iade koşullarını yazın.',
         locked: 'AI ajanları eklentisi etkin değil; bu profiller şu anda çalışmıyor. Profiller saklanır, eklenti kurulunca yeniden çalışır.',
         changedElsewhere:
             'Bu profil, siz açtıktan sonra başka bir yerde değiştirildi. Saklamak istediklerinizi kopyalayın, sayfayı yenileyip tekrar deneyin.',
@@ -358,10 +355,10 @@ const ai: Messages['ai'] = {
     test: {
         title: 'Test konsolu',
         description:
-            'Kayıtlı profille örnek bir konuşma deneyin. Müşteriye hiçbir şey gitmez; istek yapay zekâ kullanımına (test) yazılır.',
+            'Kayıtlı profille örnek bir konuşma deneyin. Müşteriye hiçbir şey gitmez; istek Ora kullanımına (test) yazılır.',
         roles: {
             user: 'Müşteri',
-            assistant: 'Yapay zekâ',
+            assistant: 'Ora',
             operator_note: 'İç not',
         },
         placeholder: 'Bir mesaj yazın…',
@@ -376,7 +373,7 @@ const ai: Messages['ai'] = {
         no: 'Hayır',
         reason: 'Sebep',
         extracted: 'Toplanan bilgiler',
-        credits: '{credits} AI kredisi harcandı',
+        credits: '{credits} Ora kredisi harcandı',
         latency: '{ms} ms',
         instructions: 'Modele gönderilen talimatlar',
         lookups: 'Yapılan aramalar',

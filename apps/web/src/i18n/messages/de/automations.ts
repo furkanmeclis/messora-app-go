@@ -131,12 +131,12 @@ const automations: Messages['automations'] = {
         unknownType: 'Unverändert beibehalten',
         more: '(+{count} weitere)',
         toPool: 'An den Pool des Teams',
-        aiAutoReply: 'Die KI antwortet',
-        aiApproval: 'Die KI entwirft, eine Person gibt frei',
-        aiOff: 'KI ist aus – dieser Schritt wird nicht ausgeführt.',
+        aiAutoReply: 'Ora antwortet',
+        aiApproval: 'Ora entwirft, eine Person gibt frei',
+        aiOff: 'Ora ist aus – dieser Schritt wird nicht ausgeführt.',
         aiOffLong:
-            'KI ist für das Unternehmen ausgeschaltet, daher schlägt dieser Schritt mit „KI deaktiviert“ fehl, bis sie eingeschaltet wird.',
-        aiSettings: 'KI-Einstellungen',
+            'Ora ist für das Unternehmen ausgeschaltet, daher schlägt dieser Schritt mit „Ora deaktiviert“ fehl, bis sie eingeschaltet wird.',
+        aiSettings: 'Ora-Einstellungen',
         setupNeeded: 'Einrichtung erforderlich',
     },
     outputs: { out: 'Weiter', yes: 'Ja', no: 'Nein', next: 'In jedem Fall' },
@@ -145,7 +145,7 @@ const automations: Messages['automations'] = {
         message: 'Nachricht',
         data: 'Kontakt & Posteingang',
         flow: 'Flow',
-        ai: 'KI',
+        ai: 'Ora',
         integration: 'Integration',
     },
     triggers: {
@@ -202,8 +202,8 @@ const automations: Messages['automations'] = {
                 'Ein Kunde reagiert auf eine Nachricht, positiv (👍, ❤️ …) oder negativ (👎, 😡 …).',
         },
         ai_escalation: {
-            label: 'KI-Eskalation',
-            description: 'Die KI übergibt eine Unterhaltung an eine Person.',
+            label: 'Ora-Eskalation',
+            description: 'Ora übergibt eine Unterhaltung an eine Person.',
         },
         extension_event: {
             label: 'Erweiterungsereignis',
@@ -254,7 +254,7 @@ const automations: Messages['automations'] = {
             'Aus: Nur Nachrichten in Unterhaltungen starten die Wartezeit, keine Kampagnensendungen.',
         reaction: 'Reaktion',
         reactionHint:
-            'Emoji-Reaktionen (👍 ❤️ 🙏 … positiv, 👎 😡 💔 … negativ) und Kampagnenreaktionen: eine zugeordnete Schnellantwort-Schaltfläche, die Einstufung der Antwort durch die KI oder ein manuelles Label. Einmal pro Empfänger und Polarität.',
+            'Emoji-Reaktionen (👍 ❤️ 🙏 … positiv, 👎 😡 💔 … negativ) und Kampagnenreaktionen: eine zugeordnete Schnellantwort-Schaltfläche, die Einstufung der Antwort durch Ora oder ein manuelles Label. Einmal pro Empfänger und Polarität.',
         reasons: 'Eskalationsgründe',
         reasonsHint: 'Keiner ausgewählt: beliebiger Grund.',
     },
@@ -265,12 +265,12 @@ const automations: Messages['automations'] = {
     },
     escalationReasons: {
         customer_request: 'Kunde wollte eine Person',
-        no_answer: 'KI hatte keine Antwort',
-        low_confidence: 'KI war unsicher',
+        no_answer: 'Ora hatte keine Antwort',
+        low_confidence: 'Ora war unsicher',
         critical_intent: 'Kritische Absicht',
         unauthorized_action: 'Aktion nicht erlaubt',
         window_closed: 'Fenster geschlossen',
-        ai_error: 'KI-Fehler',
+        ai_error: 'Ora-Fehler',
     },
     match: {
         any: 'Beliebige Nachricht',
@@ -330,9 +330,9 @@ const automations: Messages['automations'] = {
             positive: 'Wenn ein Kunde positiv reagiert',
             negative: 'Wenn ein Kunde negativ reagiert',
         },
-        aiEscalation: 'Wenn die KI eine Unterhaltung an eine Person übergibt',
+        aiEscalation: 'Wenn Ora eine Unterhaltung an eine Person übergibt',
         aiEscalationFor:
-            'Wenn die KI eine Unterhaltung an eine Person übergibt ({reasons})',
+            'Wenn Ora eine Unterhaltung an eine Person übergibt ({reasons})',
         extensionEvent: 'Wenn {extension}: {event}',
         withParams: ' ({params})',
         onConnection: ' bei {connection}',
@@ -408,8 +408,8 @@ const automations: Messages['automations'] = {
             hint: 'Die Unterhaltung an ein Teammitglied oder den Pool des Teams übergeben und benachrichtigen.',
         },
         handoff_to_ai: {
-            label: 'An die KI übergeben',
-            hint: 'Das KI-Profil der Nummer die Unterhaltung beantworten lassen.',
+            label: 'An Ora übergeben',
+            hint: 'Das Ora-Profil der Nummer die Unterhaltung beantworten lassen.',
         },
         add_internal_note: {
             label: 'Interne Notiz',
@@ -420,35 +420,35 @@ const automations: Messages['automations'] = {
             hint: 'Verschiebt das Gespräch in eine andere Abteilung (Abteilungsmodus).',
         },
         ai_generate_message: {
-            label: 'KI: Nachricht schreiben',
-            hint: 'Die KI schreibt eine Nachricht nach Ihrer Anweisung.',
+            label: 'Ora: Nachricht schreiben',
+            hint: 'Ora schreibt eine Nachricht nach Ihrer Anweisung.',
         },
         ai_analyze_message: {
-            label: 'KI: Nachricht analysieren',
+            label: 'Ora: Nachricht analysieren',
             hint: 'Stimmung und eine kurze Zusammenfassung der Kundennachricht.',
         },
         ai_detect_intent: {
-            label: 'KI: Absicht erkennen',
+            label: 'Ora: Absicht erkennen',
             hint: 'Wählt eine Ihrer Absichten (oder „other“).',
         },
         ai_extract_fields: {
-            label: 'KI: Angaben erfassen',
-            hint: 'Schreibt Angaben des Kunden in den Kontakt (KI, ungeprüft).',
+            label: 'Ora: Angaben erfassen',
+            hint: 'Schreibt Angaben des Kunden in den Kontakt (Ora, ungeprüft).',
         },
         ai_classify_segment: {
-            label: 'KI: Segment wählen',
+            label: 'Ora: Segment wählen',
             hint: 'Ordnet den Kontakt einem Ihrer Tags oder einer Ihrer Gruppen zu.',
         },
         ai_auto_reply: {
-            label: 'KI: automatisch antworten',
-            hint: 'Eine Antwort mit dem KI-Profil der Nummer und dessen Übergaberegeln.',
+            label: 'Ora: automatisch antworten',
+            hint: 'Eine Antwort mit dem Ora-Profil der Nummer und dessen Übergaberegeln.',
         },
         ai_route_to_agent: {
-            label: 'KI: an Agent weiterleiten',
-            hint: 'Übergibt die Unterhaltung mit einer KI-Zusammenfassung an eine Person.',
+            label: 'Ora: an Agent weiterleiten',
+            hint: 'Übergibt die Unterhaltung mit einer Ora-Zusammenfassung an eine Person.',
         },
         ai_build_profile: {
-            label: 'KI: Kundenprofil erstellen',
+            label: 'Ora: Kundenprofil erstellen',
             hint: 'Führt ein kurzes Profil des Kunden im Kontakt.',
         },
         extension_action: {
@@ -477,8 +477,8 @@ const automations: Messages['automations'] = {
         event_subscription: 'Abo-Anfrage (Auslöser)',
         event_reaction: 'Reaktion (Auslöser)',
         event_reason: 'Eskalationsgrund (Auslöser)',
-        runVar: 'KI-Ergebnis: {name}',
-        runVarOption: 'Ergebnis eines früheren KI-Schritts',
+        runVar: 'Ora-Ergebnis: {name}',
+        runVarOption: 'Ergebnis eines früheren Ora-Schritts',
         eventData: 'Ereigniswert {name}',
         eventVar: '{label} (Ereignis)',
         message_outside_hours: 'Uhrzeit der Nachricht (Arbeitszeiten)',
@@ -574,17 +574,17 @@ const automations: Messages['automations'] = {
             'Ohne diese Option geht eine Marketing-Vorlage nur an Personen mit Einwilligung; für alle anderen wird der Schritt übersprungen. Wer abgelehnt hat, erhält sie nie.',
         templateHint:
             'Eine Vorlage wird übersprungen, wenn eine Variable einen leeren Wert ergibt oder der Kontakt sich abgemeldet hat.',
-        aiMode: 'Die KI',
+        aiMode: 'Ora',
         aiModes: {
             auto_reply: 'Antwortet selbstständig',
             awaiting_approval: 'Entwirft Antworten zur Freigabe',
         },
         aiModeHint:
-            'Wird übersprungen, wenn die Nummer kein aktives KI-Profil hat oder KI aus ist.',
+            'Wird übersprungen, wenn die Nummer kein aktives Ora-Profil hat oder Ora aus ist.',
         note: 'Notiz',
         noteHint: 'Nur Ihr Team sieht sie, im Verlauf der Unterhaltung.',
-        forAI: 'Anweisung für die KI',
-        forAIHint: 'Die KI liest diese Notiz als Anweisung des Teams.',
+        forAI: 'Anweisung für Ora',
+        forAIHint: 'Ora liest diese Notiz als Anweisung des Teams.',
         prompt: 'Was soll die Nachricht sagen?',
         promptPlaceholder:
             'Bei {{first_name}} für die Bestellung bedanken und fragen, ob alles angekommen ist.',
@@ -601,43 +601,43 @@ const automations: Messages['automations'] = {
         intentBranchTip:
             'Tipp: Verzweigen Sie nach diesem Schritt mit einer Bedingung auf {variable}.',
         autoReplyHint:
-            'Das KI-Profil der Nummer schreibt eine Antwort (dessen Offenlegungs- und Übergaberegeln gelten). Ohne aktives Profil schlägt der Schritt fehl.',
+            'Das Ora-Profil der Nummer schreibt eine Antwort (dessen Offenlegungs- und Übergaberegeln gelten). Ohne aktives Profil schlägt der Schritt fehl.',
         attribute: 'Kontaktattribut',
         attributeHint:
-            'Das Profil wird in dieses Attribut geschrieben (Standard ai_profile), markiert als „KI, ungeprüft“.',
+            'Das Profil wird in dieses Attribut geschrieben (Standard ai_profile), markiert als „Ora, ungeprüft“.',
         handoffTo: 'Unterhaltung übergeben an',
         pool: 'Den Pool des Teams (beliebige Person)',
         handoffHint:
             'Sie werden benachrichtigt. Eine Person kann sie aus dem Pool übernehmen.',
         handoffNote: 'Notiz für die Person (optional)',
         routeHint:
-            'Die KI fasst die Unterhaltung für die Person zusammen; wenn das nicht möglich ist, wird eine Zusammenfassung aus den Nachrichten erstellt.',
+            'Ora fasst die Unterhaltung für die Person zusammen; wenn das nicht möglich ist, wird eine Zusammenfassung aus den Nachrichten erstellt.',
         variable: 'Variablenname',
         variableHint:
             'Verwenden Sie das Ergebnis als {{var:{name}}} oder in einer Bedingung.',
         aiWrites: 'Schreibt {vars}.',
         extraPrompt: 'Zusätzliche Anweisung (optional)',
-        extraPromptHint: 'Alles, was die KI für diesen Schritt wissen sollte.',
+        extraPromptHint: 'Alles, was Ora für diesen Schritt wissen sollte.',
         extractFields: 'Zu erfassende Angaben',
         extractKey: 'Feld {n}',
-        extractLabel: 'Beschreibung für die KI',
+        extractLabel: 'Beschreibung für Ora',
         removeField: 'Feld {n} entfernen',
         addField: 'Feld hinzufügen',
         extractHint:
-            'Nur was der Kunde angegeben hat, wird geschrieben, markiert als „KI, ungeprüft“. Das KI-Profil muss das Aktualisieren von Kontaktfeldern erlauben.',
+            'Nur was der Kunde angegeben hat, wird geschrieben, markiert als „Ora, ungeprüft“. Das Ora-Profil muss das Aktualisieren von Kontaktfeldern erlauben.',
         segmentKind: 'Auswählen aus',
         byTags: 'Tags',
         byGroups: 'Gruppen',
         segmentGroups: 'Gruppen zur Auswahl',
         segmentTags: 'Tags zur Auswahl',
-        segmentHint: 'Die KI wählt höchstens eines; nichts, wenn keines passt.',
+        segmentHint: 'Ora wählt höchstens eines; nichts, wenn keines passt.',
         retry: 'Bei Fehler wiederholen',
         retryMax: 'Wiederholungen',
         retryBackoff: 'Wartezeit vor der ersten Wiederholung',
         retryHint:
             '0 = keine Wiederholung. Die Wartezeit verdoppelt sich mit jeder Wiederholung (höchstens 1 Stunde). Nachrichten werden nie doppelt gesendet.',
         conditionVarHint:
-            'Eine Variable, die ein KI-Schritt früher in dieser Ausführung geschrieben hat (z. B. intent, sentiment).',
+            'Eine Variable, die ein Ora-Schritt früher in dieser Ausführung geschrieben hat (z. B. intent, sentiment).',
         workingHours: 'Arbeitszeiten',
         workingHoursHint:
             'In der Zeitzone Ihres Arbeitsbereichs. Während der Ruhezeiten wird die Antwort erst nach deren Ende gesendet.',
@@ -833,11 +833,11 @@ const automations: Messages['automations'] = {
         },
         reason: 'Grund',
         errorCodes: {
-            ai_disabled: 'KI ist für das Unternehmen ausgeschaltet.',
+            ai_disabled: 'Ora ist für das Unternehmen ausgeschaltet.',
             ai_not_configured: 'Kein KI-Anbieter oder Modell ausgewählt.',
-            ai_not_allowed: 'Das KI-Profil erlaubt diesen Schritt nicht.',
-            ai_no_profile: 'Die Nummer hat kein aktives KI-Profil.',
-            ai_error: 'Die KI-Anfrage ist fehlgeschlagen.',
+            ai_not_allowed: 'Das Ora-Profil erlaubt diesen Schritt nicht.',
+            ai_no_profile: 'Die Nummer hat kein aktives Ora-Profil.',
+            ai_error: 'Die Ora-Anfrage ist fehlgeschlagen.',
             retries_exhausted:
                 'Der Schritt ist nach seiner letzten Wiederholung fehlgeschlagen.',
             step_failed: 'Ein Schritt ist fehlgeschlagen.',
@@ -874,9 +874,8 @@ const automations: Messages['automations'] = {
             email_not_configured: 'E-Mail (SMTP) ist nicht konfiguriert.',
             http_not_configured: 'HTTP-Anfragen sind nicht konfiguriert.',
             inbox_unavailable: 'Der Posteingang ist nicht verfügbar.',
-            contact_ai_disabled: 'KI ist für diesen Kontakt deaktiviert.',
-            ai_unavailable:
-                'Die KI ist für diese Unterhaltung nicht verfügbar.',
+            contact_ai_disabled: 'Ora ist für diesen Kontakt deaktiviert.',
+            ai_unavailable: 'Ora ist für diese Unterhaltung nicht verfügbar.',
             already_owner: 'Die Unterhaltung hat bereits diesen Zuständigen.',
             empty_note: 'Die Notiz war leer.',
             no_groups: 'Keine der Gruppen existiert mehr.',
@@ -889,7 +888,7 @@ const automations: Messages['automations'] = {
                 'Dem Kunden wurde bereits vom Handy aus geantwortet.',
             template_params: 'Variablen oder Medien der Vorlage fehlen.',
             window_closed: 'Das 24-Stunden-Fenster war geschlossen.',
-            already_with_ai: 'Die KI führt das Gespräch bereits.',
+            already_with_ai: 'Ora führt das Gespräch bereits.',
             no_connection: 'Die Erweiterung hat keine Verbindung.',
             connection_removed:
                 'Die Verbindung der Erweiterung wurde entfernt.',
@@ -923,7 +922,7 @@ const automations: Messages['automations'] = {
         button: 'Testen',
         title: 'Diese Automatisierung testen',
         close: 'Test schließen',
-        intro: 'Sehen Sie Schritt für Schritt, was die Automatisierung tun würde, gespeichert oder nicht. Es wird nichts gesendet, kein Kontakt geändert und kein KI-Guthaben verbraucht.',
+        intro: 'Sehen Sie Schritt für Schritt, was die Automatisierung tun würde, gespeichert oder nicht. Es wird nichts gesendet, kein Kontakt geändert und kein Ora-Guthaben verbraucht.',
         with: 'Testen mit',
         sample: 'Beispieldaten',
         contact: 'Einem Kontakt',
@@ -968,10 +967,10 @@ const automations: Messages['automations'] = {
         },
         perform: {
             ai: {
-                button: 'KI wirklich fragen',
-                title: 'Die KI einmal fragen?',
-                body: 'Nur dieser Schritt wird ausgeführt und verbraucht KI-Guthaben. Die Antwort wird nur hier gezeigt: Es wird nichts gesendet und kein Kontakt geändert.',
-                confirm: 'KI fragen',
+                button: 'Ora wirklich fragen',
+                title: 'Ora einmal fragen?',
+                body: 'Nur dieser Schritt wird ausgeführt und verbraucht Ora-Guthaben. Die Antwort wird nur hier gezeigt: Es wird nichts gesendet und kein Kontakt geändert.',
+                confirm: 'Ora fragen',
             },
             http: {
                 button: 'Anfrage wirklich senden',

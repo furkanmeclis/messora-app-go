@@ -78,7 +78,7 @@ const clickfix: Messages['clickfix'] = {
         byClickfix: 'Otomatik cevaplar ClickFix’te',
         pause: 'Otomatik cevapları durdur',
         pauseHint:
-            'Bu konuşmada Messora’nın ve ClickFix’in yapay zekâsı ile otomasyonları susar.',
+            'Bu konuşmada Ora, ClickFix’in yapay zekâsı ve iki tarafın otomasyonları susar.',
         resume: 'Otomatik cevapları sürdür',
         resumeHint:
             'Bir temsilci yazdığı için iki tarafın otomatik cevapları durdu. Konuşma kapanıp müşteri yeniden yazınca da kendiliğinden sürer.',

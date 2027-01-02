@@ -10,7 +10,7 @@ const notifications: Messages['notifications'] = {
             'Konuşmadan sorumlu kişiye bildirilir. Bu süre, gelen kutusundaki “Geciken” işaretini de belirler.',
         untaken: 'Konuşmayı kimse üstlenmedi',
         untakenHint:
-            'Departmanın üyelerine, departman yoksa yanıt yazabilen herkese bildirilir. Yapay zekâ bir müşteriyi devrettiğinde bu bildirim beklemeden gider, bir saat sonra bir kez hatırlatılır. Bekleyen bir müşterinin 24 saatlik süresi dolmadan iki saat önce son bir uyarı gelir.',
+            'Departmanın üyelerine, departman yoksa yanıt yazabilen herkese bildirilir. Ora bir müşteriyi devrettiğinde bu bildirim beklemeden gider, bir saat sonra bir kez hatırlatılır. Bekleyen bir müşterinin 24 saatlik süresi dolmadan iki saat önce son bir uyarı gelir.',
         after: 'Kaç dakika sonra',
         minutes: 'dakika',
     },
@@ -60,13 +60,13 @@ const notifications: Messages['notifications'] = {
         security: 'Güvenlik',
         approvals: 'Onaylar',
         templates: 'Şablonlar',
-        ai: 'Yapay zekâ',
+        ai: 'Ora',
         departments: 'Departmanlar',
     },
     kinds: {
         'routine.summary': 'Ora’nın özeti hazır olduğunda',
         'routine.result': 'Ora’nın bir işi bittiğinde',
-        'routine.suggestions': 'Ora’nın AI profilleri için önerisi olduğunda',
+        'routine.suggestions': 'Ora, profilleriniz için bir şey önerdiğinde',
         'routine.problem': 'Ora bir işi yapamadığında',
         'iys.opt_out': 'İYS’ye bildirilecek bir ret var',
         'iys.report_due': 'İYS bildirimlerinin süresi dolmak üzere',
@@ -74,8 +74,7 @@ const notifications: Messages['notifications'] = {
         'iys.connection_failed': 'İYS bağlantısı çalışmayı bırakıyor',
         'conversation.assigned': 'Bana bir konuşma atandığında',
         'conversation.waiting': 'Müşterim uzun süredir yanıt beklediğinde',
-        'conversation.ai_handoff':
-            'Yapay zekâ bir müşteriyi ekibe devrettiğinde',
+        'conversation.ai_handoff': 'Ora bir müşteriyi ekibe devrettiğinde',
         'conversation.unassigned': 'Bir konuşmayı kimse üstlenmediğinde',
         'conversation.bulk_handover':
             'Bir ekip arkadaşımın konuşmaları bana devredildiğinde',
@@ -98,7 +97,7 @@ const notifications: Messages['notifications'] = {
         'assistant.colleague_question': 'Bir meslektaşım bana soru sorduğunda',
         'assistant.colleague_answer':
             'Meslektaşıma sorum yanıtlandığında ya da sona erdiğinde',
-        'assistant.team_question': 'Yapay zekâ ekibe soru sorduğunda',
+        'assistant.team_question': 'Ora ekibe soru sorduğunda',
         'assistant.file_ready': 'Ora’nın hazırladığı dosya hazır olduğunda',
         'assistant.file_failed': 'Ora bir dosyayı hazırlayamadığında',
         'import.finished': 'Kişi içe aktarma bittiğinde',
@@ -122,7 +121,7 @@ const notifications: Messages['notifications'] = {
         'template.quality_dropped': 'Bir şablonun kalitesi düştü',
         'template.category_changed':
             'Meta bir şablonun kategorisini değiştiriyor',
-        'ai.access_lost': 'Şirketin yapay zekâ erişimi kesilir',
+        'ai.access_lost': 'Şirketin Ora erişimi kesilir',
         'classifier.unavailable': 'Kendi yönlendirme sisteminiz yanıt vermez',
         'conversation.transferred_in':
             'Departmanıma ya da bana bir konuşma aktarılır',

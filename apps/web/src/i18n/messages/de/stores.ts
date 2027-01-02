@@ -32,9 +32,9 @@ const stores: Messages['stores'] = {
     currency: 'Währung',
     lastUpdate: 'Letzte Aktualisierung',
     never: 'Noch nicht',
-    ai: 'KI-Abfragen',
-    aiOn: 'Die KI darf hier Produkte und Bestellungen nachschlagen, wenn ihr Profil es erlaubt.',
-    aiOff: 'Die Erweiterung erlaubt der KI nicht, diesen Shop zu lesen.',
+    ai: 'Ora-Abfragen',
+    aiOn: 'Ora darf hier Produkte und Bestellungen nachschlagen, wenn ihr Profil es erlaubt.',
+    aiOff: 'Die Erweiterung erlaubt Ora nicht, diesen Shop zu lesen.',
     resource: {
         products: 'Produkte',
         orders: 'Bestellungen',

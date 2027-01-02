@@ -4,7 +4,7 @@ seoTitle: "Messora Market: eklentiler ve hazır otomasyonlar | Messora"
 description: "Messora Market'te eklenti bulma, paketlerin parçalarını seçme, gizlilik beyanı, kurma, satın alma, deneme ve kaldırma adımları."
 category: "workspace"
 order: 6
-updated: 2026-12-23
+updated: 2027-01-02
 howto:
   name: "Messora Market'ten eklenti nasıl kurulur"
   steps:
@@ -21,7 +21,7 @@ faq:
     a: "Eklenti yönetme yetkisi olan roller, varsayılan olarak Sahip ve Yönetici. Satın almak için ayrıca çalışma alanı ayarlarını değiştirme yetkisi gerekir."
 ---
 
-**Market**, çalışma alanınıza yeni yetenekler ekler: mağaza bağlantıları, hazır otomasyonlar, departmanlar, yapay zekâ ve geliştirici araçları. Eklentilere hesap açmadan [sitemizdeki Market sayfasından](/market) da bakabilirsiniz.
+**Market**, çalışma alanınıza yeni yetenekler ekler: mağaza bağlantıları, hazır otomasyonlar, departmanlar, Ora ve geliştirici araçları. Eklentilere hesap açmadan [sitemizdeki Market sayfasından](/market) da bakabilirsiniz.
 
 ## Eklenti bulma
 

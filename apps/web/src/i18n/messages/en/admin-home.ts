@@ -63,8 +63,8 @@ const adminHome = {
     setup: {
         title: 'The set-up is not complete',
         ai_key: {
-            title: 'The default AI key is missing',
-            hint: 'AI does not work for any company until the key is set.',
+            title: 'The default Ora key is missing',
+            hint: 'Ora does not work for any company until the key is set.',
         },
         alert_recipients: {
             title: 'Nobody receives alerts',

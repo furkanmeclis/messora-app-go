@@ -33,7 +33,7 @@ const guide: Messages['guide'] = {
         MARKETING: 'Marketing',
         UTILITY: 'Utilidad',
     },
-    requiresAi: 'Requiere IA',
+    requiresAi: 'Requiere Ora',
     create: 'Crear estos',
     creating: 'Creando…',
     submitted:

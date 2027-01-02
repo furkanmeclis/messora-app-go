@@ -9,7 +9,7 @@ const mcp: Messages['mcp'] = {
         },
         inbox: {
             name: 'Boîte de réception',
-            desc: 'Lire, répondre, attribuer, transférer et fermer des conversations ; envoyer les brouillons de l’IA ; notes internes, réponses rapides.',
+            desc: 'Lire, répondre, attribuer, transférer et fermer des conversations ; envoyer les brouillons d’Ora ; notes internes, réponses rapides.',
         },
         messaging: {
             name: 'Messages',
@@ -44,8 +44,8 @@ const mcp: Messages['mcp'] = {
             desc: 'Voir les extensions du Market et leur état, leurs connexions et ce qu’elles ont ajouté, recommander une extension avec son lien vers le Market, voir et modifier les réglages non sensibles d’une extension installée (l’installation, l’achat et la suppression restent dans le Market).',
         },
         ai_profiles: {
-            name: 'Profils IA',
-            desc: 'Lire et modifier les profils IA ; confier une conversation à l’IA ou la reprendre.',
+            name: 'Profils Ora',
+            desc: 'Lire et modifier les profils Ora ; confier une conversation à Ora ou la reprendre.',
         },
         support: {
             name: 'Support',
@@ -61,7 +61,7 @@ const mcp: Messages['mcp'] = {
         },
         knowledge: {
             name: 'Base de connaissances',
-            desc: 'Les sources, pages et réponses utilisées par votre IA : lire, ajouter et modifier.',
+            desc: 'Les sources, pages et réponses utilisées par Ora : lire, ajouter et modifier.',
         },
         iys: {
             name: 'İYS',
@@ -73,7 +73,7 @@ const mcp: Messages['mcp'] = {
         },
         workspace: {
             name: 'Espace de travail et équipe',
-            desc: 'Paramètres, membres et rôles, utilisation de l’IA et tâches en échec. Lecture seule, sans adresses e-mail.',
+            desc: 'Paramètres, membres et rôles, utilisation d’Ora et tâches en échec. Lecture seule, sans adresses e-mail.',
         },
     },
     consent: {

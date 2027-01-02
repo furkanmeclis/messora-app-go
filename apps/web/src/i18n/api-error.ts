@@ -30,7 +30,7 @@ export function apiErrorText(
             validationMessage(locale, first),
         );
     }
-    if (locale === 'en') return message;
     const detail = validationMessage(locale, message);
+    if (locale === 'en') return detail;
     return errors[code]?.replace('{detail}', () => detail) ?? detail;
 }

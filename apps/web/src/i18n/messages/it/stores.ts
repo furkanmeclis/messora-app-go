@@ -31,9 +31,9 @@ const stores: Messages['stores'] = {
     currency: 'Valuta',
     lastUpdate: 'Ultimo aggiornamento',
     never: 'Non ancora',
-    ai: 'Ricerche dell’IA',
-    aiOn: 'L’IA può cercare qui prodotti e ordini, se il suo profilo lo consente.',
-    aiOff: 'L’estensione non consente all’IA di leggere questo negozio.',
+    ai: 'Ricerche di Ora',
+    aiOn: 'L’assistente Ora può cercare qui prodotti e ordini, se il suo profilo lo consente.',
+    aiOff: 'L’estensione non consente a Ora di leggere questo negozio.',
     resource: {
         products: 'Prodotti',
         orders: 'Ordini',

@@ -17,7 +17,7 @@ const search = {
         quick_replies: 'Quick replies',
         automations: 'Automations',
         offers: 'Offers',
-        ai_profiles: 'AI profiles',
+        ai_profiles: 'Ora profiles',
         phone_numbers: 'Phone numbers',
         webhooks: 'Webhooks',
         users: 'Team',
@@ -39,7 +39,7 @@ const search = {
         template_create: 'Create a template',
         automation_create: 'Create an automation',
         offer_create: 'Create an offer',
-        ai_profile_create: 'Create an AI agent',
+        ai_profile_create: 'Create an Ora profile',
         webhook_create: 'Add a webhook',
         user_invite: 'Invite a teammate',
         settings_open: 'Go to settings',
@@ -59,6 +59,9 @@ const search = {
         language: 'language locale',
         logout: 'logout sign out exit',
         settingsPages: {
+            'ai-settings':
+                'ai artificial intelligence assistant model provider key',
+            'ai-usage': 'ora ai artificial intelligence usage credits cost',
             'quick-replies': 'canned response saved reply shortcut snippet',
             privacy:
                 'data request export anonymize delete erase personal data gdpr kvkk download privacy',

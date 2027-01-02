@@ -30,9 +30,9 @@ const stores = {
     currency: 'Currency',
     lastUpdate: 'Last update',
     never: 'Not yet',
-    ai: 'AI lookups',
-    aiOn: 'The AI may look up products and orders here, if its profile allows it.',
-    aiOff: 'The extension does not let the AI read this store.',
+    ai: 'Ora lookups',
+    aiOn: 'Ora may look up products and orders here, if its profile allows it.',
+    aiOff: 'The extension does not let Ora read this store.',
     resource: {
         products: 'Products',
         orders: 'Orders',

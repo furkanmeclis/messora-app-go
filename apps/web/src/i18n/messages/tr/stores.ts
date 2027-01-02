@@ -32,9 +32,9 @@ const stores: Messages['stores'] = {
     currency: 'Para birimi',
     lastUpdate: 'Son güncelleme',
     never: 'Henüz yok',
-    ai: 'Yapay zekâ aramaları',
-    aiOn: 'Profili izin veriyorsa yapay zekâ bu mağazadaki ürünlere ve siparişlere bakabilir.',
-    aiOff: 'Eklenti, yapay zekânın bu mağazayı okumasına izin vermiyor.',
+    ai: 'Ora aramaları',
+    aiOn: 'Profili izin veriyorsa Ora bu mağazadaki ürünlere ve siparişlere bakabilir.',
+    aiOff: 'Eklenti, Ora’nın bu mağazayı okumasına izin vermiyor.',
     resource: {
         products: 'Ürünler',
         orders: 'Siparişler',

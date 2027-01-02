@@ -162,7 +162,7 @@ const errors = {
     TENANT_HOST_NOT_IN_PLAN:
         'This address is for workspaces on the Enterprise plan. Use the shared address instead.',
     PLAN_REQUEST_OPEN: 'A plan change request is already open.',
-    AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
+    AI_CREDITS_EXHAUSTED: 'This month’s Ora credits are used up.',
     SUBSCRIPTION_ENDING:
         'The subscription is cancelled. Take the cancellation back before you change the plan.',
     CONTRACT_CONSENT_REQUIRED:
@@ -236,12 +236,12 @@ const errors = {
     PERIOD_ENDING:
         'The period ends today; choose the plan for the next period.',
     QUOTA_EXCEEDED: 'The monthly API quota of this workspace is used up.',
-    AI_UNAVAILABLE: 'The AI is not available here: {detail}',
+    AI_UNAVAILABLE: 'Ora is not available here: {detail}',
     DRAFT_DECIDED: 'Someone already decided on this draft.',
     AI_DISABLED:
-        'AI is turned off for the company. Turn it on in Settings → AI.',
+        'Ora is turned off for the company. Turn it on in Settings → Ora.',
     AI_NOT_CONFIGURED:
-        'Messora AI cannot answer at the moment. Try again later; if it lasts, write to support.',
+        'Ora cannot answer at the moment. Try again later; if it lasts, write to support.',
     AI_RATE_LIMITED:
         'The AI provider is rate limiting requests. Try again shortly.',
     AI_QUOTA_EXCEEDED:
@@ -259,7 +259,7 @@ const errors = {
     OWN_META_APP_DISABLED:
         'WhatsApp accounts are connected through Messora; use Connect with Meta.',
     AI_SETTINGS_NOT_EDITOR:
-        'Only the owner and the people they chose can change the AI settings.',
+        'Only the owner and the people they chose can change the Ora settings.',
     AI_SETTINGS_OWNER_ONLY:
         'Only the owner chooses who can change these settings.',
     ONBOARDING_RUNNING:
@@ -328,7 +328,7 @@ const errors = {
         'The version was created but not published. Publish it in Tag Manager under Versions. {detail}',
     ACCESS_TOKEN_EXPIRED: 'Your session has ended. Sign in again.',
     API_UNREACHABLE: 'The Messora API is not reachable. Try again in a moment.',
-    AI_BUDGET_EXCEEDED: 'The workspace’s monthly AI budget is used up.',
+    AI_BUDGET_EXCEEDED: 'The workspace’s monthly Ora budget is used up.',
     ASSISTANT_TOO_MANY_FILES:
         'Too many files wait to be sent. Send or remove some first.',
     ASSISTANT_FILE_READING: 'A file is still being read. Wait a moment.',
@@ -353,7 +353,7 @@ const errors = {
     CARD_PAYMENTS_DISABLED: 'Card payments are not available.',
     CARD_PAYMENT_NOT_PAID: 'Only a paid card payment can be refunded.',
     CARD_REFUND_FAILED: 'PayTR refused the refund: {detail}',
-    CREDITS_UNAVAILABLE: 'AI credits are not available.',
+    CREDITS_UNAVAILABLE: 'Ora credits are not available.',
     DATA_REQUEST_DECIDED: 'The request is no longer waiting for a decision.',
     DATA_REQUEST_NOT_CANCELLABLE: 'The request can no longer be cancelled.',
     DECLARATIONS_CHANGED: 'The declarations changed. Read them again.',
@@ -589,7 +589,7 @@ const errors = {
         'This is not remembered: customers’ data, passwords, numbers and addresses that name a person, health and other sensitive data are not kept.',
     SUGGESTION_DECIDED: 'This suggestion was decided already.',
     AI_PROFILE_CHANGED:
-        'The AI profile’s instructions changed meanwhile. Look at the suggestion again.',
+        'The Ora profile’s instructions changed meanwhile. Look at the suggestion again.',
     COLLEAGUE_TAKES_NO_QUESTIONS:
         'This colleague does not take questions through Ora.',
     COLLEAGUE_CANNOT_SEE_CUSTOMER:

@@ -24,7 +24,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Nutzung',
     usageHint:
-        'API-Aufrufe und AI-Credits beginnen jeden Monat neu (UTC). An einem Limit wird nichts Vorhandenes abgeschaltet, es kann nur nichts Neues hinzugefügt werden. Sind die monatlichen API-Aufrufe oder AI-Credits aufgebraucht, pausieren API-Anfragen und AI-Antworten bis zum nächsten Monat.',
+        'API-Aufrufe und Ora-Credits beginnen jeden Monat neu (UTC). An einem Limit wird nichts Vorhandenes abgeschaltet, es kann nur nichts Neues hinzugefügt werden. Sind die monatlichen API-Aufrufe oder Ora-Credits aufgebraucht, pausieren API-Anfragen und Ora-Antworten bis zum nächsten Monat.',
     unlimited: 'Unbegrenzt',
     fairUse: 'Unbegrenzt (Fair Use)',
     of: '{used} von {limit}',
@@ -33,7 +33,7 @@ const plans: Messages['plans'] = {
     resources: {
         users: 'Benutzer',
         phone_numbers: 'WhatsApp-Nummern',
-        ai_agents: 'KI-Agenten',
+        ai_agents: 'Ora-Profile',
         automation_flows: 'Aktive Automatisierungs-Flows',
         storage_bytes: 'Speicher',
         knowledge_sources: 'Quellen der Wissensdatenbank',
@@ -45,9 +45,9 @@ const plans: Messages['plans'] = {
     limits: {
         users: 'Benutzer',
         phone_numbers: 'WhatsApp-Nummern',
-        ai_agents: 'KI-Agenten',
+        ai_agents: 'Ora-Profile',
         automation_flows: 'Aktive Automatisierungs-Flows',
-        ai_credits_per_month: 'KI-Credits / Monat',
+        ai_credits_per_month: 'Ora-Credits / Monat',
         api_calls_per_month: 'API-Aufrufe / Monat',
         storage_bytes: 'Speicher',
         knowledge_sources: 'Quellen der Wissensdatenbank',
@@ -63,14 +63,14 @@ const plans: Messages['plans'] = {
     apiCalls: 'API-Aufrufe in diesem Monat',
     apiCallsNone: 'Die öffentliche API ist nicht Teil dieses Tarifs.',
     credits: {
-        title: 'KI-Credits in diesem Monat',
-        hint: 'Jede KI-Anfrage verbraucht Credits, längere Gespräche mehr. Bei null enden die KI-Antworten und Gespräche gehen an Ihr Team.',
+        title: 'Ora-Credits in diesem Monat',
+        hint: 'Jede Ora-Anfrage verbraucht Credits, längere Gespräche mehr. Bei null enden die Ora-Antworten und Gespräche gehen an Ihr Team.',
         remaining: '{remaining} von {granted} Credits übrig',
         usedThisMonth: '{used} Credits in diesem Monat verbraucht',
         resets: 'Wird am {date} zurückgesetzt',
         unlimited: 'Nach Verbrauch, ohne Limit in diesem Tarif',
         exhausted:
-            'Die KI-Credits dieses Monats sind aufgebraucht: KI-Antworten und KI-Schritte mit den Schlüsseln von Messora sind bis {date} pausiert.',
+            'Die Ora-Credits dieses Monats sind aufgebraucht: Ora-Antworten und Ora-Schritte mit den Schlüsseln von Messora sind bis {date} pausiert.',
     },
     featuresTitle: 'Funktionen',
     partnerActive: {
@@ -106,8 +106,8 @@ const plans: Messages['plans'] = {
             hint: 'Signierte Ereignisbenachrichtigungen an Ihre Systeme.',
         },
         ai_agents: {
-            name: 'KI-Agenten',
-            hint: 'KI-Antworten, Entwürfe und KI-Automatisierungsschritte.',
+            name: 'Ora-Profile',
+            hint: 'Ora-Antworten, Entwürfe und Ora-Automatisierungsschritte.',
         },
         mcp_server: {
             name: 'MCP-Server',
@@ -158,8 +158,8 @@ const plans: Messages['plans'] = {
             hint: 'KI-Apps lesen den Market; installiert wird im Market und in Ora.',
         },
         mcp_ai_profiles: {
-            name: 'MCP: KI-Profile',
-            hint: 'KI-Apps lesen und ändern KI-Profile (mit KI-Agenten im Plan).',
+            name: 'MCP: Ora-Profile',
+            hint: 'KI-Apps lesen und ändern Ora-Profile (mit Ora-Profilen im Plan).',
         },
         mcp_support: {
             name: 'MCP: Support',
@@ -219,7 +219,7 @@ const plans: Messages['plans'] = {
     },
     banner: {
         credits:
-            'Die KI-Credits dieses Monats sind aufgebraucht; KI-Antworten sind pausiert.',
+            'Die Ora-Credits dieses Monats sind aufgebraucht; Ora-Antworten sind pausiert.',
         link: 'Tarif & Nutzung',
     },
     email: {
@@ -251,9 +251,9 @@ const plans: Messages['plans'] = {
         storedUnused:
             'Dieser Workspace hat noch eigene Schlüssel gespeichert. Sie bleiben erhalten, werden in diesem Tarif aber nicht verwendet; Sie können sie löschen.',
         ownLocked:
-            'Eigene KI-Schlüssel sind Teil des Enterprise-Tarifs. Bis dahin werden Messora AI und die KI-Credits Ihres Tarifs verwendet.',
+            'Eigene KI-Schlüssel sind Teil des Enterprise-Tarifs. Bis dahin werden der Schlüssel von Messora und die Ora-Credits Ihres Tarifs verwendet.',
         ownFallback:
-            'Solange kein eigener Schlüssel gewählt oder der gewählte Schlüssel deaktiviert ist, wird Messora AI verwendet, und KI-Credits werden gezählt.',
+            'Solange kein eigener Schlüssel gewählt oder der gewählte Schlüssel deaktiviert ist, wird der Schlüssel von Messora verwendet, und Ora-Credits werden gezählt.',
     },
     gate: {
         apiKeys:
@@ -264,7 +264,7 @@ const plans: Messages['plans'] = {
         nav: {
             plans: 'Tarife',
             planRequests: 'Tarifanfragen',
-            aiKeys: 'KI-Schlüssel',
+            aiKeys: 'Ora-Schlüssel',
         },
         plans: {
             title: 'Tarife',
@@ -301,7 +301,7 @@ const plans: Messages['plans'] = {
         tenant: {
             title: 'Tarif',
             description:
-                'Der Tarif des Unternehmens, seine Nutzung und KI-Credits.',
+                'Der Tarif des Unternehmens, seine Nutzung und Ora-Credits.',
             plan: 'Tarif',
             assign: 'Tarif speichern',
             assigned: 'Tarif gespeichert.',
@@ -316,7 +316,7 @@ const plans: Messages['plans'] = {
             expires: 'Läuft ab',
             never: 'Nie',
             note: 'Notiz',
-            grant: 'KI-Credits gewähren',
+            grant: 'Ora-Credits gewähren',
             grantHint:
                 'Zusätzlich zu den monatlichen Credits des Tarifs; in beiden Audit-Logs festgehalten.',
             credits: 'Credits',
@@ -365,10 +365,10 @@ const plans: Messages['plans'] = {
         },
         tenants: { plan: 'Tarif' },
         aiKeys: {
-            title: 'KI-Schlüssel',
+            title: 'Ora-Schlüssel',
             description:
-                'Die Anbieterschlüssel von Messora. Die KI aller Unternehmen läuft immer über diese Schlüssel und wird mit KI-Credits bezahlt.',
-            alwaysTitle: 'KI läuft immer über den Plattformschlüssel',
+                'Die Anbieterschlüssel von Messora. Ora läuft in allen Unternehmen immer über diese Schlüssel und wird mit Ora-Credits bezahlt.',
+            alwaysTitle: 'Ora läuft immer über den Plattformschlüssel',
             alwaysHint:
                 'Unternehmen können weder Anbieter noch Modell noch Schlüssel wählen und keinen eigenen Schlüssel verbinden. Verwendet wird der unten gewählte Standardschlüssel.',
             add: 'Schlüssel hinzufügen',
@@ -384,18 +384,17 @@ const plans: Messages['plans'] = {
             tested: 'Geprüft: {status}',
             remove: 'Entfernen',
             removeConfirm:
-                'Den Schlüssel {name} von Messora entfernen? KI, die über diesen Schlüssel läuft, steht still, bis ein anderer Standardschlüssel gewählt ist.',
+                'Den Schlüssel {name} von Messora entfernen? Ora steht still, bis ein anderer Standardschlüssel gewählt ist.',
             removed: 'Schlüssel entfernt.',
             saved: 'Schlüssel gespeichert.',
             empty: 'Noch keine Schlüssel.',
             lastCheck: 'Letzte Prüfung {date}',
             kindsHint:
                 'DeepSeek ist nicht verfügbar: Die veröffentlichte Liste der Unterauftragsverarbeiter erlaubt es für den Plattformschlüssel nicht.',
-            refusedTitle:
-                'DeepSeek-Schlüssel sind für Messora AI nicht zulässig',
+            refusedTitle: 'DeepSeek-Schlüssel sind für Ora nicht zulässig',
             refusedHint:
                 '{name}: Die veröffentlichte Liste der Unterauftragsverarbeiter erlaubt DeepSeek für den Plattformschlüssel nicht, daher wird dieser Schlüssel nie verwendet. Entfernen Sie ihn und wählen Sie einen anderen Standardschlüssel, falls er der Standard war.',
-            creditsTitle: 'KI-Credits und Standardmodell',
+            creditsTitle: 'Ora-Credits und Standardmodell',
             creditsHint:
                 'Pro Aufruf berechnete Credits = Kosten laut Preistabelle der Plattform (USD) × Aufschlag ÷ USD pro Credit, aufgerundet auf 0,001 Credit. Ein Modell ohne Preis kostet pro erfolgreichem Aufruf den Pauschalbetrag.',
             usdPerCredit: 'USD pro Credit',
@@ -404,12 +403,12 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Standardschlüssel',
             defaultModel: 'Standardmodell',
             defaultHint:
-                'Jeder Workspace verwendet diesen Schlüssel und dieses Modell. Ohne sie funktioniert die KI nicht. Workspaces sehen nie, welche es sind.',
+                'Jeder Workspace verwendet diesen Schlüssel und dieses Modell. Ohne sie funktioniert Ora nicht. Workspaces sehen nie, welche es sind.',
             none: 'Keiner',
-            settingsSaved: 'KI-Einstellungen gespeichert.',
+            settingsSaved: 'Ora-Einstellungen gespeichert.',
             example: 'Beispiel: Ein Aufruf für 0,002 $ = {credits} Credits.',
             noneWarning:
-                'Ohne Standardanbieter bleiben KI-Antworten in allen Workspaces aus.',
+                'Ohne Standardanbieter bleiben Ora-Antworten in allen Workspaces aus.',
         },
         email: {
             title: 'E-Mail-Absender',

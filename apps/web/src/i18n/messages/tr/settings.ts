@@ -138,7 +138,7 @@ const settings: Messages['settings'] = {
         affected:
             'Çalışan bir kampanya duraklar ve sessiz saatler bitince kendiliğinden devam eder. Bir otomasyonun gönderim adımı sessiz saatlerin bitişine ertelenir.',
         notAffected:
-            'Etkilenmeyenler: gelen kutusundan verilen yanıtlar, yapay zekânın konuşma yanıtları, izin onayları ve API üzerinden gönderilen mesajlar.',
+            'Etkilenmeyenler: gelen kutusundan verilen yanıtlar, Ora’nın konuşma yanıtları, izin onayları ve API üzerinden gönderilen mesajlar.',
         saved: 'Sessiz saatler kaydedildi',
     },
     form: {

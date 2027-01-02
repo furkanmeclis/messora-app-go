@@ -90,7 +90,7 @@ const overview = {
             firstResponse: 'First response',
             campaignSent: 'Campaign messages',
             readRate: 'Campaign read rate',
-            aiOnly: 'Answered by the AI alone',
+            aiOnly: 'Answered by Ora alone',
             closed: 'Closed conversations',
             points: '{points} pts',
             faster: '{percent} faster',
@@ -154,9 +154,9 @@ const overview = {
             },
             tokenExpires: 'The access token of “{name}” expires on {date}',
             accountCheck: 'Check WhatsApp account “{name}”',
-            budget: 'The monthly AI budget is used up ({spent} of {limit}); AI replies are paused',
+            budget: 'The monthly Ora budget is used up ({spent} of {limit}); Ora replies are paused',
             budgetNoLimit:
-                'The monthly AI budget is used up ({spent} spent); AI replies are paused',
+                'The monthly Ora budget is used up ({spent} spent); Ora replies are paused',
             campaignPaused: 'Campaign “{name}” is paused',
             campaignsFailed:
                 '{count} campaign failed today|{count} campaigns failed today',
@@ -172,7 +172,7 @@ const overview = {
             assign: 'Answer',
             channels: 'Open channels',
             templates: 'Open templates',
-            aiUsage: 'AI usage',
+            aiUsage: 'Ora usage',
             campaign: 'Open campaign',
             campaigns: 'Open campaigns',
             automations: 'Open automations',
@@ -188,7 +188,7 @@ const overview = {
         },
         summary: {
             campaign: '“{name}” is at {percent}%.',
-            aiOnly: 'In the last 7 days the AI answered {count} conversation on its own.|In the last 7 days the AI answered {count} conversations on its own.',
+            aiOnly: 'In the last 7 days Ora answered {count} conversation on its own.|In the last 7 days Ora answered {count} conversations on its own.',
             waiting: '{name} has been waiting for {age}.',
         },
     },

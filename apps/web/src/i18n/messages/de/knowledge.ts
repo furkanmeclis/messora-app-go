@@ -1,8 +1,8 @@
 import type { Messages } from '../en';
 
 const knowledge: Messages['knowledge'] = {
-    title: 'KI-Wissensdatenbank',
-    description: 'Websites, Dateien und Antworten, die Ihre KI kennen soll.',
+    title: 'Ora-Wissensdatenbank',
+    description: 'Websites, Dateien und Antworten, die Ora kennen soll.',
     notInstalled:
         'Installieren Sie die KI-Wissensdatenbank im Market, um sie zu nutzen.',
     usage: { sources: 'Quellen', pages: 'Webseiten', text: 'Text' },
@@ -168,28 +168,28 @@ const knowledge: Messages['knowledge'] = {
         sources: 'Quellen',
         questions: 'Unbeantwortete Fragen',
         answers: 'Gegebene Antworten',
-        profiles: 'KI-Profile',
+        profiles: 'Ora-Profile',
         ask: 'Frage testen',
     },
     profiles: {
-        hint: 'Wählen Sie, welche KI-Profile aus diesen Inhalten antworten. Ein eingeschaltetes Profil sucht darin, sobald ein Kunde nach Ihrem Unternehmen fragt.',
+        hint: 'Wählen Sie, welche Ora-Profile aus diesen Inhalten antworten. Ein eingeschaltetes Profil sucht darin, sobald ein Kunde nach Ihrem Unternehmen fragt.',
         on: 'Antwortet aus der Wissensdatenbank',
         off: 'Kennt nur seine Anweisungen',
         paused: 'Pausiert',
         sources: 'Verwendete Quellen',
         all: 'Alle Quellen',
         some: 'Nur ausgewählte',
-        unused: 'Noch nutzt kein KI-Profil diese Inhalte.',
+        unused: 'Noch nutzt kein Ora-Profil diese Inhalte.',
         choose: 'Profil auswählen',
-        empty: 'Noch kein KI-Profil',
+        empty: 'Noch kein Ora-Profil',
         emptyHint:
-            'Legen Sie zuerst ein KI-Profil an und wählen Sie dann hier, was es nutzen darf.',
-        open: 'KI-Profile öffnen',
+            'Legen Sie zuerst ein Ora-Profil an und wählen Sie dann hier, was es nutzen darf.',
+        open: 'Ora-Profile öffnen',
     },
     unanswered: {
         empty: 'Keine unbeantworteten Fragen',
         emptyHint:
-            'Fragt ein Kunde etwas, das Ihre KI nicht beantworten kann, erscheint es hier.',
+            'Fragt ein Kunde etwas, das Ora nicht beantworten kann, erscheint es hier.',
         asked: 'Gefragt',
         times: 'in {count} Unterhaltung|in {count} Unterhaltungen',
         last: 'Zuletzt gefragt',
@@ -199,9 +199,9 @@ const knowledge: Messages['knowledge'] = {
         newList: 'Eine neue Liste',
         newListName: 'Name der neuen Liste',
         listName: 'Kundenfragen',
-        hint: 'Was Kunden gefragt haben und Ihre KI nicht beantworten konnte. Tragen Sie die Antwort einmal ein, dann kennt sie sie. An Kunden wird nichts gesendet. Telefonnummern, E-Mail-Adressen und Links werden entfernt; Fragen bleiben 180 Tage gespeichert.',
+        hint: 'Was Kunden gefragt haben und Ora nicht beantworten konnte. Tragen Sie die Antwort einmal ein, dann kennt sie sie. An Kunden wird nichts gesendet. Telefonnummern, E-Mail-Adressen und Links werden entfernt; Fragen bleiben 180 Tage gespeichert.',
         wordings: '{count} Formulierung|{count} Formulierungen',
-        profile: 'KI-Profil',
+        profile: 'Ora-Profil',
         allProfiles: 'Alle Profile',
         show: {
             open: 'Offen',
@@ -242,13 +242,13 @@ const knowledge: Messages['knowledge'] = {
         check: 'Prüfen',
         checkTitle: 'Das wird hinzugefügt',
         checkHint:
-            'Ihre KI sagt das jedem Kunden, der fragt. Jetzt wird nichts an Kunden gesendet.',
+            'Ora sagt das jedem Kunden, der fragt. Jetzt wird nichts an Kunden gesendet.',
         goesTo: 'Liste: {list}',
         needsApproval:
             'Ihre Antwort wird hinzugefügt, sobald jemand sie freigibt, der die Wissensdatenbank verwaltet.',
         add: 'Zur Wissensdatenbank hinzufügen',
         send: 'Zur Freigabe senden',
-        added: 'Die Antwort wurde hinzugefügt. Ihre KI kennt sie jetzt.',
+        added: 'Die Antwort wurde hinzugefügt. Ora kennt sie jetzt.',
         sent: 'Die Antwort wurde zur Freigabe gesendet.',
         warnings: {
             title: 'Bitte vorher ansehen',
@@ -258,7 +258,7 @@ const knowledge: Messages['knowledge'] = {
                 'Hier stehen offenbar persönliche Daten (Name, Telefonnummer oder E-Mail-Adresse). Entfernen Sie sie, wenn sie einem Kunden gehören.',
         },
         unusedBy:
-            'Diese KI-Profile durchsuchen diese Liste nicht: {profiles}. Schalten Sie die Liste für sie ein, damit sie die Antwort nutzen.',
+            'Diese Ora-Profile durchsuchen diese Liste nicht: {profiles}. Schalten Sie die Liste für sie ein, damit sie die Antwort nutzen.',
         reviewHint:
             'Geschrieben von {name}. Sie können sie vor der Freigabe ändern.',
         approve: 'Freigeben und hinzufügen',
@@ -271,7 +271,7 @@ const knowledge: Messages['knowledge'] = {
         withdrawn: 'Ihre Antwort wurde zurückgezogen.',
     },
     answers: {
-        hint: 'Was Ihr Team auf unbeantwortete Fragen geantwortet hat. „Von der KI genutzt“ zeigt, in wie vielen Unterhaltungen ein Kunde die Antwort erhielt; gelöschte Unterhaltungen zählen nicht.',
+        hint: 'Was Ihr Team auf unbeantwortete Fragen geantwortet hat. „Von Ora genutzt“ zeigt, in wie vielen Unterhaltungen ein Kunde die Antwort erhielt; gelöschte Unterhaltungen zählen nicht.',
         empty: 'Noch keine Antworten',
         emptyHint:
             'Wenn Sie eine unbeantwortete Frage beantworten, erscheint sie hier.',
@@ -284,7 +284,7 @@ const knowledge: Messages['knowledge'] = {
         writer: 'Geschrieben von',
         approver: 'Freigegeben von',
         nobody: 'Früheres Mitglied',
-        used: 'Von der KI genutzt',
+        used: 'Von Ora genutzt',
         usedIn: 'in {count} Unterhaltung|in {count} Unterhaltungen',
         asked: 'Zuvor in {count} Unterhaltung gefragt|Zuvor in {count} Unterhaltungen gefragt',
         source: 'Herkunft',
@@ -298,19 +298,19 @@ const knowledge: Messages['knowledge'] = {
     },
     ask: {
         noProfile:
-            'Schalten Sie zuerst ein KI-Profil für die Wissensdatenbank ein:',
+            'Schalten Sie zuerst ein Ora-Profil für die Wissensdatenbank ein:',
         profile: 'Antwortet als',
         placeholder: 'Schreiben Sie, wie ein Kunde fragen würde.',
-        hint: 'Es wird nichts an Kunden gesendet. Eine Antwort kostet KI-Guthaben.',
+        hint: 'Es wird nichts an Kunden gesendet. Eine Antwort kostet Ora-Guthaben.',
         submit: 'Fragen',
         answer: 'Antwort',
-        noReply: 'Die KI hat nicht geantwortet.',
+        noReply: 'Ora hat nicht geantwortet.',
         escalate: 'Würde an einen Menschen übergeben',
         passages: 'Gefundene Stellen',
         nothingFound: 'In den Quellen passt nichts zu dieser Frage.',
-        notSearched: 'Die KI hat hierfür nicht gesucht.',
+        notSearched: 'Ora hat hierfür nicht gesucht.',
         used: 'In der Antwort verwendet',
-        credits: '{count} KI-Credit verbraucht|{count} KI-Credits verbraucht',
+        credits: '{count} Ora-Credit verbraucht|{count} Ora-Credits verbraucht',
     },
 };
 

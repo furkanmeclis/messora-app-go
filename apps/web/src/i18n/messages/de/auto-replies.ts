@@ -93,7 +93,7 @@ const autoReplies: Messages['autoReplies'] = {
             hint: 'Die Kampagnenergebnisse zeigen sie als eigene Zahl.',
         },
         automation: {
-            title: 'KI und Automationen antworten nicht',
+            title: 'Ora und Automationen antworten nicht',
             hint: 'Die Nachricht startet keine Automation.',
         },
         tag: {
@@ -103,15 +103,15 @@ const autoReplies: Messages['autoReplies'] = {
         },
     },
     ai: {
-        title: 'Bei Unsicherheit die KI fragen',
-        enabled: 'Unklare Nachrichten von der KI beurteilen lassen',
-        notice: 'Jede Frage verbraucht KI-Guthaben, und die letzten Nachrichten der Unterhaltung gehen an Ihren KI-Anbieter. Gefragt wird nur bei Nachrichten mit einigen, aber zu wenigen Anzeichen. Ist die KI unsicher, antwortet sie nicht oder fehlt Guthaben, gilt die Nachricht als echt.',
+        title: 'Bei Unsicherheit Ora fragen',
+        enabled: 'Unklare Nachrichten von Ora beurteilen lassen',
+        notice: 'Jede Frage verbraucht Ora-Guthaben, und die letzten Nachrichten der Unterhaltung gehen an Ihren KI-Anbieter. Gefragt wird nur bei Nachrichten mit einigen, aber zu wenigen Anzeichen. Ist Ora unsicher, antwortet sie nicht oder fehlt Guthaben, gilt die Nachricht als echt.',
         limit: 'Monatliches Limit (Nachrichten)',
         used: 'Diesen Monat {count} Nachricht geprüft.|Diesen Monat {count} Nachrichten geprüft.',
         unavailable:
-            'KI ist im Arbeitsbereich aus; bis sie an ist, wird nichts gefragt.',
-        settings: 'KI-Einstellungen',
-        shared: 'Die KI-Einstellung und ihr Monatslimit gelten für alle Nummern; ändern Sie sie unter „Alle Nummern“.',
+            'Ora ist im Arbeitsbereich aus; bis sie an ist, wird nichts gefragt.',
+        settings: 'Ora-Einstellungen',
+        shared: 'Die Ora-Einstellung und ihr Monatslimit gelten für alle Nummern; ändern Sie sie unter „Alle Nummern“.',
     },
     preview: {
         title: 'Vorschau',
@@ -119,7 +119,7 @@ const autoReplies: Messages['autoReplies'] = {
         run: 'Vorschau anzeigen',
         result: '{marked} von {checked} Nachrichten würden markiert.',
         undecided:
-            '{count} Nachricht hat nur einige Anzeichen; ist die KI an, wird sie gefragt.|{count} Nachrichten haben nur einige Anzeichen; ist die KI an, wird sie gefragt.',
+            '{count} Nachricht hat nur einige Anzeichen; ist Ora an, wird sie gefragt.|{count} Nachrichten haben nur einige Anzeichen; ist Ora an, wird sie gefragt.',
         truncated:
             'Wegen der vielen Nachrichten wurden nur die neuesten geprüft.',
         stale: 'Die Einstellungen wurden geändert; für das aktuelle Ergebnis erneut anzeigen.',
@@ -148,7 +148,7 @@ const autoReplies: Messages['autoReplies'] = {
             phrasePlain: 'Enthält eine typische Formulierung',
             repeated: 'Diese Person hat denselben Text schon gesendet',
             not_read: 'Ihre Nachricht war da noch nicht gelesen',
-            ai: 'Die KI hielt sie für automatisch',
+            ai: 'Ora hielt sie für automatisch',
             agent: 'Ein Teammitglied hat sie so markiert',
             same_text:
                 'Das Team hat denselben Text dieser Person schon so markiert',

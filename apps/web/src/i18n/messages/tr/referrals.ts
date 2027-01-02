@@ -76,7 +76,7 @@ const referrals: Messages['referrals'] = {
             'Çalışma alanınız alabilir olduğunda verilir (örneğin dönem uzatma, mevcut dönem ödendiğinde).',
     },
     summary: {
-        ai_credits: '{credits} AI kredisi',
+        ai_credits: '{credits} Ora kredisi',
         message_balance: '{amount} mesaj bakiyesi',
         trial_days: '{days} gün ek deneme süresi',
         feature: '{days} gün boyunca {feature}',
@@ -114,7 +114,7 @@ const referrals: Messages['referrals'] = {
             review: 'İncelemede',
             rewards: 'Verilen ödül',
             pending: 'Bekleyen ödül',
-            credits: 'Verilen AI kredisi',
+            credits: 'Verilen Ora kredisi',
             blocked: 'Reddedilen veya iptal',
         },
         filters: {
@@ -219,7 +219,7 @@ const referrals: Messages['referrals'] = {
             monthsUnit: 'Ay',
             feature: 'Özellik',
             kinds: {
-                ai_credits: 'AI kredisi',
+                ai_credits: 'Ora kredisi',
                 trial_days: 'Deneme günü',
                 feature: 'Süreli özellik',
                 period_extension: 'Ücretsiz dönem (uzatma)',

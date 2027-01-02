@@ -11,14 +11,14 @@ const auth: Messages['auth'] = {
         'Au moins 12 caractères. Évitez les mots de passe courants et votre adresse e-mail.',
     shell: {
         tagline: 'La conversation, le chemin le plus court vers la vente.',
-        intro: 'Ventes, support et campagnes sur WhatsApp, dans un seul panneau. L’IA travaille aux côtés de votre équipe et passe la main en cas de doute.',
+        intro: 'Ventes, support et campagnes sur WhatsApp, dans un seul panneau. Ora travaille aux côtés de votre équipe et passe la main en cas de doute.',
         chatCustomer: 'Bonjour, vous avez les bottes noires en 42 ?',
         chatReply:
             'Oui ! Commandez aujourd’hui, expédition demain. Je vous envoie le lien ?',
-        aiChip: 'Réponse IA · 2 s',
+        aiChip: 'Réponse Ora · 2 s',
         conversation: 'Exemple de conversation WhatsApp',
         value1: 'Toutes les discussions, campagnes et contacts au même endroit',
-        value2: 'Une IA qui répond et passe la main en cas de doute',
+        value2: 'Ora répond et passe la main en cas de doute',
         value3: 'Des campagnes respectueuses du consentement avec la Cloud API de WhatsApp',
         privacy: 'Confidentialité',
         terms: 'Conditions',

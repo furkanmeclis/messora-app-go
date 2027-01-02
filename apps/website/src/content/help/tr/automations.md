@@ -1,10 +1,10 @@
 ---
 title: "Otomasyonlar: akış tuvaliyle otomatik yanıt ve takip"
 seoTitle: "WhatsApp otomasyonları nasıl kurulur | Messora"
-description: "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, AI adımları, hazır otomasyonlar ve çalışma geçmişi."
+description: "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, Ora adımları, hazır otomasyonlar ve çalışma geçmişi."
 category: "messaging"
 order: 3
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "Messora'da bir otomasyon nasıl kurulur"
   steps:
@@ -38,7 +38,7 @@ Kenar çubuğundan **Otomasyonlar** sayfasını açın. Listede her otomasyonun 
 
 Tuval üç bölümden oluşur:
 
-- **Düğümler** (sol): eklenebilecek bütün adımlar; **Mesaj**, **Kişi ve gelen kutusu**, **Akış**, **AI** ve **Entegrasyon** kategorilerine ayrılmıştır. Bir düğümü tuvale sürükleyin ya da seçili düğümün ardına eklemek için tıklayın.
+- **Düğümler** (sol): eklenebilecek bütün adımlar; **Mesaj**, **Kişi ve gelen kutusu**, **Akış**, **Ora** ve **Entegrasyon** kategorilerine ayrılmıştır. Bir düğümü tuvale sürükleyin ya da seçili düğümün ardına eklemek için tıklayın.
 - **Tuval** (orta): tetikleyici en üsttedir. İki düğümü bağlamak için bir düğümün alttaki noktasından diğerinin üstteki noktasına sürükleyin. Her düğüme yalnızca bir bağlantı gelir.
 - **Özellikler** (sağ): seçili düğümün, tetikleyicinin ya da otomasyonun kendisinin (ad, açıklama, **Etkin**) ayarları.
 
@@ -59,7 +59,7 @@ Tuval denetimlerinde **Yakınlaştır**, **Uzaklaştır**, **Ekrana sığdır**,
 | **Kampanya cevabı** | Bir müşteri bir kampanya mesajına cevap verir |
 | **Tepki** | Müşteri olumlu ya da olumsuz bir tepki verir (emoji ya da kampanya tepkisi) |
 | **Şablon butonu** | Müşteri, bu otomasyonun atandığı şablon butonuna, buton otomasyonları açık başlatılmış bir kampanyada basar |
-| **AI devri** | AI bir görüşmeyi bir kişiye devreder |
+| **Ora devri** | Ora bir görüşmeyi bir kişiye devreder |
 
 Her tetikleyicide **Kişi başına bekleme süresi** ayarlanabilir: bu süre içinde aynı kişi için en fazla bir çalışma olur. Yalnızca bir koşula bakıp hiçbir şey yapmadan biten çalışmalar sayılmaz. Her mesaja aynı yanıtı veren yeni bir otomasyonda süre 1 saat olarak gelir; böylece müşteri yazdığı her mesajda aynı yanıtı almaz. İsterseniz değiştirebilirsiniz.
 
@@ -82,15 +82,15 @@ Metin alanlarındaki **Ekle** menüsü, metne eklenebilecek bilgileri adlarıyla
 
 Uygulanamayan bir adım (pencere kapalı, kişi abonelikten çıkmış, şablon değişkeni boş) **Atlandı** olarak kaydedilir ve çalışma devam eder. Hata veren bir adım çalışmayı **Başarısız** olarak durdurur.
 
-### AI adımları
+### Ora adımları
 
-**AI** kategorisindeki adımlar yapay zekâyı akışa katar: **AI: mesaj yaz**, **AI: mesajı analiz et**, **AI: niyet tespit et** (ardından bir **Koşul** ile dallanabilirsiniz), **AI: bilgi topla**, **AI: segment belirle**, **AI: otomatik cevap**, **AI: temsilciye yönlendir** ve **AI: müşteri profili oluştur**. Ayrıca **AI’a devret** görüşmeyi numaranın AI profiline verir.
+**Ora** kategorisindeki adımlar Ora’yı akışa katar: **Ora: mesaj yaz**, **Ora: mesajı analiz et**, **Ora: niyet tespit et** (ardından bir **Koşul** ile dallanabilirsiniz), **Ora: bilgi topla**, **Ora: segment belirle**, **Ora: otomatik cevap**, **Ora: temsilciye yönlendir** ve **Ora: müşteri profili oluştur**. Ayrıca **Ora’ya devret** görüşmeyi numaranın Ora profiline verir.
 
-AI adımları için çalışma alanında yapay zekânın açık olması gerekir; kapalıyken tuval bu düğümleri uyarıyla işaretler. AI adımları AI kredisi harcar. Ayrıntılar için [AI ajanları](/help/ai-agents).
+Ora adımları için çalışma alanında Ora’nın açık olması gerekir; kapalıyken tuval bu düğümleri uyarıyla işaretler. Ora adımları Ora kredisi harcar. Ayrıntılar için [Ora profilleri](/help/ai-agents).
 
 ## Hazır otomasyonlar ve sektör önerileri
 
-Hazır otomasyonlar, **Market**'te **Hazır otomasyonlar** kategorisindeki ücretsiz içerik paketleridir: yeni müşteri karşılama, çalışma saatleri dışında yanıt, abonelikten çıkma talebi, temsilciye devir, 24 saatlik pencere hatırlatması, cevapsız müşteriyi takip, kampanya sonrası takip, olumlu ve olumsuz müşteri dönüşü ve dahası. Kenar çubuğundan **Market**'i açın ve bu kategoriyi seçin. Birini açın, neler eklediğine bakın ve gizlilik beyanını onaylayarak istediğiniz dilde kurun (sahip ve yöneticiler). Otomasyon kapalı başlar ve tamamen düzenlenebilir. Bazı akışlarda sizin seçmeniz gereken değerler (örneğin hangi şablon) vardır; bu düğümler **Kurulum gerekli** olarak işaretlenir ve doldurulana kadar otomasyon açılamaz. Yapay zekâyla yanıt veren ya da bilgi okuyanlar için AI ajanları eklentisinin kurulu ve etkin olması gerekir.
+Hazır otomasyonlar, **Market**'te **Hazır otomasyonlar** kategorisindeki ücretsiz içerik paketleridir: yeni müşteri karşılama, çalışma saatleri dışında yanıt, abonelikten çıkma talebi, temsilciye devir, 24 saatlik pencere hatırlatması, cevapsız müşteriyi takip, kampanya sonrası takip, olumlu ve olumsuz müşteri dönüşü ve dahası. Kenar çubuğundan **Market**'i açın ve bu kategoriyi seçin. Birini açın, neler eklediğine bakın ve gizlilik beyanını onaylayarak istediğiniz dilde kurun (sahip ve yöneticiler). Otomasyon kapalı başlar ve tamamen düzenlenebilir. Bazı akışlarda sizin seçmeniz gereken değerler (örneğin hangi şablon) vardır; bu düğümler **Kurulum gerekli** olarak işaretlenir ve doldurulana kadar otomasyon açılamaz. Ora’yla yanıt veren ya da bilgi okuyanlar için AI ajanları eklentisinin kurulu ve etkin olması gerekir.
 
 Kurulum sihirbazında ya da genel bakış sayfasındaki **Sektörünüz için öneriler** kartında sektörünüzü seçtiyseniz, **Önerilen otomasyonlar** sektörünüze uyan hazır otomasyonları listeler; her biri Market sayfasını açar.
 
@@ -108,9 +108,9 @@ Otomasyonun yayına girmeden önce ne yapacağını görmek için tuvalin üstü
 2. Tetikleyici bir mesajsa müşterinin yazdığını girin. Boş bırakırsanız otomasyonu başlatan bir mesaj varsayılır.
 3. **Dene**'ye tıklayın.
 
-İzlenen yol tuvalde numaralanır ve her adım sonucuyla listelenir: koşulun hangi yola gittiği, hangi mesajın gönderileceği ve bir adımın neden atlanacağı. Beklemeler geçilir. **Mesaj gönderilmez, kişilerde değişiklik yapılmaz, dış adresler çağrılmaz ve AI kredisi harcanmaz.**
+İzlenen yol tuvalde numaralanır ve her adım sonucuyla listelenir: koşulun hangi yola gittiği, hangi mesajın gönderileceği ve bir adımın neden atlanacağı. Beklemeler geçilir. **Mesaj gönderilmez, kişilerde değişiklik yapılmaz, dış adresler çağrılmaz ve Ora kredisi harcanmaz.**
 
-Dışarıya bağlı adımlar (AI, HTTP isteği, e-posta) **Yapılmadı** olarak görünür; bunların yanıtına bağlı sonuçlar kesin değil diye işaretlenir. Bu adımlardan birini altındaki düğmeyle gerçekten çalıştırabilir ya da bir mesajı seçtiğiniz kişiye gerçekten gönderebilirsiniz. Önce ne olacağını söyleyen bir onay penceresi açılır.
+Dışarıya bağlı adımlar (Ora, HTTP isteği, e-posta) **Yapılmadı** olarak görünür; bunların yanıtına bağlı sonuçlar kesin değil diye işaretlenir. Bu adımlardan birini altındaki düğmeyle gerçekten çalıştırabilir ya da bir mesajı seçtiğiniz kişiye gerçekten gönderebilirsiniz. Önce ne olacağını söyleyen bir onay penceresi açılır.
 
 ## Çalışma geçmişi
 

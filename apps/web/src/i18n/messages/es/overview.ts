@@ -93,7 +93,7 @@ const overview: Messages['overview'] = {
             firstResponse: 'Primera respuesta',
             campaignSent: 'Mensajes de campaña',
             readRate: 'Lectura de campañas',
-            aiOnly: 'Respondidas solo por la IA',
+            aiOnly: 'Respondidas solo por Ora',
             closed: 'Conversaciones cerradas',
             points: '{points} pts',
             faster: '{percent} más rápido',
@@ -158,9 +158,9 @@ const overview: Messages['overview'] = {
             },
             tokenExpires: 'El token de acceso de «{name}» caduca el {date}',
             accountCheck: 'Revise la cuenta de WhatsApp «{name}»',
-            budget: 'El presupuesto mensual de IA se ha agotado ({spent} de {limit}); las respuestas de IA están en pausa',
+            budget: 'El presupuesto mensual de Ora se ha agotado ({spent} de {limit}); las respuestas de Ora están en pausa',
             budgetNoLimit:
-                'El presupuesto mensual de IA se ha agotado ({spent} gastados); las respuestas de IA están en pausa',
+                'El presupuesto mensual de Ora se ha agotado ({spent} gastados); las respuestas de Ora están en pausa',
             campaignPaused: 'La campaña «{name}» está en pausa',
             campaignsFailed:
                 '{count} campaña ha fallado hoy|{count} campañas han fallado hoy',
@@ -177,7 +177,7 @@ const overview: Messages['overview'] = {
             assign: 'Responder',
             channels: 'Abrir canales',
             templates: 'Abrir plantillas',
-            aiUsage: 'Uso de IA',
+            aiUsage: 'Uso de Ora',
             campaign: 'Abrir campaña',
             campaigns: 'Abrir campañas',
             automations: 'Abrir automatizaciones',
@@ -193,7 +193,7 @@ const overview: Messages['overview'] = {
         },
         summary: {
             campaign: '«{name}» va por el {percent} %.',
-            aiOnly: 'En los últimos 7 días la IA respondió sola {count} conversación.|En los últimos 7 días la IA respondió sola {count} conversaciones.',
+            aiOnly: 'En los últimos 7 días Ora respondió sola {count} conversación.|En los últimos 7 días Ora respondió sola {count} conversaciones.',
             waiting: '{name} lleva {age} esperando.',
         },
     },

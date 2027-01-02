@@ -4,7 +4,7 @@ seoTitle: "Bildirim merkezi ve bildirim ayarları | Messora"
 description: "Messora bildirim merkezini kullanın; panel, anlık bildirim ve e-posta kanallarını, özet e-postayı, sessiz saatleri ve çalışma alanı varsayılanlarını ayarlayın."
 category: "workspace"
 order: 3
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "Messora'da bildirim tercihleri nasıl ayarlanır"
   steps:
@@ -59,7 +59,7 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 | **Bana bir konuşma atandığında** | açık / açık / açık |
 | **Konuşmalarıma yeni mesaj geldiğinde** | açık / açık / kapalı |
 | **Müşterim uzun süredir yanıt beklediğinde** | açık / açık / kapalı |
-| **Yapay zekâ bir müşteriyi ekibe devrettiğinde** | açık / açık / kapalı |
+| **Ora bir müşteriyi ekibe devrettiğinde** | açık / açık / kapalı |
 | **Bir konuşmayı kimse üstlenmediğinde** | açık / açık / kapalı |
 | **Bir ekip arkadaşımın konuşmaları bana devredildiğinde** | açık / açık / açık |
 | **Bir notta benden bahsedildiğinde** | açık / açık / açık |
@@ -70,7 +70,7 @@ Messora'nın varsayılan ayarları aşağıdadır (Panelde / Anlık / E-posta). 
 | **Kişi içe aktarma bittiğinde** | açık / kapalı / kapalı |
 | **Ora’nın hazırladığı dosya hazır olduğunda**, **Ora bir dosyayı hazırlayamadığında** | açık / açık / kapalı |
 | **Ora’nın özeti hazır olduğunda**, **Ora’nın bir işi bittiğinde** | açık / açık / kapalı |
-| **Ora’nın AI profilleri için önerisi olduğunda**, **Ora bir işi yapamadığında** | açık / kapalı (uygulamada açık) / kapalı |
+| **Ora’nın, Ora profilleri için önerisi olduğunda**, **Ora bir işi yapamadığında** | açık / kapalı (uygulamada açık) / kapalı |
 | **Bir otomasyon hata verdiğinde** | açık / kapalı / açık |
 | **Bir şablon onaylandı** | açık / açık / kapalı |
 | **Bir şablon reddedildi** | açık / açık / açık |
@@ -96,10 +96,10 @@ Yanıt geciktiğinde Messora ekibinize haber verir, her bekleyiş için bir kez:
 
 İkinci bildirim açıkken ekip iki durumda daha haber alır:
 
-- **Yapay zekâ bir müşteriyi devrettiğinde** bildirim beklemeden gider ve devrin nedenini söyler. Bir saat içinde kimse almazsa bir kez hatırlatılır.
+- **Ora bir müşteriyi devrettiğinde** bildirim beklemeden gider ve devrin nedenini söyler. Bir saat içinde kimse almazsa bir kez hatırlatılır.
 - **24 saatlik süre dolmadan iki saat önce** son bir uyarı gelir: konuşmanın sorumlusuna, sorumlusu yoksa yanıt yazabilenlere.
 
-Birden fazla müşteri beklerken tek bir bildirim o anda kaç kişinin beklediğini söyler, örneğin "12 müşteri ekip bekliyor". Yeni müşteriler geldikçe en çok 15 dakikada bir yeniden haber verir. Biri konuşmayı alınca ya da yanıtlayınca sayı kendiliğinden düşer. Yapay zekânın yürüttüğü konuşmalar sayılmaz; yanıt hedefi (SLA) olan departmanlarda bunların yerine departmanın kendi uyarıları gelir. Yöneticiler süreleri **Ayarlar → Bildirim varsayılanları → Bekleyen müşteriler** bölümünde değiştirir ya da bildirimleri kapatır; herkes **Olaylar** tablosunda kendisi için kapatabilir.
+Birden fazla müşteri beklerken tek bir bildirim o anda kaç kişinin beklediğini söyler, örneğin "12 müşteri ekip bekliyor". Yeni müşteriler geldikçe en çok 15 dakikada bir yeniden haber verir. Biri konuşmayı alınca ya da yanıtlayınca sayı kendiliğinden düşer. Ora’nın yürüttüğü konuşmalar sayılmaz; yanıt hedefi (SLA) olan departmanlarda bunların yerine departmanın kendi uyarıları gelir. Yöneticiler süreleri **Ayarlar → Bildirim varsayılanları → Bekleyen müşteriler** bölümünde değiştirir ya da bildirimleri kapatır; herkes **Olaylar** tablosunda kendisi için kapatabilir.
 
 ### Şablon değişiklikleri
 

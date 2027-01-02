@@ -32,9 +32,9 @@ const stores: Messages['stores'] = {
     currency: 'Devise',
     lastUpdate: 'Dernière mise à jour',
     never: 'Pas encore',
-    ai: 'Recherches de l’IA',
-    aiOn: 'L’IA peut y chercher des produits et des commandes, si son profil le permet.',
-    aiOff: 'L’extension ne permet pas à l’IA de lire cette boutique.',
+    ai: 'Recherches d’Ora',
+    aiOn: 'Ora peut y chercher des produits et des commandes, si son profil le permet.',
+    aiOff: 'L’extension ne permet pas à Ora de lire cette boutique.',
     resource: {
         products: 'Produits',
         orders: 'Commandes',

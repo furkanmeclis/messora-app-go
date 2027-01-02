@@ -4,7 +4,7 @@ seoTitle: "Komut paleti, arama ve klavye kısayolları | Messora"
 description: "Messora komut paletiyle (⌘K / Ctrl+K) kişi, konuşma, mesaj, kampanya ve daha fazlasını arayın; hızlı işlemleri ve klavye kısayollarını kullanın."
 category: "workspace"
 order: 4
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "Messora komut paletiyle nasıl arama yapılır"
   steps:
@@ -44,7 +44,7 @@ Yazdığınız metin şu gruplarda aranır:
 | **Hazır yanıtlar** | Kısayol ve metin |
 | **Otomasyonlar** | Ad ve açıklama |
 | **Teklifler** | Başlık, ürün, kupon kodu, açıklama |
-| **AI ajanları** | AI profillerinin adı |
+| **Ora profilleri** | Ora profillerinin adı |
 | **Telefon numaraları** | Numara ve görünen ad |
 | **Webhooklar** | Uç nokta adresi, açıklama, olaylar |
 | **Ekip** | Üyelerin adı, e-postası ve rolü |
@@ -68,7 +68,7 @@ Türkçe karakter yazmak zorunlu değildir. Arama ğ, ş, ö, ü, ç ile ı/İ h
 Palet yalnızca rolünüzün görmeye izin verdiği kayıtları gösterir; izniniz olmayan gruplar sonuçlarda hiç çıkmaz:
 
 - Bütün konuşmaları görme izni olmayan temsilciler yalnızca kendilerine atanmış ya da atanmamış konuşmaları ve onların mesajlarını bulur.
-- **AI ajanları**, **Webhooklar** ve **Ekip** grupları ilgili yönetim iznini ve plan özelliğini ister.
+- **Ora profilleri**, **Webhooklar** ve **Ekip** grupları ilgili yönetim iznini ve plan özelliğini ister.
 - Kütüphanede **Yalnız ben** olarak işaretli dosyalar yalnızca yükleyenin aramasında çıkar.
 
 Ayrıntılar için [Roller ve izinler](/help/roles-and-permissions).
@@ -78,7 +78,7 @@ Ayrıntılar için [Roller ve izinler](/help/roles-and-permissions).
 Bir işlemin adını yazarak doğrudan başlatabilirsiniz:
 
 - **Yeni kampanya**, **Kişi ekle**, **Kişileri içe aktar**, **Kütüphaneye dosya yükle**
-- **Şablon oluştur**, **Otomasyon oluştur**, **Teklif oluştur**, **AI ajanı oluştur**
+- **Şablon oluştur**, **Otomasyon oluştur**, **Teklif oluştur**, **Ora profili oluştur**
 - **Grup oluştur**, **Segment oluştur**, **Destek talebi aç**, **Market'i aç**
 - **Müşterilerimi aç**, **Kullanım raporuna bak** (yalnızca partner planlarında)
 - **Webhook ekle**, **Ekip arkadaşı davet et**, **Ayarlara git**

@@ -57,7 +57,7 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Lo spazio di lavoro è in sola lettura',
         readOnly:
-            'Può leggere ed esportare tutto, ma invii, campagne, automazioni, risposte IA e creazione sono sospesi finché la proforma aperta non viene pagata.',
+            'Può leggere ed esportare tutto, ma invii, campagne, automazioni, risposte Ora e creazione sono sospesi finché la proforma aperta non viene pagata.',
         readOnlyKept: 'Nulla viene eliminato.',
         readOnlyDeletion:
             'I Suoi dati possono essere eliminati dopo il {date}; scegliendo e pagando un piano non accade.',
@@ -76,14 +76,14 @@ const billing: Messages['billing'] = {
     },
     balances: {
         title: 'Saldi',
-        ai: 'Crediti IA',
+        ai: 'Crediti Ora',
         aiLeft: '{remaining} di {granted} crediti rimanenti',
         aiUnlimited: 'Illimitati',
         aiResets:
             'I crediti del piano si rinnovano il {date}; i pacchetti acquistati durano 12 mesi.',
         metaFees: 'Costi dei messaggi WhatsApp',
         metaFeesHint:
-            'Meta addebita i costi di conversazioni e messaggi WhatsApp direttamente al Suo account WhatsApp Business, sul metodo di pagamento che aggiunge in Meta (WhatsApp Manager → Aggiungi metodo di pagamento). Messora non addebita, non incassa e non rifattura questi costi; qui vengono fatturati solo il Suo piano e i crediti IA.',
+            'Meta addebita i costi di conversazioni e messaggi WhatsApp direttamente al Suo account WhatsApp Business, sul metodo di pagamento che aggiunge in Meta (WhatsApp Manager → Aggiungi metodo di pagamento). Messora non addebita, non incassa e non rifattura questi costi; qui vengono fatturati solo il Suo piano e i crediti Ora.',
     },
     choose: {
         title: 'Piani',
@@ -123,12 +123,12 @@ const billing: Messages['billing'] = {
         buyer: 'Acquirente',
     },
     buy: {
-        packs: 'Pacchetti di crediti IA',
+        packs: 'Pacchetti di crediti Ora',
         hint: 'Si usano quando finiscono i crediti del piano. L’acquisto crea una proforma; i crediti si aggiungono dopo il pagamento.',
-        unit: 'crediti IA',
+        unit: 'crediti Ora',
         best: 'Più conveniente',
         perThousand: '{price} ogni 1.000 crediti',
-        credits: '{credits} crediti IA',
+        credits: '{credits} crediti Ora',
         buy: 'Acquista',
         created: 'Proforma {number} creata.',
     },
@@ -160,7 +160,7 @@ const billing: Messages['billing'] = {
         kind: {
             subscription: 'Abbonamento',
             upgrade: 'Upgrade del piano',
-            ai_credits: 'Pacchetto di crediti IA',
+            ai_credits: 'Pacchetto di crediti Ora',
             message_balance: 'Saldo messaggi (dismesso)',
             extension: 'Estensione',
         },
@@ -364,7 +364,7 @@ const billing: Messages['billing'] = {
             addBank: 'Aggiungi conto',
             remove: 'Rimuovi',
             pricing: 'Prezzi (USD)',
-            packs: 'Pacchetti di crediti IA',
+            packs: 'Pacchetti di crediti Ora',
             packKey: 'Chiave',
             packCredits: 'Crediti',
             packPrice: 'Prezzo (USD)',
@@ -373,7 +373,7 @@ const billing: Messages['billing'] = {
             dueDays: 'Termine di pagamento (giorni)',
             graceDays: 'Periodo di tolleranza (giorni)',
             deletionDays: 'Giorni prima dell’eliminazione (almeno 30)',
-            validity: 'Validità dei crediti IA acquistati (mesi)',
+            validity: 'Validità dei crediti Ora acquistati (mesi)',
             saved: 'Impostazioni di fatturazione salvate.',
             bankCurrency: 'Valuta',
             banksHint:

@@ -4,7 +4,7 @@ seoTitle: "Ekip, roller ve yetkiler | Messora"
 description: "Messora'da ekip üyelerini davet etme, Sahip, Yönetici, Müdür ve Temsilci rollerinin yetkileri, zorunlu iki adımlı doğrulama ve sahipliği devretme."
 category: "workspace"
 order: 2
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "Messora çalışma alanına ekip üyesi davet etme"
   steps:
@@ -83,10 +83,10 @@ Aşağıdaki tablo, rollerin sahip olduğu yetkileri gösterir. Parantez içinde
 | Mağazalar | Bağlı mağazaları ve müşteri siparişlerini görme (`commerce.read`) | Evet | Evet | Evet |
 | Müşteri kayıtları | Müşterinin bağlı sistemdeki (CRM) kaydını görme; not, görev ve randevu ekleme (`contact_cards.read`, `contact_cards.write`) | Evet | Evet | Evet |
 | Market | Eklenti kurma ve kaldırma (`extensions.manage`) | Evet | – | – |
-| Yapay zekâ | Görüntüleme (`ai.read`) | Evet | Evet | – |
-| Yapay zekâ | Ayar ve profil yönetimi (`ai.manage`) | Evet | – | – |
-| AI bilgi bankası | Görüntüleme ve yönetme (`knowledge.read`, `knowledge.manage`) | Evet | Evet | – |
-| AI bilgi bankası | Yanıtlanamayan soruları yanıtlama (`knowledge.answer`); Temsilcinin yanıtı onay bekler | Evet | Evet | Evet |
+| Ora | Görüntüleme (`ai.read`) | Evet | Evet | – |
+| Ora | Ayar ve profil yönetimi (`ai.manage`) | Evet | – | – |
+| Ora bilgi bankası | Görüntüleme ve yönetme (`knowledge.read`, `knowledge.manage`) | Evet | Evet | – |
+| Ora bilgi bankası | Yanıtlanamayan soruları yanıtlama (`knowledge.answer`); Temsilcinin yanıtı onay bekler | Evet | Evet | Evet |
 | Arama | Çalışma alanında arama (`search.read`) | Evet | Evet | Evet |
 | Ayarlar | Görüntüleme (`settings.read`) | Evet | Evet | – |
 | Ayarlar | Değiştirme (`settings.update`) | Evet | – | – |

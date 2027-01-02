@@ -24,7 +24,7 @@ const plans: Messages['plans'] = {
     },
     usageTitle: 'Uso',
     usageHint:
-        'Las llamadas a la API y los créditos de IA empiezan de nuevo cada mes (UTC). Al llegar a un límite, lo que ya tiene sigue funcionando, pero no puede añadir más. Cuando se agotan las llamadas a la API o los créditos de IA del mes, las solicitudes a la API y las respuestas de IA se detienen hasta el mes siguiente.',
+        'Las llamadas a la API y los créditos de Ora empiezan de nuevo cada mes (UTC). Al llegar a un límite, lo que ya tiene sigue funcionando, pero no puede añadir más. Cuando se agotan las llamadas a la API o los créditos de Ora del mes, las solicitudes a la API y las respuestas de Ora se detienen hasta el mes siguiente.',
     unlimited: 'Ilimitado',
     fairUse: 'Ilimitado (uso razonable)',
     of: '{used} de {limit}',
@@ -33,7 +33,7 @@ const plans: Messages['plans'] = {
     resources: {
         users: 'Usuarios',
         phone_numbers: 'Números de WhatsApp',
-        ai_agents: 'Agentes de IA',
+        ai_agents: 'Perfiles de Ora',
         automation_flows: 'Flujos de automatización activos',
         storage_bytes: 'Almacenamiento',
         knowledge_sources: 'Fuentes de la base de conocimiento',
@@ -45,9 +45,9 @@ const plans: Messages['plans'] = {
     limits: {
         users: 'Usuarios',
         phone_numbers: 'Números de WhatsApp',
-        ai_agents: 'Agentes de IA',
+        ai_agents: 'Perfiles de Ora',
         automation_flows: 'Flujos de automatización activos',
-        ai_credits_per_month: 'Créditos de IA / mes',
+        ai_credits_per_month: 'Créditos de Ora / mes',
         api_calls_per_month: 'Llamadas a la API / mes',
         storage_bytes: 'Almacenamiento',
         knowledge_sources: 'Fuentes de la base de conocimiento',
@@ -63,14 +63,14 @@ const plans: Messages['plans'] = {
     apiCalls: 'Llamadas a la API este mes',
     apiCallsNone: 'La API pública no forma parte de este plan.',
     credits: {
-        title: 'Créditos de IA este mes',
-        hint: 'Cada solicitud de IA gasta créditos; las conversaciones largas gastan más. Al llegar a cero, las respuestas de IA se detienen y las conversaciones pasan a su equipo.',
+        title: 'Créditos de Ora este mes',
+        hint: 'Cada solicitud de Ora gasta créditos; las conversaciones largas gastan más. Al llegar a cero, las respuestas de Ora se detienen y las conversaciones pasan a su equipo.',
         remaining: 'Quedan {remaining} de {granted} créditos',
         usedThisMonth: '{used} créditos usados este mes',
         resets: 'Se reinicia el {date}',
         unlimited: 'Medido, sin límite en este plan',
         exhausted:
-            'Se han agotado los créditos de IA de este mes: las respuestas de IA y los pasos de IA con las claves de Messora están en pausa hasta el {date}.',
+            'Se han agotado los créditos de Ora de este mes: las respuestas de Ora y los pasos de Ora con las claves de Messora están en pausa hasta el {date}.',
     },
     featuresTitle: 'Funciones',
     partnerActive: {
@@ -106,8 +106,8 @@ const plans: Messages['plans'] = {
             hint: 'Notificaciones de eventos firmadas a sus sistemas.',
         },
         ai_agents: {
-            name: 'Agentes de IA',
-            hint: 'Respuestas de IA, borradores y pasos de automatización con IA.',
+            name: 'Perfiles de Ora',
+            hint: 'Respuestas de Ora, borradores y pasos de automatización con Ora.',
         },
         mcp_server: {
             name: 'Servidor MCP',
@@ -158,8 +158,8 @@ const plans: Messages['plans'] = {
             hint: 'Las aplicaciones de IA leen el Market; la instalación queda en el Market y en Ora.',
         },
         mcp_ai_profiles: {
-            name: 'MCP: perfiles de IA',
-            hint: 'Las aplicaciones de IA leen y cambian los perfiles de IA (con agentes de IA en el plan).',
+            name: 'MCP: perfiles de Ora',
+            hint: 'Las aplicaciones de IA leen y cambian los perfiles de Ora (con perfiles de Ora en el plan).',
         },
         mcp_support: {
             name: 'MCP: soporte',
@@ -219,7 +219,7 @@ const plans: Messages['plans'] = {
     },
     banner: {
         credits:
-            'Se han agotado los créditos de IA de este mes; las respuestas de IA están en pausa.',
+            'Se han agotado los créditos de Ora de este mes; las respuestas de Ora están en pausa.',
         link: 'Plan y uso',
     },
     email: {
@@ -251,9 +251,9 @@ const plans: Messages['plans'] = {
         storedUnused:
             'Este espacio de trabajo todavía tiene guardadas sus propias claves. Se conservan, pero no se usan en este plan; puede eliminarlas.',
         ownLocked:
-            'Las claves de IA propias forman parte del plan Enterprise. Hasta entonces se usan Messora AI y los créditos de IA de su plan.',
+            'Las claves de IA propias forman parte del plan Enterprise. Hasta entonces se usan la clave de Messora y los créditos de Ora de su plan.',
         ownFallback:
-            'Mientras no se haya elegido ninguna clave propia, o si la clave elegida está desactivada, se usa Messora AI y se contabilizan créditos de IA.',
+            'Mientras no se haya elegido ninguna clave propia, o si la clave elegida está desactivada, se usa la clave de Messora y se contabilizan créditos de Ora.',
     },
     gate: {
         apiKeys:
@@ -264,7 +264,7 @@ const plans: Messages['plans'] = {
         nav: {
             plans: 'Planes',
             planRequests: 'Solicitudes de plan',
-            aiKeys: 'Claves de IA',
+            aiKeys: 'Claves de Ora',
         },
         plans: {
             title: 'Planes',
@@ -301,7 +301,7 @@ const plans: Messages['plans'] = {
         },
         tenant: {
             title: 'Plan',
-            description: 'El plan de la empresa, su uso y sus créditos de IA.',
+            description: 'El plan de la empresa, su uso y sus créditos de Ora.',
             plan: 'Plan',
             assign: 'Guardar plan',
             assigned: 'Plan guardado.',
@@ -316,7 +316,7 @@ const plans: Messages['plans'] = {
             expires: 'Caduca',
             never: 'Nunca',
             note: 'Nota',
-            grant: 'Conceder créditos de IA',
+            grant: 'Conceder créditos de Ora',
             grantHint:
                 'Se suman a los créditos mensuales del plan; se registran en ambos registros de auditoría.',
             credits: 'Créditos',
@@ -365,10 +365,10 @@ const plans: Messages['plans'] = {
         },
         tenants: { plan: 'Plan' },
         aiKeys: {
-            title: 'Claves de IA',
+            title: 'Claves de Ora',
             description:
-                'Las claves de proveedor de Messora. La IA de todas las empresas funciona siempre con estas claves y se paga con créditos de IA.',
-            alwaysTitle: 'La IA siempre usa la clave de la plataforma',
+                'Las claves de proveedor de Messora. Ora funciona siempre con estas claves, en todas las empresas, y se paga con créditos de Ora.',
+            alwaysTitle: 'Ora siempre usa la clave de la plataforma',
             alwaysHint:
                 'Las empresas no pueden elegir proveedor, modelo ni clave, ni conectar una propia. Se usa la clave predeterminada elegida abajo.',
             add: 'Añadir clave',
@@ -383,18 +383,17 @@ const plans: Messages['plans'] = {
             tested: 'Comprobado: {status}',
             remove: 'Quitar',
             removeConfirm:
-                '¿Quitar la clave {name} de Messora? La IA que usa esta clave se detiene hasta que se elija otra clave predeterminada.',
+                '¿Quitar la clave {name} de Messora? Ora se detiene hasta que se elija otra clave predeterminada.',
             removed: 'Clave quitada.',
             saved: 'Clave guardada.',
             empty: 'Todavía no hay claves.',
             lastCheck: 'Última comprobación el {date}',
             kindsHint:
                 'DeepSeek no está disponible: la lista publicada de subencargados no lo permite para la clave de la plataforma.',
-            refusedTitle:
-                'Las claves de DeepSeek no pueden servir a Messora AI',
+            refusedTitle: 'Las claves de DeepSeek no pueden servir a Ora',
             refusedHint:
                 '{name}: la lista publicada de subencargados no permite DeepSeek para la clave de la plataforma, por lo que esta clave no se usa nunca. Elimínela y elija otra clave predeterminada si lo era.',
-            creditsTitle: 'Créditos de IA y modelo predeterminado',
+            creditsTitle: 'Créditos de Ora y modelo predeterminado',
             creditsHint:
                 'Créditos cobrados por llamada = coste según la tabla de precios de la plataforma (USD) × margen ÷ USD por crédito, redondeado al alza a 0,001 créditos. Un modelo sin precio cuesta el importe fijo por llamada correcta.',
             usdPerCredit: 'USD por crédito',
@@ -403,13 +402,13 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clave predeterminada',
             defaultModel: 'Modelo predeterminado',
             defaultHint:
-                'Todos los espacios de trabajo funcionan con esta clave y este modelo. Sin ellos, la IA no funciona. Los espacios de trabajo nunca ven cuáles son.',
+                'Todos los espacios de trabajo funcionan con esta clave y este modelo. Sin ellos, Ora no funciona. Los espacios de trabajo nunca ven cuáles son.',
             none: 'Ninguno',
-            settingsSaved: 'Configuración de IA guardada.',
+            settingsSaved: 'Configuración de Ora guardada.',
             example:
                 'Ejemplo: una llamada que cuesta 0,002 $ = {credits} créditos.',
             noneWarning:
-                'Sin un proveedor predeterminado, las respuestas de IA quedan desactivadas en todos los espacios.',
+                'Sin un proveedor predeterminado, las respuestas de Ora quedan desactivadas en todos los espacios.',
         },
         email: {
             title: 'Remitente de correo electrónico',

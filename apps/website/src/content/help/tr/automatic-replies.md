@@ -4,7 +4,7 @@ seoTitle: "WhatsApp otomatik yanıtlarını tanıma | Messora"
 description: "Müşterilerin otomatik karşılama ve uzakta mesajlarını işaretleyin, okunmamış ve kampanya cevabı saymayın, yanlışları tek tıkla düzeltin."
 category: "inbox"
 order: 5
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "Messora'da otomatik yanıtlar nasıl ayarlanır?"
   steps:
@@ -21,8 +21,8 @@ faq:
     a: "Her zaman. Abonelikten çıkışlar, düğme ve liste cevapları, tepkiler ve medya hiçbir zaman otomatik sayılmaz."
   - q: "Otomatik mesaj 24 saat penceresini açar mı?"
     a: "Evet. Meta için bu da bir müşteri mesajıdır; 24 saat boyunca serbestçe yazabilirsiniz."
-  - q: "Yapay zekâ seçeneği ücretli mi?"
-    a: "Evet, her soru yapay zekâ kredisi harcar ve konuşmanın son birkaç mesajı yapay zekâ sağlayıcınıza gider. Varsayılan olarak kapalıdır ve aylık üst sınırı vardır."
+  - q: "Ora seçeneği ücretli mi?"
+    a: "Evet, her soru Ora kredisi harcar ve konuşmanın son birkaç mesajı yapay zekâ sağlayıcınıza gider. Varsayılan olarak kapalıdır ve aylık üst sınırı vardır."
 ---
 
 Müşteriniz WhatsApp Business uygulamasını kullanıyorsa uygulama mesajınıza kendiliğinden cevap verebilir: "Mesajınız için teşekkürler, en kısa sürede dönüş yapacağız." Messora bu karşılama ve uzakta mesajlarını tanır ve sohbette işaretler.
@@ -50,7 +50,7 @@ Etkiler tek tek açılır:
 - **Okunmamış sayılmaz**
 - **Bildirim göndermez**
 - **Kampanya cevabı sayılmaz:** kampanya sonuçlarında ayrı bir sayı olarak görünür.
-- **Yapay zekâ ve otomasyon cevap vermez**
+- **Ora ve otomasyon cevap vermez**
 - **Kişiye etiket ekle:** bir etiket seçin ya da yenisini yazın. Etiket yalnız bilgi ve süzme içindir.
 
 Kişinin sonraki gerçek mesajı her zaman normal sayılır.
@@ -70,9 +70,9 @@ Birden çok numaranız varsa sayfanın üstünden bir numara seçip ona ayrı ay
 
 **Önizle**, sayfadaki ayarlarla son 7 günün hangi mesajlarının işaretleneceğini gösterir. Kaydetmeden de çalışır ve hiçbir şeyi değiştirmez.
 
-## Kararsız kalınca yapay zekâya sorma
+## Kararsız kalınca Ora’ya sorma
 
-İsterseniz bazı işaretleri olan ama eşiğe ulaşmayan mesajları yapay zekâ değerlendirir. Bu, yapay zekâ kredisi harcar ve konuşmanın bir kısmı sağlayıcınıza gider. Yapay zekâ emin değilse ya da cevap vermezse mesaj gerçek sayılır. Aylık üst sınır soru sayısını sınırlar.
+İsterseniz bazı işaretleri olan ama eşiğe ulaşmayan mesajları Ora değerlendirir. Bu, Ora kredisi harcar ve konuşmanın bir kısmı sağlayıcınıza gider. Ora emin değilse ya da cevap vermezse mesaj gerçek sayılır. Aylık üst sınır soru sayısını sınırlar.
 
 Messora mesajı değerlendirirken mesaj gelen kutusunda hemen görünür. Bildirimler ve otomasyonlar en çok 25 saniye bekler, sonra devam eder.
 
@@ -85,4 +85,4 @@ Messora mesajı değerlendirirken mesaj gelen kutusunda hemen görünür. Bildir
 - [Ekip gelen kutusu](/help/team-inbox)
 - [Kampanyalar](/help/campaigns)
 - [Bildirimler](/help/notifications)
-- [Yapay zekâ temsilcileri](/help/ai-agents)
+- [Ora profilleri](/help/ai-agents)

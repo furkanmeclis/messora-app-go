@@ -51,7 +51,7 @@ const platform: Messages['platform'] = {
         users: 'Hesaplar',
         settings: 'Platform ayarları',
         metaRates: 'Meta fiyat kartı',
-        aiPrices: 'AI fiyatları',
+        aiPrices: 'Ora fiyatları',
         audit: 'Denetim kaydı',
         signOut: 'Çıkış yap',
         sections: {
@@ -442,9 +442,9 @@ const platform: Messages['platform'] = {
             'Bütün platform için tek fiyat kartı; her firma mesaj maliyetini bununla hesaplar.',
     },
     aiPrices: {
-        title: 'AI fiyatları',
+        title: 'Ora fiyatları',
         description:
-            'Bütün platform için tek fiyat tablosu; her firmanın AI maliyeti bundan hesaplanır.',
+            'Bütün platform için tek fiyat tablosu; her firmanın Ora maliyeti bundan hesaplanır.',
     },
     audit: {
         title: 'Denetim kaydı',

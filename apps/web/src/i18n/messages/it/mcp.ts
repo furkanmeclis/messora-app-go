@@ -9,7 +9,7 @@ const mcp: Messages['mcp'] = {
         },
         inbox: {
             name: 'Posta in arrivo',
-            desc: 'Leggere, rispondere, assegnare, passare e chiudere conversazioni; inviare le bozze dell’IA; note interne, risposte rapide.',
+            desc: 'Leggere, rispondere, assegnare, passare e chiudere conversazioni; inviare le bozze di Ora; note interne, risposte rapide.',
         },
         messaging: {
             name: 'Messaggi',
@@ -44,8 +44,8 @@ const mcp: Messages['mcp'] = {
             desc: 'Vedere le estensioni del Market con il loro stato, le loro connessioni e ciò che hanno aggiunto, consigliare un’estensione con il suo link al Market, vedere e modificare le impostazioni non sensibili di un’estensione installata (installazione, acquisto e rimozione restano nel Market).',
         },
         ai_profiles: {
-            name: 'Profili IA',
-            desc: 'Leggere e modificare i profili IA; affidare una conversazione all’IA o riprenderla.',
+            name: 'Profili Ora',
+            desc: 'Leggere e modificare i profili Ora; affidare una conversazione a Ora o riprenderla.',
         },
         support: {
             name: 'Supporto',
@@ -61,7 +61,7 @@ const mcp: Messages['mcp'] = {
         },
         knowledge: {
             name: 'Base di conoscenza',
-            desc: 'Le fonti, le pagine e le risposte usate dalla tua IA: leggere, aggiungere e modificare.',
+            desc: 'Le fonti, le pagine e le risposte usate da Ora: leggere, aggiungere e modificare.',
         },
         iys: {
             name: 'İYS',
@@ -73,7 +73,7 @@ const mcp: Messages['mcp'] = {
         },
         workspace: {
             name: 'Spazio di lavoro e team',
-            desc: 'Impostazioni, membri e ruoli, uso dell’IA e operazioni non riuscite. Sola lettura, senza indirizzi e-mail.',
+            desc: 'Impostazioni, membri e ruoli, uso di Ora e operazioni non riuscite. Sola lettura, senza indirizzi e-mail.',
         },
     },
     consent: {

@@ -18,14 +18,14 @@ const routines: Messages['routines'] = {
     next: 'Nächstes Mal: {when}',
     kinds: {
         summary: 'Zusammenfassung der Nacht',
-        suggestions: 'Vorschläge für die KI-Profile',
+        suggestions: 'Vorschläge für die Ora-Profile',
         task: 'Eigene Aufgabe',
     },
     kindHints: {
         summary:
-            'Was die KI beantwortet hat, wo sie Mühe hatte, wer noch wartet und welche Fragen offen blieben. An ruhigen Tagen gibt es keine Zusammenfassung.',
+            'Was Ora beantwortet hat, wo sie Mühe hatte, wer noch wartet und welche Fragen offen blieben. An ruhigen Tagen gibt es keine Zusammenfassung.',
         suggestions:
-            'Sieht sich Fragen an, die die KI nicht beantworten konnte, und die Antworten Ihres Teams, und schlägt Texte für die KI-Profile vor. Sie entscheiden über jeden.',
+            'Sieht sich Fragen an, die Ora nicht beantworten konnte, und die Antworten Ihres Teams, und schlägt Texte für die Ora-Profile vor. Sie entscheiden über jeden.',
         task: 'Beschreiben Sie in eigenen Worten, was Ora jedes Mal tun soll.',
     },
     add: 'Hinzufügen',
@@ -41,11 +41,11 @@ const routines: Messages['routines'] = {
     time: 'Uhrzeit',
     timezone: 'Zeitzone',
     chooseDay: 'Wählen Sie mindestens einen Tag.',
-    cost: 'Etwa {run} KI-Credits pro Mal, etwa {month} im Monat.',
-    costUnknown: 'Wie viele KI-Credits das braucht, ist nicht bekannt.',
+    cost: 'Etwa {run} Ora-Credits pro Mal, etwa {month} im Monat.',
+    costUnknown: 'Wie viele Ora-Credits das braucht, ist nicht bekannt.',
     costMeasured: 'Gemessen an den letzten Läufen Ihres Arbeitsbereichs.',
     costNote:
-        'Werden die Credits knapp, stoppt dies zuerst: Der Rest bleibt für die KI-Profile, die Kunden antworten.',
+        'Werden die Credits knapp, stoppt dies zuerst: Der Rest bleibt für die Ora-Profile, die Kunden antworten.',
     added: 'Hinzugefügt.',
     saved: 'Gespeichert.',
     deleted: 'Gelöscht.',
@@ -85,9 +85,9 @@ const routines: Messages['routines'] = {
     why: {
         missed: 'Messora war zu dieser Zeit nicht erreichbar. Es wird nicht nachgeholt.',
         AI_CREDITS_LOW:
-            'Die KI-Credits sind knapp: Der Rest bleibt für die Profile, die Kunden antworten.',
-        AI_CREDITS_EXHAUSTED: 'Die KI-Credits sind aufgebraucht.',
-        AI_DISABLED: 'KI ist für den Arbeitsbereich ausgeschaltet.',
+            'Die Ora-Credits sind knapp: Der Rest bleibt für die Profile, die Kunden antworten.',
+        AI_CREDITS_EXHAUSTED: 'Die Ora-Credits sind aufgebraucht.',
+        AI_DISABLED: 'Ora ist für den Arbeitsbereich ausgeschaltet.',
         ASSISTANT_NOT_CONFIGURED: 'Ora hat im Moment kein KI-Modell.',
         NOT_IN_PLAN: 'Ora ist im Moment nicht in Ihrem Tarif.',
         READ_ONLY: 'Der Arbeitsbereich ist schreibgeschützt.',
@@ -127,7 +127,7 @@ const routines: Messages['routines'] = {
         unanswered: 'Fragen ohne Antwort',
         handovers: 'Übergebene Konversationen',
         team_silent: 'Fragen, die Ihr Team nicht rechtzeitig beantwortet hat',
-        ai_replies: 'Antworten der KI',
+        ai_replies: 'Antworten von Ora',
     },
     personal: {
         title: 'Ora-Einstellungen',
@@ -196,13 +196,13 @@ const routines: Messages['routines'] = {
         openOra: 'Ora öffnen',
     },
     suggestions: {
-        title: 'Vorschläge für die KI-Profile',
+        title: 'Vorschläge für die Ora-Profile',
         subtitle:
             'Ora schlägt Texte aus den Antworten Ihres eigenen Teams vor. Nichts ändert sich, bis Sie einen übernehmen.',
         link: 'Vorschläge von Ora',
         empty: 'Es gibt keine Vorschläge.',
         emptyHint:
-            'Schalten Sie unter „Was Ora selbst erledigt“ die „Vorschläge für die KI-Profile“ ein. Ora sieht sich dann die Fragen an, die die KI nicht beantworten konnte.',
+            'Schalten Sie unter „Was Ora selbst erledigt“ die „Vorschläge für die Ora-Profile“ ein. Ora sieht sich dann die Fragen an, die sie nicht beantworten konnte.',
         question: 'Kunden fragten',
         asked: '{count} Konversation|{count} Konversationen',
         current: 'Jetzt',

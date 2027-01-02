@@ -712,25 +712,25 @@ const apiTexts: ApiTexts = {
         'Labels are limited to 120 characters.':
             'Le etichette possono avere al massimo 120 caratteri.',
         '%q looks like a special category of personal data or a secret (health, beliefs, identity numbers, card numbers, passwords …); the AI may not ask for it.':
-            '“{1}” sembra una categoria particolare di dati personali o un’informazione segreta (salute, convinzioni, numeri di identità o di carta, password …); l’IA non può richiederla.',
+            '“{1}” sembra una categoria particolare di dati personali o un’informazione segreta (salute, convinzioni, numeri di identità o di carta, password …); l’assistente Ora non può richiederla.',
         'At most 50 fields.': 'Al massimo 50 campi.',
         'Texts are limited to 1000 characters.':
             'I testi possono avere al massimo 1000 caratteri.',
         'Write the AI disclosure in at least one language.':
             'Scriva l’informativa sull’IA in almeno una lingua.',
         'Between 1 and 1000 AI replies per conversation and hour.':
-            'Da 1 a 1000 risposte dell’IA per conversazione e ora.',
+            'Da 1 a 1000 risposte di Ora per conversazione e ora.',
         'Between 2 and %d messages.': 'Tra 2 e {1} messaggi.',
         "Messora's own keys cannot be DeepSeek keys.":
             'Le chiavi di Messora non possono essere chiavi DeepSeek.',
         'Choose active members who can open the AI settings.':
-            'Scelga membri attivi che possono aprire le impostazioni IA.',
+            'Scelga membri attivi che possono aprire le impostazioni Ora.',
         'Messora AI answers; a provider cannot be chosen.':
-            'Risponde Messora AI; non è possibile scegliere un fornitore.',
+            'Risponde Ora; non è possibile scegliere un fornitore.',
         'Messora AI answers; a model cannot be chosen.':
-            'Risponde Messora AI; non è possibile scegliere un modello.',
+            'Risponde Ora; non è possibile scegliere un modello.',
         'A DeepSeek key cannot serve Messora AI; choose another key.':
-            'Una chiave DeepSeek non può servire Messora AI; scelga un’altra chiave.',
+            'Una chiave DeepSeek non può servire Ora; scelga un’altra chiave.',
         'Choose the default model of the provider.':
             'Scelga il modello predefinito del provider.',
         'Choose the provider of the default model.':
@@ -739,7 +739,7 @@ const apiTexts: ApiTexts = {
         "Choose the provider of the assistant's model.":
             'Scelga il provider del modello di Ora.',
         'This number already has an AI profile.':
-            'Questo numero ha già un profilo IA.',
+            'Questo numero ha già un profilo Ora.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
             'Usi un ID di modello o un prefisso che termina con * (lettere, cifre e . _ : / @ -).',
         'Currency must be a three-letter ISO code.':
@@ -748,16 +748,16 @@ const apiTexts: ApiTexts = {
         'End date must be after the start date.':
             'La data di fine deve essere successiva alla data di inizio.',
         'AI is turned off for the company: turn it on in Settings → AI, or remove the AI steps.':
-            'L’IA è disattivata per l’azienda: la attivi in Impostazioni → IA oppure rimuova i passaggi IA.',
+            'L’assistente Ora è disattivato per l’azienda: lo attivi in Impostazioni → Ora oppure rimuova i passaggi Ora.',
         'AI is not available on this server.':
-            'L’IA non è disponibile su questo server.',
+            'L’assistente Ora non è disponibile su questo server.',
         'Enter a decimal number above 0, e.g. 0.001.':
             'Inserisca un numero decimale maggiore di 0, ad es. 0.001.',
         'Use 0 or more': 'Usi 0 o più',
         'Use a share above 0 and at most 1':
             'Usi una quota maggiore di 0 e al massimo 1',
         'Choose one of the AI credit packs.':
-            'Scelga uno dei pacchetti di crediti IA.',
+            'Scelga uno dei pacchetti di crediti Ora.',
         'The account credit cannot go below zero.':
             'Il credito dell’account non può scendere sotto zero.',
         'Choose monthly or yearly.': 'Scelga mensile o annuale.',
@@ -793,7 +793,7 @@ const apiTexts: ApiTexts = {
         'A percentage between 0.01 and 100.': 'Una percentuale tra 0,01 e 100.',
         'How many billing periods (1–120)?':
             'Quanti periodi di fatturazione (1–120)?',
-        'How many AI credits?': 'Quanti crediti IA?',
+        'How many AI credits?': 'Quanti crediti Ora?',
         'How many days?': 'Quanti giorni?',
         'How many months?': 'Quanti mesi?',
         'Between 1 and %d days.': 'Tra 1 e {1} giorni.',
@@ -955,9 +955,9 @@ const apiTexts: ApiTexts = {
         'No such member in this workspace.':
             'Questo membro non esiste in questo spazio di lavoro.',
         'The AI reply choice is on or off.':
-            'La scelta di risposta IA è on o off.',
+            'La scelta di risposta Ora è on o off.',
         'The AI threshold is between 0 and 1.':
-            'La soglia IA è compresa tra 0 e 1.',
+            'La soglia Ora è compresa tra 0 e 1.',
         'The assignment mode is pool, round_robin or least_busy.':
             'La modalità di assegnazione è pool, round_robin o least_busy.',
         'The business hours are a JSON object of at most 8 KB.':
@@ -977,7 +977,7 @@ const apiTexts: ApiTexts = {
         'The status is active or archived.': 'Lo stato è active o archived.',
         'Transfer visibility is nobody, transferrer or old_department.':
             'La visibilità dopo il trasferimento è nobody, transferrer o old_department.',
-        'Unknown AI profile.': 'Profilo IA sconosciuto.',
+        'Unknown AI profile.': 'Profilo Ora sconosciuto.',
         'Unknown action type.': 'Tipo di azione sconosciuto.',
         'The routing methods are number, tag, ai and external.':
             'I metodi di instradamento sono number, tag, ai ed external.',
@@ -999,7 +999,7 @@ const apiTexts: ApiTexts = {
             'Raggruppi per scopo, campagna, reparto o giorno.',
         'Unknown purpose.': 'Scopo sconosciuto.',
         'A department AI profile needs AI access.':
-            'Un profilo IA del reparto richiede l’accesso all’IA.',
+            'Un profilo Ora del reparto richiede l’accesso a Ora.',
         'Your system needs a public HTTPS address.':
             'Il tuo sistema richiede un indirizzo HTTPS pubblico.',
         'The mode is direct or webhook.': 'La modalità è direct o webhook.',
@@ -1101,22 +1101,22 @@ const apiTexts: ApiTexts = {
         'iys.requirement_update': 'Obbligo İYS modificato',
         'iys.settings_update': 'Impostazioni İYS modificate',
         'acquisition.export': 'Fonti di registrazione esportate',
-        'ai.budget_exceeded': 'Budget IA esaurito',
-        'ai.credits_exhausted': 'Crediti IA esauriti',
-        'ai.credits_grant': 'Crediti IA aggiunti',
-        'ai.price.apply': 'Prezzo IA controllato applicato',
-        'ai.price.create': 'Prezzo IA aggiunto',
-        'ai.price.delete': 'Prezzo IA eliminato',
-        'ai.price.import': 'Prezzi IA importati',
-        'ai.price.update': 'Prezzo IA modificato',
-        'ai.profile.create': 'Profilo IA creato',
-        'ai.profile.delete': 'Profilo IA eliminato',
-        'ai.profile.update': 'Profilo IA modificato',
+        'ai.budget_exceeded': 'Budget Ora esaurito',
+        'ai.credits_exhausted': 'Crediti Ora esauriti',
+        'ai.credits_grant': 'Crediti Ora aggiunti',
+        'ai.price.apply': 'Prezzo Ora controllato applicato',
+        'ai.price.create': 'Prezzo Ora aggiunto',
+        'ai.price.delete': 'Prezzo Ora eliminato',
+        'ai.price.import': 'Prezzi Ora importati',
+        'ai.price.update': 'Prezzo Ora modificato',
+        'ai.profile.create': 'Profilo Ora creato',
+        'ai.profile.delete': 'Profilo Ora eliminato',
+        'ai.profile.update': 'Profilo Ora modificato',
         'ai.provider.create': 'Provider IA aggiunto',
         'ai.provider.delete': 'Provider IA eliminato',
         'ai.provider.update': 'Provider IA modificato',
-        'ai.settings.editors': 'Persone per le impostazioni IA modificate',
-        'ai.settings.update': 'Impostazioni IA modificate',
+        'ai.settings.editors': 'Persone per le impostazioni Ora modificate',
+        'ai.settings.update': 'Impostazioni Ora modificate',
         'api_key.create': 'Chiave API creata',
         'api_key.revoke': 'Chiave API revocata',
         'assistant.file_download': 'File di Ora scaricato',
@@ -1214,7 +1214,7 @@ const apiTexts: ApiTexts = {
         'channel.verify_token_rotate':
             'Token di verifica del webhook rinnovato',
         'channel.webhook_key_rotate': 'Indirizzo del webhook rinnovato',
-        'contact.ai': 'Impostazione IA di un contatto modificata',
+        'contact.ai': 'Impostazione Ora di un contatto modificata',
         'contact.bulk_add_tag': 'Tag aggiunto a più contatti',
         'contact.bulk_add_to_group': 'Più contatti aggiunti a un gruppo',
         'contact.bulk_delete': 'Più contatti eliminati',
@@ -1244,7 +1244,7 @@ const apiTexts: ApiTexts = {
         'contact.opt_out': 'Disiscrizione del contatto',
         'contact.update': 'Contatto modificato',
         'contact.verify_fields': 'Dati del contatto confermati',
-        'conversation.ai_mode': 'Modalità IA di una conversazione modificata',
+        'conversation.ai_mode': 'Modalità Ora di una conversazione modificata',
         'conversation.automatic_replies':
             'Risposte automatiche di una conversazione sospese o riprese',
         'conversation.assigned': 'Conversazione assegnata',
@@ -1265,9 +1265,9 @@ const apiTexts: ApiTexts = {
         'assistant_routine.delete': 'Attività regolare di Ora eliminata',
         'assistant_routine.stop': 'Attività regolare di Ora fermata',
         'ai.profile.suggestion':
-            'Decisione su un suggerimento per un profilo IA',
+            'Decisione su un suggerimento per un profilo Ora',
         'colleague_question.ask': 'Domanda a un collega inviata',
-        'team_question.answer': 'Domanda dell’IA al team: risposta data',
+        'team_question.answer': 'Domanda di Ora al team: risposta data',
         'conversation.takeover': 'Conversazione presa in carico',
         'conversation.unassigned': 'Assegnazione della conversazione rimossa',
         'data_request.approved': 'Richiesta di dati approvata',
@@ -1310,7 +1310,7 @@ const apiTexts: ApiTexts = {
         'knowledge.entry_update': 'Domanda della base di conoscenza modificata',
         'knowledge.import': 'Domande importate nella base di conoscenza',
         'knowledge.profile_update':
-            'Fonti della base di conoscenza di un profilo IA modificate',
+            'Fonti della base di conoscenza di un profilo Ora modificate',
         'knowledge.question_dismiss':
             'Domanda senza risposta tolta dall’elenco',
         'knowledge.question_close':
@@ -1370,7 +1370,7 @@ const apiTexts: ApiTexts = {
         'platform.ai_provider_update':
             'Provider IA della piattaforma modificato',
         'platform.ai_settings_update':
-            'Impostazioni IA della piattaforma modificate',
+            'Impostazioni Ora della piattaforma modificate',
         'platform.alerts.update': 'Impostazioni degli avvisi modificate',
         'platform.billing_settings_update':
             'Impostazioni di fatturazione modificate',
@@ -1484,7 +1484,7 @@ const apiTexts: ApiTexts = {
         'template_tag.create': 'Etichetta di modello creata',
         'template_tag.update': 'Etichetta di modello modificata',
         'template_tag.delete': 'Etichetta di modello eliminata',
-        'tenant.ai_credits_grant': 'Crediti IA assegnati a un’azienda',
+        'tenant.ai_credits_grant': 'Crediti Ora assegnati a un’azienda',
         'tenant.billing_adjust_account_credit':
             'Credito dell’account di un’azienda modificato',
         'tenant.billing_adjust_message_balance':
@@ -1613,7 +1613,7 @@ const apiTexts: ApiTexts = {
         'department.settings': 'Impostazioni dei reparti modificate',
         'department.routing': 'Instradamento modificato',
         'department.setup_complete': 'Configurazione dei reparti completata',
-        'ai.access_lost': 'Accesso all’IA perso',
+        'ai.access_lost': 'Accesso a Ora perso',
         'department.classifier':
             'Sistema proprio per l’instradamento modificato',
         'department.classifier_secret': 'Chiave del sistema proprio rinnovata',

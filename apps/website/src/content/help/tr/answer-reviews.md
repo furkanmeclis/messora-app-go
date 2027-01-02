@@ -4,7 +4,7 @@ seoTitle: "Yanıt değerlendirmeleri nasıl çalışır | Messora"
 description: "Messora yanıt değerlendirmeleri neye bakar, kim görür, nasıl itiraz edilir, ne kadar saklanır ve şirket açmadan önce neyi netleştirmelidir, öğrenin."
 category: "ai"
 order: 4
-updated: 2026-12-31
+updated: 2027-01-02
 faq:
   - q: "Birine puan verilir mi?"
     a: "Hayır. Puan, yıldız, sıralama ya da kişi karşılaştırması yoktur; duygu ya da kişilik hakkında bir şey söylenmez. Değerlendirme tek bir yanıtın metniyle ilgilidir."
@@ -14,7 +14,7 @@ faq:
     a: "Hayır. Yalnızca değerlendirme açıldıktan ve size haber verildikten sonra yazdığınız yanıtlara bakılır."
 ---
 
-Yanıt değerlendirmelerinde yapay zekâ, ekibinizin müşterilere yazdığı tek tek yanıtlara bakar ve gerekçesiyle öneri verir. Amaç kişileri değerlendirmek değil, yanıtları iyileştirmektir.
+Yanıt değerlendirmelerinde Ora, ekibinizin müşterilere yazdığı tek tek yanıtlara bakar ve gerekçesiyle öneri verir. Amaç kişileri değerlendirmek değil, yanıtları iyileştirmektir.
 
 > **Not:** Yanıt değerlendirmeleri kapalı gelir. Kenar çubuğunda **Yanıt değerlendirmeleri**'ni yalnızca Messora bu özelliği kullanıma açtıysa ve şirketiniz kullanıyorsa ya da siz açabiliyorsanız görürsünüz.
 
@@ -22,15 +22,15 @@ Yanıt değerlendirmelerinde yapay zekâ, ekibinizin müşterilere yazdığı te
 
 - **Müşterinin sorusu**: yanıtlandı mı, kısmen mi yanıtlandı, yanıtlanmadı mı?
 - **Üslup**: anlatım uygun mu, daha açık olabilir mi?
-- **Bilgi bankası**: yanıt, onaylı içeriğinizle çelişiyor mu? Kaynak yoksa **Bilinmiyor** yazar; yapay zekâ neyin doğru olduğunu tahmin etmez.
+- **Bilgi bankası**: yanıt, onaylı içeriğinizle çelişiyor mu? Kaynak yoksa **Bilinmiyor** yazar; Ora neyin doğru olduğunu tahmin etmez.
 
-Değerlendirme, yanıttan bir süre sonra görünür. Yalnızca ekip üyelerinin kendi yazdığı metin yanıtlarına bakılır: günde kişi başına en çok 10, şirket başına en çok 200 yanıt. Değerlendirmeler yapay zekâ kredisi kullanır.
+Değerlendirme, yanıttan bir süre sonra görünür. Yalnızca ekip üyelerinin kendi yazdığı metin yanıtlarına bakılır: günde kişi başına en çok 10, şirket başına en çok 200 yanıt. Değerlendirmeler Ora kredisi kullanır.
 
 ## Değerlendirmeleriniz
 
 **Değerlendirmelerim**, her yanıtı gerekçeleri ve konuşmanın bağlantısıyla gösterir. Onları herkesten önce siz okursunuz.
 
-Katılmıyorsanız **Katılmıyorum**'u seçip nedenini yazın. Kararı yapay zekâ değil, bir kişi verir. Size hak verirse değerlendirme kaldırılır. Kalırsa nedenini okursunuz.
+Katılmıyorsanız **Katılmıyorum**'u seçip nedenini yazın. Kararı Ora değil, bir kişi verir. Size hak verirse değerlendirme kaldırılır. Kalırsa nedenini okursunuz.
 
 **Verilerimi indir**, değerlendirmelerinizde saklanan her şeyi kaydeder.
 

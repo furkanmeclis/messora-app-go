@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { validationMessages as english } from './messages/en/validation.ts';
 import { validationMessages } from './messages/tr/validation.ts';
 import { storedError, storedErrors } from './stored-errors.ts';
 import { validationMessage } from './validation.ts';
@@ -39,6 +40,21 @@ test('validation messages are translated by their text', () => {
         'Bu hedefe izin verilmiyor: private',
     );
     assert.equal(validationMessage('tr', 'Something new.'), 'Something new.');
+});
+
+test('English messages of the API call the assistant Ora, as the panel does', () => {
+    assert.equal(
+        validationMessage('en', 'Unknown AI profile.'),
+        'Unknown Ora profile.',
+    );
+    const old = Object.keys(validationMessages).filter(
+        (en) => /\bAI\b/.test(en) && /\bAI\b/.test(english[en] ?? en),
+    );
+    // Only the legal notice says what Ora is.
+    assert.deepEqual(
+        old.filter((en) => !/disclos/i.test(en)),
+        [],
+    );
 });
 
 test('request schema messages are reworded for people', () => {
@@ -81,9 +97,10 @@ test('every listed validation message still exists in the API', () => {
         .filter((f) => f.endsWith('.go') && !/_test\.go$|\.gen\.go$/.test(f))
         .map((f) => readFileSync(join(root, f), 'utf8'))
         .join('\n');
-    const stale = Object.keys(validationMessages).filter(
-        (en) => !go.includes(JSON.stringify(en)),
-    );
+    const stale = [
+        ...Object.keys(validationMessages),
+        ...Object.keys(english),
+    ].filter((en) => !go.includes(JSON.stringify(en)));
     assert.deepEqual(stale, []);
 });
 

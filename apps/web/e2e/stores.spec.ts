@@ -312,10 +312,10 @@ test('the AI looks orders up, and refuses those of another number', async () => 
 
     const items = page.getByTestId('activity-item');
     await expect(
-        items.filter({ hasText: 'The AI looked up an order: 1 found.' }),
+        items.filter({ hasText: 'Ora looked up an order: 1 found.' }),
     ).toHaveCount(1);
     await expect(
-        items.filter({ hasText: 'The AI did not share an order' }),
+        items.filter({ hasText: 'Ora did not share an order' }),
     ).toHaveCount(1);
     // The timeline names the lookup, never what it found.
     await expect(page.getByTestId('activity')).not.toContainText(

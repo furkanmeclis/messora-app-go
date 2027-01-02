@@ -7,7 +7,7 @@ const failedJobs = {
     queues: {
         critical: 'Critical',
         campaigns: 'Campaigns',
-        ai: 'AI',
+        ai: 'Ora',
         default: 'Default',
         bulk: 'Bulk',
         extensions: 'Extensions',

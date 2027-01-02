@@ -92,7 +92,7 @@ const overview: Messages['overview'] = {
             firstResponse: 'İlk yanıt süresi',
             campaignSent: 'Kampanya mesajı',
             readRate: 'Kampanya okunma oranı',
-            aiOnly: 'AI’ın tek başına yanıtladığı sohbetler',
+            aiOnly: 'Ora’nın tek başına yanıtladığı sohbetler',
             closed: 'Kapanan konuşma',
             points: '{points} puan',
             faster: '{percent} daha hızlı',
@@ -155,9 +155,9 @@ const overview: Messages['overview'] = {
             tokenExpires:
                 '“{name}” hesabının erişim anahtarı {date} tarihinde sona eriyor',
             accountCheck: '“{name}” WhatsApp hesabını kontrol edin',
-            budget: 'Aylık AI bütçesi doldu ({spent} / {limit}); AI yanıtları durdu',
+            budget: 'Aylık Ora bütçesi doldu ({spent} / {limit}); Ora yanıtları durdu',
             budgetNoLimit:
-                'Aylık AI bütçesi doldu ({spent} harcandı); AI yanıtları durdu',
+                'Aylık Ora bütçesi doldu ({spent} harcandı); Ora yanıtları durdu',
             campaignPaused: '“{name}” kampanyası duraklatıldı',
             campaignsFailed: 'Bugün {count} kampanya başarısız oldu',
             runs: 'Son 24 saatte {count} otomasyon çalışması başarısız oldu',
@@ -173,7 +173,7 @@ const overview: Messages['overview'] = {
             assign: 'Yanıtla',
             channels: 'Kanalları aç',
             templates: 'Şablonları aç',
-            aiUsage: 'AI kullanımı',
+            aiUsage: 'Ora kullanımı',
             campaign: 'Kampanyayı aç',
             campaigns: 'Kampanyaları aç',
             automations: 'Otomasyonları aç',
@@ -189,7 +189,7 @@ const overview: Messages['overview'] = {
         },
         summary: {
             campaign: '“{name}” %{percent} oranında gönderildi.',
-            aiOnly: 'Son 7 günde AI {count} sohbeti tek başına yanıtladı.',
+            aiOnly: 'Son 7 günde Ora {count} sohbeti tek başına yanıtladı.',
             waiting: '{name} {age} süredir bekliyor.',
         },
     },

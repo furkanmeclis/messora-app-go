@@ -93,7 +93,7 @@ const autoReplies: Messages['autoReplies'] = {
             hint: 'Los resultados de la campaña los muestran aparte.',
         },
         automation: {
-            title: 'La IA y las automatizaciones no responden',
+            title: 'Ora y las automatizaciones no responden',
             hint: 'El mensaje no inicia ninguna automatización.',
         },
         tag: {
@@ -104,15 +104,15 @@ const autoReplies: Messages['autoReplies'] = {
         },
     },
     ai: {
-        title: 'Preguntar a la IA en caso de duda',
-        enabled: 'Que la IA valore los mensajes dudosos',
-        notice: 'Cada pregunta gasta créditos de IA y los últimos mensajes de la conversación se envían a su proveedor de IA. Solo se pregunta por mensajes con algunas señales, pero no suficientes. Si la IA duda, no responde o no hay crédito, el mensaje cuenta como real.',
+        title: 'Preguntar a Ora en caso de duda',
+        enabled: 'Que Ora valore los mensajes dudosos',
+        notice: 'Cada pregunta gasta créditos de Ora y los últimos mensajes de la conversación se envían a su proveedor de IA. Solo se pregunta por mensajes con algunas señales, pero no suficientes. Si Ora duda, no responde o no hay crédito, el mensaje cuenta como real.',
         limit: 'Límite mensual (mensajes)',
         used: '{count} mensaje consultado este mes.|{count} mensajes consultados este mes.',
         unavailable:
-            'La IA está desactivada en el espacio de trabajo; no se pregunta nada hasta activarla.',
-        settings: 'Ajustes de IA',
-        shared: 'El ajuste de la IA y su límite mensual son comunes a todos los números; cámbielos en «Todos los números».',
+            'Ora está desactivada en el espacio de trabajo; no se pregunta nada hasta activarla.',
+        settings: 'Ajustes de Ora',
+        shared: 'El ajuste de Ora y su límite mensual son comunes a todos los números; cámbielos en «Todos los números».',
     },
     preview: {
         title: 'Vista previa',
@@ -120,7 +120,7 @@ const autoReplies: Messages['autoReplies'] = {
         run: 'Ver vista previa',
         result: 'Se marcarían {marked} de {checked} mensajes.',
         undecided:
-            '{count} mensaje tiene solo algunas señales; si la IA está activada, se le pregunta.|{count} mensajes tienen solo algunas señales; si la IA está activada, se le pregunta.',
+            '{count} mensaje tiene solo algunas señales; si Ora está activada, se le pregunta.|{count} mensajes tienen solo algunas señales; si Ora está activada, se le pregunta.',
         truncated:
             'Hay muchos mensajes, por lo que solo se revisaron los más recientes.',
         stale: 'Los ajustes han cambiado; vuelva a ver la vista previa para el resultado actual.',
@@ -149,7 +149,7 @@ const autoReplies: Messages['autoReplies'] = {
             phrasePlain: 'Contiene una frase típica',
             repeated: 'Esta persona ya envió el mismo texto',
             not_read: 'Su mensaje aún no se había leído',
-            ai: 'La IA lo consideró automático',
+            ai: 'Ora lo consideró automático',
             agent: 'Lo indicó un miembro del equipo',
             same_text: 'El equipo ya marcó el mismo texto de esta persona',
         },

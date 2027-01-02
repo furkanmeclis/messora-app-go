@@ -4,7 +4,7 @@ seoTitle: "Messora Market: extensions and ready automations | Messora"
 description: "Find extensions in the Messora Market, choose the parts of a package, read the privacy declaration, and install, buy, try or remove them."
 category: "workspace"
 order: 6
-updated: 2026-12-23
+updated: 2027-01-02
 howto:
   name: "How to install an extension from the Messora Market"
   steps:
@@ -21,7 +21,7 @@ faq:
     a: "Roles that may manage extensions, by default Owner and Admin. Buying also needs the permission to change workspace settings."
 ---
 
-The **Market** adds abilities to your workspace: store connections, ready-made automations, departments, AI and developer tools. You can also browse the extensions without an account on [our website's Market page](/en/market).
+The **Market** adds abilities to your workspace: store connections, ready-made automations, departments, Ora and developer tools. You can also browse the extensions without an account on [our website's Market page](/en/market).
 
 ## Finding an extension
 

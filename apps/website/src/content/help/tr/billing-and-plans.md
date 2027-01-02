@@ -1,10 +1,10 @@
 ---
 title: "Faturalama, planlar ve ödeme"
 seoTitle: "Faturalama, planlar ve ödeme | Messora"
-description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
+description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, Ora kredisi ve Meta ücretleri."
 category: "account"
 order: 2
-updated: 2026-12-27
+updated: 2027-01-02
 howto:
   name: "Messora aboneliğini kartla ödeme"
   steps:
@@ -31,7 +31,7 @@ Aboneliğinizi, ödemelerinizi ve belgelerinizi **Ayarlar** → **Faturalama** s
 
 ## Planlar ve deneme süresi
 
-Messora'da dört plan vardır: **Başlangıç**, **Büyüme**, **Pro** ve **Kurumsal**. Planlar; kullanıcı, WhatsApp numarası, AI ajanı, aktif otomasyon, aylık AI kredisi, API çağrısı ve depolama gibi limitlerle, API erişimi ya da MCP sunucusu gibi özelliklerle birbirinden ayrılır. Kurumsal plan teklifle fiyatlandırılır (**Teklif isteyin**).
+Messora'da dört plan vardır: **Başlangıç**, **Büyüme**, **Pro** ve **Kurumsal**. Planlar; kullanıcı, WhatsApp numarası, Ora profili, aktif otomasyon, aylık Ora kredisi, API çağrısı ve depolama gibi limitlerle, API erişimi ya da MCP sunucusu gibi özelliklerle birbirinden ayrılır. Kurumsal plan teklifle fiyatlandırılır (**Teklif isteyin**).
 
 Yeni bir çalışma alanı 14 günlük deneme süresiyle açılır. Deneme, Fiyatlandırma sayfasında tıkladığınız planın limitlerini kullanır; orada plan seçmediyseniz Büyüme planının limitleri geçerlidir. Son 3 günde panelde bir hatırlatma görürsünüz. Deneme bitmeden bir plan seçip ödediğinizde kalan deneme günleri korunur.
 
@@ -73,7 +73,7 @@ Proformada banka hesap bilgileri ve bir **Ödeme referansı** gösterilir. Ödem
 ## Proformalar ve faturalar
 
 - **Açık proformalar**: ödenmeyi bekleyen belgeler, son ödeme tarihi, vergi dahil toplam ve kalan tutar. Her proformanın PDF'ini indirebilirsiniz.
-- **Proformalar**: abonelik, plan yükseltme ve AI kredi paketi proformalarının geçmişi.
+- **Proformalar**: abonelik, plan yükseltme ve Ora kredi paketi proformalarının geçmişi.
 - **Faturalar**: ödeme alındığında faturanız burada **Düzenleniyor** olarak görünür; resmî fatura düzenlendiğinde fatura numarasıyla **Düzenlendi** olur ve **İndir** ile alabilirsiniz.
 
 Proformalar, hatırlatmalar ve ödeme bildirimleri fatura e-postasına ve çalışma alanının sahiplerine gönderilir.
@@ -84,16 +84,16 @@ Her proforma ve fatura tek bir para birimindedir. TL fiyatlar, dolar liste fiyat
 
 Bir havale yalnızca kendi para birimindeki proformaları öder: TL proformayı TL hesabına, dolar proformayı dolar hesabına ödeyin. Destek ekibimiz firma bölgenizi değiştirirse sonraki proforma yeni para biriminde düzenlenir; diğer para birimindeki alacağınız ayrı gösterilir; isterseniz destek ekibimiz bunu yeni para birimine çevirir.
 
-## AI kredisi
+## Ora kredisi
 
-Her plan her ay belirli bir AI kredisi içerir; kredi Messora'nın anahtarlarıyla yapılan yapay zekâ isteklerinde harcanır ve her ay yenilenir. Daha fazlasına ihtiyacınız olursa **AI kredileri** bölümünden **AI kredi paketleri** satın alabilirsiniz; satın alınan paketler 12 ay geçerlidir. Kalan krediyi **Bakiyeler** bölümünde görürsünüz.
+Her plan her ay belirli bir Ora kredisi içerir; kredi Ora çalıştıkça harcanır ve her ay yenilenir. Daha fazlasına ihtiyacınız olursa **Ora kredileri** bölümünden **Ora kredi paketleri** satın alabilirsiniz; satın alınan paketler 12 ay geçerlidir. Kalan krediyi **Bakiyeler** bölümünde görürsünüz.
 
 ## Meta mesaj ücretleri ayrıdır
 
 Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messora planına dahil değildir.
 
 - **Meta size doğrudan fatura eder.** Ücretler WhatsApp Business hesabınıza yansır ve WhatsApp Manager'da eklediğiniz ödeme yöntemiyle (**Ödeme yöntemi ekle**) ödenir.
-- **Messora Meta ücretlerini ödemez ve yeniden satmaz.** Yüklenecek bir mesaj bakiyesi yoktur ve Messora, Meta ücretlerini Messora bakiyelerinizden düşmez; Messora faturaları yalnızca planı ve AI kredilerini kapsar.
+- **Messora Meta ücretlerini ödemez ve yeniden satmaz.** Yüklenecek bir mesaj bakiyesi yoktur ve Messora, Meta ücretlerini Messora bakiyelerinizden düşmez; Messora faturaları yalnızca planı ve Ora kredilerini kapsar.
 - **Meta'da ödeme yöntemi yoksa** Meta pazarlama ve hizmet şablonları gibi ücretli mesajları teslim etmez. 24 saatlik müşteri hizmeti penceresindeki ücretsiz yanıtlar çalışmaya devam eder.
 
 Ücret kategorileri için [WhatsApp fiyatlandırma rehberi](/blog/whatsapp-pricing-2026-guide) yazımıza ve [Fiyatlandırma](/pricing) sayfasına bakabilirsiniz.
@@ -105,7 +105,7 @@ Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messor
 3. Dönem sonunda ödenmemişse durum **Ödeme bekliyor** olur ve ek süre başlar (varsayılan 7 gün). Bu sürede her şey çalışmaya devam eder.
 4. Ek süre de dolarsa çalışma alanı **Salt okunur** olur.
 
-Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, AI yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir. Sona eren abonelikler için de aynısı geçerlidir. Silmeden 14 gün ve 3 gün önce sahiplere e-posta gider; tarih **Ayarlar → Faturalama** sayfasında da görünür. Bir plan ödenirse silme iptal olur.
+Salt okunur modda her şeyi görüntüleyip dışa aktarabilirsiniz; ancak gönderim, kampanyalar, otomasyonlar, Ora yanıtları ve yeni kayıt oluşturma duraklar. Müşterilerinizden gelen mesajlar kaybolmaz, gelmeye devam eder. Ödeme yapıldığında çalışma alanı hemen etkin duruma döner. Ödeme yapılmadan biten bir deneme süresi doğrudan salt okunur moda geçer; ücretli plana geçilmezse deneme verileri [Kullanım Koşulları](/legal/terms) uyarınca 30 gün sonra silinir. Sona eren abonelikler için de aynısı geçerlidir. Silmeden 14 gün ve 3 gün önce sahiplere e-posta gider; tarih **Ayarlar → Faturalama** sayfasında da görünür. Bir plan ödenirse silme iptal olur.
 
 ## Aboneliği iptal etme
 

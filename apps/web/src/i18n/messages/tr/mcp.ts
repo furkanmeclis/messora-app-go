@@ -8,7 +8,7 @@ const mcp: Messages['mcp'] = {
         },
         inbox: {
             name: 'Gelen kutusu',
-            desc: 'Konuşmaları okuma, yanıtlama, atama, devretme, kapatma; yapay zekâ taslağını gönderme; iç notlar, hazır yanıtlar.',
+            desc: 'Konuşmaları okuma, yanıtlama, atama, devretme, kapatma; Ora taslağını gönderme; iç notlar, hazır yanıtlar.',
         },
         messaging: {
             name: 'Mesajlar',
@@ -43,8 +43,8 @@ const mcp: Messages['mcp'] = {
             desc: 'Market’teki eklentileri durumlarıyla, bağlantılarını ve eklediklerini görme, Market bağlantısıyla eklenti önerme, kurulu bir eklentinin hassas olmayan ayarlarını görme ve değiştirme (kurma, satın alma ve kaldırma Market’te kalır).',
         },
         ai_profiles: {
-            name: 'AI profilleri',
-            desc: 'AI profillerini görme ve değiştirme; konuşmayı yapay zekâya devretme veya geri alma.',
+            name: 'Ora profilleri',
+            desc: 'Ora profillerini görme ve değiştirme; konuşmayı Ora’ya devretme veya geri alma.',
         },
         support: {
             name: 'Destek',
@@ -60,7 +60,7 @@ const mcp: Messages['mcp'] = {
         },
         knowledge: {
             name: 'Bilgi bankası',
-            desc: 'Yapay zekânızın cevap verirken kullandığı kaynaklar, sayfalar ve cevaplar: okuma, ekleme ve değiştirme.',
+            desc: 'Ora’nın cevap verirken kullandığı kaynaklar, sayfalar ve cevaplar: okuma, ekleme ve değiştirme.',
         },
         iys: {
             name: 'İYS',
@@ -72,7 +72,7 @@ const mcp: Messages['mcp'] = {
         },
         workspace: {
             name: 'Çalışma alanı ve ekip',
-            desc: 'Çalışma alanı ayarları, üyeler ve roller, yapay zekâ kullanımı ve başarısız işler. Yalnızca okunur, e-posta adresleri gösterilmez.',
+            desc: 'Çalışma alanı ayarları, üyeler ve roller, Ora kullanımı ve başarısız işler. Yalnızca okunur, e-posta adresleri gösterilmez.',
         },
     },
     consent: {

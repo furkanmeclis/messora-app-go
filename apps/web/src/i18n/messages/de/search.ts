@@ -20,7 +20,7 @@ const search: Messages['search'] = {
         quick_replies: 'Schnellantworten',
         automations: 'Automatisierungen',
         offers: 'Angebote',
-        ai_profiles: 'KI-Profile',
+        ai_profiles: 'Ora-Profile',
         phone_numbers: 'Telefonnummern',
         webhooks: 'Webhooks',
         users: 'Team',
@@ -42,7 +42,7 @@ const search: Messages['search'] = {
         template_create: 'Vorlage erstellen',
         automation_create: 'Automatisierung erstellen',
         offer_create: 'Angebot erstellen',
-        ai_profile_create: 'KI-Agent erstellen',
+        ai_profile_create: 'Ora-Profil erstellen',
         webhook_create: 'Webhook hinzufügen',
         user_invite: 'Teammitglied einladen',
         settings_open: 'Zu den Einstellungen',
@@ -62,6 +62,10 @@ const search: Messages['search'] = {
         language: 'language locale sprache',
         logout: 'logout sign out exit abmelden ausloggen',
         settingsPages: {
+            'ai-settings':
+                'ki ai künstliche intelligenz assistent modell anbieter schlüssel',
+            'ai-usage':
+                'ora ki ai künstliche intelligenz nutzung guthaben kosten',
             'quick-replies':
                 'textbaustein schnellantwort gespeicherte antwort kürzel',
             privacy:

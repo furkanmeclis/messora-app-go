@@ -4,7 +4,7 @@ seoTitle: "MCP: Claude, ChatGPT, Cursor bağlama | Messora"
 description: "Messora MCP adresiyle Claude, ChatGPT, Cursor ve VS Code'u çalışma alanınıza bağlayın: izin ekranı, araç paketleri, yetkiler ve bağlı uygulamaları yönetme."
 category: "developers"
 order: 2
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
   name: "Bir yapay zekâ uygulamasını Messora MCP sunucusuna bağlama"
   steps:
@@ -89,7 +89,7 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 | Paket | Neler yapılabilir? |
 |---|---|
 | **Kişiler** | Kişi arama, ekleme, güncelleme ve silinenleri geri alma; mesaj izinlerini değiştirme; etiketler, gruplar, segmentler, notlar. |
-| **Gelen kutusu** | Konuşmaları okuma, yanıtlama, atama, devretme, kapatma; yapay zekâ taslağını gönderme; iç notlar, hazır yanıtlar. |
+| **Gelen kutusu** | Konuşmaları okuma, yanıtlama, atama, devretme, kapatma; Ora taslağını gönderme; iç notlar, hazır yanıtlar. |
 | **Mesajlar** | WhatsApp mesajı ve onaylı şablon gönderme. |
 | **Şablonlar ve teklifler** | Şablonları listeleme, şablon taslağı ve teklif oluşturma ve değiştirme. |
 | **Kampanyalar** | Kampanya taslağı, ön kontrol, deneme mesajı, başlatma ve zamanlama, duraklatma, iptal; sonuçlar. |
@@ -98,18 +98,18 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 | **Medya kütüphanesi** | Çalışma alanının dosyalarını görme; dosyaları adlandırma, taşıma ve paylaşma; klasörler. |
 | **Arama ve analiz** | Çalışma alanında arama, genel bakış ve içgörüler, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları, davet programı, veri taleplerinizin durumu (Veri ve gizlilik; talep etmek, iptal etmek ve indirmek panelde sizde kalır) ve sağlayıcılar için müşterilerinizin kullanım raporu. Etiket, segment ve grup içgörüleri kampanyaları ve kişileri gösterdiği için yalnızca Kişiler ve Kampanyalar paketleriyle birlikte gelir. |
 | **Market** | Market'teki eklentileri, kurulu eklentileri ve bağlantılarını görme. Uygulama size gizlilik beyanını gösteremediği için hiçbir zaman eklenti kurmaz: eklentiyi Market'ten ya da panelde Ora ile kurun. |
-| **AI profilleri** | AI profillerini görme ve değiştirme (planınızda AI ajanları varsa); bir konuşmayı yapay zekâya devretme veya geri alma, bunun için Gelen kutusu paketi de gerekir. |
+| **Ora profilleri** | Ora profillerini görme ve değiştirme (planınızda Ora profilleri varsa); bir konuşmayı Ora’ya devretme veya geri alma, bunun için Gelen kutusu paketi de gerekir. |
 | **Destek** | Çalışma alanınızın Messora'ya açtığı destek talepleri: okuma, açma ve yanıtlama. |
-| **Bilgi bankası** | Yapay zekânızın cevap verirken kullandığı kaynaklar, sayfalar ve cevaplar: okuma, ekleme ve değiştirme. |
+| **Bilgi bankası** | Ora’nın cevap verirken kullandığı kaynaklar, sayfalar ve cevaplar: okuma, ekleme ve değiştirme. |
 | **İYS** | İYS'nin sizin için geçerli olup olmadığını, bildirilecek retleri ve şablonlarınızdaki eksikleri görme (İYS eklentisiyle). Kimlik bilgileri hiç gösterilmez. |
 | **Mağazalar** | Bağlı mağazalarınızı görme; bir konuşmadaki müşterinin siparişleri için Gelen kutusu paketi de gerekir. |
-| **Çalışma alanı ve ekip** | Rolünüzün izin verdiği kadarıyla çalışma alanı ayarlarını, üyeleri ve rolleri, yapay zekâ kullanımını ve başarısız arka plan işlerini görme. E-posta adresleri gösterilmez, buradan hiçbir şey değiştirilemez. Denetim kaydı uygulamalara hiç gitmez; onu sizin için panelde Ora okuyabilir. |
+| **Çalışma alanı ve ekip** | Rolünüzün izin verdiği kadarıyla çalışma alanı ayarlarını, üyeleri ve rolleri, Ora kullanımını ve başarısız arka plan işlerini görme. E-posta adresleri gösterilmez, buradan hiçbir şey değiştirilemez. Denetim kaydı uygulamalara hiç gitmez; onu sizin için panelde Ora okuyabilir. |
 
-Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir. Market ve Destek paketleri Ora'yı içeren her planda, AI profilleri paketi AI ajanlarını içeren her planda vardır.
+Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir. Market ve Destek paketleri Ora'yı içeren her planda, Ora profilleri paketi Ora profillerini içeren her planda vardır.
 
 ### Arama neleri bulur?
 
-Uygulamanın araması yalnızca izin verdiğiniz paketlerin kayıtlarını getirir: kişiler, gruplar, segmentler ve etiketler için Kişiler, konuşmalar ve mesajlar için Gelen kutusu, kampanyalar için Kampanyalar paketi gerekir. Eklentiler için Market, AI profilleri için AI profilleri, destek talepleri için Destek paketi gerekir. Yalnızca Arama ve analiz paketine izin verirseniz uygulama sadece yardım yazılarını bulur. Ekip üyeleri bağlı uygulamaların aramasında hiç çıkmaz.
+Uygulamanın araması yalnızca izin verdiğiniz paketlerin kayıtlarını getirir: kişiler, gruplar, segmentler ve etiketler için Kişiler, konuşmalar ve mesajlar için Gelen kutusu, kampanyalar için Kampanyalar paketi gerekir. Eklentiler için Market, Ora profilleri için Ora profilleri, destek talepleri için Destek paketi gerekir. Yalnızca Arama ve analiz paketine izin verirseniz uygulama sadece yardım yazılarını bulur. Ekip üyeleri bağlı uygulamaların aramasında hiç çıkmaz.
 
 Uygulamayı bu kuraldan önce bağladıysanız eskisinden daha az sonuç bulabilir. Uygulamayı yeniden bağlayıp gereken paketlere izin verin.
 

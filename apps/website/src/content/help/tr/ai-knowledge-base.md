@@ -1,31 +1,31 @@
 ---
-title: "AI bilgi bankası: web sitenizi, dosyalarınızı ve yanıtlarınızı ekleyin"
+title: "Ora bilgi bankası: web sitenizi, dosyalarınızı ve yanıtlarınızı ekleyin"
 seoTitle: "AI bilgi bankası nasıl kurulur | Messora"
-description: "Messora AI bilgi bankasına web sitenizi, PDF, Word ve metin dosyalarınızı, soru ve yanıtlarınızı ekleyin; okunan metni görün, yenileyin, sorunları giderin."
+description: "Ora bilgi bankasına web sitenizi, PDF, Word ve metin dosyalarınızı, soru ve yanıtlarınızı ekleyin; okunan metni görün, yenileyin, sorunları giderin."
 category: "ai"
 order: 3
-updated: 2026-12-31
+updated: 2027-01-02
 howto:
-  name: "AI bilgi bankasına nasıl kaynak eklenir"
+  name: "Ora bilgi bankasına nasıl kaynak eklenir"
   steps:
     - "Market'ten AI bilgi bankası eklentisini kurun."
     - "Kenar çubuğunda Bilgi bankası'nı açıp Kaynak ekle'ye tıklayın."
     - "Web sitesi, Dosya ya da Sorular ve yanıtlar türünü seçin."
     - "Web sitesi için adresi yazın ve okunacak sayfaları görmek için Önizle'ye tıklayın."
     - "Ekle ve oku'ya tıklayın, ardından kaynağı açıp okunan metni kontrol edin."
-    - "AI profilleri sekmesini açın ve bu içerikten yanıt verecek profilleri açın."
+    - "Ora profilleri sekmesini açın ve bu içerikten yanıt verecek profilleri açın."
 faq:
   - q: "Taranmış bir PDF ekleyebilir miyim?"
     a: "Hayır. Taranmış belgede metin değil, metnin resmi bulunur. Messora okunabilir metin bulunamadığını söyler; gerçek metin içeren bir sürüm ekleyin ya da içeriği soru ve yanıt olarak yazın."
   - q: "Yenileme sırasında web sitem kapalıydı. İçeriğim silindi mi?"
     a: "Hayır. Site yanıt vermediğinde daha önce okunan metin kalır. Metin, yalnızca site bir sayfanın kaldırıldığını ya da okunamayacağını açıkça bildirdiğinde silinir."
   - q: "İçeriğim bir AI sağlayıcısına gönderiliyor mu?"
-    a: "Yalnızca soruyla ilgili bölümler, bir AI profili bilgi bankasından yanıt verirken konuşmayla birlikte gönderilir. Dosyalarınız ve metinlerinizin tamamı dizin oluşturmak için gönderilmez. Neyin nereye gönderildiği eklentinin Market'teki gizlilik bilgilerinde yazar."
+    a: "Yalnızca soruyla ilgili bölümler, bir Ora profili bilgi bankasından yanıt verirken konuşmayla birlikte gönderilir. Dosyalarınız ve metinlerinizin tamamı dizin oluşturmak için gönderilmez. Neyin nereye gönderildiği eklentinin Market'teki gizlilik bilgilerinde yazar."
   - q: "Müşteriler yanıtın hangi kaynaktan geldiğini görür mü?"
-    a: "Hayır. Kaynakları, gelen kutusunda yapay zekânın mesajının altında yalnızca ekibiniz görür; müşteri yalnızca yanıtı görür."
+    a: "Hayır. Kaynakları, gelen kutusunda Ora’nın mesajının altında yalnızca ekibiniz görür; müşteri yalnızca yanıtı görür."
 ---
 
-Bilgi bankası, yapay zekânızın bilmesi gerekenleri tek yerde toplar: web siteniz, dosyalarınız ve müşterilerinizin sorduğu sorular ile verilmesini istediğiniz yanıtlar. Seçtiğiniz AI profilleri müşterilerinizi bu içerikten yanıtlar.
+Bilgi bankası, Ora’nın bilmesi gerekenleri tek yerde toplar: web siteniz, dosyalarınız ve müşterilerinizin sorduğu sorular ile verilmesini istediğiniz yanıtlar. Seçtiğiniz Ora profilleri müşterilerinizi bu içerikten yanıtlar.
 
 ## Başlamadan önce
 
@@ -64,9 +64,9 @@ Messora'nın her sayfadan okuduğu metni görmek için kaynağı açın. Önemli
 | **Hazır** | Okundu; okunamayan sayfalar **Sorunlu olanlar** altında listelenir |
 | **Başarısız** | Hiçbir şey okunamadı; nedeni yanında yazar |
 
-## AI profillerinin bu içerikten yanıt vermesi
+## Ora profillerinin bu içerikten yanıt vermesi
 
-1. **AI profilleri** sekmesini açın.
+1. **Ora profilleri** sekmesini açın.
 2. Bilgi bankasından yanıt verecek her profili açın.
 3. Sonradan ekleyeceğiniz kaynakları da kapsayan **Tüm kaynaklar** ya da **Yalnızca seçtiklerim** seçeneğini belirleyin.
 4. **Kaydet**'e tıklayın.
@@ -75,22 +75,22 @@ Müşteri işletmenizle ilgili bir şey sorduğunda profil kaynaklarda arama yap
 
 ## Soru deneme
 
-**Soru deneyin** sekmesini açın, bir profil seçin ve soruyu bir müşterinin yazacağı gibi yazın. Yanıtı, yapay zekânın bulduğu bölümleri ve bunlardan hangilerini kullandığını görürsünüz. Müşteriye hiçbir şey gönderilmez. Her yanıt AI kredisi harcar.
+**Soru deneyin** sekmesini açın, bir profil seçin ve soruyu bir müşterinin yazacağı gibi yazın. Yanıtı, Ora’nın bulduğu bölümleri ve bunlardan hangilerini kullandığını görürsünüz. Müşteriye hiçbir şey gönderilmez. Her yanıt Ora kredisi harcar.
 
 ## Bir yanıtın kaynaklarını görme
 
-Gelen kutusunda, bilgi bankasına dayanan bir AI mesajı ya da taslağı kaynak sayısını gösterir. Hangi kaynaklar olduğunu görmek için tıklayın. Bunu yalnızca ekibiniz görür.
+Gelen kutusunda, bilgi bankasına dayanan bir Ora mesajı ya da taslağı kaynak sayısını gösterir. Hangi kaynaklar olduğunu görmek için tıklayın. Bunu yalnızca ekibiniz görür.
 
 ## Yanıtlanamayan sorular
 
-Bilgi bankanız bu listeyle gelişir. Müşterilerin sorduğu ve yapay zekânın yanıtlayamadığı sorular, en çok sorulandan başlayarak burada toplanır. Her satırda kaç sohbette sorulduğunu, son sorulma zamanını ve hangi AI profilinin yanıtlayamadığını görürsünüz. Telefon numaraları, e-posta adresleri ve bağlantılar çıkarılır; soru 180 gün sonra ya da konuşmasıyla birlikte silinir.
+Bilgi bankanız bu listeyle gelişir. Müşterilerin sorduğu ve Ora’nın yanıtlayamadığı sorular, en çok sorulandan başlayarak burada toplanır. Her satırda kaç sohbette sorulduğunu, son sorulma zamanını ve hangi Ora profilinin yanıtlayamadığını görürsünüz. Telefon numaraları, e-posta adresleri ve bağlantılar çıkarılır; soru 180 gün sonra ya da konuşmasıyla birlikte silinir.
 
 1. **Yanıtlanamayan sorular** sekmesini açın.
 2. **Yanıtı ekle**'ye tıklayın, gerekirse soruyu düzeltin ve yanıtı yazın.
 3. Yanıtın **Soran herkes için** olduğunu doğrulayın, listeyi seçip **Kontrol et**'e tıklayın.
 4. Eklenecek soruyu ve yanıtı okuyun, ardından **Bilgi bankasına ekle**'ye tıklayın.
 
-Yapay zekâ bir sonraki sorudan itibaren yanıtı bilir. Soruyu daha önce soran müşterilere mesaj gitmez. Yanıtta fiyat, tarih ya da kişisel bilgi görünüyorsa eklemeden önce uyarı çıkar. Yalnız bir müşteriyi ilgilendiren yanıt bilgi bankasına eklenmez; ona sohbetten yazın.
+Ora bir sonraki sorudan itibaren yanıtı bilir. Soruyu daha önce soran müşterilere mesaj gitmez. Yanıtta fiyat, tarih ya da kişisel bilgi görünüyorsa eklemeden önce uyarı çıkar. Yalnız bir müşteriyi ilgilendiren yanıt bilgi bankasına eklenmez; ona sohbetten yazın.
 
 ### Aynı soruyu birleştirme
 
@@ -102,9 +102,9 @@ Satırın menüsündeki **Gerek yok** soruyu listeden çıkarır; bir müşteri 
 
 ### Ekibin yanıtları ve onay
 
-**Temsilci** rolü de gelen kutusunda gördüğü konuşmaların sorularını yanıtlayabilir. Bu yanıtlar **Onay bekleyen** süzgecine düşer; **Sahip**, **Yönetici** ya da **Müdür** onaylayana kadar yapay zekâ onları kullanmaz. Onaylayan kişi yanıtı değiştirebilir ya da nedenini yazarak reddedebilir.
+**Temsilci** rolü de gelen kutusunda gördüğü konuşmaların sorularını yanıtlayabilir. Bu yanıtlar **Onay bekleyen** süzgecine düşer; **Sahip**, **Yönetici** ya da **Müdür** onaylayana kadar Ora onları kullanmaz. Onaylayan kişi yanıtı değiştirebilir ya da nedenini yazarak reddedebilir.
 
-**Verilen yanıtlar** sekmesi, her yanıtı kimin yazdığını, kimin onayladığını ve yapay zekânın onu kaç sohbette kullandığını gösterir. Silinen sohbetler sayılmaz.
+**Verilen yanıtlar** sekmesi, her yanıtı kimin yazdığını, kimin onayladığını ve Ora’nın onu kaç sohbette kullandığını gösterir. Silinen sohbetler sayılmaz.
 
 Listeyi mobil uygulamada **Yanıtlanamayan sorular** bölümünde bulursunuz; oradan yanıtlayabilir ve onaylayabilirsiniz. Ora da soruları listeler, birleştirme önerir ve yanıtınızı onayınızla ekler.
 

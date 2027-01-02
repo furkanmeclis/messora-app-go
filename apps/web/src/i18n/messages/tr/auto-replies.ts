@@ -93,7 +93,7 @@ const autoReplies: Messages['autoReplies'] = {
             hint: 'Kampanya sonuçlarında ayrı bir sayı olarak görünür.',
         },
         automation: {
-            title: 'Yapay zekâ ve otomasyon cevap vermez',
+            title: 'Ora ve otomasyon cevap vermez',
             hint: 'Bu mesaj hiçbir otomasyonu başlatmaz.',
         },
         tag: {
@@ -103,15 +103,15 @@ const autoReplies: Messages['autoReplies'] = {
         },
     },
     ai: {
-        title: 'Kararsız kalınca yapay zekâya sor',
-        enabled: 'Kararsız kalınan mesajları yapay zekâ değerlendirsin',
-        notice: 'Her soru yapay zekâ kredisi harcar ve konuşmanın son birkaç mesajı yapay zekâ sağlayıcınıza gönderilir. Yalnız bazı işaretleri olan ama eşiğe ulaşmayan mesajlar sorulur. Yapay zekâ emin değilse, cevap vermezse ya da kredi yoksa mesaj gerçek sayılır.',
+        title: 'Kararsız kalınca Ora’ya sor',
+        enabled: 'Kararsız kalınan mesajları Ora değerlendirsin',
+        notice: 'Her soru Ora kredisi harcar ve konuşmanın son birkaç mesajı yapay zekâ sağlayıcınıza gönderilir. Yalnız bazı işaretleri olan ama eşiğe ulaşmayan mesajlar sorulur. Ora emin değilse, cevap vermezse ya da kredi yoksa mesaj gerçek sayılır.',
         limit: 'Aylık üst sınır (mesaj)',
         used: 'Bu ay {count} mesaj soruldu.',
         unavailable:
-            'Çalışma alanında yapay zekâ kapalı; açılana kadar hiçbir mesaj sorulmaz.',
-        settings: 'Yapay zekâ ayarları',
-        shared: 'Yapay zekâ ayarı ve aylık sınır tüm numaralar için ortaktır; “Tüm numaralar” altında değiştirilir.',
+            'Çalışma alanında Ora kapalı; açılana kadar hiçbir mesaj sorulmaz.',
+        settings: 'Ora ayarları',
+        shared: 'Ora ayarı ve aylık sınır tüm numaralar için ortaktır; “Tüm numaralar” altında değiştirilir.',
     },
     preview: {
         title: 'Önizleme',
@@ -119,7 +119,7 @@ const autoReplies: Messages['autoReplies'] = {
         run: 'Önizle',
         result: '{checked} mesajdan {marked} tanesi işaretlenirdi.',
         undecided:
-            '{count} mesajda yalnız bazı işaretler var; yapay zekâ açıksa ona sorulur.',
+            '{count} mesajda yalnız bazı işaretler var; Ora açıksa ona sorulur.',
         truncated: 'Çok mesaj olduğu için yalnız en yenilerine bakıldı.',
         stale: 'Ayarlar değişti; güncel sonuç için yeniden önizleyin.',
         hidden: 'Mesaj metinlerini görmek için tüm konuşmaları görme yetkisi gerekir.',
@@ -147,7 +147,7 @@ const autoReplies: Messages['autoReplies'] = {
             phrasePlain: 'Tipik bir otomatik mesaj ifadesi geçiyor',
             repeated: 'Bu kişi aynı metni daha önce de gönderdi',
             not_read: 'Mesajınız o sırada okunmamıştı',
-            ai: 'Yapay zekâ otomatik olduğunu düşündü',
+            ai: 'Ora otomatik olduğunu düşündü',
             agent: 'Ekipten biri otomatik olduğunu söyledi',
             same_text: 'Ekip, bu kişinin aynı metnini daha önce otomatik saydı',
         },

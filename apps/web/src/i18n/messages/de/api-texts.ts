@@ -722,25 +722,25 @@ const apiTexts: ApiTexts = {
         'Labels are limited to 120 characters.':
             'Beschriftungen dürfen höchstens 120 Zeichen lang sein.',
         '%q looks like a special category of personal data or a secret (health, beliefs, identity numbers, card numbers, passwords …); the AI may not ask for it.':
-            '„{1}“ sieht nach einer besonderen Kategorie personenbezogener Daten oder einem Geheimnis aus (Gesundheit, Überzeugungen, Ausweisnummern, Kartennummern, Passwörter …); die KI darf nicht danach fragen.',
+            '„{1}“ sieht nach einer besonderen Kategorie personenbezogener Daten oder einem Geheimnis aus (Gesundheit, Überzeugungen, Ausweisnummern, Kartennummern, Passwörter …); Ora darf nicht danach fragen.',
         'At most 50 fields.': 'Höchstens 50 Felder.',
         'Texts are limited to 1000 characters.':
             'Texte dürfen höchstens 1000 Zeichen lang sein.',
         'Write the AI disclosure in at least one language.':
             'Schreiben Sie den KI-Hinweis in mindestens einer Sprache.',
         'Between 1 and 1000 AI replies per conversation and hour.':
-            'Zwischen 1 und 1000 KI-Antworten pro Konversation und Stunde.',
+            'Zwischen 1 und 1000 Ora-Antworten pro Konversation und Stunde.',
         'Between 2 and %d messages.': 'Zwischen 2 und {1} Nachrichten.',
         "Messora's own keys cannot be DeepSeek keys.":
             'Messoras eigene Schlüssel dürfen keine DeepSeek-Schlüssel sein.',
         'Choose active members who can open the AI settings.':
-            'Wählen Sie aktive Mitglieder, die die KI-Einstellungen öffnen können.',
+            'Wählen Sie aktive Mitglieder, die die Ora-Einstellungen öffnen können.',
         'Messora AI answers; a provider cannot be chosen.':
-            'Messora AI antwortet; ein Anbieter kann nicht gewählt werden.',
+            'Ora antwortet; ein Anbieter kann nicht gewählt werden.',
         'Messora AI answers; a model cannot be chosen.':
-            'Messora AI antwortet; ein Modell kann nicht gewählt werden.',
+            'Ora antwortet; ein Modell kann nicht gewählt werden.',
         'A DeepSeek key cannot serve Messora AI; choose another key.':
-            'Ein DeepSeek-Schlüssel kann nicht für Messora AI verwendet werden; wählen Sie einen anderen Schlüssel.',
+            'Ein DeepSeek-Schlüssel kann nicht für Ora verwendet werden; wählen Sie einen anderen Schlüssel.',
         'Choose the default model of the provider.':
             'Wählen Sie das Standardmodell des Anbieters.',
         'Choose the provider of the default model.':
@@ -749,7 +749,7 @@ const apiTexts: ApiTexts = {
         "Choose the provider of the assistant's model.":
             'Wählen Sie den Anbieter des Modells von Ora.',
         'This number already has an AI profile.':
-            'Diese Nummer hat bereits ein KI-Profil.',
+            'Diese Nummer hat bereits ein Ora-Profil.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
             'Verwenden Sie eine Modell-ID oder ein Präfix, das auf * endet (Buchstaben, Ziffern und . _ : / @ -).',
         'Currency must be a three-letter ISO code.':
@@ -758,16 +758,16 @@ const apiTexts: ApiTexts = {
         'End date must be after the start date.':
             'Das Enddatum muss nach dem Startdatum liegen.',
         'AI is turned off for the company: turn it on in Settings → AI, or remove the AI steps.':
-            'KI ist für das Unternehmen ausgeschaltet: Schalten Sie sie unter Einstellungen → KI ein oder entfernen Sie die KI-Schritte.',
+            'Ora ist für das Unternehmen ausgeschaltet: Schalten Sie sie unter Einstellungen → Ora ein oder entfernen Sie die Ora-Schritte.',
         'AI is not available on this server.':
-            'KI ist auf diesem Server nicht verfügbar.',
+            'Ora ist auf diesem Server nicht verfügbar.',
         'Enter a decimal number above 0, e.g. 0.001.':
             'Geben Sie eine Dezimalzahl über 0 ein, z. B. 0.001.',
         'Use 0 or more': 'Verwenden Sie 0 oder mehr',
         'Use a share above 0 and at most 1':
             'Verwenden Sie einen Anteil über 0 und höchstens 1',
         'Choose one of the AI credit packs.':
-            'Wählen Sie eines der KI-Credit-Pakete.',
+            'Wählen Sie eines der Ora-Credit-Pakete.',
         'The account credit cannot go below zero.':
             'Das Kontoguthaben kann nicht unter null fallen.',
         'Choose monthly or yearly.': 'Wählen Sie monatlich oder jährlich.',
@@ -803,7 +803,7 @@ const apiTexts: ApiTexts = {
             'Ein Prozentsatz zwischen 0,01 und 100.',
         'How many billing periods (1–120)?':
             'Wie viele Abrechnungszeiträume (1–120)?',
-        'How many AI credits?': 'Wie viele KI-Credits?',
+        'How many AI credits?': 'Wie viele Ora-Credits?',
         'How many days?': 'Wie viele Tage?',
         'How many months?': 'Wie viele Monate?',
         'Between 1 and %d days.': 'Zwischen 1 und {1} Tagen.',
@@ -970,9 +970,9 @@ const apiTexts: ApiTexts = {
         'No such member in this workspace.':
             'Dieses Mitglied gibt es in diesem Workspace nicht.',
         'The AI reply choice is on or off.':
-            'Die KI-Antwort-Wahl ist on oder off.',
+            'Die Ora-Antwort-Wahl ist on oder off.',
         'The AI threshold is between 0 and 1.':
-            'Der KI-Schwellenwert liegt zwischen 0 und 1.',
+            'Der Ora-Schwellenwert liegt zwischen 0 und 1.',
         'The assignment mode is pool, round_robin or least_busy.':
             'Die Zuweisungsart ist pool, round_robin oder least_busy.',
         'The business hours are a JSON object of at most 8 KB.':
@@ -994,7 +994,7 @@ const apiTexts: ApiTexts = {
             'Der Status ist active oder archived.',
         'Transfer visibility is nobody, transferrer or old_department.':
             'Die Sichtbarkeit nach Übergabe ist nobody, transferrer oder old_department.',
-        'Unknown AI profile.': 'Unbekanntes KI-Profil.',
+        'Unknown AI profile.': 'Unbekanntes Ora-Profil.',
         'Unknown action type.': 'Unbekannte Aktionsart.',
         'The routing methods are number, tag, ai and external.':
             'Die Routing-Methoden sind number, tag, ai und external.',
@@ -1016,7 +1016,7 @@ const apiTexts: ApiTexts = {
             'Gruppieren Sie nach Zweck, Kampagne, Abteilung oder Tag.',
         'Unknown purpose.': 'Unbekannter Zweck.',
         'A department AI profile needs AI access.':
-            'Ein KI-Profil der Abteilung braucht KI-Zugang.',
+            'Ein Ora-Profil der Abteilung braucht Ora-Zugang.',
         'Your system needs a public HTTPS address.':
             'Ihr System braucht eine öffentliche HTTPS-Adresse.',
         'The mode is direct or webhook.':
@@ -1120,22 +1120,22 @@ const apiTexts: ApiTexts = {
         'iys.requirement_update': 'İYS-Pflicht geändert',
         'iys.settings_update': 'İYS-Einstellungen geändert',
         'acquisition.export': 'Registrierungsquellen exportiert',
-        'ai.budget_exceeded': 'KI-Budget aufgebraucht',
-        'ai.credits_exhausted': 'KI-Credits aufgebraucht',
-        'ai.credits_grant': 'KI-Credits hinzugefügt',
-        'ai.price.apply': 'Geprüfter KI-Preis übernommen',
-        'ai.price.create': 'KI-Preis hinzugefügt',
-        'ai.price.delete': 'KI-Preis gelöscht',
-        'ai.price.import': 'KI-Preise importiert',
-        'ai.price.update': 'KI-Preis geändert',
-        'ai.profile.create': 'KI-Profil erstellt',
-        'ai.profile.delete': 'KI-Profil gelöscht',
-        'ai.profile.update': 'KI-Profil geändert',
+        'ai.budget_exceeded': 'Ora-Budget aufgebraucht',
+        'ai.credits_exhausted': 'Ora-Credits aufgebraucht',
+        'ai.credits_grant': 'Ora-Credits hinzugefügt',
+        'ai.price.apply': 'Geprüfter Ora-Preis übernommen',
+        'ai.price.create': 'Ora-Preis hinzugefügt',
+        'ai.price.delete': 'Ora-Preis gelöscht',
+        'ai.price.import': 'Ora-Preise importiert',
+        'ai.price.update': 'Ora-Preis geändert',
+        'ai.profile.create': 'Ora-Profil erstellt',
+        'ai.profile.delete': 'Ora-Profil gelöscht',
+        'ai.profile.update': 'Ora-Profil geändert',
         'ai.provider.create': 'KI-Anbieter hinzugefügt',
         'ai.provider.delete': 'KI-Anbieter gelöscht',
         'ai.provider.update': 'KI-Anbieter geändert',
-        'ai.settings.editors': 'Personen für KI-Einstellungen geändert',
-        'ai.settings.update': 'KI-Einstellungen geändert',
+        'ai.settings.editors': 'Personen für Ora-Einstellungen geändert',
+        'ai.settings.update': 'Ora-Einstellungen geändert',
         'api_key.create': 'API-Schlüssel erstellt',
         'api_key.revoke': 'API-Schlüssel widerrufen',
         'assistant.file_download': 'Datei von Ora heruntergeladen',
@@ -1230,7 +1230,7 @@ const apiTexts: ApiTexts = {
         'channel.update': 'Kanal geändert',
         'channel.verify_token_rotate': 'Webhook-Verifizierungstoken erneuert',
         'channel.webhook_key_rotate': 'Webhook-Adresse erneuert',
-        'contact.ai': 'KI-Einstellung eines Kontakts geändert',
+        'contact.ai': 'Ora-Einstellung eines Kontakts geändert',
         'contact.bulk_add_tag': 'Tag zu mehreren Kontakten hinzugefügt',
         'contact.bulk_add_to_group':
             'Mehrere Kontakte zu einer Gruppe hinzugefügt',
@@ -1263,7 +1263,7 @@ const apiTexts: ApiTexts = {
         'contact.opt_out': 'Kontakt abgemeldet',
         'contact.update': 'Kontakt geändert',
         'contact.verify_fields': 'Angaben eines Kontakts bestätigt',
-        'conversation.ai_mode': 'KI-Modus einer Konversation geändert',
+        'conversation.ai_mode': 'Ora-Modus einer Konversation geändert',
         'conversation.automatic_replies':
             'Automatische Antworten einer Unterhaltung angehalten oder fortgesetzt',
         'conversation.assigned': 'Konversation zugewiesen',
@@ -1284,9 +1284,10 @@ const apiTexts: ApiTexts = {
         'assistant_routine.update': 'Regelmäßige Aufgabe von Ora geändert',
         'assistant_routine.delete': 'Regelmäßige Aufgabe von Ora gelöscht',
         'assistant_routine.stop': 'Regelmäßige Aufgabe von Ora gestoppt',
-        'ai.profile.suggestion': 'Über Vorschlag für ein KI-Profil entschieden',
+        'ai.profile.suggestion':
+            'Über Vorschlag für ein Ora-Profil entschieden',
         'colleague_question.ask': 'Frage an ein Teammitglied gesendet',
-        'team_question.answer': 'Frage der KI an das Team beantwortet',
+        'team_question.answer': 'Frage von Ora an das Team beantwortet',
         'conversation.takeover': 'Konversation übernommen',
         'conversation.unassigned': 'Zuweisung der Konversation aufgehoben',
         'data_request.approved': 'Datenanfrage genehmigt',
@@ -1326,7 +1327,7 @@ const apiTexts: ApiTexts = {
         'knowledge.entry_update': 'Frage der Wissensdatenbank geändert',
         'knowledge.import': 'Fragen in die Wissensdatenbank importiert',
         'knowledge.profile_update':
-            'Quellen eines KI-Profils aus der Wissensdatenbank geändert',
+            'Quellen eines Ora-Profils aus der Wissensdatenbank geändert',
         'knowledge.question_dismiss':
             'Unbeantwortete Frage von der Liste entfernt',
         'knowledge.question_close':
@@ -1382,7 +1383,7 @@ const apiTexts: ApiTexts = {
         'platform.ai_provider_create': 'Plattform-KI-Anbieter hinzugefügt',
         'platform.ai_provider_delete': 'Plattform-KI-Anbieter gelöscht',
         'platform.ai_provider_update': 'Plattform-KI-Anbieter geändert',
-        'platform.ai_settings_update': 'Plattform-KI-Einstellungen geändert',
+        'platform.ai_settings_update': 'Plattform-Ora-Einstellungen geändert',
         'platform.alerts.update': 'Warnungseinstellungen geändert',
         'platform.billing_settings_update': 'Abrechnungseinstellungen geändert',
         'platform.billing_transfer_ignore': 'Banküberweisung ignoriert',
@@ -1485,7 +1486,7 @@ const apiTexts: ApiTexts = {
         'template_tag.create': 'Vorlagen-Tag erstellt',
         'template_tag.update': 'Vorlagen-Tag geändert',
         'template_tag.delete': 'Vorlagen-Tag gelöscht',
-        'tenant.ai_credits_grant': 'KI-Credits an ein Unternehmen vergeben',
+        'tenant.ai_credits_grant': 'Ora-Credits an ein Unternehmen vergeben',
         'tenant.billing_adjust_account_credit':
             'Kontoguthaben eines Unternehmens geändert',
         'tenant.billing_adjust_message_balance':
@@ -1622,7 +1623,7 @@ const apiTexts: ApiTexts = {
         'department.settings': 'Abteilungseinstellungen geändert',
         'department.routing': 'Routing geändert',
         'department.setup_complete': 'Abteilungseinrichtung abgeschlossen',
-        'ai.access_lost': 'KI-Zugang verloren',
+        'ai.access_lost': 'Ora-Zugang verloren',
         'department.classifier':
             'Eigenes System für die Weiterleitung geändert',
         'department.classifier_secret':

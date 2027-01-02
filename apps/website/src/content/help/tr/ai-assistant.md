@@ -1,7 +1,7 @@
 ---
 title: "Ora, Messora'nın AI asistanı: çalışma alanınıza doğal dille sorun"
 seoTitle: "Ora nasıl kullanılır: paneldeki AI asistanı | Messora"
-description: "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
+description: "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve kredi kuralları."
 category: "ai"
 order: 2
 updated: 2027-01-02
@@ -21,7 +21,7 @@ faq:
   - q: "Sohbetlerimi yöneticiler görebilir mi?"
     a: "Hayır. Ora ile sohbetler kişiye özeldir; çalışma alanının yöneticileri de dahil kimse başkasının sohbetini göremez."
   - q: "Ora ben istemeden bir şey yapar mı?"
-    a: "Yalnızca sizin açtıklarınızı: belirli saatlerde özet, AI profilleri için öneriler ya da kendi yazdığınız bir iş. Hepsi başta kapalıdır ve değişiklikler yine onayınızı bekler."
+    a: "Yalnızca sizin açtıklarınızı: belirli saatlerde özet, Ora profilleri için öneriler ya da kendi yazdığınız bir iş. Hepsi başta kapalıdır ve değişiklikler yine onayınızı bekler."
 ---
 
 Ora, Messora'nın panelin içinde çalışan AI asistanıdır; henüz deneyseldir. Kullanımı kolaydır: ona doğal dille sorarsınız, o çalışma alanınızda bilgileri bulur ve sizin onayınıza sunulacak değişiklikler hazırlar. Sizin rolünüzün yetkileriyle çalışır; hiçbir değişiklik onayınız olmadan yapılmaz.
@@ -39,7 +39,7 @@ Mobil uygulamada Ora'nın alt barda kendi yeri vardır. Bildirimler o zaman **Ge
 
 {{shot:assistant|Ora yan paneli: bir soru, Ora'nın kullandığı araçlar ve tablo halinde yanıt.}}
 
-İlk açılışta, rolünüzün kullanabildiği araçlara göre önerilen sorular görünür: **Bekleyen konuşmalar**, **Yeni kişiler**, **Onaylı şablonlar**, **Kampanya sonuçları**, **Eklentiler**, **AI profilleri**, **Destek talepleri** gibi.
+İlk açılışta, rolünüzün kullanabildiği araçlara göre önerilen sorular görünür: **Bekleyen konuşmalar**, **Yeni kişiler**, **Onaylı şablonlar**, **Kampanya sonuçları**, **Eklentiler**, **Ora profilleri**, **Destek talepleri** gibi.
 
 ## Simge ne gösterir?
 
@@ -49,12 +49,12 @@ Mobil uygulamada Ora'nın alt barda kendi yeri vardır. Bildirimler o zaman **Ge
 |---|---|
 | Gri nokta | Hazır, işi yok |
 | Dönen yaylar, yeşil nokta | Çalışıyor |
-| Turuncu üzerinde soru işareti | Bir soru yanıtınızı bekliyor: yapay zekânın ekibe ya da bir meslektaşınızın size sorusu |
+| Turuncu üzerinde soru işareti | Bir soru yanıtınızı bekliyor: Ora’nın ekibe ya da bir meslektaşınızın size sorusu |
 | Turuncu üzerinde ünlem | Bir değişiklik onayınızı bekliyor |
 | Çevresinde halka olan yeşil nokta | Size bir haberi var: meslektaşınıza sorunuz sonuçlandı |
 | Yeşil onay işareti | Halledildi; kısa süre görünür |
 | Kırmızı çarpı | Bir sorun oldu ya da bağlantı koptu |
-| Soluk yaylar, boş nokta | Kapalı: planınızda yok, yapay zekâ kapalı ya da kredi bitti |
+| Soluk yaylar, boş nokta | Kapalı: planınızda yok, Ora kapalı ya da kredi bitti |
 
 Cihazınızda hareketi azaltma ayarı açıksa simge hareket etmez.
 
@@ -79,9 +79,9 @@ Ora, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **aynı 
 | Webhook'lar | Uç noktaları listeleme, oluşturma, güncelleme, test etme, teslimatlar |
 | Kütüphane | Medya dosyalarını listeleme ve görüntüleme |
 | İçgörüler | Çalışma alanında arama, genel bakış, etiket, segment ve grup içgörüleri, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları, davet programı, veri taleplerinizin durumu ve sağlayıcılar için müşterilerinizin kullanımı |
-| Bilgi bankası ve İYS | Yapay zekânızın kaynakları ve cevapları; İYS'ye bildirilecek retler ve şablonlardaki eksikler |
+| Bilgi bankası ve İYS | Ora’nın kaynakları ve cevapları; İYS'ye bildirilecek retler ve şablonlardaki eksikler |
 | Mağazalar | Bağlı mağazalar, konuşmadaki müşterinin siparişleri |
-| Çalışma alanı ve ekip | Ayarları, üyeleri ve rolleri, yapay zekâ kullanımını ve kredisini, kimin neyi değiştirdiğini, başarısız arka plan işlerini görme |
+| Çalışma alanı ve ekip | Ayarları, üyeleri ve rolleri, Ora kullanımını ve kredisini, kimin neyi değiştirdiğini, başarısız arka plan işlerini görme |
 
 Size sunulan araçlar iki şeyle sınırlıdır:
 
@@ -152,17 +152,17 @@ Onaylanan her değişiklik denetim kaydına sizin adınıza ve "Ora üzerinden" 
 
 Ora belirli saatlerde kendiliğinden de çalışabilir. **Siz eklemeden hiçbiri açık değildir** ve eklediklerinizi başka kimse görmez. Ora sayfasındaki **Ora’nın kendi işleri** bağlantısını açın ya da sohbette yazın: "Hafta içi her gün 10'da özet geç."
 
-- **Gece özeti**: yapay zekâ kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Her rakam verinizden sayılır ve arkasındaki listeyi açar. Yanında son özetlerin küçük çubukları ve bir öncekine göre farkı görünür; ilk özette karşılaştırma olmaz. En üstte Ora'nın kısa yorumu durur: **Yanıtı ekle** cevapsız kalan soruyu bilgi bankasında açar, **Ora’ya sor** özeti sohbette konuşmanızı sağlar. Sakin günlerde özet gelmez. Sahip, yönetici ve müdür rolleri içindir.
-- **AI profilleri için öneriler**: aşağıda anlatılıyor. AI profillerini yönetenler içindir.
+- **Gece özeti**: Ora kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Her rakam verinizden sayılır ve arkasındaki listeyi açar. Yanında son özetlerin küçük çubukları ve bir öncekine göre farkı görünür; ilk özette karşılaştırma olmaz. En üstte Ora'nın kısa yorumu durur: **Yanıtı ekle** cevapsız kalan soruyu bilgi bankasında açar, **Ora’ya sor** özeti sohbette konuşmanızı sağlar. Sakin günlerde özet gelmez. Sahip, yönetici ve müdür rolleri içindir.
+- **Ora profilleri için öneriler**: aşağıda anlatılıyor. Ora profillerini yönetenler içindir.
 - **Kendi işiniz**: Ora'nın her seferinde ne yapacağını yazın, örneğin "Açık talepleri listele, acil olanları söyle." Sonuç kendi sohbetinde durur.
 
-Günleri, saati ve saat dilimini siz seçersiniz; kaydetmeden önce yaklaşık kaç AI kredisi kullanacağını görürsünüz. Her birini değiştirebilir, duraklatabilir, hemen çalıştırabilir ya da silebilir, son çalışmalarını görebilirsiniz. Sonucu bir bildirim haber verir.
+Günleri, saati ve saat dilimini siz seçersiniz; kaydetmeden önce yaklaşık kaç Ora kredisi kullanacağını görürsünüz. Her birini değiştirebilir, duraklatabilir, hemen çalıştırabilir ya da silebilir, son çalışmalarını görebilirsiniz. Sonucu bir bildirim haber verir.
 
-Ora burada da sizin rolünüzle çalışır. **Bir iş kendi başına hiçbir şeyi değiştirmez**: değiştirmek isterse sohbette onay kartı sizi bekler. Ayın kredisinin onda biri ya da daha azı kaldığında önce bu işler durur; kalan kredi müşterilere cevap veren AI profillerine ayrılır. Rolünüz artık izin vermiyorsa ya da iş üst üste üç kez başarısız olduysa da durur ve nedeni size bildirilir.
+Ora burada da sizin rolünüzle çalışır. **Bir iş kendi başına hiçbir şeyi değiştirmez**: değiştirmek isterse sohbette onay kartı sizi bekler. Ayın kredisinin onda biri ya da daha azı kaldığında önce bu işler durur; kalan kredi müşterilere cevap veren Ora profillerine ayrılır. Rolünüz artık izin vermiyorsa ya da iş üst üste üç kez başarısız olduysa da durur ve nedeni size bildirilir.
 
-## AI profilleri için öneriler
+## Ora profilleri için öneriler
 
-Ora, yapay zekânın cevaplayamadığı sorulara ve ekibinizin verdiği yanıtlara bakar, AI profili için bir metin önerir. **AI profilleri → Ora’nın önerileri** sayfasında talimatların şimdiki hâlini, öneriyle birlikte nasıl olacağını ve önerinin dayandığı konuşmaları görürsünüz. **Uygula**, önce **Düzenle** ya da **Reddet**. **Geri al** önceki talimatları geri getirir. Siz karar vermeden hiçbir şey değişmez.
+Ora, cevaplayamadığı sorulara ve ekibinizin verdiği yanıtlara bakar, Ora profili için bir metin önerir. **Ora profilleri → Ora’nın önerileri** sayfasında talimatların şimdiki hâlini, öneriyle birlikte nasıl olacağını ve önerinin dayandığı konuşmaları görürsünüz. **Uygula**, önce **Düzenle** ya da **Reddet**. **Geri al** önceki talimatları geri getirir. Siz karar vermeden hiçbir şey değişmez.
 
 ## Hafıza ve karşılama
 
@@ -184,13 +184,13 @@ Kritik işlemler Ora ile hiç yapılamaz, onay verseniz bile:
 
 Bunları panelden kendiniz yaparsınız. Ora şimdilik sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.
 
-## AI kredisi ve kullanılabilirlik
+## Ora kredisi ve kullanılabilirlik
 
-Ora, Messora'nın AI anahtarlarıyla çalışır; her yanıt çalışma alanınızın **AI kredisinden** düşer ve harcanan kredi yanıtın altında görünür. Kullanımı **Ayarlar → Kullanım** sayfasında "Ora" olarak izleyebilirsiniz. Ora şu durumlarda kullanılamaz ve panel sizi ilgili ayara yönlendirir:
+Ora, Messora'nın anahtarlarıyla çalışır; her yanıt çalışma alanınızın **Ora kredisinden** düşer ve harcanan kredi yanıtın altında görünür. Kullanımı **Ayarlar → Kullanım** sayfasında "Ora" olarak izleyebilirsiniz. Ora şu durumlarda kullanılamaz ve panel sizi ilgili ayara yönlendirir:
 
-- çalışma alanında yapay zekâ kapalıysa (**Ayarlar → Yapay zekâ ayarları**),
-- ayın AI kredisi bittiyse (**Plan ve kredi**),
-- aylık AI bütçesi dolduysa.
+- çalışma alanında Ora kapalıysa (**Ayarlar → Firmanın Ora ayarları**),
+- ayın Ora kredisi bittiyse (**Plan ve kredi**),
+- aylık Ora bütçesi dolduysa.
 
 Kişi başına dakikada 10 soru sınırı vardır. Messora destek ekibi, destek erişimiyle panelinize girdiğinde Ora'yı kullanamaz.
 

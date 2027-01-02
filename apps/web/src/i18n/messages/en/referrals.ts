@@ -75,7 +75,7 @@ const referrals = {
             'Granted as soon as your workspace can get it (a period extension, for example, once the current period is paid).',
     },
     summary: {
-        ai_credits: '{credits} AI credits',
+        ai_credits: '{credits} Ora credits',
         message_balance: '{amount} message balance',
         trial_days: '{days} extra trial days',
         feature: '{feature} for {days} days',
@@ -112,7 +112,7 @@ const referrals = {
             review: 'In review',
             rewards: 'Rewards granted',
             pending: 'Rewards waiting',
-            credits: 'AI credits given',
+            credits: 'Ora credits given',
             blocked: 'Rejected or cancelled',
         },
         filters: {
@@ -219,7 +219,7 @@ const referrals = {
             monthsUnit: 'Months',
             feature: 'Feature',
             kinds: {
-                ai_credits: 'AI credits',
+                ai_credits: 'Ora credits',
                 trial_days: 'Trial days',
                 feature: 'Feature for some days',
                 period_extension: 'Free period (extension)',

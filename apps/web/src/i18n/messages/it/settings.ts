@@ -141,7 +141,7 @@ const settings: Messages['settings'] = {
         affected:
             'Una campagna in corso si mette in pausa e riprende da sola al termine della finestra. Il passaggio di invio di un’automazione viene spostato alla fine della finestra.',
         notAffected:
-            'Non interessati: risposte dalla posta in arrivo, risposte dell’IA nelle conversazioni, conferme di consenso e messaggi inviati tramite API.',
+            'Non interessati: risposte dalla posta in arrivo, risposte di Ora nelle conversazioni, conferme di consenso e messaggi inviati tramite API.',
         saved: 'Ore di silenzio salvate',
     },
     form: {

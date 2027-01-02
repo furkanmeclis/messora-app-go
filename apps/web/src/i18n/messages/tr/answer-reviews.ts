@@ -110,7 +110,7 @@ const answerReviews: Messages['answerReviews'] = {
             'Messora yanıt değerlendirmelerini henüz kullanıma açmadı.',
         region: 'Bölgenizde önce Messora’nın şirketinize izin vermesi gerekir. Desteğe yazın.',
         credits:
-            'Değerlendirmeler yapay zekâ kredisi kullanır: günde kişi başına en çok 10, şirket başına en çok 200 yanıt.',
+            'Değerlendirmeler Ora kredisi kullanır: günde kişi başına en çok 10, şirket başına en çok 200 yanıt.',
         confirmOn: 'Açılsın ve ekibe haber verilsin mi?',
         confirmManagers:
             'Konular yöneticilere gösterilsin ve ekibe haber verilsin mi?',
@@ -121,7 +121,7 @@ const answerReviews: Messages['answerReviews'] = {
     about: {
         title: 'Ne, neden ve ne kadar süreyle değerlendiriliyor',
         purpose: 'Amaç: müşterilere verilen yanıtları iyileştirmek.',
-        scope: 'Kapsam: değerlendirme açıldıktan sonra ekip üyelerinin müşterilere yazdığı tek tek metin yanıtları. Yapay zekâ sorunun yanıtlanıp yanıtlanmadığına, üslubun uygunluğuna ve yanıtın onaylı bilgi bankasıyla çelişip çelişmediğine bakar.',
+        scope: 'Kapsam: değerlendirme açıldıktan sonra ekip üyelerinin müşterilere yazdığı tek tek metin yanıtları. Ora (yapay zekâ) sorunun yanıtlanıp yanıtlanmadığına, üslubun uygunluğuna ve yanıtın onaylı bilgi bankasıyla çelişip çelişmediğine bakar.',
         never: 'Yapılmayanlar: puan, yıldız, sıralama, kişi karşılaştırması, duygu ya da kişilik çıkarımı, otomatik uyarı ya da yaptırım.',
         private:
             'Kim görür: yalnızca yanıtı yazan. Bir değerlendirmeye katılmazsanız yalnızca onu, karar verecek kişiler de görür.',
@@ -136,11 +136,11 @@ const answerReviews: Messages['answerReviews'] = {
         nav: 'Yanıt değerlendirmeleri',
         title: 'Yanıt değerlendirmeleri',
         description:
-            'Şirketler, ekiplerinin müşterilere verdiği yanıtları yapay zekâya değerlendirtebilir mi? Hem burada hem her şirkette kapalı gelir.',
+            'Şirketler, ekiplerinin müşterilere verdiği yanıtları Ora’ya (yapay zekâ) değerlendirtebilir mi? Hem burada hem her şirkette kapalı gelir.',
         switch: 'Bütün şirketler için',
         on: 'Açık',
         off: 'Kapalı',
-        hint: 'Açık: Avrupa dışındaki bir şirket kendi değerlendirmesini açabilir. Kapalı: hiçbir yerde değerlendirme yapılmaz, yapay zekâya sorulmaz.',
+        hint: 'Açık: Avrupa dışındaki bir şirket kendi değerlendirmesini açabilir. Kapalı: hiçbir yerde değerlendirme yapılmaz, Ora’ya sorulmaz.',
         legal: 'Önce hukuki görüş alın (KVKK, GDPR, AB Yapay Zekâ Yasası). Çalışanlara gösterilen metin taslaktır.',
         turnOn: 'Aç',
         turnOff: 'Kapat',

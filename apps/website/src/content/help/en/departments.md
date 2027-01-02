@@ -1,10 +1,10 @@
 ---
 title: "Departments: route conversations to the right team"
 seoTitle: "WhatsApp departments: routing and transfers | Messora"
-description: "Set up sales, support and billing departments in Messora: route conversations by number, tag or AI, assign them and transfer them between teams."
+description: "Set up sales, support and billing departments in Messora: route conversations by number, tag or Ora, assign them and transfer them between teams."
 category: "inbox"
 order: 3
-updated: 2026-12-28
+updated: 2027-01-02
 howto:
   name: "How to set up departments in Messora"
   steps:
@@ -41,8 +41,8 @@ Installing needs the permission to manage extensions ([Market](/en/help/market))
 
 Click **Open the setup** on the **Departments** page:
 
-1. **AI reply**: should the AI answer in departments, or only people?
-2. **Departments**: give each department a name and a short code. Do write a description: AI routing reads it to choose a department.
+1. **Ora reply**: should Ora answer in departments, or only people?
+2. **Departments**: give each department a name and a short code. Do write a description: routing by Ora reads it to choose a department.
 3. **Members**: choose who works in each department. Every department needs at least one **Lead**. A person can be in several departments.
 4. **Default**: where conversations go when no rule matches.
 5. **Routing**: how new conversations find their department.
@@ -56,7 +56,7 @@ A new conversation goes through the enabled methods in order. The first match pl
 
 - **By the number written to**: each of your numbers can lead to a department.
 - **By the contact's tags**: the first matching tag in the list wins.
-- **By AI**: it reads the message and the departments' descriptions. Below the confidence you set, the next method decides.
+- **By Ora**: it reads the message and the departments' descriptions. Below the confidence you set, the next method decides.
 - **By your own system**: your service answers with a department code. The setup is [below](#connecting-your-own-system).
 
 Replies to a campaign can go straight to a department too. While routing runs, the conversation shows **Routing…**.

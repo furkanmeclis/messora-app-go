@@ -4,12 +4,12 @@ seoTitle: "Ekip gelen kutusu kullanımı"
 description: "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
 category: "inbox"
 order: 1
-updated: 2026-12-31
+updated: 2027-01-02
 faq:
   - q: "Temsilciler hangi konuşmaları görür?"
     a: "Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür rolleri bütün konuşmaları görür."
   - q: "Kimsenin üstlenmediği konuşmadan kim sorumlu olur?"
-    a: "İlk yanıtı yazan kişi. Konuşma ona otomatik olarak atanır; sorumlusu olan bir konuşma o kişide kalır. Yapay zekânın, otomasyonların ve API anahtarlarının yanıtları kimseyi atamaz."
+    a: "İlk yanıtı yazan kişi. Konuşma ona otomatik olarak atanır; sorumlusu olan bir konuşma o kişide kalır. Ora’nın, otomasyonların ve API anahtarlarının yanıtları kimseyi atamaz."
   - q: "Kapattığım konuşmaya müşteri yeniden yazarsa ne olur?"
     a: "Müşterinin yeni mesajı konuşmayı otomatik olarak yeniden açar ve bu değişiklik konuşmanın geçmişine yazılır. Sizin gönderdiğiniz mesajlar kapalı bir konuşmayı açmaz."
   - q: "24 saat geçtikten sonra müşteriye nasıl yazarım?"
@@ -28,11 +28,11 @@ Sol taraftaki liste en son hareket gören konuşmaları üstte gösterir. Üstte
 |---|---|
 | **Durum** | **Açık**, **Kapalı**, **Tümü** |
 | **Atanan kişi** | **Herkes**, **Bana atananlar**, **Atanmamış**; bütün konuşmaları görüyorsanız tek bir ekip arkadaşınız da |
-| **İnsan bekleyen** | Yapay zekânın ya da bir ekip arkadaşınızın devrettiği, henüz kimsenin almadığı açık konuşmalar; en uzun bekleyen en üstte. Düğmede sayıları, satırda 24 saatlik sürenin ne kadarının kaldığı yazar |
+| **İnsan bekleyen** | Ora’nın ya da bir ekip arkadaşınızın devrettiği, henüz kimsenin almadığı açık konuşmalar; en uzun bekleyen en üstte. Düğmede sayıları, satırda 24 saatlik sürenin ne kadarının kaldığı yazar |
 | **Yanıt bekleyen** | Son mesajı müşterinin yazdığı açık konuşmalar; en uzun bekleyen en üstte |
 | **Geciken** | Müşterinin, çalışma alanınızda belirlenen süreden uzun beklediği açık konuşmalar |
 | **Okunmamış** | Yalnızca okunmamış mesajı olan konuşmalar |
-| **AI** | **AI'da** ya da **İnsan bekleyen** konuşmalar (yapay zekâ ajanları kullanıyorsanız) |
+| **Ora** | **Ora'da** ya da **İnsan bekleyen** konuşmalar (Ora kullanıyorsanız) |
 
 > **Not:** Temsilci rolündeki kullanıcılar yalnızca kendilerine atanmış ya da kimseye atanmamış konuşmaları görür. Sahip, yönetici ve müdür bütün konuşmaları görür. Roller için: [Roller ve izinler](/help/roles-and-permissions).
 
@@ -52,7 +52,7 @@ Her atama, kapatma ve yeniden açma konuşmanın **Geçmiş** bölümüne ve den
 
 Her mesaj yanıt gerektirmez, örneğin bir "teşekkürler". **Yanıt gerekmiyor**, konuşmayı müşteri yeniden yazana kadar yanıt bekleyenler listesinden çıkarır; konuşma açık kalır. Düğme konuşmanın üst kısmında ve listede bekleyen konuşmaların yanındadır; klavye kısayolu `W` tuşudur. **Yanıt gerekiyor** ile geri alabilirsiniz.
 
-Birçok konuşma için tek seferde: listenin üstündeki **Konuşma seç** düğmesine basın, konuşmaları işaretleyin ve **Yanıt gerekmiyor**'u seçin. Yanındaki düğme, filtrelerinizle eşleşen bütün bekleyenlere uygulanır; önce kaç konuşma olduğunu gösterir ve onayınızı ister. Yapay zekânın ekibe devrettiği ve kimsenin almadığı konuşmalar ayrıca yazılır ve siz işaretlemedikçe listede kalır. Müşterilere hiçbir şey gönderilmez. Vazgeçerseniz bildirimdeki **Geri al** yalnız bu işlemi geri alır; bu arada yeniden yazan müşteriler zaten listeye dönmüştür.
+Birçok konuşma için tek seferde: listenin üstündeki **Konuşma seç** düğmesine basın, konuşmaları işaretleyin ve **Yanıt gerekmiyor**'u seçin. Yanındaki düğme, filtrelerinizle eşleşen bütün bekleyenlere uygulanır; önce kaç konuşma olduğunu gösterir ve onayınızı ister. Ora’nın ekibe devrettiği ve kimsenin almadığı konuşmalar ayrıca yazılır ve siz işaretlemedikçe listede kalır. Müşterilere hiçbir şey gönderilmez. Vazgeçerseniz bildirimdeki **Geri al** yalnız bu işlemi geri alır; bu arada yeniden yazan müşteriler zaten listeye dönmüştür.
 
 **Yanıt bekleyen** filtresi açıkken **Yalnız otomatik yanıtlar**, beklemeye başladığından beri yalnızca [otomatik yanıt](/help/automatic-replies) gelen konuşmaları gösterir. Böylece bunları gerçek müşterilerle karıştırmadan seçebilirsiniz.
 
@@ -120,7 +120,7 @@ Büyük/küçük harf fark etmez. Yalnızca bu konuşmayı açabilen üyeler bil
 
 Anılan kişi bildirim merkezinde, varsayılan olarak web push ve e-postayla da haber alır. Bildirim tercihleri için: [Bildirimler](/help/notifications).
 
-Yapay zekâ ajanı kullanıyorsanız not yazarken **AI'a not** seçeneğini açabilirsiniz: AI bu notu talimat olarak okur, müşteriye asla aktarmaz.
+Ora kullanıyorsanız not yazarken **Ora'ya not** seçeneğini açabilirsiniz: Ora bu notu talimat olarak okur, müşteriye asla aktarmaz.
 
 ## Müşteri paneli ve etiketler
 
@@ -130,15 +130,15 @@ Bağlı bir internet mağazanız varsa **Siparişler** sekmesi müşterinin son 
 
 Müşteri "İPTAL" ya da "STOP" gibi bir durdurma kelimesi yazarsa pazarlama izni kapanır ve bu, konuşmanın geçmişinde görünür.
 
-## Yapay zekâ ile birlikte çalışma
+## Ora ile birlikte çalışma
 
-Planınıza bağlı olarak konuşmaları bir yapay zekâ ajanı da yanıtlayabilir. Konuşmanın üst kısmında:
+Planınıza bağlı olarak konuşmaları Ora da yanıtlayabilir. Konuşmanın üst kısmında:
 
-- **AI modu:** **Kapalı**, **Öneri** (AI yanıt önerir, siz gönderirsiniz), **Otomatik yanıt** ya da **Onay bekleyen** (AI yazar, bir temsilci onaylar).
-- **AI'a devret** konuşmayı ajana verir; **Devral** konuşmayı sizin üstünüze alır.
-- AI bir öneri yazdığında **Kabul et**, **Düzenle** ya da **Reddet** seçeneklerini görürsünüz.
+- **Ora modu:** **Kapalı**, **Öneri** (Ora yanıt önerir, siz gönderirsiniz), **Otomatik yanıt** ya da **Onay bekleyen** (Ora yazar, bir temsilci onaylar).
+- **Ora'ya devret** konuşmayı Ora'ya verir; **Devral** konuşmayı sizin üstünüze alır.
+- Ora bir öneri yazdığında **Kabul et**, **Düzenle** ya da **Reddet** seçeneklerini görürsünüz.
 
-AI konuşmayı bir temsilciye devrettiğinde **Bir temsilciye devredildi** kartı sebebi, kısa bir özeti ve önerilen sonraki adımı gösterir. Ayrıntılar: [Yapay zekâ ajanları](/help/ai-agents).
+Ora konuşmayı bir temsilciye devrettiğinde **Bir temsilciye devredildi** kartı sebebi, kısa bir özeti ve önerilen sonraki adımı gösterir. Ayrıntılar: [Ora profilleri](/help/ai-agents).
 
 ## İlgili rehberler
 

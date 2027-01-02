@@ -57,7 +57,7 @@ const billing: Messages['billing'] = {
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
         readOnly:
-            'Sie können alles lesen und exportieren, aber Senden, Kampagnen, Automatisierungen, KI-Antworten und das Erstellen sind pausiert, bis die offene Proforma-Rechnung bezahlt ist.',
+            'Sie können alles lesen und exportieren, aber Senden, Kampagnen, Automatisierungen, Ora-Antworten und das Erstellen sind pausiert, bis die offene Proforma-Rechnung bezahlt ist.',
         readOnlyKept: 'Nichts wird gelöscht.',
         readOnlyDeletion:
             'Ihre Daten können nach dem {date} gelöscht werden; wenn Sie einen Plan wählen und bezahlen, bleiben sie erhalten.',
@@ -76,14 +76,14 @@ const billing: Messages['billing'] = {
     },
     balances: {
         title: 'Guthaben',
-        ai: 'KI-Credits',
+        ai: 'Ora-Credits',
         aiLeft: '{remaining} von {granted} Credits übrig',
         aiUnlimited: 'Unbegrenzt',
         aiResets:
             'Tarif-Credits erneuern sich am {date}; gekaufte Pakete gelten 12 Monate.',
         metaFees: 'WhatsApp-Nachrichtengebühren',
         metaFeesHint:
-            'Meta stellt seine WhatsApp-Gesprächs- und Nachrichtengebühren direkt Ihrem WhatsApp Business-Konto in Rechnung, über die Zahlungsmethode, die Sie bei Meta hinterlegen (WhatsApp Manager → Zahlungsmethode hinzufügen). Messora berechnet, kassiert oder verrechnet diese Gebühren nicht; hier werden nur Ihr Tarif und Ihre KI-Credits abgerechnet.',
+            'Meta stellt seine WhatsApp-Gesprächs- und Nachrichtengebühren direkt Ihrem WhatsApp Business-Konto in Rechnung, über die Zahlungsmethode, die Sie bei Meta hinterlegen (WhatsApp Manager → Zahlungsmethode hinzufügen). Messora berechnet, kassiert oder verrechnet diese Gebühren nicht; hier werden nur Ihr Tarif und Ihre Ora-Credits abgerechnet.',
     },
     choose: {
         title: 'Tarife',
@@ -124,12 +124,12 @@ const billing: Messages['billing'] = {
         buyer: 'Käufer',
     },
     buy: {
-        packs: 'KI-Credit-Pakete',
+        packs: 'Ora-Credit-Pakete',
         hint: 'Werden genutzt, wenn die Credits des Tarifs aufgebraucht sind. Beim Kauf entsteht eine Proforma; nach der Zahlung werden die Credits gutgeschrieben.',
-        unit: 'KI-Credits',
+        unit: 'Ora-Credits',
         best: 'Bester Preis',
         perThousand: '{price} pro 1.000 Credits',
-        credits: '{credits} KI-Credits',
+        credits: '{credits} Ora-Credits',
         buy: 'Kaufen',
         created: 'Proforma-Rechnung {number} erstellt.',
     },
@@ -161,7 +161,7 @@ const billing: Messages['billing'] = {
         kind: {
             subscription: 'Abonnement',
             upgrade: 'Tarif-Upgrade',
-            ai_credits: 'KI-Credit-Paket',
+            ai_credits: 'Ora-Credit-Paket',
             message_balance: 'Nachrichtenguthaben (eingestellt)',
             extension: 'Erweiterung',
         },
@@ -367,7 +367,7 @@ const billing: Messages['billing'] = {
             addBank: 'Konto hinzufügen',
             remove: 'Entfernen',
             pricing: 'Preise (USD)',
-            packs: 'KI-Credit-Pakete',
+            packs: 'Ora-Credit-Pakete',
             packKey: 'Schlüssel',
             packCredits: 'Credits',
             packPrice: 'Preis (USD)',
@@ -376,7 +376,7 @@ const billing: Messages['billing'] = {
             dueDays: 'Zahlungsfrist (Tage)',
             graceDays: 'Kulanzfrist (Tage)',
             deletionDays: 'Tage bis zur Löschung (mindestens 30)',
-            validity: 'Gültigkeit gekaufter KI-Credits (Monate)',
+            validity: 'Gültigkeit gekaufter Ora-Credits (Monate)',
             saved: 'Abrechnungseinstellungen gespeichert.',
             bankCurrency: 'Währung',
             banksHint:

@@ -52,18 +52,18 @@ const apiKeys: Messages['apiKeys'] = {
     permissions: {
         'answer_reviews.decide':
             'Themen der Antwortbewertungen sehen und über Einwände entscheiden; nur im Panel',
-        'knowledge.read': 'KI-Wissensdatenbank ansehen',
+        'knowledge.read': 'Ora-Wissensdatenbank ansehen',
         'knowledge.answer':
-            'Fragen sehen und beantworten, die die KI nicht beantworten konnte; ohne das Recht, die Wissensdatenbank zu verwalten, wartet eine Antwort auf Freigabe',
+            'Fragen sehen und beantworten, die Ora nicht beantworten konnte; ohne das Recht, die Wissensdatenbank zu verwalten, wartet eine Antwort auf Freigabe',
         'knowledge.manage':
-            'Quellen der KI-Wissensdatenbank hinzufügen, aktualisieren und löschen',
+            'Quellen der Ora-Wissensdatenbank hinzufügen, aktualisieren und löschen',
         'iys.read':
             'İYS-Einstellungen, Widerspruchsmeldungen und Vorlagenprüfungen ansehen',
         'iys.manage':
             'İYS-Einstellungen ändern und İYS-Meldungen freigeben oder stornieren',
         'ai.manage':
-            'KI-Profile bearbeiten und, für vom Inhaber gewählte Personen, die KI-Einstellungen',
-        'ai.read': 'KI-Einstellungen, Profile und Credit-Nutzung ansehen',
+            'Ora-Profile bearbeiten und, für vom Inhaber gewählte Personen, die Ora-Einstellungen',
+        'ai.read': 'Ora-Einstellungen, Profile und Credit-Nutzung ansehen',
         'api_keys.manage': 'API-Schlüssel erstellen und widerrufen',
         'audit.read': 'Audit-Log ansehen',
         'automations.manage':

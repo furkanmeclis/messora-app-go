@@ -1,10 +1,10 @@
 ---
 title: "Davet programı"
 seoTitle: "Davet programı: firma davet edin, ödül kazanın | Messora"
-description: "Çalışma alanınızın davet bağlantısını paylaşın. Davet ettiğiniz firmalar ek deneme süresi ya da indirim, siz AI kredisi ya da ücretsiz ay kazanırsınız."
+description: "Çalışma alanınızın davet bağlantısını paylaşın. Davet ettiğiniz firmalar ek deneme süresi ya da indirim, siz Ora kredisi ya da ücretsiz ay kazanırsınız."
 category: "account"
 order: 5
-updated: 2026-12-08
+updated: 2027-01-02
 howto:
   name: "Messora'ya firma davet edip ödül kazanma"
   steps:
@@ -56,11 +56,11 @@ Bir takvim ayında en fazla belirli sayıda davet sayılır (Messora değiştirm
 
 ## Ödül kademeleri
 
-Ödüller kademelidir: sayılan davetlerin sayısı bir kademeye ulaştığında o kademe bir kez kazanılır. Örneğin ödeme yapan 1 davet → AI kredisi, 3 → daha fazla AI kredisi, 10 → bir ay ücretsiz. Davetler sayfası kademeleri, sıradaki kademeye ne kadar kaldığını ve kazandığınız her ödülü gösterir. Bir kademeye ulaşıldığında ödül kendiliğinden eklenir ve çalışma alanının sahiplerine e-posta gider.
+Ödüller kademelidir: sayılan davetlerin sayısı bir kademeye ulaştığında o kademe bir kez kazanılır. Örneğin ödeme yapan 1 davet → Ora kredisi, 3 → daha fazla Ora kredisi, 10 → bir ay ücretsiz. Davetler sayfası kademeleri, sıradaki kademeye ne kadar kaldığını ve kazandığınız her ödülü gösterir. Bir kademeye ulaşıldığında ödül kendiliğinden eklenir ve çalışma alanının sahiplerine e-posta gider.
 
 Ödüller şunlar olabilir:
 
-- birlikte gösterilen süre boyunca kullanılabilen **AI kredisi**;
+- birlikte gösterilen süre boyunca kullanılabilen **Ora kredisi**;
 - **deneme günleri** ya da **süreli bir özellik**;
 - **ücretsiz süre**: ücretli döneminiz (ve dolayısıyla sıradaki yenilemeniz) ödül kadar gün ya da ay ileri kayar, ödeme gerekmez. Yürürlükteki indirim dönemlerini korur.
 

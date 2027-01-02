@@ -46,16 +46,16 @@ const apiKeys = {
     permissions: {
         'answer_reviews.decide':
             'See the topics of the answer reviews and decide objections; in the panel only',
-        'knowledge.read': 'View the AI knowledge base',
+        'knowledge.read': 'View the Ora knowledge base',
         'knowledge.answer':
-            'See and answer the questions the AI could not; without the right to manage the knowledge base an answer waits for approval',
+            'See and answer the questions Ora could not; without the right to manage the knowledge base an answer waits for approval',
         'knowledge.manage':
-            'Add, refresh and delete sources of the AI knowledge base',
+            'Add, refresh and delete sources of the Ora knowledge base',
         'iys.read': 'See İYS settings, opt-out reports and template checks',
         'iys.manage': 'Change İYS settings and approve or cancel İYS reports',
         'ai.manage':
-            'Edit AI profiles and, for the people chosen by the owner, the AI settings',
-        'ai.read': 'View the AI settings, profiles and credit usage',
+            'Edit Ora profiles and, for the people chosen by the owner, the Ora settings',
+        'ai.read': 'View the Ora settings, profiles and credit usage',
         'api_keys.manage': 'Create and revoke API keys',
         'audit.read': 'View the audit log',
         'automations.manage': 'Create, edit and toggle automations',

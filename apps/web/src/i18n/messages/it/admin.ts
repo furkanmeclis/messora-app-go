@@ -220,12 +220,12 @@ const admin: Messages['admin'] = {
         limitGroups: {
             workspace: 'Spazio di lavoro',
             messaging: 'Messaggistica',
-            ai: 'IA',
+            ai: 'Ora',
             api: 'API e webhook',
         },
         featureGroups: {
             messaging: 'Messaggistica',
-            ai: 'IA',
+            ai: 'Ora',
             integrations: 'Integrazioni',
             workspace: 'Spazio di lavoro',
             mcp: 'Pacchetti di strumenti MCP',
@@ -240,7 +240,7 @@ const admin: Messages['admin'] = {
             mcp_server:
                 'Claude, ChatGPT, Cursor e altri client IA lavorano con lo spazio di lavoro tramite MCP (pacchetti di strumenti in base al piano).',
             ai_assistant:
-                'Ora nel pannello: gli stessi strumenti con le chiavi IA e i crediti di Messora.',
+                'Ora nel pannello: gli stessi strumenti con le chiavi Ora e i crediti di Messora.',
         },
         units: {
             count: 'elementi',
@@ -336,7 +336,7 @@ const admin: Messages['admin'] = {
         leave: 'Esci senza salvare',
         groups: {
             access: 'Accesso',
-            messaging: 'Messaggistica e IA',
+            messaging: 'Messaggistica e Ora',
             billing: 'Fatturazione',
             website: 'Brand e sito web',
             platform: 'Piattaforma',

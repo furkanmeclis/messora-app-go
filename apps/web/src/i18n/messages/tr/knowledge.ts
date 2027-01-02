@@ -1,9 +1,8 @@
 import type { Messages } from '../en';
 
 const knowledge: Messages['knowledge'] = {
-    title: 'AI bilgi bankası',
-    description:
-        'Yapay zekânızın bilmesi gereken web siteleri, dosyalar ve yanıtlar.',
+    title: 'Ora bilgi bankası',
+    description: 'Ora’nın bilmesi gereken web siteleri, dosyalar ve yanıtlar.',
     notInstalled:
         'Bilgi bankasını kullanmak için Market’ten AI bilgi bankası eklentisini kurun.',
     usage: { sources: 'Kaynaklar', pages: 'Web sayfaları', text: 'Metin' },
@@ -166,28 +165,28 @@ const knowledge: Messages['knowledge'] = {
         sources: 'Kaynaklar',
         questions: 'Yanıtlanamayan sorular',
         answers: 'Verilen yanıtlar',
-        profiles: 'AI profilleri',
+        profiles: 'Ora profilleri',
         ask: 'Soru deneyin',
     },
     profiles: {
-        hint: 'Bu içerikten hangi AI profillerinin yanıt vereceğini seçin. Açık olan bir profil, müşteri işletmenizle ilgili bir şey sorduğunda burada arama yapar.',
+        hint: 'Bu içerikten hangi Ora profillerinin yanıt vereceğini seçin. Açık olan bir profil, müşteri işletmenizle ilgili bir şey sorduğunda burada arama yapar.',
         on: 'Bilgi bankasından yanıt verir',
         off: 'Yalnızca talimatlarını bilir',
         paused: 'Duraklatıldı',
         sources: 'Kullandığı kaynaklar',
         all: 'Tüm kaynaklar',
         some: 'Yalnızca seçtiklerim',
-        unused: 'Bu içeriği henüz hiçbir AI profili kullanmıyor.',
+        unused: 'Bu içeriği henüz hiçbir Ora profili kullanmıyor.',
         choose: 'Profil seçin',
-        empty: 'Henüz AI profili yok',
+        empty: 'Henüz Ora profili yok',
         emptyHint:
-            'Önce bir AI profili oluşturun, sonra neleri kullanacağını burada seçin.',
-        open: 'AI profillerini açın',
+            'Önce bir Ora profili oluşturun, sonra neleri kullanacağını burada seçin.',
+        open: 'Ora profillerini açın',
     },
     unanswered: {
         empty: 'Yanıtlanamayan soru yok',
         emptyHint:
-            'Bir müşteri yapay zekânızın yanıtlayamadığı bir şey sorduğunda burada görünür.',
+            'Bir müşteri Ora’nın yanıtlayamadığı bir şey sorduğunda burada görünür.',
         asked: 'Sorulma',
         times: '{count} sohbette',
         last: 'Son sorulma',
@@ -197,9 +196,9 @@ const knowledge: Messages['knowledge'] = {
         newList: 'Yeni bir liste',
         newListName: 'Yeni listenin adı',
         listName: 'Müşteri soruları',
-        hint: 'Müşterilerin sorduğu ve yapay zekânızın yanıtlayamadığı sorular. Yanıtı bir kez ekleyin, bundan sonra bilsin. Müşteriye mesaj gitmez. Telefon numaraları, e-posta adresleri ve bağlantılar silinir; sorular 180 gün saklanır.',
+        hint: 'Müşterilerin sorduğu ve Ora’nın yanıtlayamadığı sorular. Yanıtı bir kez ekleyin, bundan sonra bilsin. Müşteriye mesaj gitmez. Telefon numaraları, e-posta adresleri ve bağlantılar silinir; sorular 180 gün saklanır.',
         wordings: '{count} farklı yazım|{count} farklı yazım',
-        profile: 'AI profili',
+        profile: 'Ora profili',
         allProfiles: 'Tüm profiller',
         show: {
             open: 'Açık',
@@ -240,13 +239,13 @@ const knowledge: Messages['knowledge'] = {
         check: 'Kontrol et',
         checkTitle: 'Eklenecek soru ve yanıt',
         checkHint:
-            'Yapay zekânız bu soruyu soran her müşteriye bunu söyler. Müşteriye şimdi mesaj gitmez.',
+            'Ora bu soruyu soran her müşteriye bunu söyler. Müşteriye şimdi mesaj gitmez.',
         goesTo: 'Liste: {list}',
         needsApproval:
             'Yanıtınız, bilgi bankasını yöneten biri onaylayınca eklenir.',
         add: 'Bilgi bankasına ekle',
         send: 'Onaya gönder',
-        added: 'Yanıt eklendi. Yapay zekânız artık biliyor.',
+        added: 'Yanıt eklendi. Ora artık biliyor.',
         sent: 'Yanıt onaya gönderildi.',
         warnings: {
             title: 'Eklemeden önce bakın',
@@ -256,7 +255,7 @@ const knowledge: Messages['knowledge'] = {
                 'Kişisel bilgi görünüyor (ad, telefon ya da e-posta). Bir müşteriye aitse çıkarın.',
         },
         unusedBy:
-            'Şu AI profilleri bu listede arama yapmıyor: {profiles}. Yanıtı kullanmaları için listeyi onlara açın.',
+            'Şu Ora profilleri bu listede arama yapmıyor: {profiles}. Yanıtı kullanmaları için listeyi onlara açın.',
         reviewHint: '{name} yazdı. Onaylamadan önce değiştirebilirsiniz.',
         approve: 'Onayla ve ekle',
         reject: 'Reddet',
@@ -267,7 +266,7 @@ const knowledge: Messages['knowledge'] = {
         withdrawn: 'Yanıtınız geri çekildi.',
     },
     answers: {
-        hint: 'Ekibinizin yanıtlanamayan sorulara verdiği yanıtlar. “Yapay zekâ kullandı”, yanıtın kaç sohbette bir müşteriye verildiğini gösterir; silinen sohbetler sayılmaz.',
+        hint: 'Ekibinizin yanıtlanamayan sorulara verdiği yanıtlar. “Ora kullandı”, yanıtın kaç sohbette bir müşteriye verildiğini gösterir; silinen sohbetler sayılmaz.',
         empty: 'Henüz yanıt yok',
         emptyHint: 'Yanıtlanamayan bir soruyu yanıtladığınızda burada görünür.',
         status: 'Durum',
@@ -279,7 +278,7 @@ const knowledge: Messages['knowledge'] = {
         writer: 'Yazan',
         approver: 'Onaylayan',
         nobody: 'Eski üye',
-        used: 'Yapay zekâ kullandı',
+        used: 'Ora kullandı',
         usedIn: '{count} sohbette',
         asked: 'Yanıtlanmadan önce {count} sohbette soruldu',
         source: 'Kaynağı',
@@ -292,19 +291,19 @@ const knowledge: Messages['knowledge'] = {
         openList: 'Listede aç',
     },
     ask: {
-        noProfile: 'Önce bilgi bankası için bir AI profilini açın:',
+        noProfile: 'Önce bilgi bankası için bir Ora profilini açın:',
         profile: 'Yanıtlayan profil',
         placeholder: 'Bir müşterinin yazacağı gibi yazın.',
-        hint: 'Müşteriye hiçbir şey gönderilmez. Her yanıt AI kredisi harcar.',
+        hint: 'Müşteriye hiçbir şey gönderilmez. Her yanıt Ora kredisi harcar.',
         submit: 'Sor',
         answer: 'Yanıt',
-        noReply: 'Yapay zekâ yanıt vermedi.',
+        noReply: 'Ora yanıt vermedi.',
         escalate: 'Bir kişiye devrederdi',
         passages: 'Bulduğu bölümler',
         nothingFound: 'Kaynaklarda bu soruya uyan bir şey yok.',
-        notSearched: 'Yapay zekâ bu soru için arama yapmadı.',
+        notSearched: 'Ora bu soru için arama yapmadı.',
         used: 'Yanıtta kullanıldı',
-        credits: '{count} AI kredisi harcandı',
+        credits: '{count} Ora kredisi harcandı',
     },
 };
 

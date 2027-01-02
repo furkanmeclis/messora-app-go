@@ -19,7 +19,7 @@ const search: Messages['search'] = {
         quick_replies: 'Risposte rapide',
         automations: 'Automazioni',
         offers: 'Offerte',
-        ai_profiles: 'Profili IA',
+        ai_profiles: 'Profili Ora',
         phone_numbers: 'Numeri di telefono',
         webhooks: 'Webhook',
         users: 'Team',
@@ -41,7 +41,7 @@ const search: Messages['search'] = {
         template_create: 'Crea un modello',
         automation_create: 'Crea un’automazione',
         offer_create: 'Crea un’offerta',
-        ai_profile_create: 'Crea un agente IA',
+        ai_profile_create: 'Crea un profilo Ora',
         webhook_create: 'Aggiungi un webhook',
         user_invite: 'Invita un membro del team',
         settings_open: 'Vai alle impostazioni',
@@ -61,6 +61,10 @@ const search: Messages['search'] = {
         language: 'lingua locale language',
         logout: 'esci disconnetti logout sign out exit',
         settingsPages: {
+            'ai-settings':
+                'ia ai intelligenza artificiale assistente modello fornitore chiave',
+            'ai-usage':
+                'ora ia ai intelligenza artificiale utilizzo crediti costo',
             'quick-replies': 'risposta pronta risposta salvata scorciatoia',
             privacy:
                 'richiesta dati esportare esporta anonimizzare eliminare cancellare dati personali gdpr kvkk scaricare privacy',

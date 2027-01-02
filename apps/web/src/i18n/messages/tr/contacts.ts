@@ -64,7 +64,7 @@ const contacts: Messages['contacts'] = {
         any: 'Tümü',
         clear: 'Filtreleri temizle',
         origin: 'Kaynak',
-        aiProfile: 'AI tarafından oluşturulan',
+        aiProfile: 'Ora tarafından oluşturulan',
         import: 'İçe aktarmayla eklenen',
     },
     create: {
@@ -149,10 +149,10 @@ const contacts: Messages['contacts'] = {
         unknown: 'Böyle bir etiket yok: {names}',
     },
     aiProfile: {
-        title: 'AI tarafından toplanan bilgiler',
+        title: 'Ora tarafından toplanan bilgiler',
         description:
-            'Bu kişi bilinmeyen bir numaradan yazdı; profili AI oluşturuyor.',
-        descriptionKnown: 'AI’ın konuşmalarda topladığı değerler.',
+            'Bu kişi bilinmeyen bir numaradan yazdı; profili Ora oluşturuyor.',
+        descriptionKnown: 'Ora’nın konuşmalarda topladığı değerler.',
         status: {
             new: 'Yeni',
             collecting: 'Toplanıyor',
@@ -160,14 +160,14 @@ const contacts: Messages['contacts'] = {
         },
         progress: '{required} zorunlu alanın {filled} tanesi dolu',
         missing: 'Eksik: {fields}',
-        unverified: 'AI tarafından toplandı, doğrulanmadı',
+        unverified: 'Ora tarafından toplandı, doğrulanmadı',
         verifiedBadge: 'Doğrulandı',
         verify: 'Doğrula',
         verifyAll: 'Tümünü doğrula',
         verified: 'Doğrulandı olarak işaretlendi.',
         collectedAt: '{time} tarihinde toplandı',
         none: 'Henüz bir şey toplanmadı.',
-        aiBadge: 'AI',
+        aiBadge: 'Ora',
     },
     write: {
         button: 'Mesaj yaz',

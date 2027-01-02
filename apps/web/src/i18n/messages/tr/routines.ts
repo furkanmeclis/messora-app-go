@@ -18,14 +18,14 @@ const routines: Messages['routines'] = {
     next: 'Sıradaki: {when}',
     kinds: {
         summary: 'Gece özeti',
-        suggestions: 'AI profilleri için öneriler',
+        suggestions: 'Ora profilleri için öneriler',
         task: 'Kendi işiniz',
     },
     kindHints: {
         summary:
-            'Yapay zekâ kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Sakin günlerde özet gelmez.',
+            'Ora kaç cevap verdi, nerede zorlandı, kim hâlâ bekliyor, hangi sorular cevapsız kaldı. Sakin günlerde özet gelmez.',
         suggestions:
-            'Yapay zekânın cevaplayamadığı sorulara ve ekibinizin yanıtlarına bakar, AI profilleri için metin önerir. Her birine siz karar verirsiniz.',
+            'Ora’nın cevaplayamadığı sorulara ve ekibinizin yanıtlarına bakar, Ora profilleri için metin önerir. Her birine siz karar verirsiniz.',
         task: 'Ora’nın her seferinde ne yapacağını kendi sözlerinizle anlatın.',
     },
     add: 'Ekle',
@@ -40,11 +40,11 @@ const routines: Messages['routines'] = {
     time: 'Saat',
     timezone: 'Saat dilimi',
     chooseDay: 'En az bir gün seçin.',
-    cost: 'Her seferinde yaklaşık {run}, ayda yaklaşık {month} AI kredisi.',
-    costUnknown: 'Kaç AI kredisi kullanacağı bilinmiyor.',
+    cost: 'Her seferinde yaklaşık {run}, ayda yaklaşık {month} Ora kredisi.',
+    costUnknown: 'Kaç Ora kredisi kullanacağı bilinmiyor.',
     costMeasured: 'Çalışma alanınızın son çalışmalarından ölçüldü.',
     costNote:
-        'Kredi azalınca önce bunlar durur: kalanı müşterilere cevap veren AI profillerine ayrılır.',
+        'Kredi azalınca önce bunlar durur: kalanı müşterilere cevap veren Ora profillerine ayrılır.',
     added: 'Eklendi.',
     saved: 'Kaydedildi.',
     deleted: 'Silindi.',
@@ -84,9 +84,9 @@ const routines: Messages['routines'] = {
     why: {
         missed: 'O saatte Messora çalışmıyordu. Sonradan yapılmaz.',
         AI_CREDITS_LOW:
-            'AI kredisi azaldı: kalanı müşterilere cevap veren profillere ayrıldı.',
-        AI_CREDITS_EXHAUSTED: 'AI kredisi bitti.',
-        AI_DISABLED: 'Çalışma alanında yapay zekâ kapalı.',
+            'Ora kredisi azaldı: kalanı müşterilere cevap veren profillere ayrıldı.',
+        AI_CREDITS_EXHAUSTED: 'Ora kredisi bitti.',
+        AI_DISABLED: 'Çalışma alanında Ora kapalı.',
         ASSISTANT_NOT_CONFIGURED: 'Ora’nın şu anda bir AI modeli yok.',
         NOT_IN_PLAN: 'Ora şu anda planınızda yok.',
         READ_ONLY: 'Çalışma alanı salt okunur.',
@@ -124,7 +124,7 @@ const routines: Messages['routines'] = {
         unanswered: 'Cevapsız kalan soru',
         handovers: 'Ekibe devredilen konuşma',
         team_silent: 'Ekibin geç kaldığı soru',
-        ai_replies: 'Yapay zekânın verdiği cevap',
+        ai_replies: 'Ora’nın verdiği cevap',
     },
     personal: {
         title: 'Ora ayarları',
@@ -192,13 +192,13 @@ const routines: Messages['routines'] = {
         openOra: 'Ora’yı aç',
     },
     suggestions: {
-        title: 'AI profilleri için öneriler',
+        title: 'Ora profilleri için öneriler',
         subtitle:
             'Ora, ekibinizin kendi yanıtlarından metin önerir. Siz uygulamadan hiçbir şey değişmez.',
         link: 'Ora’nın önerileri',
         empty: 'Öneri yok.',
         emptyHint:
-            'Ora’nın kendi işlerinde “AI profilleri için öneriler”i açın. Ora, yapay zekânın cevaplayamadığı sorulara bakar.',
+            'Ora’nın kendi işlerinde “Ora profilleri için öneriler”i açın. Ora, cevaplayamadığı sorulara bakar.',
         question: 'Müşteriler sordu',
         asked: '{count} konuşma|{count} konuşma',
         current: 'Şimdiki metin',

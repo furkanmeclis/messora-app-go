@@ -251,7 +251,7 @@ const channels: Messages['channels'] = {
             'El modo de notificaciones está desactivado; la bandeja de entrada vuelve a mostrar este número.',
         notificationConfirmTitle: '¿Usar {number} solo para notificaciones?',
         notificationConfirmBody:
-            'Sus conversaciones salen de la bandeja de entrada, y la IA, las automatizaciones y las respuestas automáticas dejan de responder en él. Las respuestas se siguen guardando y llegan a sus webhooks (reply.received); una palabra de baja como STOP o İPTAL da de baja al destinatario.',
+            'Sus conversaciones salen de la bandeja de entrada, y Ora, las automatizaciones y las respuestas automáticas dejan de responder en él. Las respuestas se siguen guardando y llegan a sus webhooks (reply.received); una palabra de baja como STOP o İPTAL da de baja al destinatario.',
         notificationConfirm: 'Activar',
         qualities: {
             unknown: 'Desconocida',

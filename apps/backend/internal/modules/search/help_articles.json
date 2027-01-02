@@ -13,34 +13,34 @@
   {
     "slug": "ai-agents",
     "tr": {
-      "title": "AI ajanları: WhatsApp'ta yapay zekâ ile yanıt verin",
-      "description": "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
+      "title": "Ora profilleri: müşterilerinizi WhatsApp'ta Ora yanıtlasın",
+      "description": "Messora'nın yapay zekâsı Ora için profil kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir, bilgi toplama ve Ora kredisi."
     },
     "en": {
-      "title": "AI agents: answer on WhatsApp with AI",
-      "description": "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
+      "title": "Ora profiles: let Ora answer your customers on WhatsApp",
+      "description": "Set up profiles for Ora, Messora's AI: instructions per number, auto reply or suggestions, handoff rules, information collection and Ora credits."
     }
   },
   {
     "slug": "ai-assistant",
     "tr": {
       "title": "Ora, Messora'nın AI asistanı: çalışma alanınıza doğal dille sorun",
-      "description": "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
+      "description": "Messora'nın AI asistanı Ora'yı üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve kredi kuralları."
     },
     "en": {
       "title": "Ora, Messora’s AI assistant: ask your workspace in plain language",
-      "description": "Open Ora, Messora’s AI assistant, from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
+      "description": "Open Ora, Messora’s AI assistant, from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and Ora credit rules explained."
     }
   },
   {
     "slug": "ai-knowledge-base",
     "tr": {
-      "title": "AI bilgi bankası: web sitenizi, dosyalarınızı ve yanıtlarınızı ekleyin",
-      "description": "Messora AI bilgi bankasına web sitenizi, PDF, Word ve metin dosyalarınızı, soru ve yanıtlarınızı ekleyin; okunan metni görün, yenileyin, sorunları giderin."
+      "title": "Ora bilgi bankası: web sitenizi, dosyalarınızı ve yanıtlarınızı ekleyin",
+      "description": "Ora bilgi bankasına web sitenizi, PDF, Word ve metin dosyalarınızı, soru ve yanıtlarınızı ekleyin; okunan metni görün, yenileyin, sorunları giderin."
     },
     "en": {
-      "title": "AI knowledge base: add your website, files and answers",
-      "description": "Add your website, PDF, Word and text files and questions with answers to the Messora AI knowledge base; see what was read, refresh it and fix problems."
+      "title": "Ora knowledge base: add your website, files and answers",
+      "description": "Add your website, PDF, Word and text files and questions with answers to the Ora knowledge base; see what was read, refresh it and fix problems."
     }
   },
   {
@@ -80,22 +80,22 @@
     "slug": "automations",
     "tr": {
       "title": "Otomasyonlar: akış tuvaliyle otomatik yanıt ve takip",
-      "description": "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, AI adımları, hazır otomasyonlar ve çalışma geçmişi."
+      "description": "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, Ora adımları, hazır otomasyonlar ve çalışma geçmişi."
     },
     "en": {
       "title": "Automations: automatic replies and follow-ups on a flow canvas",
-      "description": "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, AI steps, ready-made automations and run history."
+      "description": "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, Ora steps, ready-made automations and run history."
     }
   },
   {
     "slug": "billing-and-plans",
     "tr": {
       "title": "Faturalama, planlar ve ödeme",
-      "description": "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
+      "description": "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, Ora kredisi ve Meta ücretleri."
     },
     "en": {
       "title": "Billing, plans and payment",
-      "description": "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
+      "description": "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, Ora credits and Meta fees."
     }
   },
   {
@@ -168,22 +168,22 @@
     "slug": "departments",
     "tr": {
       "title": "Departmanlar: görüşmeleri doğru ekibe yönlendirin",
-      "description": "Messora'da satış, destek ve muhasebe departmanları kurun: görüşmeleri numaraya, etikete ya da yapay zekâya göre yönlendirin, ekipler arasında aktarın."
+      "description": "Messora'da satış, destek ve muhasebe departmanları kurun: görüşmeleri numaraya, etikete ya da Ora’ya göre yönlendirin, ekipler arasında aktarın."
     },
     "en": {
       "title": "Departments: route conversations to the right team",
-      "description": "Set up sales, support and billing departments in Messora: route conversations by number, tag or AI, assign them and transfer them between teams."
+      "description": "Set up sales, support and billing departments in Messora: route conversations by number, tag or Ora, assign them and transfer them between teams."
     }
   },
   {
     "slug": "discount-and-bonus-codes",
     "tr": {
       "title": "İndirim ve bonus kodları",
-      "description": "Plan seçerken Messora indirim kodunu kullanın ya da AI kredisi, ek deneme süresi veya süreli özellik veren bir bonus kodunu etkinleştirin."
+      "description": "Plan seçerken Messora indirim kodunu kullanın ya da Ora kredisi, ek deneme süresi veya süreli özellik veren bir bonus kodunu etkinleştirin."
     },
     "en": {
       "title": "Discount and bonus codes",
-      "description": "Use a Messora discount code when you choose a plan, or redeem a bonus code for AI credits, extra trial days or a feature for some days."
+      "description": "Use a Messora discount code when you choose a plan, or redeem a bonus code for Ora credits, extra trial days or a feature for some days."
     }
   },
   {
@@ -311,11 +311,11 @@
     "slug": "referral-programme",
     "tr": {
       "title": "Davet programı",
-      "description": "Çalışma alanınızın davet bağlantısını paylaşın. Davet ettiğiniz firmalar ek deneme süresi ya da indirim, siz AI kredisi ya da ücretsiz ay kazanırsınız."
+      "description": "Çalışma alanınızın davet bağlantısını paylaşın. Davet ettiğiniz firmalar ek deneme süresi ya da indirim, siz Ora kredisi ya da ücretsiz ay kazanırsınız."
     },
     "en": {
       "title": "Referral programme",
-      "description": "Share your workspace's invitation link. Invited companies get extra trial days or a first-purchase discount; you earn AI credits or free months once they pay."
+      "description": "Share your workspace's invitation link. Invited companies get extra trial days or a first-purchase discount; you earn Ora credits or free months once they pay."
     }
   },
   {

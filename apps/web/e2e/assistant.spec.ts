@@ -137,7 +137,7 @@ test('the platform admin chooses the assistant model', async ({ browser }) => {
     await card.getByLabel('Model').click();
     await ap.getByRole('option', { name: 'fake-small' }).click();
     await card.getByRole('button', { name: 'Save' }).click();
-    await expect(ap.getByText('AI settings saved.')).toBeVisible();
+    await expect(ap.getByText('Ora settings saved.')).toBeVisible();
     await card.scrollIntoViewIfNeeded();
     await shoot(ap, 'admin-assistant-model');
     await admin.close();

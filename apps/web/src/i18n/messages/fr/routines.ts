@@ -18,14 +18,14 @@ const routines: Messages['routines'] = {
     next: 'Prochaine fois : {when}',
     kinds: {
         summary: 'Résumé de la nuit',
-        suggestions: 'Suggestions pour les profils IA',
+        suggestions: 'Suggestions pour les profils Ora',
         task: 'Votre propre tâche',
     },
     kindHints: {
         summary:
-            'Ce que l’IA a répondu, où elle a eu du mal, qui attend encore et quelles questions sont restées ouvertes. Les jours calmes, il n’y a pas de résumé.',
+            'Ce qu’Ora a répondu, où elle a eu du mal, qui attend encore et quelles questions sont restées ouvertes. Les jours calmes, il n’y a pas de résumé.',
         suggestions:
-            'Examine les questions auxquelles l’IA n’a pas su répondre et les réponses de votre équipe, puis propose des textes pour les profils IA. Vous décidez de chacun.',
+            'Examine les questions auxquelles Ora n’a pas su répondre et les réponses de votre équipe, puis propose des textes pour les profils Ora. Vous décidez de chacun.',
         task: 'Décrivez avec vos mots ce qu’Ora doit faire à chaque fois.',
     },
     add: 'Ajouter',
@@ -41,12 +41,12 @@ const routines: Messages['routines'] = {
     time: 'Heure',
     timezone: 'Fuseau horaire',
     chooseDay: 'Choisissez au moins un jour.',
-    cost: 'Environ {run} crédits IA à chaque fois, environ {month} par mois.',
-    costUnknown: 'On ne sait pas combien de crédits IA cela utilise.',
+    cost: 'Environ {run} crédits Ora à chaque fois, environ {month} par mois.',
+    costUnknown: 'On ne sait pas combien de crédits Ora cela utilise.',
     costMeasured:
         'Mesuré sur les dernières exécutions de votre espace de travail.',
     costNote:
-        'Quand les crédits baissent, ceci s’arrête en premier : le reste est réservé aux profils IA qui répondent aux clients.',
+        'Quand les crédits baissent, ceci s’arrête en premier : le reste est réservé aux profils Ora qui répondent aux clients.',
     added: 'Ajouté.',
     saved: 'Enregistré.',
     deleted: 'Supprimé.',
@@ -86,9 +86,9 @@ const routines: Messages['routines'] = {
     why: {
         missed: 'Messora n’était pas joignable à ce moment-là. Ce n’est pas rattrapé.',
         AI_CREDITS_LOW:
-            'Les crédits IA sont bas : le reste est réservé aux profils qui répondent aux clients.',
-        AI_CREDITS_EXHAUSTED: 'Les crédits IA sont épuisés.',
-        AI_DISABLED: 'L’IA est désactivée pour l’espace de travail.',
+            'Les crédits Ora sont bas : le reste est réservé aux profils qui répondent aux clients.',
+        AI_CREDITS_EXHAUSTED: 'Les crédits Ora sont épuisés.',
+        AI_DISABLED: 'Ora est désactivée pour l’espace de travail.',
         ASSISTANT_NOT_CONFIGURED: 'Ora n’a pas de modèle IA pour le moment.',
         NOT_IN_PLAN: 'Ora n’est pas dans votre forfait pour le moment.',
         READ_ONLY: 'L’espace de travail est en lecture seule.',
@@ -128,7 +128,7 @@ const routines: Messages['routines'] = {
         unanswered: 'Questions sans réponse',
         handovers: 'Conversations transférées',
         team_silent: 'Questions restées sans réponse de votre équipe à temps',
-        ai_replies: 'Réponses de l’IA',
+        ai_replies: 'Réponses d’Ora',
     },
     personal: {
         title: 'Réglages d’Ora',
@@ -197,13 +197,13 @@ const routines: Messages['routines'] = {
         openOra: 'Ouvrir Ora',
     },
     suggestions: {
-        title: 'Suggestions pour les profils IA',
+        title: 'Suggestions pour les profils Ora',
         subtitle:
             'Ora propose des textes à partir des réponses de votre propre équipe. Rien ne change tant que vous n’en appliquez pas un.',
         link: 'Suggestions d’Ora',
         empty: 'Il n’y a pas de suggestion.',
         emptyHint:
-            'Activez « Suggestions pour les profils IA » dans ce qu’Ora fait d’elle-même. Ora examine alors les questions auxquelles l’IA n’a pas su répondre.',
+            'Activez « Suggestions pour les profils Ora » dans ce qu’Ora fait d’elle-même. Ora examine alors les questions auxquelles elle n’a pas su répondre.',
         question: 'Des clients ont demandé',
         asked: '{count} conversation|{count} conversations',
         current: 'Maintenant',
