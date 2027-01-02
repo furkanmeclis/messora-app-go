@@ -152,9 +152,74 @@ test('a summary is added, runs and leads to its lists', async () => {
     await expect(page.getByTestId('night-summary')).toContainText(
         `Do you take instalments ${RUN}?`,
     );
-    await shot('summary');
+    // The first summary has nothing to be compared with.
+    await expect(page.getByText(/Since (yesterday|the last one)/)).toHaveCount(
+        0,
+    );
+    await shot('summary-first');
     await page.getByTestId('summary-waiting').click();
     await expect(page).toHaveURL(/\/inbox\?waiting=1/);
+});
+
+test('a summary is compared with those before it and leads to an answer', async () => {
+    // Six summaries before, a day apart; the last one had one customer less.
+    const waiting = Number(
+        sql(`SELECT count(*) FROM conversations c JOIN phone_numbers n ON n.id = c.phone_number_id
+             WHERE c.status = 'open' AND c.waiting_since IS NOT NULL AND NOT n.notification_only`),
+    );
+    sql(`INSERT INTO assistant_routine_runs (routine_id, due_at, status, result, finished_at)
+         SELECT r.routine_id, r.due_at - i * interval '1 day', 'done', jsonb_build_object(
+             'from', r.due_at - (i + 1) * interval '1 day', 'to', r.due_at - i * interval '1 day',
+             'items', jsonb_build_array(jsonb_build_object('key', 'waiting', 'count', ${waiting} - 2 + i, 'link', '/inbox?waiting=1')),
+             'reasons', '[]'::jsonb, 'questions', '[]'::jsonb, 'comment', ''), now()
+         FROM assistant_routine_runs r JOIN assistant_routines j ON j.id = r.routine_id JOIN users u ON u.id = j.user_id,
+              generate_series(1, 6) i
+         WHERE u.email = '${EMAIL}' AND j.kind = 'summary';
+         UPDATE assistant_routine_runs SET result = result || '{"comment": "The night was quiet. Answer the open question first."}'
+         WHERE result->'questions' <> '[]'::jsonb;`);
+    await page.goto('/assistant/routines');
+    await card('summary')
+        .getByRole('button', { name: 'Open the summary' })
+        .first()
+        .click();
+    const summary = page.getByTestId('night-summary');
+    await expect(summary).toContainText('Since yesterday');
+    const row = page.getByTestId('summary-waiting');
+    await expect(row.getByRole('img')).toHaveAccessibleName(
+        new RegExp(`^Last 7 summaries: .*, ${waiting - 1}, ${waiting}$`),
+    );
+    await expect(row).toContainText('Since yesterday: 1 more');
+    await shot('summary');
+    await expect(summary).toContainText('The night was quiet.');
+    // Its answer is written where the question is.
+    await summary
+        .getByRole('link', {
+            name: `Add an answer: Do you take instalments ${RUN}?`,
+        })
+        .click();
+    await expect(page).toHaveURL(/\/ai-knowledge\?tab=questions&answer=/);
+    const answer = page.getByRole('dialog');
+    await expect(answer.getByRole('textbox').first()).toHaveValue(
+        `Do you take instalments ${RUN}?`,
+    );
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/ai-knowledge\?tab=questions$/);
+    // Ora gets the figures in a new chat.
+    await page.goto('/assistant/routines');
+    await card('summary')
+        .getByRole('button', { name: 'Open the summary' })
+        .first()
+        .click();
+    await summary.getByRole('button', { name: 'Ask Ora' }).click();
+    await expect(page.getByTestId('night-summary')).toHaveCount(0);
+    await expect(
+        page.getByText(
+            `Customers waiting for an answer: ${waiting} (${waiting - 1} in the summary before)`,
+        ),
+    ).toBeVisible();
+    // The panel stays open from page to page until it is closed.
+    await page.keyboard.press('Control+j');
+    await expect(page.getByText('in the summary before')).toHaveCount(0);
 });
 
 test('a job prepares a change that waits for approval', async () => {
@@ -236,17 +301,53 @@ test('the memory is off, then keeps preferences and refuses passwords', async ()
     await page
         .getByRole('textbox', { name: 'Correct' })
         .fill('Give me lists as tables');
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('memories')).toContainText(
+        'Keep answers short',
+    );
+    await expect(page.getByTestId('memories')).toContainText('You added it');
+    await page
+        .getByRole('button', { name: 'Correct: Keep answers short' })
+        .click();
+    const correct = page.getByRole('textbox', { name: 'Correct' });
+    await correct.fill('Give me lists as tables');
+    await correct.press('Enter');
     await expect(page.getByTestId('memories')).toContainText(
         'Give me lists as tables',
     );
+    // A long one grows in its box, is cut in the list and never wider.
+    const long = `${'In the table, put the name first, then the last message. '.repeat(3)}${'x'.repeat(100)}`;
+    await add.fill('First line');
+    await add.press('Shift+Enter');
+    await add.pressSequentially('second line');
+    await expect(add).toHaveValue('First line\nsecond line');
+    await add.fill('x'.repeat(301));
+    await expect(page.getByText('301 of 300 characters used')).toBeAttached();
+    await expect(
+        page.getByRole('button', { name: 'Add a preference' }),
+    ).toBeDisabled();
+    await add.fill(long);
+    await expect(page.getByText(`${long.length} / 300`)).toBeVisible();
+    await shot('ora-settings-long');
+    await add.press('Enter');
+    await expect(add).toHaveValue('');
+    const whole = page.getByRole('button', { name: 'Show all of it' });
+    await whole.click();
+    await page.getByRole('button', { name: 'Show less' }).click();
+    await expect(whole).toHaveAttribute('aria-expanded', 'false');
     await page.getByLabel('Greet me after a break').click();
     await expect(page.getByLabel('Greet me after a break')).toBeChecked();
     await shot('ora-settings');
     await page
         .getByRole('button', { name: 'Forget: Give me lists as tables' })
         .click();
-    await expect(page.getByText('Nothing is remembered.')).toBeVisible();
+    await page.getByRole('button', { name: 'Forget: In the table' }).click();
+    await expect(page.getByText('No preferences yet')).toBeVisible();
+    await shot('ora-settings-empty');
+    await page.getByRole('button', { name: 'Keep answers short' }).click();
+    await expect(page.getByTestId('memories')).toContainText(
+        'Keep answers short',
+    );
 });
 
 test('after a break Ora names what is open, once', async () => {
@@ -254,7 +355,9 @@ test('after a break Ora names what is open, once', async () => {
         `INSERT INTO assistant_threads (user_id, title) SELECT id, 'Open' FROM users WHERE email = '${EMAIL}' RETURNING id`,
     );
     sql(
-        `INSERT INTO assistant_messages (thread_id, role, status) VALUES ('${thread}', 'assistant', 'pending_approval')`,
+        `INSERT INTO assistant_messages (thread_id, role, status, parts) VALUES ('${thread}', 'assistant', 'pending_approval',
+             '[{"type": "tool", "id": "c1", "name": "schedule_campaign", "state": "pending", "write": true, "args": {},
+                "records": [{"id": "x", "name": "January offer"}], "people": {"count": 240}}]')`,
     );
     const away = (minutes: number) =>
         page.evaluate((ms) => {
@@ -280,11 +383,16 @@ test('after a break Ora names what is open, once', async () => {
     await expect(greeting).toHaveCount(0);
     await away(31);
     await page.reload();
+    await expect(greeting).toContainText('Welcome back, Derya');
+    await expect(greeting).toContainText('1 thing is waiting for you');
     await expect(greeting).toContainText(
-        'A change is waiting for your approval',
+        'A campaign is waiting for your approval',
     );
+    await expect(greeting).toContainText('January offer, 240 people');
     await shot('greeting');
-    await greeting.getByRole('link').click();
+    await greeting
+        .getByRole('link', { name: 'Review: January offer, 240 people' })
+        .click();
     await expect(page).toHaveURL(new RegExp(`chat=${thread}`));
     await expect(greeting).toHaveCount(0);
     // The same thing is not named again today.
@@ -332,7 +440,7 @@ test('a suggestion is compared, applied and taken back', async () => {
 });
 
 test('a narrow dark screen shows it all', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 360, height: 780 });
     await page.emulateMedia({ colorScheme: 'dark' });
     for (const [path, name] of [
         ['/assistant/routines', 'routines-phone'],

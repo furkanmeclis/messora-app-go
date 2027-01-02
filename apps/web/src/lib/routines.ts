@@ -81,6 +81,80 @@ export function itemKey(key: string): MessageKey | null {
         : null;
 }
 
+type Summary = Schemas['AssistantNightSummary'];
+type Period = { from: string; to: string };
+
+const HOUR = 3_600_000;
+const span = (p: Period) => Date.parse(p.to) - Date.parse(p.from);
+
+/**
+ * What a figure of a summary was before: the counts of the last summaries,
+ * oldest first and this one last, and the difference to the one before. A
+ * figure a summary does not name was 0. Null without an earlier summary.
+ */
+export function comparedWith(
+    s: Summary,
+    key: string,
+): { counts: number[]; change: number } | null {
+    const before = s.before ?? [];
+    if (before.length === 0) return null;
+    const counts = [...before, s].map(
+        (x) => x.items.find((i) => i.key === key)?.count ?? 0,
+    );
+    return { counts, change: counts.at(-1)! - counts.at(-2)! };
+}
+
+/** Whether more of a figure is worse; the AI's answers are neither. */
+export const moreIsWorse = (key: string) => key !== 'ai_replies';
+
+/** Whether the summary before is yesterday's: both cover a day, a day apart. */
+export function sinceYesterday(s: Summary): boolean {
+    const last = s.before?.at(-1);
+    const aDay = (ms: number) => Math.abs(ms - 24 * HOUR) <= 2 * HOUR;
+    return (
+        !!last &&
+        aDay(span(s)) &&
+        aDay(span(last)) &&
+        aDay(Date.parse(s.to) - Date.parse(last.to))
+    );
+}
+
+/**
+ * Whether the compared summaries cover the same length of time: 'last' when
+ * the one before differs, 'older' when only earlier ones do. An hour or two
+ * is the change of the clocks.
+ */
+export function unevenPeriods(s: Summary): 'last' | 'older' | null {
+    const before = s.before ?? [];
+    const differs = (p: Period) => Math.abs(span(p) - span(s)) > 2 * HOUR;
+    if (before.length === 0) return null;
+    if (differs(before.at(-1)!)) return 'last';
+    return before.some(differs) ? 'older' : null;
+}
+
+/** How long a period is, in words: "3 days", "24 hours", "40 minutes". */
+export function spanWords(p: Period, locale: string): string {
+    const ms = span(p);
+    const say = (n: number, unit: 'day' | 'hour' | 'minute') =>
+        new Intl.NumberFormat(locale, {
+            style: 'unit',
+            unit,
+            unitDisplay: 'long',
+        }).format(n);
+    if (ms >= 36 * HOUR) return say(Math.round(ms / (24 * HOUR)), 'day');
+    if (ms >= HOUR) return say(Math.round(ms / HOUR), 'hour');
+    return say(Math.max(1, Math.round(ms / 60_000)), 'minute');
+}
+
+/** Ora's comment: its first sentence, and what it suggests. */
+export function splitComment(comment: string): [string, string] {
+    const text = comment.trim();
+    const end = /[.!?…]+(?=\s|$)/.exec(text);
+    if (!end) return [text, ''];
+    const at = end.index + end[0].length;
+    return [text.slice(0, at), text.slice(at).trim()];
+}
+
 const REASONS = [
     'AI_CREDITS_LOW',
     'AI_CREDITS_EXHAUSTED',
@@ -149,3 +223,16 @@ export const AWAY_MS = 30 * 60 * 1000;
 export function cameBack(last: number | null, now: number): boolean {
     return last !== null && now - last >= AWAY_MS;
 }
+
+/** The longest preference (the server's limit), in characters. */
+export const MAX_MEMORY = 300;
+
+/** Characters as the server counts them: an emoji is not two. */
+export const lengthOf = (text: string) => [...text].length;
+
+/** What a greeting calls somebody. */
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+
+/** Whether a change that waits is a campaign's. */
+export const aboutCampaign = (tool: string | undefined) =>
+    /(^|_)campaign(_|$)/.test(tool ?? '');

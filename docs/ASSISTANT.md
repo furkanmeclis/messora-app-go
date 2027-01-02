@@ -1186,6 +1186,21 @@ behind it. The model only comments; a sentence of it that contains a digit is dr
 every number on the page was counted. Without a model the figures still come. On a day
 without anything there is no summary and no notification.
 
+The comment is asked for as one short sentence on how things stand, then what to do first;
+the page shows the first sentence larger. One run read alone (`GET
+/assistant/routine-runs/{id}`) also has:
+
+- `before`: the counts of up to six earlier summaries of the same routine, oldest first, read
+  from `assistant_routine_runs.result`. A figure of 0 is not stored, so a missing one is 0. The
+  page draws small bars and the difference to the summary before. It says "Since yesterday"
+  only when both summaries cover about a day and end a day apart, else "Since the last one",
+  and names the lengths when they differ. Without an earlier summary there is neither.
+- `questions[].id`: only for a question that still waits for an answer, and only for members with
+  `knowledge.manage` or `knowledge.answer`. It opens `/ai-knowledge?tab=questions&answer=<id>`.
+
+*Ask Ora* opens the chat with the figures as the member's message. The customers'
+questions are not in it: they are other people's words.
+
 Notifications: `routine.summary`, `routine.result`, `routine.suggestions`,
 `routine.problem` (docs/NOTIFICATIONS.md, category `routines`).
 
@@ -1225,6 +1240,8 @@ prompt as quoted data and change no permission.
   same, and the member approves the exact words.
 - **Only the member** reads, corrects and deletes them, one or all. Admins have no way to see them;
   the company's data export has their ids and dates only.
+- `source` (migration `00503`) says where one came from: `chat` or `member` (written on the page).
+  It is empty for older ones, and the page then shows the date alone.
 - Off: nothing is added and nothing is used; what was there stays until it is deleted.
 
 ## The greeting
@@ -1234,6 +1251,12 @@ Off by default (`/assistant/settings`). When the member comes back after 30 minu
 questions from colleagues, changes that wait for approval, files that are ready. Each is named once a
 day (`assistant_greeted`, in the member's time zone), on whichever device asks first. When
 nothing is open, nothing shows. It uses no AI and no credits.
+
+Of each kind the panel shows the newest and how many more there are. What it is about comes in
+optional fields: `person` and `text` of a question (who asks what), `tool`, `text` and `people`
+of a change, `text` of a file (its title). They are sent only for what the member may see
+today: a change only while the member may still use its tool. Otherwise the kind and its
+number come alone.
 
 ## Model, credits and plans
 
