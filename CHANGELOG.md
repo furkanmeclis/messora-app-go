@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **How many conversations each inbox tab holds** (docs/INBOX.md): all, mine and
+  unassigned, by the list's own visibility rules, up to 100. API
+  `GET /conversations/counts`; migration `00510`.
 - **Reviews of the team's answers** (docs/ANSWER_REVIEWS.md), off by default: the AI
   says about single answers whether they covered the question, whether the tone fits and
   whether they contradict the approved knowledge base, each with its reason and the

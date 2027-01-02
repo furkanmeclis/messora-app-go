@@ -726,6 +726,7 @@ operation to the API means adding its row**, under its tag.
 | `createConversationNote` | has a tool | `add_conversation_note` |
 | `getQuickReply` | has a tool | `get_quick_reply` |
 | `countUnreadConversations` | has a tool | `count_unread_conversations` |
+| `countInboxTabs` | outside | the numbers on the inbox's own tabs; list_conversations and get_overview answer the same questions |
 | `getCustomerRequests` | has a tool | `get_customer_requests` |
 | `listConversationAssignees` | has a tool | `list_conversation_assignees` |
 | `handOverConversations` | has a tool | `hand_over_conversations` |

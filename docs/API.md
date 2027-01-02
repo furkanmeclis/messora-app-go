@@ -12,7 +12,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 **Rate limit**: the default plan's budget; a workspace's plan may set another
 (docs/ENTITLEMENTS.md).
 
-187 operations.
+188 operations.
 
 ## Messaging
 
@@ -61,6 +61,7 @@ Paths are relative to `/api/v1`. **Scope**: any one of the listed scopes is enou
 | Method | Path | Summary | Scope | Rate limit |
 |---|---|---|---|---|
 | GET | `/conversations` | Conversations visible to the caller, most recent activity first | `conversations.read`, `conversations.read_all` | 300/min per key |
+| GET | `/conversations/counts` | How many open conversations the inbox's tabs hold | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/conversations/requests` | What customers asked for in a period | `conversations.read` | 300/min per key |
 | GET | `/conversations/unread-count` | How many conversations have unread messages | `conversations.read`, `conversations.read_all` | 300/min per key |
 | GET | `/conversations/{conversationId}` | A conversation with its contact and 24-hour window | `conversations.read`, `conversations.read_all` | 300/min per key |

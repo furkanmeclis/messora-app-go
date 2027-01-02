@@ -299,6 +299,16 @@ func (h *Handler) CountUnreadConversations(w http.ResponseWriter, r *http.Reques
 	httpx.JSON(w, r, http.StatusOK, api.UnreadConversations{Unread: int(n), WaitingHuman: int(handedOver), DepartmentIds: v.SQLDepartments()})
 }
 
+// CountInboxTabs implements api.ServerInterface.
+func (h *Handler) CountInboxTabs(w http.ResponseWriter, r *http.Request) {
+	n, err := h.svc.TabCounts(r.Context(), principal.From(r.Context()))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.InboxCounts{All: n.All, Mine: n.Mine, Unassigned: n.Unassigned})
+}
+
 // ListConversationAssignees implements api.ServerInterface.
 func (h *Handler) ListConversationAssignees(w http.ResponseWriter, r *http.Request, p api.ListConversationAssigneesParams) {
 	rows, err := h.svc.Assignees(r.Context(), p.IncludeInactive != nil && *p.IncludeInactive)

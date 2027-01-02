@@ -19,11 +19,13 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -339,6 +341,80 @@ func (s *Service) Counts(ctx context.Context, p *principal.Principal) (unread, h
 	}
 	handedOver, err = s.q.CountHandedOverConversations(ctx, db.CountHandedOverConversationsParams(params))
 	return unread, handedOver, v, err
+}
+
+// tabCountTime is how long TabCounts may take; a number not ready by then is
+// left out.
+const tabCountTime = time.Second
+
+// TabCounts are the open conversations the inbox's tabs hold for a viewer,
+// each up to UnreadLimit; nil: it would have taken too long.
+type TabCounts struct{ All, Mine, Unassigned *int }
+
+// TabCounts counts the rows List gives p with status open, and with
+// assignee "me" and "unassigned".
+func (s *Service) TabCounts(ctx context.Context, p *principal.Principal) (out TabCounts, err error) {
+	v, err := s.ViewerFor(ctx, s.q, p)
+	if err != nil {
+		return out, err
+	}
+	if !v.CanRead {
+		return TabCounts{new(int), new(int), new(int)}, nil
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return out, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	// The plan depends on who asks: a generic one reads every branch's rows.
+	if _, err := tx.Exec(ctx, "SET LOCAL plan_cache_mode = force_custom_plan"); err != nil {
+		return out, err
+	}
+	q, deadline := s.q.WithTx(tx), time.Now().Add(tabCountTime)
+	tab := func(mine, unassigned bool) (*int, error) {
+		params := db.CountInboxTabParams{SeeAll: v.SeesAll, ViewerID: v.UserID, DeptMode: v.DeptMode, MyDepartments: v.SQLDepartments(),
+			OnlyUnassigned: unassigned, Numbers: p.OpenNumbers()}
+		if mine {
+			params.AssigneeID = &v.UserID
+		}
+		total := 0
+		for _, params.Written = range []bool{true, false} {
+			left := time.Until(deadline).Milliseconds()
+			if total >= UnreadLimit {
+				break
+			}
+			if left <= 0 {
+				return nil, nil
+			}
+			if _, err := tx.Exec(ctx, "SELECT set_config('statement_timeout', $1, true)", strconv.FormatInt(left, 10)); err != nil {
+				return nil, err
+			}
+			params.Lim = int32(UnreadLimit - total) //nolint:gosec // at most UnreadLimit
+			n, err := q.CountInboxTab(ctx, params)
+			if err != nil {
+				return nil, err
+			}
+			total += int(n)
+		}
+		return &total, nil
+	}
+	if out.Mine, err = tab(true, false); err == nil {
+		out.Unassigned, err = tab(false, true)
+	}
+	switch {
+	case err != nil:
+	case v.SeesAll || v.DeptMode:
+		out.All, err = tab(false, false)
+	case out.Mine != nil && out.Unassigned != nil:
+		// Nothing else is visible to this viewer.
+		n := min(*out.Mine+*out.Unassigned, UnreadLimit)
+		out.All = &n
+	}
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "57014" && ctx.Err() == nil {
+		return out, nil
+	}
+	return out, err
 }
 
 // Assignees lists who a conversation can be given to, and their load; with
